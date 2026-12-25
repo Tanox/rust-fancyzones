@@ -168,10 +168,7 @@ impl Tray {
         let exe = self.fz_path();
         if !std::path::Path::new(&exe).exists() {
             let dir = self.exe_dir();
-            self.balloon(
-                i18n::t("tray_no_fz"),
-                &i18n::tf("tray_no_fz_body", &[&dir]),
-            );
+            self.balloon(i18n::t("tray_no_fz"), &i18n::tf("tray_no_fz_body", &[&dir]));
             return;
         }
 
@@ -183,7 +180,10 @@ impl Tray {
         if p::shell_open(&exe, Some(&self.exe_dir())) {
             self.last_start = Some(Instant::now());
         } else {
-            self.balloon(i18n::t("tray_start_failed"), i18n::t("tray_start_failed_body"));
+            self.balloon(
+                i18n::t("tray_start_failed"),
+                i18n::t("tray_start_failed_body"),
+            );
         }
     }
 
@@ -204,11 +204,17 @@ impl Tray {
 
         let editor = self.editor_path();
         if !std::path::Path::new(&editor).exists() {
-            self.balloon(i18n::t("tray_no_editor"), &i18n::tf("tray_no_editor_body", &[&editor]));
+            self.balloon(
+                i18n::t("tray_no_editor"),
+                &i18n::tf("tray_no_editor_body", &[&editor]),
+            );
             return;
         }
         if !p::shell_open(&editor, Some(&self.exe_dir())) {
-            self.balloon(i18n::t("tray_editor_failed"), i18n::t("tray_start_failed_body"));
+            self.balloon(
+                i18n::t("tray_editor_failed"),
+                i18n::t("tray_start_failed_body"),
+            );
         }
     }
 

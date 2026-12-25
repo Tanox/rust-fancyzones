@@ -72,11 +72,7 @@ pub fn lang() -> Lang {
     *LANG.get_or_init(Lang::detect)
 }
 
-fn lookup_with(
-    lang: Lang,
-    key: &str,
-    pairs: &[(&'static str, &'static str)],
-) -> &'static str {
+fn lookup_in(key: &'static str, pairs: &[(&'static str, &'static str)]) -> &'static str {
     pairs
         .iter()
         .find(|(k, _)| *k == key)
@@ -90,17 +86,17 @@ fn lookup_with(
         .unwrap_or(key)
 }
 
-/// 取当前语言的词条；缺失时回退简中，再缺失则原样返回 key。
-pub fn lookup(lang: Lang, key: &str) -> &'static str {
-    lookup_with(lang, key, lang.pairs())
+/// 取指定语言的词条；缺失时回退简中，再缺失则原样返回 key。
+pub fn lookup(lang: Lang, key: &'static str) -> &'static str {
+    lookup_in(key, lang.pairs())
 }
 
-pub fn t(key: &str) -> &'static str {
+pub fn t(key: &'static str) -> &'static str {
     lookup(lang(), key)
 }
 
 /// 取词条并替换 `{0}` / `{1}` / … 占位符。
-pub fn tf(key: &str, args: &[&str]) -> String {
+pub fn tf(key: &'static str, args: &[&str]) -> String {
     format_template(t(key), args)
 }
 
@@ -162,7 +158,7 @@ mod tests {
     #[test]
     fn falls_back_to_simplified_chinese() {
         assert_eq!(
-            lookup_with(Lang::En, "tray_menu_exit", &[]),
+            lookup_in("tray_menu_exit", &[]),
             lookup(Lang::ZhCn, "tray_menu_exit")
         );
         assert_eq!(lookup(Lang::ZhCn, "__not_a_key__"), "__not_a_key__");
@@ -197,11 +193,8 @@ mod tests {
                     "{lang:?} 出现多余词条 {key}"
                 );
             }
-            assert_eq!(
-                keys.iter().filter(|k| keys.iter().any(|o| o == k)).count(),
-                keys.len(),
-                "{lang:?} 存在重复键"
-            );
+            let unique: std::collections::HashSet<&str> = keys.iter().copied().collect();
+            assert_eq!(unique.len(), keys.len(), "{lang:?} 存在重复键");
         }
     }
 }

@@ -125,7 +125,10 @@ impl Form {
 
         let defs: Vec<(&'static str, i32)> = vec![
             (i18n::t("group_drag"), 42 + DRAG.len() as i32 * 28),
-            (i18n::t("group_window"), 42 + WINDOW_BEHAVIOR.len() as i32 * 28),
+            (
+                i18n::t("group_window"),
+                42 + WINDOW_BEHAVIOR.len() as i32 * 28,
+            ),
             (i18n::t("group_switch"), 42 + SWITCH.len() as i32 * 28),
             (i18n::t("group_appearance"), 205),
             (i18n::t("group_layout"), 294),
@@ -847,7 +850,7 @@ impl Form {
             Err(err) => {
                 p::msg(
                     Some(self.hwnd),
-                    &i18n::tf("save_failed", &[&err]),
+                    &i18n::tf("save_failed", &[&err.to_string()]),
                     i18n::t("app_title"),
                     MB_OK | MB_ICONERROR,
                 );
@@ -946,7 +949,7 @@ impl Form {
                 self.refresh_layout_rows();
                 p::msg(
                     Some(self.hwnd),
-                    &i18n::tf("apply_hint", &[message]),
+                    &i18n::tf("apply_hint", &[message.as_str()]),
                     i18n::t("layout_title"),
                     MB_OK | MB_ICONINFORMATION,
                 );
@@ -1398,8 +1401,8 @@ unsafe extern "system" fn form_proc(
                 if !file.exists() {
                     p::msg(
                         Some(hwnd),
-                        "还没有 settings.json，先保存一次设置。",
-                        "FancyZones 设置",
+                        i18n::t("no_settings_yet"),
+                        i18n::t("app_title"),
                         MB_OK | MB_ICONWARNING,
                     );
                 } else {
@@ -1443,8 +1446,8 @@ unsafe extern "system" fn form_proc(
             if form.dirty {
                 let answer = p::msg(
                     Some(hwnd),
-                    "设置尚未保存，要保存吗？",
-                    "FancyZones 设置",
+                    i18n::t("unsaved_ask"),
+                    i18n::t("app_title"),
                     MB_YESNOCANCEL | MB_ICONQUESTION,
                 );
                 if answer == IDCANCEL {
@@ -1518,7 +1521,7 @@ pub fn open() -> bool {
     register_classes(inst);
 
     let class_name = p::wide("FancyZonesSettingsWnd");
-    let title = p::wide("FancyZones 设置");
+    let title = p::wide(i18n::t("app_title"));
     let hwnd = unsafe {
         match CreateWindowExW(
             WS_EX_CONTROLPARENT,

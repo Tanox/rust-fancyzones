@@ -3,15 +3,24 @@
 pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_shiftDrag", "按住 Shift 才吸附"),
     ("fancyzones_mouseSwitch", "鼠标悬停切换窗口"),
-    ("fancyzones_mouseMiddleClickSpanningMultipleZones", "中键跨区（多显示器）"),
+    (
+        "fancyzones_mouseMiddleClickSpanningMultipleZones",
+        "中键跨区（多显示器）",
+    ),
     ("fancyzones_overrideSnapHotkeys", "接管 Win+方向键"),
     ("fancyzones_makeDraggedWindowTransparent", "拖动时窗口透明"),
     ("fancyzones_allowChildWindowSnap", "允许子窗口吸附"),
     ("fancyzones_disableRoundCornersOnSnap", "吸附后取消圆角"),
     ("fancyzones_zoneSetChange_moveWindows", "切换布局时移动窗口"),
-    ("fancyzones_displayOrWorkAreaChange_moveWindows", "分辨率变化时移动窗口"),
+    (
+        "fancyzones_displayOrWorkAreaChange_moveWindows",
+        "分辨率变化时移动窗口",
+    ),
     ("fancyzones_appLastZone_moveWindows", "新窗口回到上次分区"),
-    ("fancyzones_openWindowOnActiveMonitor", "新窗口开在活动显示器"),
+    (
+        "fancyzones_openWindowOnActiveMonitor",
+        "新窗口开在活动显示器",
+    ),
     ("fancyzones_restoreSize", "恢复窗口大小"),
     ("fancyzones_moveWindowAcrossMonitors", "跨显示器移动窗口"),
     ("fancyzones_span_zones_across_monitors", "分区跨显示器"),
@@ -31,7 +40,10 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tray_exit_title", "退出 FancyZones"),
     ("tray_exit_ask", "同时关闭 FancyZones 吗？"),
     ("tray_no_fz", "找不到 PowerToys.FancyZones.exe"),
-    ("tray_no_fz_body", "请把本程序放在 FancyZones 独立版同一目录。当前目录：{0}"),
+    (
+        "tray_no_fz_body",
+        "请把本程序放在 FancyZones 独立版同一目录。当前目录：{0}",
+    ),
     ("tray_start_failed", "FancyZones 启动失败"),
     ("tray_start_failed_body", "ShellExecute 返回失败"),
     ("tray_no_editor", "找不到编辑器"),
@@ -61,7 +73,10 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("btn_open_cfg", "打开配置文件"),
     ("app_title", "FancyZones 设置"),
     ("layout_title", "FancyZones 布局"),
-    ("save_ok", "已写入 settings.json，FancyZones 会立即重载，无需重启。"),
+    (
+        "save_ok",
+        "已写入 settings.json，FancyZones 会立即重载，无需重启。",
+    ),
     ("save_failed", "保存失败：{0}"),
     ("no_settings_yet", "还没有 settings.json，先保存一次设置。"),
     ("unsaved_ask", "设置尚未保存，要保存吗？"),
@@ -70,5 +85,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("apply_hint", "{0}\nFancyZones 会自动重载，无需重启。"),
     ("apply_failed", "套用失败：{0}"),
     ("apply_ok", "已套用「{0}」到 {1} #{2}（{3}）"),
-    ("hotkey_conflict", "编辑器热键 {0} 已被系统或其他程序占用，设置未保存。\n请换一个组合键后再保存。"),
+    (
+        "hotkey_conflict",
+        "编辑器热键 {0} 已被系统或其他程序占用，设置未保存。\n请换一个组合键后再保存。",
+    ),
 ];
