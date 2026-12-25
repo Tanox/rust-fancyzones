@@ -1,9 +1,9 @@
 //! AppKit 控件工厂与读写小工具（NSButton / NSTextField / NSPopUpButton）。
 
-use super::ffi::{Id, CGRect};
+use super::ffi::{CGRect, Id};
 use super::msg::{
     msg0_i64, msg0_id, msg1_id, msg1_rect_id, msg2_rect_bool_id, msg3_id, msg_void1_bool,
-    msg_void1_id, msg_void1_i64, msg_void1_rect,
+    msg_void1_i64, msg_void1_id, msg_void1_rect,
 };
 use super::objc::{cls, nsstring, nsstring_to_utf8, selector};
 

@@ -28,7 +28,8 @@ pub unsafe fn msg1_f64_id(obj: Id, name: &str, a: f64) -> Id {
 }
 
 pub unsafe fn msg1_rect_id(obj: Id, name: &str, rect: CGRect) -> Id {
-    let f: extern "C" fn(Id, Sel, CGRect) -> Id = std::mem::transmute(ffi::objc_msgSend as *const ());
+    let f: extern "C" fn(Id, Sel, CGRect) -> Id =
+        std::mem::transmute(ffi::objc_msgSend as *const ());
     f(obj, super::objc::selector(name), rect)
 }
 
@@ -48,7 +49,14 @@ pub unsafe fn msg_init_window(
 ) -> Id {
     let f: extern "C" fn(Id, Sel, CGRect, u64, u64, bool) -> Id =
         std::mem::transmute(ffi::objc_msgSend as *const ());
-    f(obj, super::objc::selector(name), rect, style, backing, defer)
+    f(
+        obj,
+        super::objc::selector(name),
+        rect,
+        style,
+        backing,
+        defer,
+    )
 }
 
 pub unsafe fn msg_void0(obj: Id, name: &str) {
@@ -72,8 +80,7 @@ pub unsafe fn msg_void1_bool(obj: Id, name: &str, a: bool) {
 }
 
 pub unsafe fn msg_void1_rect(obj: Id, name: &str, rect: CGRect) {
-    let f: extern "C" fn(Id, Sel, CGRect) =
-        std::mem::transmute(ffi::objc_msgSend as *const ());
+    let f: extern "C" fn(Id, Sel, CGRect) = std::mem::transmute(ffi::objc_msgSend as *const ());
     f(obj, super::objc::selector(name), rect)
 }
 

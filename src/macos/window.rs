@@ -4,7 +4,7 @@
 use super::controls::{
     make_button, make_checkbox, make_field, make_label, make_popup, make_status_label,
 };
-use super::ffi::{Id, CGRect};
+use super::ffi::{CGRect, Id};
 use super::msg::{msg0_id, msg_init_window, msg_void0, msg_void1_bool, msg_void1_id};
 use super::objc::{cls, nsstring};
 use super::panel::refresh_from_store;

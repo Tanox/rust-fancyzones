@@ -6,8 +6,7 @@ use std::ffi::c_void;
 use super::ax;
 use super::ffi::{Id, Sel};
 use super::msg::{
-    msg0_id, msg1_f64_id, msg1_id, msg3_id, msg_void0, msg_void1_bool, msg_void1_id,
-    msg_void1_i64,
+    msg0_id, msg1_f64_id, msg1_id, msg3_id, msg_void0, msg_void1_bool, msg_void1_i64, msg_void1_id,
 };
 use super::objc::{add_method, allocate_class, cls, nsstring, register_class, selector};
 use super::panel::{refresh_from_store, set_status};
