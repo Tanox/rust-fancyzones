@@ -13,6 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::applied;
 use crate::hotkey::Hotkey;
+use crate::i18n;
 use crate::layouts::{self, LayoutView};
 use crate::monitors::Monitor;
 use crate::platform as p;
@@ -79,77 +80,38 @@ struct Form {
     btn_open: HWND,
 }
 
-const DRAG: [(&str, &str, bool); 7] = [
-    ("fancyzones_shiftDrag", "按住 Shift 才吸附", true),
-    ("fancyzones_mouseSwitch", "鼠标悬停切换窗口", false),
-    (
-        "fancyzones_mouseMiddleClickSpanningMultipleZones",
-        "中键跨区（多显示器）",
-        false,
-    ),
-    ("fancyzones_overrideSnapHotkeys", "接管 Win+方向键", false),
-    (
-        "fancyzones_makeDraggedWindowTransparent",
-        "拖动时窗口透明",
-        true,
-    ),
-    ("fancyzones_allowChildWindowSnap", "允许子窗口吸附", false),
-    (
-        "fancyzones_disableRoundCornersOnSnap",
-        "吸附后取消圆角",
-        false,
-    ),
+// 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应
+const DRAG: [(&str, bool); 7] = [
+    ("fancyzones_shiftDrag", true),
+    ("fancyzones_mouseSwitch", false),
+    ("fancyzones_mouseMiddleClickSpanningMultipleZones", false),
+    ("fancyzones_overrideSnapHotkeys", false),
+    ("fancyzones_makeDraggedWindowTransparent", true),
+    ("fancyzones_allowChildWindowSnap", false),
+    ("fancyzones_disableRoundCornersOnSnap", false),
 ];
 
-const WINDOW_BEHAVIOR: [(&str, &str, bool); 8] = [
-    (
-        "fancyzones_zoneSetChange_moveWindows",
-        "切换布局时移动窗口",
-        false,
-    ),
-    (
-        "fancyzones_displayOrWorkAreaChange_moveWindows",
-        "分辨率变化时移动窗口",
-        true,
-    ),
-    (
-        "fancyzones_appLastZone_moveWindows",
-        "新窗口回到上次分区",
-        false,
-    ),
-    (
-        "fancyzones_openWindowOnActiveMonitor",
-        "新窗口开在活动显示器",
-        false,
-    ),
-    ("fancyzones_restoreSize", "恢复窗口大小", false),
-    (
-        "fancyzones_moveWindowAcrossMonitors",
-        "跨显示器移动窗口",
-        false,
-    ),
-    (
-        "fancyzones_span_zones_across_monitors",
-        "分区跨显示器",
-        false,
-    ),
-    (
-        "fancyzones_show_on_all_monitors",
-        "所有显示器同一布局",
-        false,
-    ),
+const WINDOW_BEHAVIOR: [(&str, bool); 8] = [
+    ("fancyzones_zoneSetChange_moveWindows", false),
+    ("fancyzones_displayOrWorkAreaChange_moveWindows", true),
+    ("fancyzones_appLastZone_moveWindows", false),
+    ("fancyzones_openWindowOnActiveMonitor", false),
+    ("fancyzones_restoreSize", false),
+    ("fancyzones_moveWindowAcrossMonitors", false),
+    ("fancyzones_span_zones_across_monitors", false),
+    ("fancyzones_show_on_all_monitors", false),
 ];
 
-const SWITCH: [(&str, &str, bool); 4] = [
-    ("fancyzones_quickLayoutSwitch", "快速切换布局", true),
-    ("fancyzones_flashZonesOnQuickSwitch", "切换时闪现分区", true),
-    ("fancyzones_mouseWheelLayoutSwitch", "滚轮切换布局", false),
-    ("fancyzones_windowSwitching", "窗口切换器", true),
+const SWITCH: [(&str, bool); 4] = [
+    ("fancyzones_quickLayoutSwitch", true),
+    ("fancyzones_flashZonesOnQuickSwitch", true),
+    ("fancyzones_mouseWheelLayoutSwitch", false),
+    ("fancyzones_windowSwitching", true),
 ];
 
-const APPEARANCE: [(&str, &str, bool); 2] = [
-    ("fancyzones_showZoneNumber", "显示分区编号", true),
-    ("fancyzones_systemTheme", "跟随系统主题", true),
+const APPEARANCE: [(&str, bool); 2] = [
+    ("fancyzones_showZoneNumber", true),
+    ("fancyzones_systemTheme", true),
 ];
 
 impl Form {
@@ -162,12 +124,12 @@ impl Form {
         let scroll = self.scroll;
 
         let defs: Vec<(&'static str, i32)> = vec![
-            ("拖动与吸附", 42 + DRAG.len() as i32 * 28),
-            ("窗口行为", 42 + WINDOW_BEHAVIOR.len() as i32 * 28),
-            ("布局切换", 42 + SWITCH.len() as i32 * 28),
-            ("外观", 205),
-            ("布局（双击可打开编辑器）", 294),
-            ("排除的应用（每行一个 exe 名）", 170),
+            (i18n::t("group_drag"), 42 + DRAG.len() as i32 * 28),
+            (i18n::t("group_window"), 42 + WINDOW_BEHAVIOR.len() as i32 * 28),
+            (i18n::t("group_switch"), 42 + SWITCH.len() as i32 * 28),
+            (i18n::t("group_appearance"), 205),
+            (i18n::t("group_layout"), 294),
+            (i18n::t("group_excluded"), 170),
         ];
 
         // 先建分组框，保证它们垫在控件下面
@@ -192,18 +154,26 @@ impl Form {
             (1, &WINDOW_BEHAVIOR[..]),
             (2, &SWITCH[..]),
         ] {
-            for (row, (id, label, default)) in items.iter().enumerate() {
-                let hwnd = self.add_toggle(group, row, id, label, *default, toggle_index);
+            for (row, (id, default)) in items.iter().enumerate() {
+                let hwnd = self.add_toggle(group, row, id, i18n::t(id), *default, toggle_index);
                 toggle_index += 1;
                 let _ = hwnd;
             }
         }
-        for (row, (id, label, default)) in APPEARANCE.iter().enumerate() {
-            self.add_toggle(3, row, id, label, *default, toggle_index);
+        for (row, (id, default)) in APPEARANCE.iter().enumerate() {
+            self.add_toggle(3, row, id, i18n::t(id), *default, toggle_index);
             toggle_index += 1;
         }
 
-        let color_label = child(scroll, w!("STATIC"), "分区高亮色", w32::SS_LEFT, 0, 0, inst);
+        let color_label = child(
+            scroll,
+            w!("STATIC"),
+            i18n::t("label_highlight_color"),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
         p::set_font(color_label, self.font);
         self.placements.push(Placement {
             hwnd: color_label,
@@ -234,7 +204,7 @@ impl Form {
         let color_button = child(
             scroll,
             w!("BUTTON"),
-            "高亮颜色…",
+            i18n::t("btn_color"),
             w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
             0,
             ID_COLOR,
@@ -254,7 +224,7 @@ impl Form {
         let opacity_label = child(
             scroll,
             w!("STATIC"),
-            "高亮不透明度",
+            i18n::t("label_opacity"),
             w32::SS_LEFT,
             0,
             0,
@@ -311,7 +281,15 @@ impl Form {
             stretch: false,
         });
 
-        let hotkey_label = child(scroll, w!("STATIC"), "编辑器热键", w32::SS_LEFT, 0, 0, inst);
+        let hotkey_label = child(
+            scroll,
+            w!("STATIC"),
+            i18n::t("label_hotkey"),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
         p::set_font(hotkey_label, self.font);
         self.placements.push(Placement {
             hwnd: hotkey_label,
@@ -352,7 +330,7 @@ impl Form {
         let hint = child(
             scroll,
             w!("STATIC"),
-            "（点击后按下组合键）",
+            i18n::t("hint_hotkey"),
             w32::SS_LEFT,
             0,
             0,
@@ -397,9 +375,13 @@ impl Form {
             stretch: true,
         });
 
-        for (index, (title, width)) in [("布局", 180), ("结构", 120), ("用于显示器", 190)]
-            .iter()
-            .enumerate()
+        for (index, (title, width)) in [
+            (i18n::t("col_layout"), 180),
+            (i18n::t("col_structure"), 120),
+            (i18n::t("col_monitors"), 190),
+        ]
+        .iter()
+        .enumerate()
         {
             let mut header: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
             let column = LvColumnW {
@@ -422,7 +404,15 @@ impl Form {
         self.refresh_layout_rows();
 
         // 布局切换：选布局 + 选显示器 -> 写 applied-layouts.json
-        let monitor_label = child(scroll, w!("STATIC"), "目标显示器", w32::SS_LEFT, 0, 0, inst);
+        let monitor_label = child(
+            scroll,
+            w!("STATIC"),
+            i18n::t("label_target_monitor"),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
         p::set_font(monitor_label, self.font);
         self.placements.push(Placement {
             hwnd: monitor_label,
@@ -445,7 +435,7 @@ impl Form {
         );
         p::set_font(monitor_list, self.font);
         if self.monitors.is_empty() {
-            let text = p::wide("（未检测到显示器）");
+            let text = p::wide(i18n::t("no_monitor"));
             w32::send(monitor_list, w32::LB_ADDSTRING, 0, text.as_ptr() as isize);
         } else {
             for monitor in &self.monitors {
@@ -468,7 +458,7 @@ impl Form {
         let apply_button = child(
             scroll,
             w!("BUTTON"),
-            "套用到所选显示器",
+            i18n::t("btn_apply_layout"),
             w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
             0,
             ID_APPLY_LAYOUT,
@@ -527,7 +517,7 @@ impl Form {
         self.btn_save = child(
             self.hwnd,
             w!("BUTTON"),
-            "保存并生效",
+            i18n::t("btn_save"),
             WS_TABSTOP_BIT,
             0,
             ID_SAVE,
@@ -536,7 +526,7 @@ impl Form {
         self.btn_close = child(
             self.hwnd,
             w!("BUTTON"),
-            "关闭",
+            i18n::t("btn_close"),
             WS_TABSTOP_BIT,
             0,
             ID_CLOSE,
@@ -545,7 +535,7 @@ impl Form {
         self.btn_open = child(
             self.hwnd,
             w!("BUTTON"),
-            "打开配置文件",
+            i18n::t("btn_open_cfg"),
             WS_TABSTOP_BIT,
             0,
             ID_OPEN_CFG,
@@ -827,7 +817,7 @@ impl Form {
             p::msg(
                 Some(self.hwnd),
                 &conflict,
-                "FancyZones 设置",
+                i18n::t("app_title"),
                 MB_OK | MB_ICONWARNING,
             );
             return;
@@ -849,16 +839,16 @@ impl Form {
                 self.dirty = false;
                 p::msg(
                     Some(self.hwnd),
-                    "已写入 settings.json，FancyZones 会立即重载，无需重启。",
-                    "FancyZones 设置",
+                    i18n::t("save_ok"),
+                    i18n::t("app_title"),
                     MB_OK | MB_ICONINFORMATION,
                 );
             }
             Err(err) => {
                 p::msg(
                     Some(self.hwnd),
-                    &format!("保存失败：{err}"),
-                    "FancyZones 设置",
+                    &i18n::tf("save_failed", &[&err]),
+                    i18n::t("app_title"),
                     MB_OK | MB_ICONERROR,
                 );
             }
@@ -899,7 +889,7 @@ impl Form {
         w32::send(list, w32::LVM_DELETEALLITEMS, 0, 0);
         self.gray.clear();
         if self.layout_list.is_empty() {
-            insert_row(list, 0, &["还没有自定义布局", "", ""]);
+            insert_row(list, 0, &[i18n::t("no_custom_layout"), "", ""]);
             self.gray.push(true);
             return;
         }
@@ -924,8 +914,8 @@ impl Form {
         if selected < 0 {
             p::msg(
                 Some(self.hwnd),
-                "请先在布局列表里选中一个布局。",
-                "FancyZones 布局",
+                i18n::t("select_layout_first"),
+                i18n::t("layout_title"),
                 MB_OK | MB_ICONWARNING,
             );
             return;
@@ -943,8 +933,8 @@ impl Form {
         let Some(monitor) = monitor else {
             p::msg(
                 Some(self.hwnd),
-                "请先在下拉框里选择目标显示器。",
-                "FancyZones 布局",
+                i18n::t("select_monitor_first"),
+                i18n::t("layout_title"),
                 MB_OK | MB_ICONWARNING,
             );
             return;
@@ -956,16 +946,16 @@ impl Form {
                 self.refresh_layout_rows();
                 p::msg(
                     Some(self.hwnd),
-                    &format!("{message}\nFancyZones 会自动重载，无需重启。"),
-                    "FancyZones 布局",
+                    &i18n::tf("apply_hint", &[message]),
+                    i18n::t("layout_title"),
                     MB_OK | MB_ICONINFORMATION,
                 );
             }
             Err(err) => {
                 p::msg(
                     Some(self.hwnd),
-                    &format!("套用失败：{err}"),
-                    "FancyZones 布局",
+                    &i18n::tf("apply_failed", &[&err]),
+                    i18n::t("layout_title"),
                     MB_OK | MB_ICONERROR,
                 );
             }
@@ -1163,7 +1153,7 @@ unsafe extern "system" fn hotkey_proc(
             let _ = DeleteObject(border.into());
 
             let text = if state.capturing {
-                "请按下组合键…".to_string()
+                i18n::t("hotkey_capturing").to_string()
             } else {
                 state.hotkey.describe()
             };

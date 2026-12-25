@@ -12,7 +12,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform as p;
 use crate::store;
-use crate::{icon, shortcut, ui};
+use crate::{i18n, icon, shortcut, ui};
 
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_OPEN_SETTINGS: usize = 2;
@@ -88,19 +88,28 @@ impl Tray {
             let Ok(menu) = CreatePopupMenu() else { return };
 
             let bold = MF_STRING | MF_DEFAULT;
-            let _ = AppendMenuW(menu, bold, ID_EDITOR, w!("打开布局编辑器"));
-            let _ = AppendMenuW(menu, MF_STRING, ID_SETTINGS, w!("设置…"));
-            let _ = AppendMenuW(menu, MF_STRING, ID_RESTART, w!("重启 FancyZones"));
-            let _ = AppendMenuW(menu, MF_STRING, ID_CONFIG, w!("打开配置目录"));
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
             let auto = if self.autostart {
                 MF_STRING | MF_CHECKED
             } else {
                 MF_STRING
             };
-            let _ = AppendMenuW(menu, auto, ID_AUTOSTART, w!("开机自启"));
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-            let _ = AppendMenuW(menu, MF_STRING, ID_EXIT, w!("退出"));
+            for (flags, id, key) in [
+                (bold, ID_EDITOR, "tray_menu_editor"),
+                (MF_STRING, ID_SETTINGS, "tray_menu_settings"),
+                (MF_STRING, ID_RESTART, "tray_menu_restart"),
+                (MF_STRING, ID_CONFIG, "tray_menu_config"),
+                (MF_SEPARATOR, 0, ""),
+                (auto, ID_AUTOSTART, "tray_menu_autostart"),
+                (MF_SEPARATOR, 0, ""),
+                (MF_STRING, ID_EXIT, "tray_menu_exit"),
+            ] {
+                if flags == MF_SEPARATOR {
+                    let _ = AppendMenuW(menu, flags, 0, PCWSTR::null());
+                } else {
+                    let text = p::wide(i18n::t(key));
+                    let _ = AppendMenuW(menu, flags, id, PCWSTR(text.as_ptr()));
+                }
+            }
 
             let mut pt = POINT::default();
             let _ = GetCursorPos(&mut pt);
@@ -160,8 +169,8 @@ impl Tray {
         if !std::path::Path::new(&exe).exists() {
             let dir = self.exe_dir();
             self.balloon(
-                "找不到 PowerToys.FancyZones.exe",
-                &format!("请把本程序放在 FancyZones 独立版同一目录。当前目录：{dir}"),
+                i18n::t("tray_no_fz"),
+                &i18n::tf("tray_no_fz_body", &[&dir]),
             );
             return;
         }
@@ -174,7 +183,7 @@ impl Tray {
         if p::shell_open(&exe, Some(&self.exe_dir())) {
             self.last_start = Some(Instant::now());
         } else {
-            self.balloon("FancyZones 启动失败", "ShellExecute 返回失败");
+            self.balloon(i18n::t("tray_start_failed"), i18n::t("tray_start_failed_body"));
         }
     }
 
@@ -195,11 +204,11 @@ impl Tray {
 
         let editor = self.editor_path();
         if !std::path::Path::new(&editor).exists() {
-            self.balloon("找不到编辑器", &format!("缺少 {editor}"));
+            self.balloon(i18n::t("tray_no_editor"), &i18n::tf("tray_no_editor_body", &[&editor]));
             return;
         }
         if !p::shell_open(&editor, Some(&self.exe_dir())) {
-            self.balloon("编辑器启动失败", "ShellExecute 返回失败");
+            self.balloon(i18n::t("tray_editor_failed"), i18n::t("tray_start_failed_body"));
         }
     }
 
@@ -233,8 +242,8 @@ impl Tray {
     fn exit(&mut self) {
         let answer = p::msg(
             Some(self.hwnd),
-            "同时关闭 FancyZones 吗？",
-            "退出 FancyZones",
+            i18n::t("tray_exit_ask"),
+            i18n::t("tray_exit_title"),
             MB_YESNOCANCEL | MB_ICONQUESTION,
         );
         if answer == IDCANCEL {

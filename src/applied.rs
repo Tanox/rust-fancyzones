@@ -129,9 +129,14 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
     let _ = fs::remove_file(&tmp);
 
     match verify(&file, layout, monitor) {
-        Ok(()) => Ok(format!(
-            "已套用「{}」到 {} #{}（{}）",
-            layout.name, monitor.monitor, monitor.number, monitor.instance
+        Ok(()) => Ok(crate::i18n::tf(
+            "apply_ok",
+            &[
+                &layout.name,
+                &monitor.monitor,
+                &monitor.number.to_string(),
+                &monitor.instance,
+            ],
         )),
         Err(err) => {
             if bak.exists() {

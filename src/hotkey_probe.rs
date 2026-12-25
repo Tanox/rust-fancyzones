@@ -50,10 +50,7 @@ pub fn check_change(current: &Hotkey, next: &Hotkey) -> Result<(), String> {
     if available(next) {
         return Ok(());
     }
-    Err(format!(
-        "编辑器热键 {} 已被系统或其他程序占用，设置未保存。\n请换一个组合键后再保存。",
-        next.describe()
-    ))
+    Err(crate::i18n::tf("hotkey_conflict", &[&next.describe()]))
 }
 
 #[cfg(test)]
@@ -97,8 +94,8 @@ mod tests {
 
         assert!(!available(&candidate));
         let err = check_change(&Hotkey::default(), &candidate).unwrap_err();
-        assert!(err.contains("已被系统或其他程序占用"));
         assert!(err.contains("Ctrl + Alt + Shift + F9"));
+        assert!(!err.contains('{'));
 
         unsafe {
             let _ = UnregisterHotKey(None, 0x7A32);
