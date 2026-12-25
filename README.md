@@ -1,0 +1,92 @@
+# FancyZones 独立版
+
+把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个 91 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
+原版安装体积 678.9 MB，本版运行目录 34.6 MB。
+
+本仓库只放外壳部分（C#/WinForms）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。
+
+## 目录结构
+
+```
+app\                      可直接运行的独立版（双击 FancyZonesTray.exe）
+src\FancyZonesTray\       托盘 + 设置面板源码
+docs\                     界面截图
+dist\fancyzones-standalone.zip   打包好的发版包
+build.ps1                 编译外壳并组装 app\
+```
+
+## 功能
+
+托盘右键菜单：
+
+| 菜单项 | 说明 |
+|---|---|
+| 打开布局编辑器 | 与 Win+Shift+` 等效，双击托盘图标也行 |
+| 设置… | 打开设置面板（见下） |
+| 重启 FancyZones | 改完配置或主程序卡住时用 |
+| 打开配置目录 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
+| 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
+| 退出 | 可选同时关掉 FancyZones |
+
+设置面板覆盖 23 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键，本体立刻重注册）和**布局列表**（列出自定义布局、结构、当前用于哪些显示器，双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
+
+## 命令行
+
+外壳同时可当脚本工具用（输出会附着到调用它的终端）：
+
+```powershell
+# 查看当前值
+app\FancyZonesTray.exe --get
+
+# 改设置（两种写法都行，可一次写多个）
+app\FancyZonesTray.exe --set fancyzones_shiftDrag=True --set=fancyzones_highlight_opacity=25
+
+# 改编辑器热键（写的是热键对象，和面板同一条路径）
+app\FancyZonesTray.exe --sethotkey win+shift+192
+
+# 列出布局及其占用情况
+app\FancyZonesTray.exe --layouts
+
+# 打开设置面板 / 只打印配置文件路径
+app\FancyZonesTray.exe --settings
+app\FancyZonesTray.exe --path
+```
+
+写盘策略：先备份 `settings.json.bak`，再写临时文件、覆盖目标文件；不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。
+
+## 构建
+
+外壳：
+
+```powershell
+.\build.ps1                      # 编译到 app\，保留已有运行时文件
+.\build.ps1 -RuntimeSource "E:\Github\PowerToys\FancyZones-Standalone"
+```
+
+FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 spdlog 静态库）见另一份脚本 `E:\Github\PowerToys\build-fancyzones.ps1`，本仓库不重复这段流程。
+
+## 界面
+
+- `docs\settings-top.png` — 拖动与吸附 / 窗口行为 / 布局切换
+- `docs\settings-layouts.png` — 外观（含热键录制）、布局列表、排除应用
+
+## 文档
+
+| 文件 | 内容 |
+|---|---|
+| `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、为什么必须指定工作目录 |
+| `docs\settings-reference.md` | 全部设置项的键名/含义/类型/默认值，热键对象结构，命令行 |
+| `docs\roadmap.md` | 已完成 / 待做（布局切换、热键冲突检测、self-contained、多语言） |
+| `AGENTS.md` | 给 AI 代理的约定与踩坑清单 |
+
+## 已知限制
+
+- **热键冲突无提示**：录制后若组合键已被别的程序占用，本体只会往日志里写 error，界面不知道。
+- **布局只能看不能换**：列表是只读的，切换布局仍要在编辑器里操作（原因见 `docs\roadmap.md`）。
+- **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时。
+- **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
+- 托盘与编辑器都是 framework-dependent，托盘自身也需要 .NET 11 桌面运行时。
+
+## 与旧位置的关系
+
+先前先在 `E:\Github\PowerToys\FancyZones-Standalone\` 下试跑，现在源码与产物都迁到本目录，`app\` 才是当前版本（带设置面板）。旧目录可以删掉，自启快捷方式已经指向本目录。

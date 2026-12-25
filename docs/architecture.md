@@ -1,0 +1,87 @@
+# 架构说明
+
+## 为什么会有这个项目
+
+PowerToys 的 FancyZones 分成两半：
+
+- **模块本体**：`PowerToys.FancyZones.exe`（C++，负责拖拽吸附、注册热键、画分区）
+- **外壳**：托盘图标、设置界面、模块开关 —— 这些都在 `PowerToys.exe` 和 `Settings.exe` 里
+
+从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 91 KB 的 WinForms 托盘进程，加上设置面板和布局列表。
+
+## 进程与文件
+
+```
+FancyZonesTray.exe            托盘宿主（本项目）
+├─ 启动 → PowerToys.FancyZones.exe（工作目录固定为程序目录）
+├─ 设置面板 → 读写 settings.json
+└─ 开机自启 → Startup\FancyZones.lnk
+
+PowerToys.FancyZones.exe      模块本体（来自 PowerToys 源码构建）
+├─ 拖拽吸附、注册 Win+Shift+` 热键
+└─ 拉起 → PowerToys.FancyZonesEditor.exe（按文件名，靠工作目录/App Paths 找）
+```
+
+`PowerToys.FancyZonesEditor.exe` 是 WPF，框架依赖 .NET 11 桌面运行时。
+
+## 设置热加载链路
+
+这是整个设计的关键：**改配置不需要重启进程**。
+
+```
+FancyZonesTray 写 settings.json
+        ↓（ReadDirectoryChangesW）
+FancyZonesLib/Settings.cpp:66  FileWatcher 回调
+        ↓
+PostMessageW(HWND_BROADCAST, WM_PRIV_SETTINGS_CHANGED)
+        ↓
+FancyZones.cpp:1096 收到消息 → FancyZonesSettings::LoadSettings()
+        ↓
+逐项比较 → 变化项 NotifyObservers(SettingId::Xxx)
+        ↓
+FancyZones.cpp:1586 SettingsUpdate(id)
+  例：EditorHotkey → UnregisterHotKey + RegisterHotKey（新热键立即生效）
+```
+
+所以面板里的"保存并生效"只是写文件，不存在 IPC，也不需要重启。代价是写文件必须干净 —— 写坏一样会触发一次失败的 `LoadSettings`（保留旧值并打 warn 日志，不会崩）。
+
+写盘策略（`SettingsStore.cs`）：
+
+1. 备份 `settings.json.bak`
+2. 写 `settings.json.tmp`
+3. `File.Copy(tmp → settings.json, overwrite)` —— 覆盖同一文件才会触发修改通知
+4. 删 tmp
+
+不认识的键原样保留：整个 JSON 树读进 `JsonObject`，只改自己认识的 `properties.<id>.value`。
+
+## 为什么启动时要指定工作目录
+
+`FancyZonesLib/FancyZones.cpp` 约 851 行：
+
+```cpp
+ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirectory 未设置
+```
+
+`ShellExecuteEx` 不给 `lpDirectory` 时按调用进程的当前目录 + PATH + App Paths 解析。而 `StartFz()` 用 `ProcessStartInfo.WorkingDirectory` 明确指向程序目录，所以热键链路稳定。如果从空 Start-in 的快捷方式直接启动本体，热键就会静默失败 —— 这也是为什么托盘要接管启动。
+
+## 数据文件
+
+都在 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`：
+
+| 文件 | 内容 | 谁写 |
+|---|---|---|
+| `settings.json` | 模块级开关、颜色、热键、排除应用 | 本面板 / 原版设置界面 |
+| `applied-layouts.json` | 每个 `monitor-instance` 当前用的布局（uuid/type/zone-count/间距） | FancyZones 本体 |
+| `custom-layouts.json` | 用户自定义布局（uuid/name/type/info：行列、百分比、cell-child-map） | 布局编辑器 |
+| `default-layouts.json` | 内置模板（priority-grid 等） | 布局编辑器 |
+| `layout-hotkeys.json` | 布局快速切换热键 | 布局编辑器 |
+| `editor-parameters.json` | 主程序传给编辑器的上下文（当前分区、目标显示器等） | 本体在拉起编辑器前写 |
+| `app-zone-history.json` | 每个应用上次所在分区 | 本体 |
+
+注意 `applied-layouts.json` 以 `monitor-instance` 为主键，同一块屏在分辨率/接口变化后会生成新条目 —— 想改"当前布局"必须命中正确的 instance，否则改了不生效。
+
+## 单实例与共存
+
+本体有互斥量 `Local\PowerToys_FancyZones_InstanceMutex`，和原版 PowerToys 共用同一份配置目录。因此**不能与原版同时运行**，否则后启动的会直接退出。
+
+托盘自己也有互斥量 `Local\FancyZonesTray_SingleInstance`，防止重复托盘。
