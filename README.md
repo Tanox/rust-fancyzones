@@ -1,3 +1,5 @@
+![FancyZones 独立版：托盘 · 设置面板 · 布局列表](docs/banner.png)
+
 # FancyZones 独立版
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
