@@ -1,4 +1,4 @@
-# 编译 FancyZones 托盘外壳，并组装运行目录 app\
+# 编译 FancyZones 托盘外壳（Rust），并组装运行目录 app\
 # 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip] [-NoRestart]
 param(
     [string]$RuntimeSource = '',
@@ -9,13 +9,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $app = Join-Path $root 'app'
-$proj = Join-Path $root 'src\FancyZonesTray\FancyZonesTray.csproj'
+$crate = Join-Path $root 'Cargo.toml'
+$bin = Join-Path $root 'target\release\fancyzones-tray.exe'
+$appExe = Join-Path $app 'FancyZonesTray.exe'
 
 New-Item -ItemType Directory -Force -Path $app | Out-Null
 
-# 正在运行的托盘会锁住 app\FancyZonesTray.exe，PublishSingleFile 覆盖不了，
-# 报错是 "Unable to access file during bundling"，看不出根因，所以先停机。
-# 只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。
+# 正在运行的托盘会锁住 app\FancyZonesTray.exe，覆盖不了（报错是拒绝访问，看不出根因），
+# 所以先停机。只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。
 Write-Host '[1/4] 检查运行中的托盘'
 $running = @(Get-Process -Name 'FancyZonesTray' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
@@ -28,10 +29,19 @@ else {
     Write-Host '      没有需要结束的实例'
 }
 
-Write-Host '[2/4] 编译托盘外壳'
-dotnet publish $proj -c Release -r win-x64 --self-contained false `
-    /p:PublishSingleFile=true -o $app
-if ($LASTEXITCODE -ne 0) { throw "编译失败，退出码 $LASTEXITCODE" }
+Write-Host '[2/4] cargo build --release'
+Push-Location $root
+try {
+    cargo build --release --manifest-path $crate
+    if ($LASTEXITCODE -ne 0) { throw "cargo build 失败，退出码 $LASTEXITCODE" }
+}
+finally {
+    Pop-Location
+}
+if (-not (Test-Path -LiteralPath $bin)) { throw "没有产物：$bin" }
+
+# crate 名是 fancyzones-tray，对外仍叫 FancyZonesTray.exe（自启快捷方式、旧配置都按这个名字找）
+Copy-Item -LiteralPath $bin -Destination $appExe -Force
 
 # 运行时（FancyZones 主程序 + 编辑器）不在这里编译，缺失时从已有目录补
 $required = @('PowerToys.FancyZones.exe', 'PowerToys.FancyZonesEditor.exe')
@@ -56,6 +66,8 @@ if ($missing) {
         Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {
             $relative = $_.FullName.Substring($src.Length).TrimStart('\')
             if ([string]::IsNullOrWhiteSpace($relative)) { return }
+            # 外壳自己那份不许被源目录覆盖
+            if ($relative -ieq 'FancyZonesTray.exe') { return }
             $target = Join-Path $app $relative
             $targetFull = [System.IO.Path]::GetFullPath($target)
             if (-not $targetFull.StartsWith([System.IO.Path]::GetFullPath($app), [StringComparison]::OrdinalIgnoreCase)) {
@@ -102,6 +114,6 @@ if (-not $NoZip) {
 
 # 构建前要是停过托盘，把新版本起回来，别让用户机器上少个托盘图标
 if ($running.Count -gt 0 -and -not $NoRestart) {
-    Start-Process -FilePath (Join-Path $app 'FancyZonesTray.exe') -WorkingDirectory $app
+    Start-Process -FilePath $appExe -WorkingDirectory $app
     Write-Host '已重新启动托盘'
 }

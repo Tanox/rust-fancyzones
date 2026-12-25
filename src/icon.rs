@@ -1,0 +1,109 @@
+//! 程序化画托盘图标（不依赖图片资源）：深色圆角底 + 蓝色分区条。
+
+use std::ffi::c_void;
+use windows::core::BOOL;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, ICONINFO};
+
+const BG: [u8; 3] = [32, 32, 32];
+const FG: [u8; 3] = [0, 120, 215];
+
+pub fn tray_icon(size: i32) -> windows::Win32::UI::WindowsAndMessaging::HICON {
+    let size = size.max(16);
+    let scale = size as f32 / 32.0;
+    let mut pixels = vec![0u32; (size * size) as usize];
+
+    for y in 0..size {
+        for x in 0..size {
+            let mut cover = 0.0f32;
+            let mut color = [0u8; 3];
+            const SUB: i32 = 4;
+            for sy in 0..SUB {
+                for sx in 0..SUB {
+                    // 逻辑坐标回到 32×32 的设计网格
+                    let lx = (x as f32 + (sx as f32 + 0.5) / SUB as f32) / scale;
+                    let ly = (y as f32 + (sy as f32 + 0.5) / SUB as f32) / scale;
+
+                    if in_bars(lx, ly) {
+                        cover += 1.0;
+                        color = FG;
+                    } else if in_round_rect(lx, ly) {
+                        cover += 1.0;
+                        color = BG;
+                    }
+                }
+            }
+
+            let samples = (SUB * SUB) as f32;
+            let alpha = (cover / samples * 255.0).round() as u32;
+            let index = (y * size + x) as usize;
+            pixels[index] = (alpha << 24)
+                | ((color[2] as u32) << 16)
+                | ((color[1] as u32) << 8)
+                | color[0] as u32;
+        }
+    }
+
+    unsafe { build_hicon(size, &pixels) }
+}
+
+fn in_bars(x: f32, y: f32) -> bool {
+    (6.0..=14.0).contains(&x) && (6.0..=26.0).contains(&y)
+        || (17.0..=26.0).contains(&x) && (6.0..=15.0).contains(&y)
+        || (17.0..=26.0).contains(&x) && (18.0..=26.0).contains(&y)
+}
+
+/// 1..31 的 6px 圆角矩形
+fn in_round_rect(x: f32, y: f32) -> bool {
+    const LEFT: f32 = 1.0;
+    const TOP: f32 = 1.0;
+    const RIGHT: f32 = 31.0;
+    const BOTTOM: f32 = 31.0;
+    const RADIUS: f32 = 6.0;
+
+    if x < LEFT || x > RIGHT || y < TOP || y > BOTTOM {
+        return false;
+    }
+    let cx = x.clamp(LEFT + RADIUS, RIGHT - RADIUS);
+    let cy = y.clamp(TOP + RADIUS, BOTTOM - RADIUS);
+    let dx = x - cx;
+    let dy = y - cy;
+    dx * dx + dy * dy <= RADIUS * RADIUS
+}
+
+unsafe fn build_hicon(size: i32, pixels: &[u32]) -> windows::Win32::UI::WindowsAndMessaging::HICON {
+    let mut bmi = BITMAPINFO::default();
+    bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+    bmi.bmiHeader.biWidth = size;
+    bmi.bmiHeader.biHeight = -size;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB.0;
+
+    let mut bits: *mut c_void = std::ptr::null_mut();
+    let screen = GetDC(None);
+    let color = CreateDIBSection(Some(screen), &bmi, DIB_RGB_COLORS, &mut bits, None, 0);
+    ReleaseDC(None, screen);
+    let Ok(color) = color else {
+        return windows::Win32::UI::WindowsAndMessaging::HICON::default();
+    };
+
+    if !bits.is_null() {
+        std::ptr::copy_nonoverlapping(pixels.as_ptr(), bits as *mut u32, pixels.len());
+    }
+
+    // 单色掩码留空：alpha 通道已决定透明区域
+    let mask = CreateBitmap(size, size, 1, 1, None);
+    let info = ICONINFO {
+        fIcon: BOOL(1),
+        xHotspot: 0,
+        yHotspot: 0,
+        hbmMask: mask,
+        hbmColor: color,
+    };
+    let icon = CreateIconIndirect(&info).unwrap_or_default();
+
+    let _ = DeleteObject(HGDIOBJ(color.0));
+    let _ = DeleteObject(HGDIOBJ(mask.0));
+    icon
+}

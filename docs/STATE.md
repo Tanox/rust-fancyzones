@@ -4,6 +4,15 @@
 
 ## 上轮停在哪
 
+**第 3 轮（2026-12-25）**：外壳整体重构为 Rust（T-7）。要点：
+
+- `src\` 现在是 9 个 `.rs` 模块（`main/tray/ui/store/cli/icon/shortcut/platform/w32`），依赖只有 `windows 0.62` + `serde_json`；release profile 用 `opt-level="z"` + lto + strip，产物约 240 KB，不再需要 .NET 运行时。
+- 旧 C# 源码 `git mv` 到 `legacy\csharp\FancyZonesTray\`（9 个 rename，未删），不参与构建。
+- `build.ps1` 改成 `cargo build --release --offline` + 复制成 `app\FancyZonesTray.exe`；停机/重启、`-RuntimeSource`（会跳过源目录里的同名 exe，不反向覆盖）、许可文件拷贝、`-NoZip`/`-NoRestart` 均保留。
+- 实测对齐：CLI 六个命令输出与 C# 版逐字一致（含 `True/False`、`|` 连接的排除应用、`--set` 只认紧跟其后的一个参数这个语义）；托盘六项菜单 + 勾状态；21 个开关、热键录制落盘、排除应用 `\r` 分隔；写回 43 键顺序不变、`.bak` 与原文同 hash。
+- 面板三个渲染坑已解决并写进 `AGENTS.md`：分组框 z 序压住复选框（`SetWindowPos HWND_BOTTOM`）、滚动残影（容器不能 `WS_CLIPCHILDREN`，改成逐窗口 invalidation）、表头叠字（`WM_CTLCOLORSTATIC` 用 `OPAQUE`）。`WS_EX_COMPOSITED` 已试过并否决（毁 ListView 渲染）。
+- 差异：C# 版的 tooltip 未移植（面板文案已自带说明）。
+
 **第 2 轮（2026-12-25）**：许可合规修复（T-6）。核对结论与动作：
 
 - 上游 PowerToys 是 MIT（`Copyright (c) Microsoft Corporation. All rights reserved.`），另有 136 KB 的 `NOTICE.md`，其中 `spdlog`（第 1140 行）、`ModernWpf`（第 2631 行）与本项目产物相关。
@@ -22,9 +31,12 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip` 成功，`app\` 34.6 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 约 240 KB，单文件，不需要 .NET 运行时 |
+| 源码位置 | `src\*.rs`（Rust）；`legacy\csharp\` 为旧实现，不构建 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
+| 面板开关数 | 21（旧文案写 23 是错的） |
 | 自定义布局 | 6 个：4K竖屏 / 上方显示器 / 主显示器 / U2312HM-竖屏 / U2720Q-2 / U2790PQU竖屏 |
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
@@ -33,13 +45,14 @@
 
 ## 已知坑
 
-- **构建前有托盘在跑就必挂**：`build.ps1` 已自动处理，但如果手工跑 `dotnet publish -o app`，先自己关掉。
-- **CLI 输出不要用 `$x = exe ...` 或 `>`**：WinExe 抓不到，用 `cmd /c "... > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。
-- **CLI 恒返回 0**：`Main` 是 `void`，判断成败只能看输出内容。
-- **写 `settings.json` 必须走 `SettingsStore`**：它负责 `.bak`、临时文件替换、保留未知键（本体要求 `properties.<id>.value` 包装）。
+- **构建前有托盘在跑就必挂**：`build.ps1` 已自动处理；手工 `Copy-Item target\release\... app\` 前先自己关掉。
+- **CLI 输出不要用 `$x = exe ...` 或 `>`**：GUI 子系统进程（`windows_subsystem = "windows"`）抓不到，用 `cmd /c "... > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。
+- **CLI 恒返回 0**：判断成败只能看输出内容。
+- **写 `settings.json` 必须走 `store::SettingsStore`**：它负责 `.bak`、临时文件替换、保留未知键（本体要求 `properties.<id>.value` 包装）。
 - **`applied-layouts.json` 写错不报错**：本体静默回落默认布局，改前先备份（T-1 会碰）。
-- **面板布局坑**：`AutoSize` 套 `AutoSize` 会压成几像素；`Dock=Top` 反向堆叠且会反转 Tab 顺序；多行 TextBox 只认 `\r\n`。
-- **Win 键不在 `KeyEventArgs.Modifiers` 里**：要用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`。
+- **面板 Win32 坑**：分组框会盖住后建复选框（要 `SetWindowPos HWND_BOTTOM`）；滚动容器不能 `WS_CLIPCHILDREN`，否则残影；`WM_CTLCOLORSTATIC` 必须 `OPAQUE`，否则表头叠字；`WS_EX_COMPOSITED` 会毁 `SysListView32` 渲染；多行 Edit 只认 `\r\n`。
+- **Win 键不在键盘消息修饰位里**：要用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`。
+- **测试要用 `FANCYZONES_CONFIG_DIR`**：指到 `%TEMP%` 副本，测完清理；动自启前备份 `FancyZones.lnk`，测完还原并重新拉起旧目录托盘。
 - **本机环境限制**：读 GCM 里的 GitHub 凭据会弹授权窗（错过就超时失败）；直连 GitHub Releases 下大文件超时；装 VS 组件要走 UAC。
 
 ## 下一步
@@ -48,4 +61,6 @@
 
 ## 待用户决策
 
-- 无。仓库已公开，T-1 路线已定；发布动作仍需每次单独确认。
+- 部署是否切到 `E:\Github\rust-fancyzones\app\`：自启快捷方式目前仍指向旧运行目录 `E:\Github\powertoys-fancyzones\app\`，是否改指向本仓库产物、以及旧目录要不要停用。
+- `legacy\csharp\` 是否长期保留（现按"不删用户文件"保留，README 已说明它不参与构建）。
+- 发布动作（打 zip、发 Release）仍需每次单独确认。

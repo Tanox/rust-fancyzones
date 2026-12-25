@@ -2,7 +2,7 @@
 
 你是本项目唯一执行者。目标：按 `docs/TASKS.md` 逐项推进，直到全部完成且验收通过。
 
-本项目 = PowerToys FancyZones 的外壳（C#/WinForms 托盘 + 设置面板）+ 从源码单独构建的本体二进制。仓库里**只有外壳源码**，`app\` 是构建产物。
+本项目 = PowerToys FancyZones 的外壳（**Rust + 原生 Win32** 托盘 + 设置面板）+ 从源码单独构建的本体二进制。仓库里**只有外壳源码**，`app\` 是构建产物。旧 C#/WinForms 实现留在 `legacy\csharp\`，只作行为对照。
 
 ## 铁律
 
@@ -15,10 +15,10 @@
 ## 项目硬约束（违反就是返工）
 
 - **不改 PowerToys 源码**（`E:\Github\PowerToys`）。要改行为只能在外壳层做，本体行为靠写配置文件驱动。
-- **写配置只走 `FancyZonesSettingsStore`**：它负责 `.bak` 备份、临时文件替换、保留未知键。绕过它直接 `File.WriteAllText` 会破坏 `properties.<id>.value` 结构，本体就读不到。
-- **不引入新依赖**，不用 vcpkg。本机拉 GitHub Releases 会超时，外壳只用 SDK 自带组件（WinForms + `System.Text.Json`）。
+- **写配置只走 `store::SettingsStore`**（`src\store.rs`）：它负责 `.bak` 备份、临时文件替换、保留未知键。绕过它直接写文件会破坏 `properties.<id>.value` 结构，本体就读不到。
+- **不引入新依赖**，不用 vcpkg，cargo 一律 `--offline`。本机拉 GitHub Releases 会超时，外壳只用 `windows` + `serde_json` 两个 crate（已在本机 registry 缓存里）。
 - **`app\`、`dist\` 是产物**，不进版本库，也不许手工改里面的文件 —— 会被 `build.ps1` 覆盖。
-- 其余面板/热键/滚轮的坑见 `AGENTS.md`「硬约束」1–10 条，动界面或热键前必须读。
+- 其余面板/热键/Win32 的坑见 `AGENTS.md`「硬约束」1–12 条，动界面或热键前必须读。
 
 ## 每轮开始
 
@@ -30,11 +30,11 @@
 
 ## 执行中
 
-- 拆成最小可验证步骤，每步做完立刻构建（`.\build.ps1 -NoZip`）或跑对应 CLI 验证。
-- 改代码前先读现有实现，沿用既有风格与命名（`SettingsStore` 的键常量、`SettingsForm` 的 `BuildGroup` 分组写法、CLI 的 `--xxx` 长参数）。
-- 改面板布局时：不要 `AutoSize` 套 `AutoSize`；分组框按 `42 + 行数*28` 定高配 `Dock=Top`，且 `Dock=Top` 按加入顺序反向堆叠，加完要重排 `TabIndex`。
-- 改热键录制时：Win 键不在 `KeyEventArgs.Modifiers` 里，必须用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`。
-- 界面效果的验收要截图（`docs\*.png`），截图按窗口 rect 裁 —— 本机三显示器，`CenterScreen` 可能落在副屏。
+- 拆成最小可验证步骤，每步做完立刻 `cargo check --offline` / `.\build.ps1 -NoZip` 或跑对应 CLI 验证。提交前要求零 error 零 warning。
+- 改代码前先读现有实现，沿用既有风格与命名（`store.rs` 的键常量、`ui.rs` 的 `build_group` 分组写法、`cli.rs` 的 `--xxx` 长参数）。
+- 改面板布局时：分组框高度按 `42 + 行数*28` 定死；新建的复选框会被先建的分组框盖住，`build()` 末尾要 `SetWindowPos(.., HWND_BOTTOM, ..)` 把分组框压底；滚动容器**不要**加 `WS_CLIPCHILDREN`；不要给顶层加 `WS_EX_COMPOSITED`（会毁 ListView 渲染）。
+- 改热键录制时：Win 键不在键盘消息的修饰位里，必须用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`。
+- 界面效果的验收要截图（`docs\*.png`），截图按窗口 rect 裁 —— 本机三显示器，`CenterScreen` 可能落在副屏；全屏截图会超模型 5 MiB 限制。
 
 ## 每轮结束前
 
@@ -52,12 +52,12 @@
 
 ## 验收命令
 
-在项目根 `E:\Github\powertoys-fancyzones` 执行。前 5 条必须全绿才算基线正常。
+在项目根 `E:\Github\rust-fancyzones` 执行。前 5 条必须全绿才算基线正常。
 
 两个必须知道的坑：
 
-- 外壳的 CLI 总是返回 0（`Main` 是 `void`），判断成败只能看输出内容，不能靠 `$LASTEXITCODE`。
-- 外壳是 **GUI 子系统进程（WinExe）**，PowerShell 对它的标准输出不可靠：`$x = exe --get` 或 `exe --get > file` 会拿到**空字符串/0 字节**（PS 不等 GUI 进程退出）。必须用 `cmd /c` 重定向，或 `Start-Process -Wait -RedirectStandardOutput`。下面用一个小函数封住这件事。
+- 外壳的 CLI 总是返回 0，判断成败只能看输出内容，不能靠 `$LASTEXITCODE`。
+- 外壳是 **GUI 子系统进程**（`#![windows_subsystem = "windows"]`），PowerShell 对它的标准输出不可靠：`$x = exe --get` 或 `exe --get > file` 会拿到**空字符串/0 字节**（PS 不等 GUI 进程退出）。必须用 `cmd /c` 重定向，或 `Start-Process -Wait -RedirectStandardOutput`。下面用一个小函数封住这件事。
 
 ```powershell
 # 0. 先把 CLI 输出抓稳（后面每条都靠它）
@@ -70,7 +70,7 @@ function FzCli {
 }
 
 # 1. 编译外壳（唯一构建入口，产物落 app\，不打包）
-#    会自动结束并重启 app\ 里正在运行的托盘（否则 PublishSingleFile 覆盖不了 exe）
+#    会自动结束并重启 app\ 里正在运行的托盘（否则复制 exe 会因文件被锁失败）
 .\build.ps1 -NoZip
 
 # 2. 冒烟：外壳能定位并读取真实配置
@@ -104,8 +104,10 @@ git status --porcelain
 ## 项目地图
 
 ```
-src\FancyZonesTray\     外壳源码（Program.cs 入口+CLI / TrayContext.cs 托盘 / SettingsForm.cs 面板 /
-                        SettingsStore.cs 配置读写 / LayoutsStore.cs 布局读取 / HotkeyBox.cs 热键录制）
+src\                    外壳源码（Rust）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
+                        store.rs 配置读写 / cli.rs 命令 / icon.rs 图标 / shortcut.rs 自启 /
+                        platform.rs 系统调用 / w32.rs Win32 常量收口
+legacy\csharp\          旧 C#/WinForms 实现，只读对照，不构建
 app\                    可直接运行目录，构建产物
 dist\                   发版 zip，构建产物
 docs\TASKS.md           唯一任务清单
@@ -113,7 +115,7 @@ docs\STATE.md           接力状态与已知坑
 docs\roadmap.md         待做项来源
 docs\architecture.md    进程结构与设置热加载链路
 docs\settings-reference.md  全部设置项的键名/类型/默认值
-AGENTS.md               构建命令与 10 条硬约束
+AGENTS.md               构建命令与 12 条硬约束
 ```
 
 远端：`https://github.com/sutchan/powertoys-fancyzones`（当前私有）。推送用 `git push`，凭据在 GCM 里，不需要手工登录。

@@ -1,0 +1,53 @@
+# 变更日志
+
+本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+- 无（尚未提交的新改动）
+
+## [2.0.0] - 2026-12-25
+
+### 重大变更
+
+- **外壳由 C#/WinForms 整体重写为 Rust + 原生 Win32**。产物从约 91 KB 的 framework-dependent 程序（需 .NET 11 桌面运行时）变为约 240 KB 的单文件，不再依赖 .NET 运行时。
+- 旧 C# 源码迁移到 `legacy\csharp\FancyZonesTray\`，仅作行为对照，不参与构建。
+- 依赖只保留 `windows 0.62` 与 `serde_json` 两个 crate。
+
+### 对齐行为
+
+- 托盘右键菜单六项：打开布局编辑器 / 设置… / 重启 FancyZones / 打开配置目录 / 开机自启（带勾）/ 退出。
+- 设置面板：21 个布尔开关 + 分区高亮色 + 高亮不透明度 + 排除应用列表 + 编辑器热键录制 + 只读布局列表。
+- 命令行：`--get` / `--set` / `--sethotkey` / `--layouts` / `--path` / `--settings`，输出与旧版逐字一致。
+- 配置写回保留未知键（43 键顺序不变），`.bak` 备份 + 临时文件替换策略不变。
+- 单实例、开机自启快捷方式重建逻辑不变。
+
+### 修复
+
+- 滚动面板后，列表表头会混入上方残留的旧文字（`SysHeader32` 不擦底色）；现对表头单独重绘。
+
+### 构建
+
+- `build.ps1` 改为 `cargo build --release --offline` + 复制成 `app\FancyZonesTray.exe`，其余停机/重启、补运行时、许可文件、打包逻辑保留。
+
+## [1.0.1] - 2026-12-25
+
+### 修复
+
+- 许可合规：`app\` 与发版包此前不含许可文件（MIT 要求随副本附带声明）。新增 `THIRD-PARTY-NOTICES.md`，`build.ps1` 打包前拷贝 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 进 `app\`。
+- `LICENSE` 版权人改为 Sutchan，并保持纯 MIT 正文（避免被 GitHub 误判为 Other）。
+
+## [1.0.0] - 2026-12-25
+
+### 新增
+
+- 从 PowerToys 源码单独构建 FancyZones 本体（C++）。
+- C#/WinForms 托盘宿主：图标、编辑器入口、重启、配置目录、开机自启、退出。
+- 设置面板：开关组 + 高亮色 + 不透明度 + 排除应用。
+- 设置热加载（依赖本体 FileWatcher，无需重启）。
+- 命令行 `--get` / `--set` / `--sethotkey` / `--layouts` / `--path`。
+- 只读布局列表、编辑器热键录制、自启快捷方式自动重建。
+
+---
+
+> 注：本项目是 PowerToys FancyZones 的**非官方外壳**，与 Microsoft 无关联，也未获其认可或背书。上游本体（吸附、热键、布局编辑）的功能不在此处维护。

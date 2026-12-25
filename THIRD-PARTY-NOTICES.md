@@ -5,11 +5,21 @@
 
 ## 仓库许可结构
 
-- **本仓库原创部分**（`src\FancyZonesTray\`、`build.ps1`、`docs\`）：MIT，`Copyright (c) 2026 Sutchan`，全文见 [`LICENSE`](LICENSE)。该文件保持标准 MIT 正文，不加附注，以便 GitHub 正确识别许可类型 —— 说明性内容都放在本文件。
+- **本仓库原创部分**（`src\`（Rust）、`build.ps1`、`docs\`）：MIT，`Copyright (c) 2026 Sutchan`，全文见 [`LICENSE`](LICENSE)。该文件保持标准 MIT 正文，不加附注，以便 GitHub 正确识别许可类型 —— 说明性内容都放在本文件。
 - **`app\` 与 zip 里的 FancyZones 本体**：Microsoft PowerToys，MIT，`Copyright (c) Microsoft Corporation. All rights reserved.`，全文见下。
-- **第三方库**：清单见下，均为 MIT，唯一例外是 `Microsoft.Windows.SDK.NET.dll`。
+- **第三方库**：外壳只静态链接两个 crate（见下）；`app\` 里的 .NET 组件随本体二进制分发，清单见下。
 
-版本号取自本机 NuGet 缓存里对应包的 `.nuspec`（`%USERPROFILE%\.nuget\packages\<包名>\<版本>\`），不是估计值。
+版本号取自本机 NuGet 缓存里对应包的 `.nuspec`（`%USERPROFILE%\.nuget\packages\<包名>\<版本>\`）与 `Cargo.lock`，不是估计值。
+
+## 外壳链接的 Rust crate
+
+| crate | 版本 | 许可 | 来源 |
+|---|---|---|---|
+| `windows` | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `windows-core` / `windows-link` / `windows-result` / `windows-strings` | 随 `windows` 解析 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| `serde` / `serde_json` | 随 `Cargo.lock` | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+
+这些 crate 以静态链接方式编入 `FancyZonesTray.exe`，不产生额外分发文件；`cargo build --release` 加 `strip`，产物里不含源码。
 
 ## 清单
 
@@ -61,4 +71,4 @@ PowerToys、FancyZones、Microsoft 是 Microsoft Corporation 的商标。本项�
 
 ## 本仓库原创部分
 
-`src\FancyZonesTray\` 下的外壳源码、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。
+`src\` 下的 Rust 外壳源码、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。`legacy\csharp\` 是同一作者的旧实现，仅供对照，不参与构建。

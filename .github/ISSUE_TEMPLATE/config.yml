@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 提问 / 使用帮助
+    url: https://github.com/Tanox/rust-fancyzones/issues/new
+    about: 使用中遇到问题？先看 SUPPORT.md，再提一个「Bug 报告」或普通 Issue。
+  - name: 上游 PowerToys
+    url: https://github.com/microsoft/PowerToys
+    about: 本体（吸附、热键、布局编辑）的问题请报告给微软 PowerToys 仓库。

@@ -37,7 +37,6 @@
 | `fancyzones_span_zones_across_monitors` | 分区横跨多显示器 | bool | false | ✅ |
 | `fancyzones_show_on_all_monitors` | 所有显示器同一布局 | bool | false | ✅ |
 | `fancyzones_moveWindowsBasedOnPosition` | 按窗口位置而非鼠标位置判定 | bool | false | ⬜ |
-| `fancyzones_openWindowOnActiveMonitor` | 同上（见上表） | bool | false | ✅ |
 
 ## 布局切换
 
@@ -90,7 +89,7 @@
 
 `code` 是 Win32 虚拟键码（`VK_OEM_3` = 192）。改这个值会触发本体 `UnregisterHotKey` + `RegisterHotKey`，无需重启。
 
-面板里点击热键框直接按组合键即可录制（Win 不在 `KeyData` 里，实现上靠 `GetAsyncKeyState` 判定四个修饰键）；命令行用 `--sethotkey win+shift+192` 或 `--sethotkey=ctrl+alt+K`。
+面板里点击热键框直接按组合键即可录制（Win 不在键盘消息的修饰位里，实现上靠 `GetAsyncKeyState` 判定四个修饰键）；命令行用 `--sethotkey win+shift+192` 或 `--sethotkey=ctrl+alt+K`。
 
 ## 其它
 
@@ -113,3 +112,5 @@ app\FancyZonesTray.exe --settings                     # 打开面板
 ```
 
 `--set` 的类型推断：能解析成 bool 就写 bool（颜色键除外，始终按字符串），能解析成 int 就写 int，否则写字符串。
+
+`--set` 只认紧跟其后的那一个 `键=值` 参数，后续裸参数被忽略（与旧版行为一致）。

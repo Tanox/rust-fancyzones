@@ -7,7 +7,7 @@ PowerToys 的 FancyZones 分成两半：
 - **模块本体**：`PowerToys.FancyZones.exe`（C++，负责拖拽吸附、注册热键、画分区）
 - **外壳**：托盘图标、设置界面、模块开关 —— 这些都在 `PowerToys.exe` 和 `Settings.exe` 里
 
-从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 91 KB 的 WinForms 托盘进程，加上设置面板和布局列表。
+从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 240 KB 的单文件托盘进程（Rust + 原生 Win32，不依赖 .NET），加上设置面板和布局列表。
 
 ## 进程与文件
 
@@ -45,14 +45,29 @@ FancyZones.cpp:1586 SettingsUpdate(id)
 
 所以面板里的"保存并生效"只是写文件，不存在 IPC，也不需要重启。代价是写文件必须干净 —— 写坏一样会触发一次失败的 `LoadSettings`（保留旧值并打 warn 日志，不会崩）。
 
-写盘策略（`SettingsStore.cs`）：
+写盘策略（`src\store.rs`）：
 
 1. 备份 `settings.json.bak`
 2. 写 `settings.json.tmp`
-3. `File.Copy(tmp → settings.json, overwrite)` —— 覆盖同一文件才会触发修改通知
+3. `std::fs::copy(tmp → settings.json)` —— 覆盖同一文件才会触发修改通知
 4. 删 tmp
 
-不认识的键原样保留：整个 JSON 树读进 `JsonObject`，只改自己认识的 `properties.<id>.value`。
+不认识的键原样保留：整个 JSON 树读进 `serde_json::Map`（开启 `preserve_order`，顺序不变），只改自己认识的 `properties.<id>.value`。
+
+## 外壳内部结构
+
+Rust 版没有 GUI 框架，全部是 Win32：
+
+| 模块 | 职责 |
+|---|---|
+| `main.rs` | 单实例互斥量、`--xxx` 分流到 `cli`、`Comctl32` 初始化、启动托盘消息循环 |
+| `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支） |
+| `ui.rs` | 设置面板：一个自绘滚动容器 + 手排的分组框、复选框、SysListView32、多行 Edit |
+| `icon.rs` | 用 GDI 现画托盘图标，不落 `ICO` 资源文件 |
+| `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
+| `platform.rs` / `w32.rs` | 宽字符串、控制台附着、进程启停、字体、控件常量收口 |
+
+面板是纯同步代码：`WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_VSCROLL` 里直接改状态，点「保存并生效」时一次性 `store.save()`。
 
 ## 为什么启动时要指定工作目录
 
@@ -62,7 +77,7 @@ FancyZones.cpp:1586 SettingsUpdate(id)
 ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirectory 未设置
 ```
 
-`ShellExecuteEx` 不给 `lpDirectory` 时按调用进程的当前目录 + PATH + App Paths 解析。而 `StartFz()` 用 `ProcessStartInfo.WorkingDirectory` 明确指向程序目录，所以热键链路稳定。如果从空 Start-in 的快捷方式直接启动本体，热键就会静默失败 —— 这也是为什么托盘要接管启动。
+`ShellExecuteEx` 不给 `lpDirectory` 时按调用进程的当前目录 + PATH + App Paths 解析。而托盘启动本体时用 `Command::current_dir(程序目录)` 明确指向程序目录（`platform.rs`），所以热键链路稳定。如果从空 Start-in 的快捷方式直接启动本体，热键就会静默失败 —— 这也是为什么托盘要接管启动。
 
 ## 数据文件
 

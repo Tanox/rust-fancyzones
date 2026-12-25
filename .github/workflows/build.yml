@@ -1,0 +1,74 @@
+name: CI
+
+# 外壳是 Win32 专属（windows crate + MSVC manifest 链接），只能在 Windows 上构建。
+# 「多端」在这里落在 Windows 的多个目标架构：x86_64 与 aarch64。
+# 完整的可分发目录（app\，含 PowerToys 本体二进制）不在本仓库，CI 只构建外壳 exe。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        # 不加 -D warnings：当前还有若干 clippy 提示待清理，先保持不阻断。
+        run: cargo clippy --locked --all-targets
+
+      - name: Test
+        # 目前没有单元测试，此步保证 test 配置能编译，未来加测试后自动生效。
+        run: cargo test --locked
+
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-pc-windows-msvc
+          - aarch64-pc-windows-msvc
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fancyzones-tray-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/fancyzones-tray.exe
+          if-no-files-found: error

@@ -1,0 +1,72 @@
+name: Bug 报告
+description: 报告托盘、设置面板或 CLI 的缺陷
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢报告问题。请先确认它属于**外壳**（托盘 / 设置面板 / 命令行 / 配置读写）的范畴；本体吸附、热键注册、布局编辑的问题请去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)。
+  - type: textarea
+    id: describe
+    attributes:
+      label: 问题描述
+      description: 用一两句话说明发生了什么。
+      placeholder: 例如：滚动设置面板到底部后，表头混入了旧文字。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序列出能稳定复现的步骤。
+      placeholder: |
+        1. 打开设置面板
+        2. 滚动到底部
+        3. 观察布局列表表头
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 你期望发生什么。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 实际发生了什么。
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: CLI 输出 / 截图
+      description: 如有相关 CLI 输出或截图，贴在这里。
+      placeholder: |
+        注意：外壳是 GUI 子系统进程，PowerShell 直接抓不到 stdout，
+        请用 cmd /c "app\FancyZonesTray.exe --get > file" 取输出。
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      description: Windows 版本号，例如 Windows 11 24H2。
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 外壳版本（Release tag）或提交哈希。
+      placeholder: v2.0.0
+    validations:
+      required: true
+  - type: input
+    id: rust
+    attributes:
+      label: Rust 版本（若自行构建）
+      description: `rustc --version` 的输出。
+      placeholder: rustc 1.8x.x

@@ -4,14 +4,14 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个 91 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
-原版安装体积 678.9 MB，本版运行目录 34.6 MB。
+把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个 240 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
+原版安装体积 678.9 MB，本版运行目录 34.7 MB。
 
-本仓库只放外壳部分（C#/WinForms）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。
+本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。重写前的 C#/WinForms 版本留在 `legacy\csharp\` 作对照，不再构建。
 
 ## 下载
 
-[Releases 页面](https://github.com/sutchan/powertoys-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`（9.8 MB，解压 34.6 MB / 37 个文件），解压后双击 `FancyZonesTray.exe`。需要 .NET 11 桌面运行时。
+[Releases 页面](https://github.com/sutchan/powertoys-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；只有布局编辑器（本体拉起的那一个）仍依赖 .NET 11 桌面运行时。
 
 不想下二进制就克隆源码自己编，见下面的「构建」。
 
@@ -19,10 +19,20 @@
 
 ```
 app\                      可直接运行的独立版（双击 FancyZonesTray.exe），构建产物，不进版本库
-src\FancyZonesTray\       托盘 + 设置面板源码
+src\                      托盘 + 设置面板源码（Rust）
+  main.rs                 入口：CLI 分流、单实例、comctl32 初始化
+  tray.rs                 托盘图标、右键菜单、拉起/结束本体
+  ui.rs                   设置面板（Win32 控件手工布局）
+  store.rs                settings.json 读写、布局数据
+  cli.rs                  --get / --set / --sethotkey / --layouts / --path
+  icon.rs                 代码绘制的托盘图标
+  shortcut.rs             开机自启快捷方式（IShellLink）
+  platform.rs             Win32 小工具（宽字符串、控制台、进程、字体）
+  w32.rs                  控件常量与结构体的收口层
+legacy\csharp\            重写前的 C#/WinForms 实现，只读参考
 docs\                     架构、设置项对照、路线图、界面截图
 dist\fancyzones-standalone.zip   打包好的发版包，构建产物，不进版本库
-build.ps1                 编译外壳并组装 app\
+build.ps1                 cargo 构建并组装 app\
 ```
 
 ## 功能
@@ -38,7 +48,7 @@ build.ps1                 编译外壳并组装 app\
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
-设置面板覆盖 23 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键，本体立刻重注册）和**布局列表**（列出自定义布局、结构、当前用于哪些显示器，双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
+设置面板覆盖 21 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键，本体立刻重注册）和**布局列表**（列出自定义布局、结构、当前用于哪些显示器，双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
 
 ## 命令行
 
@@ -48,8 +58,9 @@ build.ps1                 编译外壳并组装 app\
 # 查看当前值
 app\FancyZonesTray.exe --get
 
-# 改设置（两种写法都行，可一次写多个）
-app\FancyZonesTray.exe --set fancyzones_shiftDrag=True --set=fancyzones_highlight_opacity=25
+# 改设置（两种写法都行）
+app\FancyZonesTray.exe --set fancyzones_shiftDrag=True
+app\FancyZonesTray.exe --set=fancyzones_highlight_opacity=25
 
 # 改编辑器热键（写的是热键对象，和面板同一条路径）
 app\FancyZonesTray.exe --sethotkey win+shift+192
@@ -66,11 +77,22 @@ app\FancyZonesTray.exe --path
 
 ## 构建
 
-外壳：
+需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。
 
 ```powershell
-.\build.ps1                      # 编译到 app\，保留已有运行时文件
+.\build.ps1                      # cargo build --release，产物到 app\，并打 dist\zip
 .\build.ps1 -RuntimeSource "<已有的独立版目录>"   # 顺便补齐缺失的运行时文件
+.\build.ps1 -NoZip                            # 不打 zip
+.\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
+```
+
+单独调试也可以直接 `cargo build --release`，产物在 `target\release\fancyzones-tray.exe`。
+
+开发时如果不想动真实配置，用环境变量把配置目录指到临时目录：
+
+```powershell
+$env:FANCYZONES_CONFIG_DIR = "$env:TEMP\fz-test"
+Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_CONFIG_DIR
 ```
 
 FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 spdlog 静态库）在 PowerToys 源码树里构建，本仓库不重复这段流程；构建产物拷进 `app\` 即可被外壳使用。
@@ -89,18 +111,20 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 
 | 文件 | 内容 |
 |---|---|
+| `CHANGELOG.md` | 各版本变更记录 |
 | `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、为什么必须指定工作目录 |
 | `docs\settings-reference.md` | 全部设置项的键名/含义/类型/默认值，热键对象结构，命令行 |
-| `docs\roadmap.md` | 已完成 / 待做（布局切换、热键冲突检测、self-contained、多语言） |
+| `docs\roadmap.md` | 已完成 / 待做（布局切换、热键冲突检测、多语言） |
 | `AGENTS.md` | 给 AI 代理的约定与踩坑清单 |
+| `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |
 
 ## 已知限制
 
 - **热键冲突无提示**：录制后若组合键已被别的程序占用，本体只会往日志里写 error，界面不知道。
 - **布局只能看不能换**：列表是只读的，切换布局仍要在编辑器里操作（原因见 `docs\roadmap.md`）。
-- **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时。
+- **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时（托盘不需要）。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
-- 托盘与编辑器都是 framework-dependent，托盘自身也需要 .NET 11 桌面运行时。
+- **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。
 
 ## 与旧位置的关系
 
@@ -108,8 +132,7 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 
 ## 许可
 
-- **本仓库原创部分**（`src\FancyZonesTray\`、`build.ps1`、`docs\`）：MIT，Copyright (c) 2026 Sutchan，见 [`LICENSE`](LICENSE)。
+- **本仓库原创部分**（`src\`、`build.ps1`、`docs\`）：MIT，Copyright (c) 2026 Sutchan，见 [`LICENSE`](LICENSE)。
 - **`app\` 与发版 zip 里的 FancyZones 本体**：由 Microsoft PowerToys 源码构建，MIT，Copyright (c) Microsoft Corporation，许可全文附在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
-- **第三方组件**：ModernWpfUI、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.*、CsWinRT、System.Management 均为 MIT；`Microsoft.Windows.SDK.NET.dll` 按 Windows SDK 许可随应用分发。版本与条款逐项列在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
+- **第三方组件**：外壳用到的 `windows` / `serde_json` crate 为 MIT 或 Apache-2.0；`app\` 里随本体分发的 ModernWpfUI、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.*、CsWinRT、System.Management 均为 MIT；`Microsoft.Windows.SDK.NET.dll` 按 Windows SDK 许可随应用分发。版本与条款逐项列在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
 - **商标**：PowerToys、FancyZones、Microsoft 为 Microsoft Corporation 商标，本项目与其无关联、未获背书。
-

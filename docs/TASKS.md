@@ -28,13 +28,13 @@
 
 验收：拿一个已被占用的组合键（例如另一个程序注册过的）录制保存时，面板给出明确提示，`settings.json` 里旧热键保持不动。
 
-### T-3 self-contained 发布
+### T-3 编辑器 self-contained 发布
 
 来源：`docs/roadmap.md` 待做 3。
 
-托盘与编辑器目前都是框架依赖，裸机要另装 .NET 11 桌面运行时。改 `-p:SelfContained=true` 体积 +约 100 MB，需重走一遍 `FancyZonesEditor` 的发布流程。
+托盘已与 .NET 解耦（Rust 单文件，240 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
 
-验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用。
+验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
 
 ### T-4 托盘界面多语言
 
@@ -54,12 +54,13 @@
 
 ## 已完成
 
+- **T-7 用 Rust 完整重构外壳**（2026-12-25）：C#/WinForms 外壳（`src\FancyZonesTray\`，9 个 .cs + csproj）整体改写为 Rust + 原生 Win32（`src\` 9 个模块），旧码 `git mv` 到 `legacy\csharp\FancyZonesTray\` 只作对照。行为逐项对齐：托盘六项菜单、21 个开关 + 高亮色 + 不透明度 + 排除应用 + 热键录制 + 只读布局列表、`--get/--set/--sethotkey/--layouts/--path/--settings`、单实例、开机自启、`.bak` + 临时文件 + 保留未知键（43 键顺序不变）。`build.ps1` 改为 `cargo build --release`，产物从 91 KB（需 .NET 11）降到约 240 KB 单文件（免运行时）。零 error 零 warning。
 - **T-6 许可合规修复（A+B）**（2026-12-25）：对照上游核对后，源码层合规、二进制分发不合规（`app\` 与 zip 里 0 个许可文件，MIT 要求随副本附带声明）。已改 `LICENSE`（版权人 Sutchan，保持纯 MIT 正文以免 GitHub 误判成 Other）、新建 `THIRD-PARTY-NOTICES.md`（8 组组件的版本与条款，逐条取自 NuGet 缓存里的 `.nuspec`，附 Microsoft MIT 全文）、README 加非官方声明与「许可」段、`build.ps1` 打包前把两个许可文件拷进 `app\`。产物 37 → 39 文件，仓库转公开，`v1.0.1` 资产已换成带许可的包。
 - **T-0 建立接力基础设施**（2026-12-25）：建 `docs/TASKS.md`、`docs/STATE.md`；同时修掉两个基线缺陷——构建被运行中的托盘锁文件搞挂（`build.ps1` 加停机/重启）、CLI 输出在 PowerShell 里抓不到（`Program.cs` 不再对重定向的输出调 `AttachConsole`，文档改用 `cmd /c` 取值）。
 - 从 PowerToys 源码单独构建 FancyZones 本体（静态 CRT + LTCG，1.11 MB）
 - 托盘宿主：图标、编辑器入口、重启、配置目录、开机自启、退出
 - 启动时锁定工作目录，修掉热键找不到编辑器的隐患
-- 设置面板：23 个开关 + 高亮色 + 不透明度 + 排除应用
+- 设置面板：21 个开关 + 高亮色 + 不透明度 + 排除应用
 - 设置热加载（依赖本体自带 FileWatcher，无需重启）
 - 命令行 `--get / --set / --sethotkey / --layouts / --path`
 - 自启快捷方式在程序搬目录后自动重建
