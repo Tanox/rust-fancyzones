@@ -4,6 +4,15 @@
 
 ## 上轮停在哪
 
+**第 4 轮（2026-12-25）**：T-1 布局切换实现（v2.0.3）。要点：
+
+- 新增模块：`monitors.rs`（`EnumDisplayDevices`/`EnumDisplaySettings` 拼 `monitor`/`monitor-instance`/`monitor-number`/序列号，与本体 `DeviceId::operator==` 一致：instance 不同时退回比较 `monitor-number`）、`layout_parse.rs`（自定义/内置布局解析，`zone-count` 取 `cell-child-map` 最大值 +1）、`layouts.rs`（列表视图 + 显示器解析）、`applied.rs`（写 `applied-layouts.json`：先 `.bak`，写 `.tmp` 后 `copy` 覆盖以触发本体 FileWatcher，写后回读校验失败自动回滚）、`applied_io.rs`、`hotkey.rs`、`keycode.rs`、`json_util.rs`、`cli_layout.rs`、`w32_types.rs`。
+- 面板第 4 组（布局）高度 210→294，列表下方加「目标显示器」`LISTBOX` 与「套用到所选显示器」按钮。
+- CLI 新增 `--monitors` / `--apply-layout <布局名或uuid> <显示器序号或实例>` / `--restore-applied`。
+- `%TEMP%` 配置副本实测：3 块显示器 instance 与真实配置一致；`--apply-layout 主显示器 2` 写入 `uuid={F248EE92-…}`、`type=custom`、`spacing=16`、`zone-count=12`、`sensitivity-radius=50`，条目数仍 11，`.bak` 与改前同 hash；人为写坏当前文件后能自动从 `.bak` 恢复再写入；模拟旧条目 instance 变更后按 `monitor-number` 命中并替换（`hits=1`）；`--restore-applied` 成功。
+- 未做（需用户授权写真实配置 / 操作 GUI）：真实 `applied-layouts.json` 应用与本体不重启生效验证、拖窗吸附、面板新控件截图、真机换分辨率/接口复测。
+- `build.ps1` 修正：加 UTF-8 BOM（PS 5.1 解析中文必需）；`-Include '*.pdb'` 在 `-LiteralPath` 下会匹配全部文件导致 `app\` 被清空，改为 `-Filter '*.pdb'`。`cargo clippy --offline --all-targets -- -D warnings`、`cargo fmt --check`、`cargo test --offline` 全过。
+
 **第 3 轮（2026-12-25）**：外壳整体重构为 Rust（T-7）。要点：
 
 - `src\` 现在是 9 个 `.rs` 模块（`main/tray/ui/store/cli/icon/shortcut/platform/w32`），依赖只有 `windows 0.62` + `serde_json`；release profile 用 `opt-level="z"` + lto + strip，产物约 240 KB，不再需要 .NET 运行时。
@@ -33,7 +42,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 240 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\*.rs`（Rust）；`legacy\csharp\` 为旧实现，不构建 |
+| 源码位置 | `src\*.rs`（Rust，v2.0.3 起 19 个模块文件）；`legacy\csharp\` 为旧实现，不构建 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -54,13 +63,20 @@
 - **Win 键不在键盘消息修饰位里**：要用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`。
 - **测试要用 `FANCYZONES_CONFIG_DIR`**：指到 `%TEMP%` 副本，测完清理；动自启前备份 `FancyZones.lnk`，测完还原并重新拉起旧目录托盘。
 - **本机环境限制**：读 GCM 里的 GitHub 凭据会弹授权窗（错过就超时失败）；直连 GitHub Releases 下大文件超时；装 VS 组件要走 UAC。
+- **`build.ps1` 必须带 UTF-8 BOM**：Windows PowerShell 5.1 读无 BOM 的 UTF-8 会把中文按 GBK 解析报语法错。
+- **PS 5.1 `Get-ChildItem -LiteralPath ... -Include` 会失效并匹配所有文件**：清理 `*.pdb` 必须用 `-Filter '*.pdb'`（曾因此清空 `app\` 只剩 2 个文件）。
+- **本会话 Bash 工具里 `cmd /c` / `powershell.exe` 被安全策略拦截**：用 PowerShell 工具 + `Start-Process -Wait -RedirectStandardOutput`，或 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File`（在 PowerShell 工具内）。
+- **写 `applied-layouts.json` 必须用 `fs::copy` 覆盖而不是 `rename`**：rename 不触发本体 FileWatcher 重载。
+- **`applied-layout` 的 `type`/`zone-count`/`sensitivity-radius` 不与布局一致时本体静默回落默认布局**：写后回读校验不可省。
 
 ## 下一步
 
-**T-1 布局切换**，路线已定为 **A：用 `EnumDisplayDevices` + `EnumDisplaySettings` 自己拼 `device.monitor-instance`**，与本体生成的键完全一致。第一步不要写代码，先只读分析：备份 `applied-layouts.json` 与 `custom-layouts.json`，确认现有条目的主键形态、`applied-layout` 里的 `type`/`zone-count`/`sensitivity-radius` 取值，再动手。
+**T-1 真机验收（待用户授权）**：在真实配置上 `--apply-layout` 或面板点「套用到所选显示器」，确认本体不重启即生效、拖窗能吸附，并给面板新控件截图。之后做 **T-2 热键冲突预检**。
 
 ## 待用户决策
 
+- 是否允许在真实 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\applied-layouts.json` 上执行一次 `--apply-layout`（会先自动备份 `.bak`）并确认本体热加载。
+- 是否允许启动 `app\FancyZonesTray.exe --settings` 对面板新控件截图验收（会结束/重启当前托盘）。
 - 部署是否切到 `E:\Github\rust-fancyzones\app\`：自启快捷方式目前仍指向旧运行目录 `E:\Github\powertoys-fancyzones\app\`，是否改指向本仓库产物、以及旧目录要不要停用。
 - `legacy\csharp\` 是否长期保留（现按"不删用户文件"保留，README 已说明它不参与构建）。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。

@@ -7,18 +7,16 @@
 
 按顺序做，一次一条。
 
-### T-1 布局切换：面板里选布局，套到指定显示器
+### T-1 布局切换：面板里选布局，套到指定显示器（实现完成，待真机验收）
 
 来源：`docs/roadmap.md` 待做 1。
 
-要写 `applied-layouts.json`。难点不在写文件，在条目主键是 `device.monitor-instance`（形如 `5&2b41c003&3&UID413957`），分辨率或接口一变就生成新条目。
+进度（第 4 轮）：代码与文档已完成并提交（v2.0.3）。面板新增「目标显示器」选择与「套用到所选显示器」按钮；命令行新增 `--monitors` / `--apply-layout` / `--restore-applied`；新增 `monitors` / `layout_parse` / `layouts` / `applied` / `applied_io` 等模块。已在 `%TEMP%` 配置副本上验证：`monitor-instance` 与真实配置一致、写入字段与目标布局一致、`.bak` 与改前同 hash、坏文件自动从 `.bak` 恢复、模拟 instance 变更后按 `monitor-number` 命中替换、`--restore-applied` 可回滚。
 
-`applied-layout` 里必须带上与目标布局一致的 `type`、`zone-count`、`sensitivity-radius`；写错的后果不是崩溃，而是本体解析失败后静默回落到默认布局。
-
-验收：
+剩余验收（涉及写真实配置与 GUI，按铁律 3 需用户确认后再做）：
 - 选一个自定义布局套到某显示器，本体不重启即生效（拖窗口进分区能吸附）
-- `applied-layouts.json` 改动前有备份，解析失败能从备份恢复
-- 换分辨率/换接口后再套一次，仍然落在正确显示器上
+- 面板新控件（显示器下拉 + 套用按钮）实际显示与点击效果截图确认
+- 真机换分辨率/换接口后再套一次仍落在同一块屏（目前只做了模拟 instance 变更）
 
 ### T-2 编辑器热键冲突预检
 

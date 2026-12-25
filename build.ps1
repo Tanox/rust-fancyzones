@@ -1,4 +1,4 @@
-# 编译 FancyZones 托盘外壳（Rust），并组装运行目录 app\
+﻿# 编译 FancyZones 托盘外壳（Rust），并组装运行目录 app\
 # 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip] [-NoRestart]
 param(
     [string]$RuntimeSource = '',
@@ -86,7 +86,7 @@ else {
 }
 
 Write-Host '[4/4] 清理与统计'
-Get-ChildItem -LiteralPath $app -Recurse -File -Include '*.pdb' | Remove-Item -Force
+Get-ChildItem -LiteralPath $app -Recurse -File -Filter '*.pdb' | Remove-Item -Force -ErrorAction SilentlyContinue
 
 # MIT 要求「版权声明与许可声明随所有副本附带」：本体与第三方库都在 app\ 里，
 # 所以许可文件必须跟着产物走，不能只留在仓库根。

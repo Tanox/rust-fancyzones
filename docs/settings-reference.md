@@ -108,6 +108,9 @@ app\FancyZonesTray.exe --set fancyzones_shiftDrag=True
 app\FancyZonesTray.exe --set=fancyzones_highlight_opacity=25
 app\FancyZonesTray.exe --sethotkey win+shift+192      # 改编辑器热键
 app\FancyZonesTray.exe --layouts                      # 列出布局与占用
+app\FancyZonesTray.exe --monitors                     # 列出当前显示器
+app\FancyZonesTray.exe --apply-layout 主显示器 2      # 把布局套到指定显示器
+app\FancyZonesTray.exe --restore-applied              # 从 .bak 回滚 applied-layouts.json
 app\FancyZonesTray.exe --settings                     # 打开面板
 ```
 

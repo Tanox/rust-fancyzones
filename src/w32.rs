@@ -5,7 +5,6 @@
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::InvalidateRect;
-use windows::Win32::UI::Controls::NMHDR;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 // ---- 窗口样式 ----
@@ -13,6 +12,7 @@ pub const WS_CHILD: u32 = 0x4000_0000;
 pub const WS_VISIBLE: u32 = 0x1000_0000;
 pub const WS_CLIPSIBLINGS: u32 = 0x0400_0000;
 pub const WS_VSCROLL: u32 = 0x0020_0000;
+pub const WS_BORDER: u32 = 0x0080_0000;
 
 // ---- 控件样式 ----
 pub const BS_PUSHBUTTON: u32 = 0x0000_0000;
@@ -22,6 +22,7 @@ pub const ES_MULTILINE: u32 = 0x0004;
 pub const ES_AUTOVSCROLL: u32 = 0x0040;
 pub const ES_WANTRETURN: u32 = 0x1000;
 pub const SS_LEFT: u32 = 0x0000_0000;
+pub const LBS_NOTIFY: u32 = 0x0001;
 pub const LVS_REPORT: u32 = 0x0001;
 pub const LVS_SINGLESEL: u32 = 0x0004;
 pub const LVS_SHOWSELALWAYS: u32 = 0x0008;
@@ -46,6 +47,13 @@ pub const LVM_SETEXTENDEDLISTVIEWSTYLE: u32 = LVM_FIRST + 54;
 pub const LVM_INSERTITEMW: u32 = LVM_FIRST + 77;
 pub const LVM_INSERTCOLUMNW: u32 = LVM_FIRST + 97;
 pub const LVM_SETITEMTEXTW: u32 = LVM_FIRST + 116;
+pub const LVM_GETNEXTITEM: u32 = LVM_FIRST + 12;
+pub const LVM_DELETEALLITEMS: u32 = LVM_FIRST + 9;
+pub const LVNI_SELECTED: isize = 0x0002;
+
+pub const LB_ADDSTRING: u32 = 0x0180;
+pub const LB_SETCURSEL: u32 = 0x0186;
+pub const LB_GETCURSEL: u32 = 0x0188;
 
 pub const LVS_EX_FULLROWSELECT: u32 = 0x0000_0020;
 
@@ -96,98 +104,4 @@ pub fn invalidate(hwnd: HWND) {
     }
 }
 
-// ---- 按 C 布局的结构体 ----
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ScrollInfo {
-    pub cb_size: u32,
-    pub f_mask: u32,
-    pub n_min: i32,
-    pub n_max: i32,
-    pub n_page: u32,
-    pub n_pos: i32,
-    pub n_track_pos: i32,
-}
-
-impl Default for ScrollInfo {
-    fn default() -> Self {
-        unsafe { std::mem::zeroed() }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LvColumnW {
-    pub mask: u32,
-    pub fmt: i32,
-    pub cx: i32,
-    pub psz_text: *mut u16,
-    pub cch_text_max: i32,
-    pub i_sub_item: i32,
-    pub i_image: i32,
-    pub i_order: i32,
-    pub cx_min: i32,
-    pub cx_default: i32,
-    pub cx_ideal: i32,
-}
-
-impl Default for LvColumnW {
-    fn default() -> Self {
-        unsafe { std::mem::zeroed() }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LvItemW {
-    pub mask: u32,
-    pub i_item: i32,
-    pub i_sub_item: i32,
-    pub state: u32,
-    pub state_mask: u32,
-    pub psz_text: *mut u16,
-    pub cch_text_max: i32,
-    pub i_image: i32,
-    pub l_param: isize,
-    pub i_indent: i32,
-    pub i_group_id: i32,
-    pub c_columns: u32,
-    pub pu_columns: *mut u32,
-    pub pi_col_fmt: *mut u32,
-    pub i_group: i32,
-}
-
-impl Default for LvItemW {
-    fn default() -> Self {
-        unsafe { std::mem::zeroed() }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NmCustomDraw {
-    pub hdr: NMHDR,
-    pub dw_draw_stage: u32,
-    pub hdc: windows::Win32::Graphics::Gdi::HDC,
-    pub rc: RECT,
-    pub dw_item_spec: usize,
-    pub u_item_state: u32,
-    pub l_item_param: isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NmLvCustomDraw {
-    pub nmcd: NmCustomDraw,
-    pub clr_text: u32,
-    pub clr_text_bk: u32,
-    pub i_sub_item: i32,
-    pub dw_item_type: u32,
-    pub clr_face: u32,
-    pub i_icon_effect: i32,
-    pub i_icon_phase: i32,
-    pub i_part_id: i32,
-    pub i_state_id: i32,
-    pub rc_text: RECT,
-    pub u_align: u32,
-}
+pub use crate::w32_types::*;

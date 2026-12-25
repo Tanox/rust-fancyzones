@@ -86,7 +86,7 @@ ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirecto
 | 文件 | 内容 | 谁写 |
 |---|---|---|
 | `settings.json` | 模块级开关、颜色、热键、排除应用 | 本面板 / 原版设置界面 |
-| `applied-layouts.json` | 每个 `monitor-instance` 当前用的布局（uuid/type/zone-count/间距） | FancyZones 本体 |
+| `applied-layouts.json` | 每个 `monitor-instance` 当前用的布局（uuid/type/zone-count/间距） | FancyZones 本体；本面板 / `--apply-layout` 也会写（先备份 `.bak`，写后回读校验，失败自动回滚） |
 | `custom-layouts.json` | 用户自定义布局（uuid/name/type/info：行列、百分比、cell-child-map） | 布局编辑器 |
 | `default-layouts.json` | 内置模板（priority-grid 等） | 布局编辑器 |
 | `layout-hotkeys.json` | 布局快速切换热键 | 布局编辑器 |

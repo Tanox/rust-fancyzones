@@ -2,14 +2,24 @@
 
 #![windows_subsystem = "windows"]
 
+mod applied;
+mod applied_io;
 mod cli;
+mod cli_layout;
+mod hotkey;
 mod icon;
+mod json_util;
+mod keycode;
+mod layout_parse;
+mod layouts;
+mod monitors;
 mod platform;
 mod shortcut;
 mod store;
 mod tray;
 mod ui;
 mod w32;
+mod w32_types;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;

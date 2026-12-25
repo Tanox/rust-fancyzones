@@ -11,8 +11,12 @@ use windows::Win32::UI::Controls::{SetScrollInfo, NMHDR};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::applied;
+use crate::hotkey::Hotkey;
+use crate::layouts::{self, LayoutView};
+use crate::monitors::Monitor;
 use crate::platform as p;
-use crate::store::{self, Hotkey, Store};
+use crate::store::{self, Store};
 use crate::w32::{self, LvColumnW, LvItemW, NmLvCustomDraw, ScrollInfo};
 
 static SETTINGS_HWND: AtomicIsize = AtomicIsize::new(0);
@@ -23,7 +27,9 @@ const ID_SAVE: usize = 100;
 const ID_CLOSE: usize = 101;
 const ID_OPEN_CFG: usize = 102;
 const ID_COLOR: usize = 103;
+const ID_APPLY_LAYOUT: usize = 104;
 const ID_TRACK: usize = 110;
+const ID_MONITOR: usize = 111;
 const ID_LIST: usize = 120;
 const ID_EDIT: usize = 130;
 const ID_HOTKEY: usize = 140;
@@ -62,6 +68,10 @@ struct Form {
     color: String,
     list: HWND,
     gray: Vec<bool>,
+    layout_list: Vec<LayoutView>,
+    monitors: Vec<Monitor>,
+    monitor_list: HWND,
+    btn_apply: HWND,
     font: HFONT,
     mono: HFONT,
     btn_save: HWND,
@@ -156,7 +166,7 @@ impl Form {
             ("窗口行为", 42 + WINDOW_BEHAVIOR.len() as i32 * 28),
             ("布局切换", 42 + SWITCH.len() as i32 * 28),
             ("外观", 205),
-            ("布局（双击可打开编辑器）", 210),
+            ("布局（双击可打开编辑器）", 294),
             ("排除的应用（每行一个 exe 名）", 170),
         ];
 
@@ -407,20 +417,74 @@ impl Form {
             );
         }
 
-        let layouts = store::read_layouts();
-        if layouts.is_empty() {
-            insert_row(list, 0, &["还没有自定义布局", "", ""]);
-            self.gray.push(true);
+        self.layout_list = layouts::list_views();
+        self.monitors = layouts::current_monitors();
+        self.refresh_layout_rows();
+
+        // 布局切换：选布局 + 选显示器 -> 写 applied-layouts.json
+        let monitor_label = child(scroll, w!("STATIC"), "目标显示器", w32::SS_LEFT, 0, 0, inst);
+        p::set_font(monitor_label, self.font);
+        self.placements.push(Placement {
+            hwnd: monitor_label,
+            group: 4,
+            x: 10,
+            y: 216,
+            w: 80,
+            h: 20,
+            stretch: false,
+        });
+
+        let monitor_list = child(
+            scroll,
+            w!("LISTBOX"),
+            "",
+            w32::LBS_NOTIFY | WS_VSCROLL_BIT | w32::WS_BORDER | WS_TABSTOP_BIT,
+            WS_EX_CLIENTEDGE_BIT,
+            ID_MONITOR,
+            inst,
+        );
+        p::set_font(monitor_list, self.font);
+        if self.monitors.is_empty() {
+            let text = p::wide("（未检测到显示器）");
+            w32::send(monitor_list, w32::LB_ADDSTRING, 0, text.as_ptr() as isize);
         } else {
-            for (index, layout) in layouts.iter().enumerate() {
-                insert_row(
-                    list,
-                    index,
-                    &[&layout.name, &layout.geometry, &layout.applied_to],
-                );
-                self.gray.push(layout.applied_count == 0);
+            for monitor in &self.monitors {
+                let text = p::wide(&monitor.label());
+                w32::send(monitor_list, w32::LB_ADDSTRING, 0, text.as_ptr() as isize);
             }
+            w32::send(monitor_list, w32::LB_SETCURSEL, 0, 0);
         }
+        self.monitor_list = monitor_list;
+        self.placements.push(Placement {
+            hwnd: monitor_list,
+            group: 4,
+            x: 90,
+            y: 208,
+            w: 190,
+            h: 70,
+            stretch: false,
+        });
+
+        let apply_button = child(
+            scroll,
+            w!("BUTTON"),
+            "套用到所选显示器",
+            w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
+            0,
+            ID_APPLY_LAYOUT,
+            inst,
+        );
+        p::set_font(apply_button, self.font);
+        self.btn_apply = apply_button;
+        self.placements.push(Placement {
+            hwnd: apply_button,
+            group: 4,
+            x: 292,
+            y: 208,
+            w: 140,
+            h: 28,
+            stretch: false,
+        });
 
         // 排除应用（多行 TextBox 只认 \r\n）
         let edit = child(
@@ -817,6 +881,84 @@ impl Form {
         unsafe {
             let _ = DeleteObject(old_font.into());
             let _ = DeleteObject(old_mono.into());
+        }
+    }
+
+    fn refresh_layout_rows(&mut self) {
+        let list = self.list;
+        w32::send(list, w32::LVM_DELETEALLITEMS, 0, 0);
+        self.gray.clear();
+        if self.layout_list.is_empty() {
+            insert_row(list, 0, &["还没有自定义布局", "", ""]);
+            self.gray.push(true);
+            return;
+        }
+        for (index, layout) in self.layout_list.iter().enumerate() {
+            insert_row(
+                list,
+                index,
+                &[&layout.name, &layout.geometry, &layout.applied_to],
+            );
+            let gray = layout.applied_count == 0;
+            self.gray.push(gray);
+        }
+    }
+
+    fn apply_selected_layout(&mut self) {
+        let selected = w32::send(
+            self.list,
+            w32::LVM_GETNEXTITEM,
+            usize::MAX,
+            w32::LVNI_SELECTED,
+        );
+        if selected < 0 {
+            p::msg(
+                Some(self.hwnd),
+                "请先在布局列表里选中一个布局。",
+                "FancyZones 布局",
+                MB_OK | MB_ICONWARNING,
+            );
+            return;
+        }
+        let layout = match self.layout_list.get(selected as usize) {
+            Some(layout) => layout.clone(),
+            None => return,
+        };
+        let picked = w32::send(self.monitor_list, w32::LB_GETCURSEL, 0, 0);
+        let monitor = if picked >= 0 {
+            self.monitors.get(picked as usize).cloned()
+        } else {
+            None
+        };
+        let Some(monitor) = monitor else {
+            p::msg(
+                Some(self.hwnd),
+                "请先在下拉框里选择目标显示器。",
+                "FancyZones 布局",
+                MB_OK | MB_ICONWARNING,
+            );
+            return;
+        };
+
+        match applied::apply_layout(&layout, &monitor) {
+            Ok(message) => {
+                self.layout_list = layouts::list_views();
+                self.refresh_layout_rows();
+                p::msg(
+                    Some(self.hwnd),
+                    &format!("{message}\nFancyZones 会自动重载，无需重启。"),
+                    "FancyZones 布局",
+                    MB_OK | MB_ICONINFORMATION,
+                );
+            }
+            Err(err) => {
+                p::msg(
+                    Some(self.hwnd),
+                    &format!("套用失败：{err}"),
+                    "FancyZones 布局",
+                    MB_OK | MB_ICONERROR,
+                );
+            }
         }
     }
 
@@ -1265,6 +1407,8 @@ unsafe extern "system" fn form_proc(
                 }
             } else if id == ID_COLOR {
                 form.pick_color();
+            } else if id == ID_APPLY_LAYOUT {
+                form.apply_selected_layout();
             } else if (id == ID_EDIT && code == w32::EN_CHANGE)
                 || (id >= ID_TOGGLE_BASE && code == w32::BN_CLICKED)
             {
@@ -1443,6 +1587,10 @@ pub fn open() -> bool {
         color,
         list: HWND::default(),
         gray: Vec::new(),
+        layout_list: Vec::new(),
+        monitors: Vec::new(),
+        monitor_list: HWND::default(),
+        btn_apply: HWND::default(),
         font: p::font("Microsoft YaHei UI", 9.0, dpi, false),
         mono: p::font("Consolas", 9.0, dpi, false),
         btn_save: HWND::default(),

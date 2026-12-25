@@ -23,12 +23,19 @@ src\                      托盘 + 设置面板源码（Rust）
   main.rs                 入口：CLI 分流、单实例、comctl32 初始化
   tray.rs                 托盘图标、右键菜单、拉起/结束本体
   ui.rs                   设置面板（Win32 控件手工布局）
-  store.rs                settings.json 读写、布局数据
-  cli.rs                  --get / --set / --sethotkey / --layouts / --path
+  store.rs                settings.json 读写
+  hotkey.rs / keycode.rs  热键对象与按键解析
+  layouts.rs              布局列表与显示器选择
+  layout_parse.rs         布局文件解析（自定义/内置/占用统计）
+  applied.rs              applied-layouts.json 写入（备份/校验/回滚）
+  applied_io.rs           配置文件读写与 .bak 恢复
+  monitors.rs             显示器枚举与 monitor-instance 拼装
+  cli.rs / cli_layout.rs  CLI 命令（--get / --set / --sethotkey / --layouts / --path / --monitors / --apply-layout / --restore-applied）
+  json_util.rs            容错 JSON 读取
   icon.rs                 代码绘制的托盘图标
   shortcut.rs             开机自启快捷方式（IShellLink）
   platform.rs             Win32 小工具（宽字符串、控制台、进程、字体）
-  w32.rs                  控件常量与结构体的收口层
+  w32.rs / w32_types.rs   控件常量与结构体的收口层
 legacy\csharp\            重写前的 C#/WinForms 实现，只读参考
 docs\                     架构、设置项对照、路线图、界面截图
 dist\fancyzones-standalone.zip   打包好的发版包，构建产物，不进版本库
@@ -48,7 +55,7 @@ build.ps1                 cargo 构建并组装 app\
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
-设置面板覆盖 21 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键，本体立刻重注册）和**布局列表**（列出自定义布局、结构、当前用于哪些显示器，双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
+设置面板覆盖 21 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键，本体立刻重注册）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
 
 ## 命令行
 
@@ -68,12 +75,21 @@ app\FancyZonesTray.exe --sethotkey win+shift+192
 # 列出布局及其占用情况
 app\FancyZonesTray.exe --layouts
 
+# 查看当前显示器（序号 / 实例 / 序列号）
+app\FancyZonesTray.exe --monitors
+
+# 把布局套用到指定显示器（布局名或 uuid，显示器序号或实例）
+app\FancyZonesTray.exe --apply-layout 主显示器 2
+
+# 用 applied-layouts.json.bak 回滚
+app\FancyZonesTray.exe --restore-applied
+
 # 打开设置面板 / 只打印配置文件路径
 app\FancyZonesTray.exe --settings
 app\FancyZonesTray.exe --path
 ```
 
-写盘策略：先备份 `settings.json.bak`，再写临时文件、覆盖目标文件；不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。
+写盘策略：先备份 `.bak`，再写临时文件、覆盖目标文件；`settings.json` 不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。`applied-layouts.json` 写入后回读校验，失败自动从 `.bak` 恢复。
 
 ## 构建
 
@@ -114,14 +130,13 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 | `CHANGELOG.md` | 各版本变更记录 |
 | `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、为什么必须指定工作目录 |
 | `docs\settings-reference.md` | 全部设置项的键名/含义/类型/默认值，热键对象结构，命令行 |
-| `docs\roadmap.md` | 已完成 / 待做（布局切换、热键冲突检测、多语言） |
+| `docs\roadmap.md` | 已完成 / 待做（热键冲突检测、多语言等） |
 | `AGENTS.md` | 给 AI 代理的约定与踩坑清单 |
 | `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |
 
 ## 已知限制
 
 - **热键冲突无提示**：录制后若组合键已被别的程序占用，本体只会往日志里写 error，界面不知道。
-- **布局只能看不能换**：列表是只读的，切换布局仍要在编辑器里操作（原因见 `docs\roadmap.md`）。
 - **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时（托盘不需要）。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 - **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。

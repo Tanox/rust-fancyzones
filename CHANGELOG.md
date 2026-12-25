@@ -6,6 +6,20 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.3] - 2026-12-25
+
+### 新增
+
+- 布局切换（T-1）：设置面板布局列表下方新增「目标显示器」选择与「套用到所选显示器」按钮，写入 `applied-layouts.json`；`applied-layout` 按目标布局生成 `uuid`/`type`/`zone-count`/`spacing`/`sensitivity-radius` 等字段，写前备份 `.bak`、写后回读校验，失败自动回滚。
+- 新增命令行 `--monitors`（列出当前显示器及 `monitor-instance`/序列号）、`--apply-layout <布局名或uuid> <显示器序号或实例>`、`--restore-applied`（从 `.bak` 回滚）。
+- 显示器身份按本体规则拼装：`EnumDisplayDevices` 的 `DISPLAY#<monitor>#<instance>` 拆出 `monitor`/`monitor-instance`，与本体 `DeviceId::operator==` 对齐（instance 不同时退回比较 `monitor-number`），换分辨率/接口后仍落在同一块屏。
+
+### 变更
+
+- 源码按职责拆分：新增 `monitors`/`layout_parse`/`layouts`/`applied`/`applied_io`/`hotkey`/`keycode`/`json_util`/`cli_layout`/`w32_types` 模块，`cli.rs` 与 `w32.rs` 精简。
+- `build.ps1` 增加 UTF-8 BOM 并修正 `-Include '*.pdb'` 在 Windows PowerShell 5.1 下误删 `app\` 全部文件的问题（改用 `-Filter '*.pdb'`）。
+- README、`docs/roadmap.md`、`docs/architecture.md`、`docs/settings-reference.md` 同步布局切换与新增命令。
+
 ## [2.0.2] - 2026-12-25
 
 ### 变更
