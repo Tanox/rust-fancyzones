@@ -401,7 +401,7 @@ impl Form {
             .iter()
             .enumerate()
         {
-            let mut header: Vec<u16> = title.encode_utf16().collect();
+            let mut header: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
             let column = LvColumnW {
                 mask: w32::LVCF_TEXT | w32::LVCF_WIDTH | w32::LVCF_SUBITEM,
                 cx: *width,
