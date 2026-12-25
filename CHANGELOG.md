@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.1] - 2026-12-25
+
+### 文档
+
+- 更新 `PROMPT.md` 接力执行指令：修正远端信息（`origin` 为 `Tanox/rust-fancyzones`、`upstream` 为 `sutchan/powertoys-fancyzones`，补充代理与授权窗说明），`每轮开始` 增加查看 `STATE.md`「待用户决策」的要求，`执行中` 补充版本号与 `CHANGELOG.md` 同步规则。
+
 ## [2.0.0] - 2026-12-25
 
 ### 重大变更
