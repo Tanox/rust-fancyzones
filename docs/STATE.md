@@ -10,7 +10,8 @@
 - 面板第 4 组（布局）高度 210→294，列表下方加「目标显示器」`LISTBOX` 与「套用到所选显示器」按钮。
 - CLI 新增 `--monitors` / `--apply-layout <布局名或uuid> <显示器序号或实例>` / `--restore-applied`。
 - `%TEMP%` 配置副本实测：3 块显示器 instance 与真实配置一致；`--apply-layout 主显示器 2` 写入 `uuid={F248EE92-…}`、`type=custom`、`spacing=16`、`zone-count=12`、`sensitivity-radius=50`，条目数仍 11，`.bak` 与改前同 hash；人为写坏当前文件后能自动从 `.bak` 恢复再写入；模拟旧条目 instance 变更后按 `monitor-number` 命中并替换（`hits=1`）；`--restore-applied` 成功。
-- 未做（需用户授权写真实配置 / 操作 GUI）：真实 `applied-layouts.json` 应用与本体不重启生效验证、拖窗吸附、面板新控件截图、真机换分辨率/接口复测。
+- 未做（需用户授权写真实配置 / 操作 GUI 后部分完成，见第 4 轮补充）：真实 `applied-layouts.json` 应用与本体不重启生效验证、面板新控件截图、真机换分辨率/接口复测。
+- **真机验收补充（用户授权后）**：真实配置 `--apply-layout 上方显示器 3` → HPN374C #3 写入 `uuid={58BA497B-…}`/`custom`/`zone-count=24`/`spacing=0`/`r=50`，条目数 11，`.bak` 与改前同 hash；本体 PID 86252 未重启，日志立即出现 `Initialize layout on …`（14:55:56）与恢复后（14:57:04），热重载确认；随后 `--restore-applied` 恢复，hash 与原档一致。新托盘已从本仓库 `app\` 拉起（PID 5852）。面板截图因 PowerShell 安全策略拦截 `Add-Type`/反射加载未完成。
 - `build.ps1` 修正：加 UTF-8 BOM（PS 5.1 解析中文必需）；`-Include '*.pdb'` 在 `-LiteralPath` 下会匹配全部文件导致 `app\` 被清空，改为 `-Filter '*.pdb'`。`cargo clippy --offline --all-targets -- -D warnings`、`cargo fmt --check`、`cargo test --offline` 全过。
 
 **第 3 轮（2026-12-25）**：外壳整体重构为 Rust（T-7）。要点：
@@ -71,12 +72,12 @@
 
 ## 下一步
 
-**T-1 真机验收（待用户授权）**：在真实配置上 `--apply-layout` 或面板点「套用到所选显示器」，确认本体不重启即生效、拖窗能吸附，并给面板新控件截图。之后做 **T-2 热键冲突预检**。
+**T-1 收尾**：人工看一眼面板新控件（或提供可用截图方式）；真机换分辨率/接口后再套一次。之后做 **T-2 热键冲突预检**。
 
 ## 待用户决策
 
-- 是否允许在真实 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\applied-layouts.json` 上执行一次 `--apply-layout`（会先自动备份 `.bak`）并确认本体热加载。
-- 是否允许启动 `app\FancyZonesTray.exe --settings` 对面板新控件截图验收（会结束/重启当前托盘）。
-- 部署是否切到 `E:\Github\rust-fancyzones\app\`：自启快捷方式目前仍指向旧运行目录 `E:\Github\powertoys-fancyzones\app\`，是否改指向本仓库产物、以及旧目录要不要停用。
+- 面板新控件截图验收方式（本机 PowerShell 安全策略拦截 `Add-Type` / 反射加载，自动截图不可用）。
+- 部署是否切到 `E:\Github\rust-fancyzones\app\`：托盘现已从本仓库产物运行，自启快捷方式是否改指向本仓库产物、旧目录 `E:\Github\powertoys-fancyzones\app\` 是否停用。
 - `legacy\csharp\` 是否长期保留（现按"不删用户文件"保留，README 已说明它不参与构建）。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。
+- `.github/workflows/build.yml` 的 `concurrency` 改动仍留在工作区未提交（用户选择保留不提交）。

@@ -13,10 +13,15 @@
 
 进度（第 4 轮）：代码与文档已完成并提交（v2.0.3）。面板新增「目标显示器」选择与「套用到所选显示器」按钮；命令行新增 `--monitors` / `--apply-layout` / `--restore-applied`；新增 `monitors` / `layout_parse` / `layouts` / `applied` / `applied_io` 等模块。已在 `%TEMP%` 配置副本上验证：`monitor-instance` 与真实配置一致、写入字段与目标布局一致、`.bak` 与改前同 hash、坏文件自动从 `.bak` 恢复、模拟 instance 变更后按 `monitor-number` 命中替换、`--restore-applied` 可回滚。
 
-剩余验收（涉及写真实配置与 GUI，按铁律 3 需用户确认后再做）：
-- 选一个自定义布局套到某显示器，本体不重启即生效（拖窗口进分区能吸附）
-- 面板新控件（显示器下拉 + 套用按钮）实际显示与点击效果截图确认
-- 真机换分辨率/换接口后再套一次仍落在同一块屏（目前只做了模拟 instance 变更）
+真机验收（已获用户授权，v2.0.4 记录）：
+- 真实配置执行 `--apply-layout 上方显示器 3`：HPN374C #3 条目改为 `uuid={58BA497B-…}`、`type=custom`、`zone-count=24`、`spacing=0`、`sensitivity-radius=50`，条目数仍 11；`applied-layouts.json.bak` 与改前同 hash。
+- 本体 PID 86252 未重启，日志在写入后立即出现 `Initialize layout on …`（14:55:56）与恢复后再次 `Initialize layout`（14:57:04），确认 FileWatcher 热重载生效。
+- 随后 `--restore-applied` 恢复真实配置，hash 与改前完全一致。
+- 新构建托盘 `E:\Github\rust-fancyzones\app\FancyZonesTray.exe` 已切换并运行。
+
+剩余验收：
+- 面板新控件（显示器下拉 + 套用按钮）实际显示与点击效果截图确认（本机 PowerShell 安全策略拦截 `Add-Type` / 反射加载，无法自动截图，需人工看一眼或另行授权截图方式）
+- 真机拖窗吸附、换分辨率/换接口后再套一次（目前只做了模拟 instance 变更）
 
 ### T-2 编辑器热键冲突预检
 
