@@ -5,7 +5,13 @@
 
 ## 未完成
 
-按顺序做，一次一条。
+按顺序做，一次一条。**优先级（2026-12-25 用户选定）**：下一轮先做 T-10（macOS 原生界面与完整窗口吸附后端），其余项顺延；T-1 只剩真机复测，可并行补做。
+
+### T-10 多平台：macOS 原生界面与完整窗口吸附后端
+
+按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
+
+验收：在 macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
 
 ### T-1 布局切换：面板里选布局，套到指定显示器（实现完成，待真机验收）
 
@@ -55,12 +61,6 @@
 `docs/settings-reference.md` 里标 ⬜ 的项，主要是布局名标签那组和各类颜色。价值不高，按需补，优先级排在最后。
 
 验收：补一项就对照本体行为验一项，不批量堆 UI。
-
-### T-10 多平台：macOS 原生界面与完整窗口吸附后端
-
-按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
-
-验收：在 macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
 
 ### T-11 多平台：Linux 原生界面与完整窗口吸附后端
 
