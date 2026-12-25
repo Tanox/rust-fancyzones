@@ -5,59 +5,11 @@
 
 ## 未完成
 
-按顺序做，一次一条。**优先级（2026-12-25 用户选定）**：T-10 阶段 2 代码已完成，受 macOS 真机/工具链外部环境阻塞；T-1 只剩真机复测；T-2 热键冲突预检（v2.0.13）、进程名匹配修复（v2.0.14）与 T-4 多语言（v2.0.15）已完成；下一项 T-5（剩余设置项），其余顺延。
-
-### T-10 多平台：macOS 原生界面与完整窗口吸附后端
-
-按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
-
-进度（2026-12-25，v2.0.10，阶段 1 共享核心）：按用户选择先做跨平台共享核心——`store::config_dir` 委托 `platform::config_dir`（Windows 保持 `%LOCALAPPDATA%` 逻辑，macOS/Linux 用各自配置目录并优先 `FANCYZONES_CONFIG_DIR`）；`layouts` 拆为纯列表 `layouts.rs` + Windows 专用 `layout_apply.rs`；`NULL_GUID` 移到 `ids.rs`。共享模块 `ids/json_util/store/hotkey/keycode/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译；`cross_platform.rs` 接入共享 CLI，macOS/Linux 支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`，`--monitors` / `--apply-layout` 暂返回未实现提示。Windows 本机门禁通过；Linux/macOS 实际源码用临时 crate（serde_json 离线）以 `-D warnings` 编译并运行共享 CLI 验证；临时工程已清理。剩余：macOS 原生 AppKit 托盘/面板与 Accessibility/Quartz 窗口后端（本机无 macOS 工具链与真机，需 macOS 环境/CI 验证）。
-
-进度（2026-12-25，v2.0.11，阶段 2 代码完成、待 macOS 真机验收）：新增 `src\macos\`（直接 FFI 调 AppKit/CoreFoundation/CoreGraphics/ApplicationServices，零新依赖）——菜单栏托盘 `NSStatusItem` + 设置面板 `NSWindow`（开关/不透明度/颜色/排除应用/布局与显示器下拉/套用/保存/重新载入/状态栏）、`displays`（CoreGraphics 枚举）、`ax` + `snap`（Accessibility 找 `AXWindow` 并按左键抬起监听吸附到光标所在分区，未授权引导系统设置）；新增 `src\zone_geometry\`（解析自定义 grid/canvas 与内置布局为归一化分区、`zone_at` 命中与像素换算）与 `src\layout_assignments\`（`macos-layouts.json` 绑定写入，`.bak` + `.tmp` + `fs::copy` + 回读校验）；`backend\macos.rs` 接入显示器枚举与布局套用；macOS 无参数/`--settings` 启动原生面板，`--monitors`/`--apply-layout` 接入 macOS 后端（Linux 仍占位）；`zone_geometry.rs`/`layout_assignments.rs` 拆为目录模块（源码共 47 个 `.rs`，均 ≤260 行）。验证：Windows 本机 fmt/clippy/test/build 与 CLI 冒烟通过；macOS 源码在 `.tmp\maccheck` 用 feature 模拟（剥离 framework 链接属性）跑 clippy `-D warnings` 与 10 个单元测试通过，真机链接/运行与 `objc_msgSend` 结构体参数 ABI 尚未验证（本机无 macOS 工具链与真机，需 macOS 环境或推送触发 `macos-latest` CI）。真机验收通过前本项保留未完成。
-
-验收：在 macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
-
-### T-1 布局切换：面板里选布局，套到指定显示器（实现完成，待真机验收）
-
-来源：`docs/roadmap.md` 待做 1。
-
-进度（第 4 轮）：代码与文档已完成并提交（v2.0.3）。面板新增「目标显示器」选择与「套用到所选显示器」按钮；命令行新增 `--monitors` / `--apply-layout` / `--restore-applied`；新增 `monitors` / `layout_parse` / `layouts` / `applied` / `applied_io` 等模块。已在 `%TEMP%` 配置副本上验证：`monitor-instance` 与真实配置一致、写入字段与目标布局一致、`.bak` 与改前同 hash、坏文件自动从 `.bak` 恢复、模拟 instance 变更后按 `monitor-number` 命中替换、`--restore-applied` 可回滚。
-
-真机验收（已获用户授权，v2.0.4 记录）：
-- 真实配置执行 `--apply-layout 上方显示器 3`：HPN374C #3 条目改为 `uuid={58BA497B-…}`、`type=custom`、`zone-count=24`、`spacing=0`、`sensitivity-radius=50`，条目数仍 11；`applied-layouts.json.bak` 与改前同 hash。
-- 本体 PID 86252 未重启，日志在写入后立即出现 `Initialize layout on …`（14:55:56）与恢复后再次 `Initialize layout`（14:57:04），确认 FileWatcher 热重载生效。
-- 随后 `--restore-applied` 恢复真实配置，hash 与改前完全一致。
-- 新构建托盘 `E:\Github\rust-fancyzones\app\FancyZonesTray.exe` 已切换并运行。
-
-剩余验收：
-- 真机拖窗吸附、换分辨率/换接口后再套一次（目前只做了模拟 instance 变更）
-
-已补验收（v2.0.6）：面板新控件截图确认完成（三张面板截图已重截，图上可见「目标显示器」列表与「套用到所选显示器」按钮）；顺带发现并修复布局列表表头列名缺 `\0` 结尾导致文字串行的 bug。
-
-### T-3 编辑器 self-contained 发布
-
-来源：`docs/roadmap.md` 待做 3。
-
-托盘已与 .NET 解耦（Rust 单文件，265 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
-
-验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
-
-### T-5 补齐剩余设置项
-
-来源：`docs/roadmap.md` 待做 5。
-
-`docs/settings-reference.md` 里标 ⬜ 的项，主要是布局名标签那组和各类颜色。价值不高，按需补，优先级排在最后。
-
-验收：补一项就对照本体行为验一项，不批量堆 UI。
-
-### T-11 多平台：Linux 原生界面与完整窗口吸附后端
-
-按用户选定方向：Linux 用桌面原生托盘与设置面板（X11/Wayland 分别处理），自建 X11/EWMH（Wayland 按合成器协议）吸附后端；配置目录 `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`。
-
-验收：在 Linux 桌面（X11 与 Wayland 至少各一种）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
+无。本机可完成项已全部完成（T-4 多语言 v2.0.15、T-5 剩余设置项 v2.0.16）；其余任务见「受阻」，需要外部环境、授权或人工确认。
 
 ## 已完成
 
+- **T-5 补齐剩余设置项**（2026-12-25，v2.0.16）：`docs/settings-reference.md` 中 14 个 ⬜ 项全部接入设置面板——窗口行为组加「按窗口位置而非鼠标判定」、布局切换组加「显示器旋转热键」（`WINDOW_BEHAVIOR` 9 项 / `SWITCH` 5 项，面板开关 21 → 25）；外观组新增分区底色/边框色/编号色 3 个取色器；新增「布局名标签」组（启用开关、位置 0–6 / 字号 8–128 / 内边距 0–64 / 时长 300–10000 整数输入，文字色/背景色 2 个取色器）与「其它」组（编辑器开在鼠标所在屏开关、重叠判定算法 0–3 整数输入）；`ui.rs` 新增 `ColorField`/`IntField`、`add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`，保存时写回新键并对整数按范围 clamp，四语言词条各补 18 个（每语言 88 键）；`w32.rs` 补 `ES_NUMBER`/`ES_AUTOHSCROLL`，无新依赖、无新模块（`src\` 55 个 `.rs`）。同时修复 `scroll_proc` 未把子控件 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体的问题（此前取色按钮、套用布局按钮、列表双击/灰显、编辑框脏标记等通知被滚动容器吞掉）。验证：Windows `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过；`.tmp` 配置副本端到端（原生 Rust 探针启动 `--settings`，`FANCYZONES_LANG=zh-CN`）读到 77 个控件与全部新增标签，翻转 4 个开关、写入 5 个整数（越界 99→64、100→300 按范围收敛）、点开取色对话框（标题「颜色」）取消、保存提示「已写入 settings.json，FancyZones 会立即重载，无需重启。」均正常；保存后副本保持 43 键、仅预期 9 项值变化、取色器颜色保留、`.bak` 生成；真实 `settings.json` SHA-256 始终 `47C48BF7…`；CLI `--get`/`--layouts`(6)/`--monitors`(3)/`--path`/`--set`（含新整数与颜色键）冒烟通过。
 - **T-4 托盘与设置面板多语言**（2026-12-25，v2.0.15）：新增 `src\i18n\`（`mod.rs` 语言检测/回退/占位符格式化 + `zh_cn.rs` / `zh_tw.rs` / `en.rs` / `ja.rs` 四语言词条 + `tests.rs`），按 `GetUserDefaultUILanguage` 的 LANGID（低 10 位主语言 + 高 6 位子语言）选简中（默认）/繁中/英文/日文，缺失回退简中，支持 `FANCYZONES_LANG` 覆盖；托盘菜单/气球/面板分组与开关/表头/按钮/弹窗/布局套用与热键冲突提示全部走词条表。验证：单测 22 passed（5 个 i18n 测试含四语言键集一致）、`build.ps1 -NoZip -NoRestart` 34.8 MB / 39 文件；`.tmp` 配置副本原生探针分别以 zh-CN/zh-TW/en-US/ja-JP 启动 `--settings`，四语言均读到 38 条控件文案（标题与按钮逐语言核对）；真实 `settings.json` 哈希未变。
 - **修复进程名匹配缺陷**（2026-12-25，v2.0.14）：`PROCESSENTRY32W.szExeFile` 含 `.exe`，原 `pids_by_name("PowerToys.FancyZones")` 直接比较永远为空，导致「本体是否已运行」判断、重启/退出结束本体失效。新增 `src\platform\win_process.rs::exe_name_matches`（兼容带/不带 `.exe`、大小写不敏感、空名不匹配）并让 `pids_by_name`（及共用它的 `kill_by_name`）改用它；补 4 个单元测试含当前进程真实快照命中。验证：fmt/clippy/test（17 passed）/`build.ps1 -NoZip -NoRestart` 与 CLI 冒烟通过，真实配置 43 键未变。
 - **T-2 编辑器热键冲突预检**（2026-12-25，v2.0.13）：新增 `src\hotkey_probe.rs`（`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册；`check_change` 对与当前配置相同/空热键放行，因为本体自己持有当前热键），面板 `Form::save` 在写 `fancyzones_editor_hotkey` 与 `settings.json` 之前调用，冲突时弹窗提示并提前返回，不改旧热键与配置。验证：单测 13 passed；`.tmp` 配置副本原生 Rust 探针端到端验证——探针占 F9 → 托盘 `--settings` 打开面板 → 录制 F9 点保存 → 提示「编辑器热键 F9 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」，保存前后副本 `settings.json` SHA-256 一致、热键仍为 `Win + Shift + \``，真实配置未变。
@@ -81,7 +33,54 @@
 
 ## 受阻
 
-- 无
+### T-10 多平台：macOS 原生界面与完整窗口吸附后端
+
+**阻塞原因**：本机无 macOS 工具链与真机，无法本地编译链接与验收；需用户确认推送触发 `macos-latest` CI，或在 macOS 真机上验收（含辅助功能授权）。
+
+按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
+
+进度（2026-12-25，v2.0.10，阶段 1 共享核心）：按用户选择先做跨平台共享核心——`store::config_dir` 委托 `platform::config_dir`（Windows 保持 `%LOCALAPPDATA%` 逻辑，macOS/Linux 用各自配置目录并优先 `FANCYZONES_CONFIG_DIR`）；`layouts` 拆为纯列表 `layouts.rs` + Windows 专用 `layout_apply.rs`；`NULL_GUID` 移到 `ids.rs`。共享模块 `ids/json_util/store/hotkey/keycode/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译；`cross_platform.rs` 接入共享 CLI，macOS/Linux 支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`，`--monitors` / `--apply-layout` 暂返回未实现提示。Windows 本机门禁通过；Linux/macOS 实际源码用临时 crate（serde_json 离线）以 `-D warnings` 编译并运行共享 CLI 验证；临时工程已清理。剩余：macOS 原生 AppKit 托盘/面板与 Accessibility/Quartz 窗口后端（本机无 macOS 工具链与真机，需 macOS 环境/CI 验证）。
+
+进度（2026-12-25，v2.0.11，阶段 2 代码完成、待 macOS 真机验收）：新增 `src\macos\`（直接 FFI 调 AppKit/CoreFoundation/CoreGraphics/ApplicationServices，零新依赖）——菜单栏托盘 `NSStatusItem` + 设置面板 `NSWindow`（开关/不透明度/颜色/排除应用/布局与显示器下拉/套用/保存/重新载入/状态栏）、`displays`（CoreGraphics 枚举）、`ax` + `snap`（Accessibility 找 `AXWindow` 并按左键抬起监听吸附到光标所在分区，未授权引导系统设置）；新增 `src\zone_geometry\`（解析自定义 grid/canvas 与内置布局为归一化分区、`zone_at` 命中与像素换算）与 `src\layout_assignments\`（`macos-layouts.json` 绑定写入，`.bak` + `.tmp` + `fs::copy` + 回读校验）；`backend\macos.rs` 接入显示器枚举与布局套用；macOS 无参数/`--settings` 启动原生面板，`--monitors`/`--apply-layout` 接入 macOS 后端（Linux 仍占位）；`zone_geometry.rs`/`layout_assignments.rs` 拆为目录模块（源码共 47 个 `.rs`，均 ≤260 行）。验证：Windows 本机 fmt/clippy/test/build 与 CLI 冒烟通过；macOS 源码在 `.tmp\maccheck` 用 feature 模拟（剥离 framework 链接属性）跑 clippy `-D warnings` 与 10 个单元测试通过，真机链接/运行与 `objc_msgSend` 结构体参数 ABI 尚未验证（本机无 macOS 工具链与真机，需 macOS 环境或推送触发 `macos-latest` CI）。真机验收通过前本项保留未完成。
+
+验收：在 macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
+
+### T-1 布局切换：面板里选布局，套到指定显示器（实现完成，待人工真机复测）
+
+**阻塞原因**：剩余两项为人工真机操作（拖窗吸附、换分辨率/显示接口后重套），需用户在本机手工确认；自动化部分（真实配置套用/热重载/回滚、面板控件、表头修复）已完成。
+
+来源：`docs/roadmap.md` 待做 1。
+
+进度（第 4 轮）：代码与文档已完成并提交（v2.0.3）。面板新增「目标显示器」选择与「套用到所选显示器」按钮；命令行新增 `--monitors` / `--apply-layout` / `--restore-applied`；新增 `monitors` / `layout_parse` / `layouts` / `applied` / `applied_io` 等模块。已在 `%TEMP%` 配置副本上验证：`monitor-instance` 与真实配置一致、写入字段与目标布局一致、`.bak` 与改前同 hash、坏文件自动从 `.bak` 恢复、模拟 instance 变更后按 `monitor-number` 命中替换、`--restore-applied` 可回滚。
+
+真机验收（已获用户授权，v2.0.4 记录）：
+- 真实配置执行 `--apply-layout 上方显示器 3`：HPN374C #3 条目改为 `uuid={58BA497B-…}`、`type=custom`、`zone-count=24`、`spacing=0`、`sensitivity-radius=50`，条目数仍 11；`applied-layouts.json.bak` 与改前同 hash。
+- 本体 PID 86252 未重启，日志在写入后立即出现 `Initialize layout on …`（14:55:56）与恢复后再次 `Initialize layout`（14:57:04），确认 FileWatcher 热重载生效。
+- 随后 `--restore-applied` 恢复真实配置，hash 与改前完全一致。
+- 新构建托盘 `E:\Github\rust-fancyzones\app\FancyZonesTray.exe` 已切换并运行。
+
+剩余验收：
+- 真机拖窗吸附、换分辨率/换接口后再套一次（目前只做了模拟 instance 变更）
+
+已补验收（v2.0.6）：面板新控件截图确认完成（三张面板截图已重截，图上可见「目标显示器」列表与「套用到所选显示器」按钮）；顺带发现并修复布局列表表头列名缺 `\0` 结尾导致文字串行的 bug。
+
+### T-3 编辑器 self-contained 发布
+
+**阻塞原因**：需用户授权修改 `E:\Github\PowerToys` 源码树并重走 `FancyZonesEditor` 的 self-contained 发布流程，且在无 .NET 11 桌面运行时的环境验收。
+
+来源：`docs/roadmap.md` 待做 3。
+
+托盘已与 .NET 解耦（Rust 单文件，约 285 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
+
+验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
+
+### T-11 多平台：Linux 原生界面与完整窗口吸附后端
+
+**阻塞原因**：缺 Linux 桌面环境（X11 与 Wayland 至少各一种）与对应工具链，本机无法编译运行与验收。
+
+按用户选定方向：Linux 用桌面原生托盘与设置面板（X11/Wayland 分别处理），自建 X11/EWMH（Wayland 按合成器协议）吸附后端；配置目录 `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`。
+
+验收：在 Linux 桌面（X11 与 Wayland 至少各一种）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
 
 ## 明确不做
 

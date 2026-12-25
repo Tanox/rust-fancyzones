@@ -6,6 +6,24 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.16] - 2026-12-25
+
+### 新增
+
+- T-5 补齐剩余设置项（`docs/settings-reference.md` 中 14 个未接入项全部进面板）：窗口行为加「按窗口位置而非鼠标判定」、布局切换加「显示器旋转热键」开关；外观组新增分区底色 `#AACDFF`、分区边框色 `#FFFFFF`、分区编号色 `#000000` 三个取色器；新增「布局名标签」组（启用开关、位置 0–6、字号 8–128、内边距 0–64、时长 300–10000 整数输入，文字色 `#FFFFFF`、背景色 `#262626` 取色器）与「其它」组（编辑器开在鼠标所在屏开关、重叠判定算法 0–3 整数输入）。`ui.rs` 新增 `ColorField`/`IntField`、`add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`，保存时写回全部新键并对整数按范围 clamp；`w32.rs` 补 `ES_NUMBER`/`ES_AUTOHSCROLL`；四语言词条各新增 18 键（每语言 88 键）。无新依赖、无新模块（`src\` 仍 55 个 `.rs`）。
+- 面板开关由 21 个增至 25 个，另含 6 个颜色取色器与 5 个整数输入；新开关/取色器/整数行分别按分组框高度排入 8 个分组。
+
+### 修复
+
+- `FZScroll` 滚动容器（`src\ui.rs` 的 `scroll_proc`）原未转发子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY`，导致按钮点击（取色器、套用布局）、列表双击与灰显绘制、编辑框/开关的 dirty 标记、滑块标签同步均不生效；现统一 `SendMessageW` 转交主窗体 `form_proc`。
+
+### 验证
+
+- Windows：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）与 `build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过。
+- 端到端（`.tmp` 配置副本 + 原生 Rust 探针，`FANCYZONES_CONFIG_DIR` + `FANCYZONES_LANG=zh-CN` 启动 `app\FancyZonesTray.exe --settings`）：面板 77 个控件、全部新增标签均读到；翻转 4 个开关、写入 5 个整数（越界 99→64、100→300 收敛）、点取色按钮弹出标题「颜色」的对话框并取消、保存提示「已写入 settings.json，FancyZones 会立即重载，无需重启。」；保存后副本保持 43 键，仅 9 项预期值变化，取色器颜色保留，`.bak` 生成；真实 `settings.json` SHA-256 全程 `47C48BF7…` 未变，拉起的托盘与 `PowerToys.FancyZones` 已清理。
+- CLI（副本）：`--get`（8 项）、`--layouts`（6 条）、`--monitors`（3 条）、`--path`、`--set`（新整数与颜色键）通过，写后仍 43 键。
+- 截图：`docs/settings-bottom.png` 重截为 T-5 后的面板底部（排除应用、布局名标签组、其它组与底部按钮）。
+
 ## [2.0.15] - 2026-12-25
 
 ### 新增

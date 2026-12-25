@@ -3,10 +3,10 @@
 ## 已完成
 
 - [x] 从 PowerToys 源码单独构建 FancyZones 本体（静态 CRT + LTCG，1.11 MB）
-- [x] 外壳用 **Rust + 原生 Win32** 完整重写（旧 C#/WinForms 版已按用户确认删除）：单文件约 265 KB，不再需要 .NET 运行时
+- [x] 外壳用 **Rust + 原生 Win32** 完整重写（旧 C#/WinForms 版已按用户确认删除）：单文件约 285 KB，不再需要 .NET 运行时
 - [x] 托盘宿主：图标、编辑器入口、重启、配置目录、开机自启、退出
 - [x] 启动时锁定工作目录，修掉热键找不到编辑器的隐患
-- [x] 设置面板：21 个开关 + 高亮色 + 不透明度 + 排除应用
+- [x] 设置面板：25 个开关 + 6 个颜色取色器 + 5 个整数输入 + 高亮不透明度 + 排除应用
 - [x] 设置热加载（依赖本体自带的 FileWatcher，无需重启）
 - [x] 命令行 `--get / --set / --sethotkey / --layouts / --settings / --path`
 - [x] 自启快捷方式在程序搬目录后自动重建
@@ -18,6 +18,7 @@
 - [x] 多平台第二阶段（v2.0.10，T-10 阶段 1）：共享配置核心跨平台化——`store::config_dir` 委托 `platform::config_dir`（Windows 行为不变），`layouts` 拆出纯列表与 Windows 专用 `layout_apply`，`NULL_GUID` 抽到 `ids.rs`；`store/hotkey/keycode/json_util/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译，macOS/Linux 命令行支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`；`cross_platform.rs` 接入共享 CLI；`#[cfg_attr(not(windows), allow(dead_code))]` 消除非 Windows clippy 告警
 - [x] 编辑器热键冲突预检（v2.0.13，T-2）：新增 `hotkey_probe.rs`，面板保存前用 `RegisterHotKey` + `UnregisterHotKey` 试注册，占用时提示且不写入 `settings.json`（与当前配置相同放行）
 - [x] 多语言（v2.0.15，T-4）：新增 `src\i18n\`，托盘菜单、面板与弹窗按系统 UI 语言在简中（默认）/繁中/英文/日文间切换（词条缺失回退简中），`FANCYZONES_LANG` 可覆盖；四语言键集一致性有单元测试守卫
+- [x] 补齐剩余设置项（v2.0.16，T-5）：`settings-reference.md` 中 14 个未接入项全部进面板——按窗口位置判定与显示器旋转热键开关、5 个新增取色器、5 个整数输入（按范围 clamp），保存写回 `settings.json` 并保持键数/未知键；修复滚动容器吞掉子控件通知导致取色/套用/列表/编辑通知不生效的问题
 - [ ] 多平台第二阶段（v2.0.11，T-10 阶段 2，macOS 原生界面与吸附后端）：代码已完成——`src\macos\`（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端，直接 FFI 零新依赖）、`zone_geometry\`（布局分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定写入）、`backend\macos.rs`、`--monitors`/`--apply-layout` macOS 分支；Windows 门禁通过，macOS 源码仅经本机 feature 模拟 clippy + 10 个单元测试。**剩余真机验收**（见下方待做 1）：macOS 编译链接、辅助功能授权、面板读写与拖窗吸附
 
 ## 待做
@@ -46,9 +47,9 @@
 
 托盘与面板文案已抽成 `src\i18n\` 词条表，按 `GetUserDefaultUILanguage` 在简中/繁中/英文/日文间切换，`FANCYZONES_LANG` 可覆盖。
 
-### 6. 剩余设置项
+### 6. 剩余设置项（已完成，v2.0.16，见 `docs\TASKS.md` 已完成区 T-5）
 
-见 `settings-reference.md` 里标记 ⬜ 的项，主要是布局名标签那组和各类颜色。价值不高，按需补。
+`settings-reference.md` 里的全部设置项已接入面板：新增 2 个开关、5 个取色器、5 个整数输入（标签位置/字号/内边距/时长、重叠判定算法）以及对应四语言词条。
 
 ### 7. 面板悬浮提示
 

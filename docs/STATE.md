@@ -4,6 +4,15 @@
 
 ## 上轮停在哪
 
+**第 11 轮（2026-12-25）**：T-5 补齐剩余设置项（v2.0.16）。按用户选定「先做本机可完成项」推进，接在 T-4 多语言之后。要点：
+
+- `src\ui.rs`：新增 `ColorField`/`IntField` 与 `add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`；`Form` 增 `colors`/`ints` 集合，保存时逐一 `set_string`/`set_int`（整数 `parse().clamp(min,max)` 后回写编辑框）。`defs` 扩为 8 组（drag / window / switch / appearance 300 / layout / excluded / label_name `42+7*30` / misc `42+2*30`）；`WINDOW_BEHAVIOR` 加 `fancyzones_moveWindowsBasedOnPosition`（9 项）、`SWITCH` 加 `fancyzones_monitorRotation`（5 项）、`LABEL_TOGGLE`/`MISC_TOGGLE` 各 1 个开关；外观组新增 3 个取色器（`fancyzones_zoneColor` `#AACDFF`、`fancyzones_zoneBorderColor` `#FFFFFF`、`fancyzones_zoneNumberColor` `#000000`）；布局名标签组含 `layoutNameLabelEnabled` 开关、位置 0–6 / 字号 8–128 / 内边距 0–64 / 时长 300–10000 整数输入、文字色 `#FFFFFF` / 背景色 `#262626` 取色器；其它组含 `use_cursorpos_editor_startupscreen` 开关与 `fancyzones_overlappingZonesAlgorithm` 0–3 整数。控件 id 区间 `ID_COLOR_BASE=160`、`ID_INT_BASE=170`、`ID_TOGGLE_BASE=200`；`w32.rs` 加 `ES_NUMBER`/`ES_AUTOHSCROLL`；四语言词条各追加 18 键（共 88 键）。
+- 关键修复：`scroll_proc` 原只处理滚动/颜色消息，挂在 `FZScroll` 下的按钮、编辑框、列表的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 全被吞掉（取色按钮、套用布局按钮、列表双击/灰显、dirty 标记与滑块标签同步均失效）；现统一 `SendMessageW(parent, msg, …)` 转交 `form_proc`。
+- 验证：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件，`app\FancyZonesTray.exe` 291,840 字节 ≈ 285 KB）通过。端到端 `.tmp` 配置副本 + 原生探针（`FANCYZONES_CONFIG_DIR=.tmp\t5-config`、`FANCYZONES_LANG=zh-CN`、启动 `app\FancyZonesTray.exe --settings`）：面板 77 个控件、17 项新增标签全部读到；翻转开关 215/220/223/224（位置判定/旋转热键/标签启用/光标屏）全部 1↔0；整数 170=4、171=48、172 输入 99 收敛 64、173 输入 100 收敛 300、174=2；点取色按钮 160 弹出标题「颜色」的对话框并取消；保存弹出「已写入 settings.json，FancyZones 会立即重载，无需重启。」并关闭。保存后副本保持 43 键，仅 9 项预期值变化（5 个整数 + 4 个开关），颜色字段沿用真实值（`fancyzones_zoneColor=#F5FCFF`），`.bak` 生成；真实 `settings.json` SHA-256 全程 `47C48BF7…` 未变；探针拉起的托盘与 `PowerToys.FancyZones` 已清理。CLI（副本）`--get`（8 项）、`--layouts`（6 条）、`--monitors`（3 条）、`--path`、`--set`（`fancyzones_layoutNameLabelPlacement=6`、`fancyzones_zoneBorderColor=#112233`）通过，写后仍 43 键。
+- 模块数：`src\` 仍 55 个 `.rs`（无新增模块；临时探针在 `.tmp` 已清理）。
+- 截图：`docs\settings-bottom.png` 已重截为 T-5 后的面板底部（排除应用、布局名标签组、其它组与底部按钮），README「界面」已引用。
+- 文档：`docs\settings-reference.md` 14 个 ⬜ → ✅；TASKS 将 T-5 移入已完成、剩余 T-10/T-1/T-3/T-11 移入受阻并写明缺什么；README/architecture/roadmap/AGENTS/PROMPT 同步 25 开关 / 6 取色器 / 5 整数 / 285 KB 与滚动容器转发坑。
+
 **第 10 轮（2026-12-25）**：T-4 托盘与设置面板多语言（v2.0.15）。按用户选择「先做本机可完成项」推进。要点：
 
 - 新增 `src\i18n\`：`mod.rs` 定义 `Lang { ZhCn, ZhTw, En, Ja }`，`from_langid` 按 LANGID 低 10 位主语言 + 高 6 位子语言（`MAKELANGID` 布局）识别（0x04 中文：台风/港/澳=繁中，其余=简中；0x09 英文；0x11 日文；未知默认简中），`detect()` 优先 `FANCYZONES_LANG`（zh-CN/zh-TW/en-US/ja-JP 及别名）再用 `GetUserDefaultUILanguage`，`OnceLock` 启动时定一次；`lookup`/`t` 缺失回退简中，`tf`/`format_template` 替换 `{0}`… 占位符。四语言词条表 `zh_cn.rs`/`zh_tw.rs`/`en.rs`/`ja.rs`（各 70 个键，开关按设置键名、其余用 `tray_*`/`group_*`/`btn_*` 等键）；测试拆到 `tests.rs`（LANGID/代码解析、回退、占位符、四语言键集/去重/非空）。
@@ -99,12 +108,12 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.8 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 约 285 KB（291,840 字节），单文件，不需要 .NET 运行时 |
 | 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
-| 配置键数 | 43（少于 43 说明写坏了） |
-| 面板开关数 | 21（旧文案写 23 是错的） |
+| 配置键数 | 43（已包含 T-5 的 14 个键；写回保持 43 不变，少于 43 说明写坏了） |
+| 面板开关数 | 25（7 拖拽 + 9 窗口行为 + 5 布局切换 + 2 外观 + 1 标签启用 + 1 光标屏；另有 6 个颜色取色器、5 个整数输入） |
 | 自定义布局 | 6 个：4K竖屏 / 上方显示器 / 主显示器 / U2312HM-竖屏 / U2720Q-2 / U2790PQU竖屏 |
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
@@ -137,10 +146,13 @@
 - **进程名匹配要兼容 `.exe`**：`PROCESSENTRY32W.szExeFile` 含扩展名，调用方常传不带 `.exe` 的名字；v2.0.14 起统一走 `platform::exe_name_matches`（`src\platform\win_process.rs`），新增按名查/杀进程必须复用它，勿再直接 `eq_ignore_ascii_case`。
 - **Windows LANGID 不是两个字节**：`MAKELANGID(p, s) = (s << 10) | p`，主语言在低 10 位、子语言在高 6 位（如 zh-TW=0x0404 sub=1、zh-HK=0x0C04 sub=3、zh-MO=0x1404 sub=5、zh-SG=0x1004 sub=4）；按高/低字节拆会把 zh-TW 误判成简中（v2.0.15 测试抓到并已修正）。
 - **界面文案一律走 `i18n::t` / `i18n::tf`**（`src\i18n\`）：新增可见文案必须在四种语言词条表（`zh_cn/zh_tw/en/ja.rs`）同时补键，键集一致性测试会拦截缺漏；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖，切换语言后需重启托盘生效。
+- **控件都挂在 `FZScroll` 下，通知必须由 `scroll_proc` 转发给主窗体**：Win32 的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL` 发给直接父窗口，原 `scroll_proc` 未转发导致取色器/套用按钮/列表双击/灰显、编辑框 dirty、滑块标签同步全部失效；v2.0.16 起 `scroll_proc` 用 `SendMessageW(parent, msg, …)` 转交 `form_proc`。新增容器内按钮/编辑框/列表控件时勿再绕过。
+- **真实 `settings.json` 已含 T-5 的 14 个键**（是本体/历史写下的完整 43 键，其中 `fancyzones_zoneColor=#F5FCFF` 不是默认 `#AACDFF`）：面板必须从 `Store` 读取现值再写回，不能拿默认值覆盖；验收不能按「新增 14 键 → 57 键」断言，正确断言是键数仍 43、操作项按预期变化、其余键不变。
+- **面板连续编辑保存后整数框回写会触发 EN_CHANGE**：`Form::save` 先写 colors/ints（并 `SetWindowTextW` 回写 clamp 值，会同步把 `dirty` 置真），再 `store.save()` 成功时统一清 `dirty`；顺序不要调换，否则保存成功后仍提示未保存。
 
 ## 下一步
 
-T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**（本机无 macOS 工具链，无法本地推进；或经用户确认推送触发 `macos-latest` CI）。T-2 热键冲突预检（v2.0.13）、`pids_by_name` 进程名匹配修复（v2.0.14）与 T-4 多语言（v2.0.15）已完成。T-1 只剩真机换分辨率/接口复测与拖窗吸附复测（人工操作）。其余按 `docs\TASKS.md` 顺序：T-5（剩余设置项，本机可做）、T-3（编辑器 self-contained，需要授权改 `E:\Github\PowerToys` 源码/构建流程）、T-11（Linux，需 Linux 桌面环境）。本地 main 领先 origin/main，用户确认暂不推送；发布动作每次单独确认。
+本机可完成项已全部完成：T-4 多语言（v2.0.15）与 T-5 剩余设置项（v2.0.16）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（本机无 macOS 工具链；或经用户确认推送触发 `macos-latest` CI）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-3 需授权改 `E:\Github\PowerToys` 源码树、T-11 需 Linux 桌面环境（X11/Wayland）。本地 main 领先 origin/main，用户确认暂不推送；发布动作每次单独确认。
 
 ## 待用户决策
 
@@ -148,4 +160,4 @@ T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**（本机
 - `legacy\csharp\`：已按用户确认删除（v2.0.12）。
 - 是否推送本地提交到 origin/main（可触发 macos-latest CI 做 macOS 编译链接验证）：此前确认暂不推送，后续需要时再确认。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。
-- 下一轮任务选择：T-5 剩余设置项（本机可做），T-3 需先授权动 PowerToys 源码树，T-11 需 Linux 桌面环境。
+- 剩余受阻项如何推进：T-10 需推送/提供 macOS 真机环境验收；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-3 需授权改 `E:\Github\PowerToys` 源码树并做无 .NET 运行时验收；T-11 需 Linux 桌面环境。

@@ -7,7 +7,7 @@ PowerToys 的 FancyZones 分成两半：
 - **模块本体**：`PowerToys.FancyZones.exe`（C++，负责拖拽吸附、注册热键、画分区）
 - **外壳**：托盘图标、设置界面、模块开关 —— 这些都在 `PowerToys.exe` 和 `Settings.exe` 里
 
-从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 265 KB 的单文件托盘进程（Rust + 原生 Win32，不依赖 .NET），加上设置面板和布局列表。
+从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 285 KB 的单文件托盘进程（Rust + 原生 Win32，不依赖 .NET），加上设置面板和布局列表。
 
 ## 进程与文件
 
@@ -62,7 +62,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 |---|---|
 | `main.rs` | 单实例互斥量、`--xxx` 分流到 `cli`、`Comctl32` 初始化、启动托盘消息循环 |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支） |
-| `ui.rs` | 设置面板：一个自绘滚动容器 + 手排的分组框、复选框、SysListView32、多行 Edit |
+| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
 | `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
 | `monitors.rs` | `EnumDisplayDevices` / `EnumDisplaySettings` 枚举显示器，拼 `monitor` / `monitor-instance` / `monitor-number` / 序列号（对齐本体 `DeviceId::operator==`） |
@@ -84,7 +84,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `cross_platform.rs` | 非 Windows 入口：macOS 无参数/`--settings` 启动原生面板；Linux 共享 CLI + 占位提示 |
 | `w32.rs` / `w32_types.rs` | Win32 控件常量与结构体的收口层 |
 
-面板是纯同步代码：`WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_VSCROLL` 里直接改状态，点「保存并生效」时一次性 `store.save()`。
+面板是纯同步代码：主窗体处理 `WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_HSCROLL`（`FZScroll` 把挂在它下面的子控件通知转发上来），点「保存并生效」时一次性 `store.save()`。外观、布局名标签与其它组含取色器（`FZSwatch` + `ColorField`）与整数编辑框（`IntField`，保存时 clamp 到设置范围）。
 
 ## 多平台分层架构
 

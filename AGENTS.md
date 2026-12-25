@@ -43,7 +43,9 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
    - **滚动容器不能加 `WS_CLIPCHILDREN`**：`BS_GROUPBOX` 自己不画内部底色，控件搬走后没人补那块底色，会留残影。滚动后要依次 `InvalidateRect` + `UpdateWindow` 容器、各分组框、各 placement，再 `RedrawWindow(.. RDW_INVALIDATE|RDW_ALLCHILDREN|RDW_ERASE|RDW_UPDATENOW)`。
    - **不要给顶层加 `WS_EX_COMPOSITED`**：能消残影，但会让 `SysListView32` 渲染不全（只剩一行、表头空白）。已否决。
    - `WM_CTLCOLORSTATIC` 必须 `SetBkMode(hdc, OPAQUE)` + `GetSysColorBrush(COLOR_BTNFACE)`；用 `TRANSPARENT` 会让表头与首行叠字。
-   - 分组框高度固定 `42 + 行数*28`，不要靠自动布局；列表列宽合计要小于列表宽度（现为 180/120/190，容器 496）。
+   - 分组框高度按 `42 + 行数*28`（新增的布局名标签/其它组按 `42 + 行数*30`），不要靠自动布局；列表列宽合计要小于列表宽度（现为 180/120/190，容器 496）。
+   - **滚动容器必须转发子控件通知**：分组框和控件都挂在 `FZScroll` 下，`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 会先到 `scroll_proc`，必须 `SendMessageW(parent, …)` 转给主窗体；否则取色器、套用布局按钮、列表双击/灰显绘制、编辑框脏标记与滑块标签同步都会失效（v2.0.16 修复）。
+   - 颜色取色按钮命令 id 为 `ID_COLOR_BASE + colors 下标`（160 起），整数编辑框为 `ID_INT_BASE + ints 下标`（170 起），开关为 `ID_TOGGLE_BASE + 下标`（200 起）；新增同类控件必须沿用区间并补 `form_proc` 的 `WM_COMMAND` 分支。
 7. **多行编辑框只认 `\r\n`**：配置文件里存的是 `\r` 分隔，读出来必须转换，否则内容被吞成一行。
 8. **启动本体必须指定工作目录**：`platform::spawn` 里 `Command::current_dir(程序目录)`，否则本体按文件名找不到编辑器，热键静默失效。
 9. **热键对象的 `win` 不在键盘消息的修饰位里**：录制时用 `GetAsyncKeyState(VK_LWIN/VK_RWIN)` 补查，只靠 `WM_KEYDOWN` 拿不到 Win 键。
