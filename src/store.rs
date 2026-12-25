@@ -6,19 +6,9 @@ use std::path::PathBuf;
 
 use crate::hotkey::Hotkey;
 
-/// 配置目录。`FANCYZONES_CONFIG_DIR` 只用于开发/验收时指向临时副本，
-/// 免得测试写坏真实配置。
+/// 配置目录（按平台分流：Windows `%LOCALAPPDATA%\...\FancyZones`，macOS/Linux 见 `platform\`）。
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("FANCYZONES_CONFIG_DIR") {
-        if !dir.trim().is_empty() {
-            return PathBuf::from(dir);
-        }
-    }
-    let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
-    PathBuf::from(local)
-        .join("Microsoft")
-        .join("PowerToys")
-        .join("FancyZones")
+    crate::platform::config_dir()
 }
 
 pub fn settings_file() -> PathBuf {

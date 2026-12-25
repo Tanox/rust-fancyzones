@@ -41,6 +41,7 @@ pub fn parse_root(text: &str) -> Result<Value, String> {
 }
 
 /// 读取 applied-layouts.json；文件坏了就先从 `.bak` 恢复，没备份就报错（不覆盖坏文件）。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn load_or_restore() -> Result<Value, String> {
     let file = applied_file();
     if !file.exists() {

@@ -4,6 +4,16 @@
 
 ## 上轮停在哪
 
+**第 7 轮（2026-12-25）**：按用户选定优先 T-10，用户进一步选择「先做跨平台共享核心」（本机只有 Windows 工具链，macOS 原生 AppKit/AX 后端无法本地编译运行）。要点（v2.0.10）：
+
+- 共享核心跨平台化：`store::config_dir()` 委托 `platform::config_dir()`（Windows 平台实现原样搬入 `platform\windows.rs`，保留 `FANCYZONES_CONFIG_DIR` 优先与 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones`）；`layouts.rs` 拆为纯列表（`LayoutView` + `list_views`），Windows 专用显示器匹配/`--apply-layout` 移到新 `layout_apply.rs`；`NULL_GUID` 从 `monitors.rs` 抽到新 `ids.rs`；`applied_io.rs`、`cli.rs`、`cli_layout.rs`、`store/hotkey/keycode/json_util/layout_parse` 全平台编译。
+- `cli_layout.rs` 按 `cfg(windows)` 分支：Windows 走 `layout_apply`；非 Windows 的 `--monitors` 调 `backend::platform_backend().displays()`，`--apply-layout` 返回未实现提示，`--restore-applied` 走共享 `applied_io::restore_backup`。
+- `cross_platform.rs` 接入共享 CLI：macOS/Linux 支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`，`--version`/`--help`/无参数保留状态说明；`main.rs` 将共享模块改为无条件 `mod`，仅 `applied / icon / layout_apply / monitors / shortcut / tray / ui / w32 / w32_types` 在 `cfg(windows)` 下。
+- 非 Windows 告警处理：`LayoutView` 与 `applied_io::load_or_restore` 加 `#[cfg_attr(not(windows), allow(dead_code))]`（字段/函数仅 Windows 侧使用），避免 macOS/Linux 上 `clippy -D warnings` 失败。
+- 验证：Windows 本机 `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`、`build.ps1 -NoZip -NoRestart`（34.7 MB / 39 文件）通过；临时配置副本验 `--get`/`--layouts`(6)/`--monitors`(3)/`--set`，真实配置 opacity 保持 15。非 Windows：在 `.tmp\nonwin` 临时 crate 中用实际源码（含 `platform\linux.rs`/`platform\macos.rs`、`backend\*.rs`、共享核心、`cross_platform.rs`）以 `RUSTFLAGS=-D warnings cargo build --offline` 分别编译通过，并运行 Linux/macOS 共享命令：`--get`（8 项）、`--layouts`（6 条）、`--path`、`--set`、`--sethotkey`、`--restore-applied` 正常；`--monitors`/`--apply-layout` 返回未实现提示；临时工程与配置副本已清理。
+- 未做：原生 AppKit/Cocoa 托盘与设置面板、Accessibility/Quartz 窗口枚举与吸附后端（需 macOS 工具链/真机，本机无法编译验证）。
+- 模块数：`src\` 29 个 `.rs`（新增 `ids.rs`、`layout_apply.rs`）。
+
 **第 6 轮（2026-12-25）**：多平台第一阶段（T-9，v2.0.8）。用户明确选定方向：**分阶段推进**（本轮文档+平台分层骨架）、**macOS/Linux 需完整窗口布局/吸附后端**、**各平台原生 UI 分开实现**（不采用统一跨平台 GUI 框架）。要点：
 
 - 新增 `src\platform\`：`mod.rs` 按 `cfg(windows)` / `target_os = "macos"` / `target_os = "linux"` 导出；`windows.rs` 为原 `platform.rs` 内容（`git mv`）；`macos.rs` / `linux.rs` 骨架提供 `setup_console` / `out` / `config_dir`（配置目录分别为 `~/Library/Application Support/FancyZones` 与 `$XDG_CONFIG_HOME/fancyzones` / `~/.config/fancyzones`，均优先 `FANCYZONES_CONFIG_DIR`）。
@@ -64,7 +74,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\` 27 个 `.rs` 模块（含 `platform\`、`backend\`、`cross_platform.rs`）；`legacy\csharp\` 为旧实现，不构建 |
+| 源码位置 | `src\` 29 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`）；`legacy\csharp\` 为旧实现，不构建 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -93,7 +103,7 @@
 
 ## 下一步
 
-用户 2026-12-25 选定：下一轮优先 **T-10 macOS 原生界面（AppKit/Cocoa）+ 完整窗口吸附后端（Accessibility/Quartz）**；T-1 只剩真机换分辨率/接口复测，可并行补做；T-2 热键冲突预检、T-11 Linux 等顺延。本地 main 领先 origin/main 2 个提交，按用户选择暂不推送。CI 首次在 macos/ubuntu 运行后需确认骨架分支通过。
+T-10 阶段 2：macOS 原生界面（AppKit/Cocoa 托盘 + 设置面板）与完整窗口吸附后端（Accessibility/Quartz）。本机只有 Windows 工具链，需 macOS 环境或推送触发 macOS CI 编译验证；本地 main 领先 origin/main，用户暂未要求推送。T-1 只剩真机换分辨率/接口复测，可并行补做；T-2 热键冲突预检、T-11 Linux 等顺延。
 
 ## 待用户决策
 

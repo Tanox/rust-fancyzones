@@ -1,25 +1,51 @@
 //! 布局切换相关命令行：`--monitors` / `--apply-layout` / `--restore-applied`。
+//! 配置恢复跨平台共享；显示器枚举与布局套用的 Windows 实现走 `layout_apply`，
+//! macOS/Linux 暂用后端骨架占位。
 
-use crate::applied;
-use crate::layouts;
+use crate::applied_io;
+#[cfg(windows)]
+use crate::layout_apply;
 use crate::platform::out;
 
 pub fn run(args: &[String]) -> bool {
     let has = |flag: &str| args.iter().any(|a| a == flag);
 
     if has("--monitors") {
-        let monitors = layouts::current_monitors();
-        if monitors.is_empty() {
-            out("没有检测到显示器\n");
+        #[cfg(windows)]
+        {
+            let monitors = layout_apply::current_monitors();
+            if monitors.is_empty() {
+                out("没有检测到显示器\n");
+            }
+            for (index, monitor) in monitors.iter().enumerate() {
+                out(&format!(
+                    "  {}. {}  实例={} 序列号={}\n",
+                    index + 1,
+                    monitor.label(),
+                    monitor.identity(),
+                    monitor.serial
+                ));
+            }
         }
-        for (index, monitor) in monitors.iter().enumerate() {
-            out(&format!(
-                "  {}. {}  实例={} 序列号={}\n",
-                index + 1,
-                monitor.label(),
-                monitor.identity(),
-                monitor.serial
-            ));
+        #[cfg(not(windows))]
+        {
+            use crate::backend::{self, WindowBackend};
+            match backend::platform_backend().displays() {
+                Ok(list) if list.is_empty() => out("没有检测到显示器\n"),
+                Ok(list) => {
+                    for (index, display) in list.iter().enumerate() {
+                        out(&format!(
+                            "  {}. {}  {}×{}  id={}\n",
+                            index + 1,
+                            display.name,
+                            display.width,
+                            display.height,
+                            display.id
+                        ));
+                    }
+                }
+                Err(err) => out(&format!("{err}\n")),
+            }
         }
         return true;
     }
@@ -44,15 +70,21 @@ pub fn run(args: &[String]) -> bool {
             out("用法：--apply-layout <布局名或uuid> <显示器序号或实例>\n");
             return true;
         }
-        match layouts::apply_from_cli(&tokens[0], &tokens[1]) {
+        #[cfg(windows)]
+        match layout_apply::apply_from_cli(&tokens[0], &tokens[1]) {
             Ok(message) => out(&format!("{message}\n")),
             Err(err) => out(&format!("应用失败：{err}\n")),
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (&tokens[0], &tokens[1]);
+            out("当前平台尚未实现布局应用：macOS/Linux 窗口后端待接入（--layouts 仍可用）\n");
         }
         return true;
     }
 
     if has("--restore-applied") {
-        match applied::restore_backup() {
+        match applied_io::restore_backup() {
             Ok(message) => out(&format!("{message}\n")),
             Err(err) => out(&format!("恢复失败：{err}\n")),
         }

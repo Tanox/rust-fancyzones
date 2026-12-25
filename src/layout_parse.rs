@@ -2,9 +2,9 @@
 
 use serde_json::Value;
 
+use crate::ids::NULL_GUID;
 use crate::json_util::{flag, number, read_array, text, value_text};
 use crate::layouts::LayoutView;
-use crate::monitors::NULL_GUID;
 
 pub fn applied_labels() -> Vec<(String, Vec<String>)> {
     let mut map: Vec<(String, Vec<String>)> = Vec::new();

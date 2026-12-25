@@ -9,7 +9,7 @@
 
 本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。重写前的 C#/WinForms 版本留在 `legacy\csharp\` 作对照，不再构建。
 
-> **多平台进展**：目前 Windows 版本功能完整；macOS / Linux 已完成平台分层骨架（`platform\`、`backend\` 与 CI 矩阵），原生界面与完整窗口布局/吸附后端为后续任务，详见下方「多平台支持」。
+> **多平台进展**：Windows 版本功能完整；macOS / Linux 已建立平台分层骨架并完成**共享配置核心跨平台化**（`--get / --set / --sethotkey / --layouts / --path / --restore-applied` 可用），原生界面与完整窗口布局/吸附后端为后续任务，详见下方「多平台支持」。
 
 ## 下载
 
@@ -25,14 +25,16 @@ src\                      托盘 + 设置面板源码（Rust）
   main.rs                 入口：CLI 分流、单实例、comctl32 初始化
   tray.rs                 托盘图标、右键菜单、拉起/结束本体
   ui.rs                   设置面板（Win32 控件手工布局）
-  store.rs                settings.json 读写
+  store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
   hotkey.rs / keycode.rs  热键对象与按键解析
-  layouts.rs              布局列表与显示器选择
+  layouts.rs              布局列表（跨平台共享）
+  layout_apply.rs         Windows 显示器选择与 --apply-layout 解析
   layout_parse.rs         布局文件解析（自定义/内置/占用统计）
-  applied.rs              applied-layouts.json 写入（备份/校验/回滚）
-  applied_io.rs           配置文件读写与 .bak 恢复
+  applied.rs              applied-layouts.json 写入（Windows：备份/校验/回滚）
+  applied_io.rs           配置文件读写与 .bak 恢复（跨平台共享）
+  ids.rs                  跨平台共享常量（默认虚拟桌面 NULL_GUID）
   monitors.rs             显示器枚举与 monitor-instance 拼装
-  cli.rs / cli_layout.rs  CLI 命令（--get / --set / --sethotkey / --layouts / --path / --monitors / --apply-layout / --restore-applied）
+  cli.rs / cli_layout.rs  CLI 命令（--get / --set / --sethotkey / --layouts / --path / --monitors / --apply-layout / --restore-applied；前两者除窗口后端命令外跨平台共享）
   json_util.rs            容错 JSON 读取
   icon.rs                 代码绘制的托盘图标
   shortcut.rs             开机自启快捷方式（IShellLink）
@@ -43,7 +45,7 @@ src\                      托盘 + 设置面板源码（Rust）
     linux.rs              Linux 骨架（控制台、配置目录）
   backend\                跨平台窗口布局后端接口（WindowBackend trait + 平台骨架）
     mod.rs / windows.rs / macos.rs / linux.rs
-  cross_platform.rs       macOS/Linux 入口骨架（版本、帮助、--monitors 占位）
+  cross_platform.rs       macOS/Linux 入口（版本、帮助、共享 CLI；窗口后端命令占位）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
 legacy\csharp\            重写前的 C#/WinForms 实现，只读参考
 docs\                     架构、设置项对照、路线图、界面截图
@@ -105,14 +107,14 @@ app\FancyZonesTray.exe --path
 | 平台 | 当前状态 | 界面 | 窗口布局 / 吸附后端 | 配置目录 |
 |---|---|---|---|---|
 | Windows | 完整可用 | 原生 Win32 托盘 + 设置面板 | FancyZones 本体（C++，Windows 专属） | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
-| macOS | 平台骨架 | 计划：原生 AppKit/Cocoa 托盘与面板 | 计划：Accessibility + Quartz 自建吸附后端 | `~/Library/Application Support/FancyZones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
-| Linux | 平台骨架 | 计划：原生桌面托盘与面板（X11/Wayland 分实现） | 计划：X11/Wayland 自建吸附后端 | `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
+| macOS | 共享核心 / 命令行可用 | 计划：原生 AppKit/Cocoa 托盘与面板 | 计划：Accessibility + Quartz 自建吸附后端 | `~/Library/Application Support/FancyZones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
+| Linux | 共享核心 / 命令行可用 | 计划：原生桌面托盘与面板（X11/Wayland 分实现） | 计划：X11/Wayland 自建吸附后端 | `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
 
-分阶段路线（详见 `docs\roadmap.md`）：第一阶段（已完成）建立 `platform\` 平台抽象层、`backend\` 窗口后端接口与 Windows/macOS/Linux CI 检查矩阵，Windows 行为保持不变；后续阶段按平台分别实现**原生 UI** 与**完整窗口布局/吸附后端**（macOS 与 Linux 不依赖 FancyZones 本体，各自自建后端；不采用统一跨平台 GUI 框架）。当前 macOS/Linux 二进制仅提供 `--version`、`--help` 与 `--monitors` 占位，尚无托盘、面板与吸附功能。
+分阶段路线（详见 `docs\roadmap.md`）：第一阶段（已完成）建立 `platform\` 平台抽象层、`backend\` 窗口后端接口与 Windows/macOS/Linux CI 检查矩阵；第二阶段（已完成）把**共享配置核心**跨平台化——`store` / `hotkey` / `keycode` / `json_util` / `layout_parse` / `layouts` / `applied_io` / `cli` / `cli_layout` 不再依赖 Win32，macOS/Linux 可直接使用 `--get`、`--set`、`--sethotkey`、`--layouts`、`--path`、`--restore-applied`（`--monitors`、`--apply-layout` 等窗口后端命令暂返回未实现提示）；后续阶段按平台分别实现**原生 UI** 与**完整窗口布局/吸附后端**（macOS 与 Linux 不依赖 FancyZones 本体，各自自建后端；不采用统一跨平台 GUI 框架）。当前 macOS/Linux 尚无托盘、设置面板与吸附功能。
 
 ## 构建
 
-需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。Windows 完整构建走下面的脚本；macOS/Linux 目前只有平台骨架，CI 在 `windows-latest` / `macos-latest` / `ubuntu-latest` 上运行 `cargo fmt`、`clippy -D warnings`、`test` 与 `build`（平台骨架无 Win32 依赖，可直接 `cargo check --locked`）。
+需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。Windows 完整构建走下面的脚本；macOS/Linux 目前为共享核心 + 平台骨架（无 Win32 依赖），CI 在 `windows-latest` / `macos-latest` / `ubuntu-latest` 上运行 `cargo fmt`、`clippy -D warnings`、`test` 与 `build`，可直接 `cargo check --locked`。
 
 ```powershell
 .\build.ps1                      # cargo build --release，产物到 app\，并打 dist\zip
@@ -157,7 +159,7 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 
 ## 已知限制
 
-- **macOS/Linux 尚未完成**：目前只有平台骨架（`--version` / `--help` / `--monitors` 占位），原生托盘、设置面板与完整窗口布局/吸附后端待后续任务实现；FancyZones 本体二进制仅支持 Windows。
+- **macOS/Linux 界面与吸附尚未完成**：共享配置核心与 CLI 已可用（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），但原生托盘、设置面板与完整窗口布局/吸附后端待后续任务实现，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突无提示**：录制后若组合键已被别的程序占用，本体只会往日志里写 error，界面不知道。
 - **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时（托盘不需要）。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。

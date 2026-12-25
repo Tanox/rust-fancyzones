@@ -15,6 +15,7 @@
 - [x] 布局切换：面板里选布局套到指定显示器，写入 `applied-layouts.json`（`EnumDisplayDevices` 拼 `monitor-instance`，兼容同 `monitor-number` 的旧条目；写前备份 `.bak`、写后回读校验）
 - [x] 滚轮误改滑块、焦点自动滚到底部的两个交互问题
 - [x] 多平台第一阶段（v2.0.8）：建立 `platform\` 平台抽象层（Windows/macOS/Linux cfg 分流）、`backend\` 窗口布局后端接口 `WindowBackend` 与三平台骨架入口 `cross_platform.rs`；Windows 行为不变；`Cargo.toml` 把 `windows` 依赖改为 `cfg(windows)` 目标依赖，`build.rs` 仅 Windows 写清单链接参数；CI 增加 `windows-latest` / `macos-latest` / `ubuntu-latest` 检查矩阵；README / architecture / roadmap / TASKS / STATE 同步「多平台支持」章节
+- [x] 多平台第二阶段（v2.0.10，T-10 阶段 1）：共享配置核心跨平台化——`store::config_dir` 委托 `platform::config_dir`（Windows 行为不变），`layouts` 拆出纯列表与 Windows 专用 `layout_apply`，`NULL_GUID` 抽到 `ids.rs`；`store/hotkey/keycode/json_util/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译，macOS/Linux 命令行支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`；`cross_platform.rs` 接入共享 CLI；`#[cfg_attr(not(windows), allow(dead_code))]` 消除非 Windows clippy 告警
 
 ## 待做
 

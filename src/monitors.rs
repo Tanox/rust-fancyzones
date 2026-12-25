@@ -17,10 +17,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY,
 };
 
+use crate::ids::NULL_GUID;
 use crate::platform::{from_wide, wide};
-
-/// 默认虚拟桌面 GUID，与本体在取不到虚拟桌面 ID 时写入的值一致。
-pub const NULL_GUID: &str = "{00000000-0000-0000-0000-000000000000}";
 
 #[derive(Clone)]
 pub struct Monitor {

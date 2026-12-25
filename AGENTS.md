@@ -26,7 +26,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 
 | 路径 | 说明 |
 |---|---|
-| `src\` | Rust 源码（27 个模块）。Windows 功能：`main.rs`（入口 + CLI 分流）、`tray.rs`（托盘）、`ui.rs`（面板）、`store.rs`（settings.json 读写）、`cli.rs`/`cli_layout.rs`（命令行）、`monitors.rs`（显示器枚举与 monitor-instance 拼装）、`layouts.rs`/`layout_parse.rs`（布局视图与解析）、`applied.rs`/`applied_io.rs`（applied-layouts.json 写入/备份/恢复）、`hotkey.rs`/`keycode.rs`（热键对象与按键解析）、`json_util.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`（Win32 常量与结构体收口）。多平台分层：`platform\`（`mod.rs` + `windows.rs`/`macos.rs`/`linux.rs` 平台抽象层）、`backend\`（`WindowBackend` 接口与三平台骨架）、`cross_platform.rs`（非 Windows 入口骨架） |
+| `src\` | Rust 源码（29 个模块）。共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`。Windows 专属：`main.rs` 入口、`tray.rs`/`ui.rs`、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。多平台：`platform\`（`mod.rs` + `windows.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台骨架）、`cross_platform.rs`（非 Windows 入口接入共享 CLI） |
 | `legacy\csharp\FancyZonesTray\` | 旧 C# 实现，只读参考，不要改、不要加回构建 |
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |

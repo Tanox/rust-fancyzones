@@ -418,7 +418,7 @@ impl Form {
         }
 
         self.layout_list = layouts::list_views();
-        self.monitors = layouts::current_monitors();
+        self.monitors = crate::layout_apply::current_monitors();
         self.refresh_layout_rows();
 
         // 布局切换：选布局 + 选显示器 -> 写 applied-layouts.json

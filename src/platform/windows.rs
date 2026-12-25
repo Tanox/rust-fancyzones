@@ -1,6 +1,7 @@
 //! Win32 小工具：宽字符串、控制台输出、消息框、字体、进程、Shell 启动。
 
 use std::ffi::c_void;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use windows::core::{w, PCWSTR, PWSTR};
 use windows::Win32::Foundation::*;
@@ -22,6 +23,21 @@ pub fn wide(text: &str) -> Vec<u16> {
 pub fn from_wide(buf: &[u16]) -> String {
     let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
     String::from_utf16_lossy(&buf[..end])
+}
+
+/// 配置目录。`FANCYZONES_CONFIG_DIR` 只用于开发/验收时指向临时副本，
+/// 免得测试写坏真实配置。
+pub fn config_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("FANCYZONES_CONFIG_DIR") {
+        if !dir.trim().is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    PathBuf::from(local)
+        .join("Microsoft")
+        .join("PowerToys")
+        .join("FancyZones")
 }
 
 static OUT_HANDLE: AtomicIsize = AtomicIsize::new(0);

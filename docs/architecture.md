@@ -82,22 +82,28 @@ Rust 版没有 GUI 框架，全部是 Win32：
 
 ## 多平台分层架构
 
-当前 Windows 版全部走 Win32；macOS/Linux 采用「平台分层骨架 + 后续按平台原生实现」的两阶段方案（用户已选定：**各平台原生 UI 分开实现**，且 macOS/Linux 需要**完整窗口布局/吸附后端**）。
+当前 Windows 版全部走 Win32；macOS/Linux 已完成「平台分层骨架 + 共享配置核心」，后续按平台原生实现 UI 与窗口后端（用户已选定：**各平台原生 UI 分开实现**，且 macOS/Linux 需要**完整窗口布局/吸附后端**）。
 
 ```
 main.rs
-├─ cfg(windows) ──> windows_entry() ──> tray/ui/cli + FancyZones 本体（现有实现）
-└─ cfg(not(windows)) ──> cross_platform.rs（骨架入口）
-                          ├─ platform\   ← 各平台基础能力（控制台、配置目录等）同名导出
-                          └─ backend\    ← WindowBackend trait（displays / apply_layout）
-                                             ├─ windows.rs：复用 monitors（布局写入仍走现有链路）
-                                             ├─ macos.rs：骨架（计划 Accessibility + Quartz）
-                                             └─ linux.rs：骨架（计划 X11 + Wayland）
+├─ shared/ 共享核心（所有平台编译，不依赖 Win32）
+│   ids · json_util · store · hotkey · keycode · layout_parse · layouts · applied_io
+│   cli · cli_layout（窗口后端命令在非 Windows 分支走 backend 占位）
+├─ platform\   ← 各平台基础能力（setup_console / out / config_dir）同名导出
+│   windows.rs / macos.rs / linux.rs（配置目录：Windows LOCALAPPDATA、macOS Application Support、Linux XDG）
+├─ backend\    ← WindowBackend trait（platform / displays / apply_layout）
+│   ├─ windows.rs：复用 monitors
+│   ├─ macos.rs：骨架（计划 Accessibility + Quartz）
+│   └─ linux.rs：骨架（计划 X11 + Wayland）
+├─ cfg(windows) ──> windows_entry() ──> tray/ui/applied/monitors/layout_apply + FancyZones 本体
+└─ cfg(not(windows)) ──> cross_platform.rs（共享 CLI 可用；无 GUI，后端命令返回未实现提示）
 ```
 
-- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`main.rs` 用 `#[cfg(windows)]` 门控全部 Win32 模块。
+- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`main.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `w32` / `w32_types`），共享模块无条件编译。
+- **共享核心**：`store`（`config_dir()` 委托 `platform::config_dir()`）、`hotkey` / `keycode`、`json_util`、`layout_parse`、`layouts::list_views()`、`applied_io`（`.bak` 恢复）、`cli` / `cli_layout` 不依赖 Win32；仅 Windows 专用字段/函数在非 Windows 用 `#[cfg_attr(not(windows), allow(dead_code))]` 保持 `clippy -D warnings` 通过。`layout_apply`（显示器匹配与 `--apply-layout` 写入）留在 Windows 侧，非 Windows 分支由 `backend` 占位。
 - **接口契约**：`backend::WindowBackend` 定义 `platform()`、`displays()`、`apply_layout(display_id, layout)`；各平台实现同名导出 `PlatformBackend`，由 `backend::platform_backend()` 返回。
-- **配置目录规划**：Windows 保持 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`；macOS 计划 `~/Library/Application Support/FancyZones/`；Linux 计划 `$XDG_CONFIG_HOME/fancyzones`（缺省 `~/.config/fancyzones/`）；三者都优先读 `FANCYZONES_CONFIG_DIR` 用于测试隔离。
+- **配置目录**：Windows `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`；macOS `~/Library/Application Support/FancyZones/`；Linux `$XDG_CONFIG_HOME/fancyzones`（缺省 `~/.config/fancyzones/`）；三者都优先读 `FANCYZONES_CONFIG_DIR` 用于测试隔离。
+- **当前平台能力**：Windows 完整；macOS/Linux 命令行支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`（`--monitors` / `--apply-layout` 暂返回未实现提示），无托盘/设置面板/吸附。
 - **后续阶段**：macOS 用 AppKit/Cocoa 原生托盘与面板 + Accessibility/Quartz 自建吸附后端；Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
 - **CI**：`check` 任务在 `windows-latest`、`macos-latest`、`ubuntu-latest` 跑 fmt/clippy/test/build；Windows 另有两个架构的 release 构建。
 

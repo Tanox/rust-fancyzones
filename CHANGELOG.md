@@ -6,6 +6,19 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.10] - 2026-12-25
+
+### 新增
+
+- 多平台第二阶段（T-10 阶段 1，共享配置核心跨平台化）：macOS/Linux 骨架现可直接使用 `--get`、`--set`、`--sethotkey`、`--layouts`、`--path`、`--restore-applied`；`--monitors` / `--apply-layout` 暂返回未实现提示。
+
+### 变更
+
+- `store::config_dir()` 委托 `platform::config_dir()`（Windows 逻辑原样迁入 `platform\windows.rs`）；`layouts.rs` 拆为纯列表与 Windows 专用 `layout_apply.rs`；`NULL_GUID` 抽到 `ids.rs`。
+- `main.rs` 共享模块改为全平台编译，仅 Win32 模块保留 `cfg(windows)`；`cross_platform.rs` 接入共享 CLI。
+- 非 Windows 侧对仅 Windows 使用的字段/函数加 `cfg_attr(not(windows), allow(dead_code))`，保持 `clippy -D warnings` 通过。
+- README / architecture / roadmap / TASKS / STATE 同步共享核心成果与剩余 macOS 原生界面/窗口后端路线。
+
 ## [2.0.9] - 2026-12-25
 
 ### 文档
