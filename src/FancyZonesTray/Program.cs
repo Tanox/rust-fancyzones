@@ -12,7 +12,10 @@ internal static class Program
     {
         if (args.Any(a => a.StartsWith("--", StringComparison.Ordinal)))
         {
-            AttachConsole(-1);
+            // GUI 子系统进程天生没有控制台，从命令行调用时要挂到父进程控制台才看得见输出。
+            // 但 stdout 被重定向（管道、`>`）时绝不能 AttachConsole —— 那会绕开管道直接写控制台，
+            // 调用方拿到的是空字符串，脚本化验收会误判成「没有布局」。
+            if (!Console.IsOutputRedirected && GetConsoleWindow() == IntPtr.Zero) AttachConsole(-1);
             try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch { }
             if (RunCli(args)) return;
         }
@@ -188,4 +191,7 @@ internal static class Program
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool AttachConsole(int processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetConsoleWindow();
 }

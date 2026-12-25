@@ -13,6 +13,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 .\build.ps1                                   # 编译外壳到 app\，并打 dist\zip
 .\build.ps1 -RuntimeSource <已有独立版目录>     # 顺便补齐缺失的运行时文件
 .\build.ps1 -NoZip                            # 不打 zip
+.\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
 
 - 编译：`dotnet publish src\FancyZonesTray\FancyZonesTray.csproj -c Release -r win-x64 --self-contained false /p:PublishSingleFile=true -o app`
@@ -40,6 +41,8 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 8. **原生 `TrackBar` 会吃掉滚轮并改自己的值**：滚动面板时会把不透明度改掉。用 `NoWheelTrackBar`（把 WM_MOUSEWHEEL 转发给父容器）。
 9. **`Dock=Top` 堆叠会反转 Tab 顺序**：倒序 `Add` 后必须重新按视觉顺序赋 `TabIndex`，否则窗体激活时焦点落到最底部的文本框、页面自动滚过去。滚动复位要放在 `Shown` 的 `BeginInvoke` 里，聚焦发生在 `Shown` 之后。
 10. **热键对象的 `win` 不在 `Keys` 的 `Modifiers` 里**：录制时必须用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`，只靠 `KeyEventArgs` 拿不到 Win 键。
+11. **构建前必须没有托盘在跑**：`PublishSingleFile` 覆盖 `app\FancyZonesTray.exe` 时，运行中的实例会锁文件，报错是 `Unable to access file during bundling` + `It is forbidden to change Manifest state`，看不出根因。`build.ps1` 现在会先结束 `app\` 里起的实例、构建完再拉起来；`-NoRestart` 可禁止重启。
+12. **CLI 输出在 PowerShell 里抓不到**：外壳是 GUI 子系统进程（WinExe），`$x = exe --get`、`exe --get > file` 都会得到空串/0 字节（PS 不等 GUI 进程退出）。要脚本化取值必须走 `cmd /c "exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。另外 `--` 开头的参数一律返回退出码 0，成败只能看输出内容。
 
 ## 相关路径
 

@@ -1,8 +1,9 @@
 # 编译 FancyZones 托盘外壳，并组装运行目录 app\
-# 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip]
+# 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip] [-NoRestart]
 param(
     [string]$RuntimeSource = '',
-    [switch]$NoZip
+    [switch]$NoZip,
+    [switch]$NoRestart
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,22 @@ $proj = Join-Path $root 'src\FancyZonesTray\FancyZonesTray.csproj'
 
 New-Item -ItemType Directory -Force -Path $app | Out-Null
 
-Write-Host '[1/3] 编译托盘外壳'
+# 正在运行的托盘会锁住 app\FancyZonesTray.exe，PublishSingleFile 覆盖不了，
+# 报错是 "Unable to access file during bundling"，看不出根因，所以先停机。
+# 只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。
+Write-Host '[1/4] 检查运行中的托盘'
+$running = @(Get-Process -Name 'FancyZonesTray' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
+if ($running.Count -gt 0) {
+    Write-Host ("      结束 {0} 个进程（构建要替换 app\FancyZonesTray.exe）" -f $running.Count)
+    foreach ($p in $running) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
+    Start-Sleep -Milliseconds 300
+}
+else {
+    Write-Host '      没有需要结束的实例'
+}
+
+Write-Host '[2/4] 编译托盘外壳'
 dotnet publish $proj -c Release -r win-x64 --self-contained false `
     /p:PublishSingleFile=true -o $app
 if ($LASTEXITCODE -ne 0) { throw "编译失败，退出码 $LASTEXITCODE" }
@@ -36,7 +52,7 @@ if ($missing) {
     }
 
     if ($src) {
-        Write-Host "[2/3] 从 $src 补齐运行时文件"
+        Write-Host "[3/4] 从 $src 补齐运行时文件"
         Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {
             $relative = $_.FullName.Substring($src.Length).TrimStart('\')
             if ([string]::IsNullOrWhiteSpace($relative)) { return }
@@ -54,10 +70,10 @@ if ($missing) {
     }
 }
 else {
-    Write-Host '[2/3] 运行时文件已就绪'
+    Write-Host '[3/4] 运行时文件已就绪'
 }
 
-Write-Host '[3/3] 清理与统计'
+Write-Host '[4/4] 清理与统计'
 Get-ChildItem -LiteralPath $app -Recurse -File -Include '*.pdb' | Remove-Item -Force
 $size = (Get-ChildItem -LiteralPath $app -Recurse -File | Measure-Object Length -Sum).Sum
 $count = (Get-ChildItem -LiteralPath $app -Recurse -File).Count
@@ -69,4 +85,10 @@ if (-not $NoZip) {
     $zip = Join-Path $dist 'fancyzones-standalone.zip'
     Compress-Archive -Path (Join-Path $app '*') -DestinationPath $zip -Force
     Write-Host ("发版包：{0}（{1} MB）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1))
+}
+
+# 构建前要是停过托盘，把新版本起回来，别让用户机器上少个托盘图标
+if ($running.Count -gt 0 -and -not $NoRestart) {
+    Start-Process -FilePath (Join-Path $app 'FancyZonesTray.exe') -WorkingDirectory $app
+    Write-Host '已重新启动托盘'
 }

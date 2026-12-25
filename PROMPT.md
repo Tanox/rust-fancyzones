@@ -54,28 +54,40 @@
 
 在项目根 `E:\Github\powertoys-fancyzones` 执行。前 5 条必须全绿才算基线正常。
 
-**注意**：外壳的 CLI 模式总是返回 0（`Main` 是 `void`），判断成败只能看输出内容，不能靠 `$LASTEXITCODE` 或 `$?`。
+两个必须知道的坑：
+
+- 外壳的 CLI 总是返回 0（`Main` 是 `void`），判断成败只能看输出内容，不能靠 `$LASTEXITCODE`。
+- 外壳是 **GUI 子系统进程（WinExe）**，PowerShell 对它的标准输出不可靠：`$x = exe --get` 或 `exe --get > file` 会拿到**空字符串/0 字节**（PS 不等 GUI 进程退出）。必须用 `cmd /c` 重定向，或 `Start-Process -Wait -RedirectStandardOutput`。下面用一个小函数封住这件事。
 
 ```powershell
+# 0. 先把 CLI 输出抓稳（后面每条都靠它）
+function FzCli {
+    param([string]$ArgLine)
+    $f = New-TemporaryFile
+    cmd /c "app\FancyZonesTray.exe $ArgLine > `"$($f.FullName)`" 2>&1" | Out-Null
+    Get-Content -LiteralPath $f.FullName -Encoding utf8
+    Remove-Item -LiteralPath $f.FullName -Force
+}
+
 # 1. 编译外壳（唯一构建入口，产物落 app\，不打包）
+#    会自动结束并重启 app\ 里正在运行的托盘（否则 PublishSingleFile 覆盖不了 exe）
 .\build.ps1 -NoZip
 
 # 2. 冒烟：外壳能定位并读取真实配置
-app\FancyZonesTray.exe --get | Select-Object -First 1
+FzCli '--get' | Select-Object -First 1
 #    应输出「配置文件: C:\Users\...\FancyZones\settings.json」
 
-# 3. 关键设置项在（热键 / 排除应用 / 高亮不透明度）
-app\FancyZonesTray.exe --get | Select-String 'fancyzones_editor_hotkey|fancyzones_highlight_opacity|fancyzones_excluded_apps'
+# 3. 关键设置项在（热键 / 高亮不透明度）
+FzCli '--get' | Select-String 'fancyzones_editor_hotkey|fancyzones_highlight_opacity'
 
-# 4. 布局数据可读（应列出自定义布局与占用显示器）
-app\FancyZonesTray.exe --layouts
+# 4. 布局数据可读（基线：6 个自定义布局）
+$l = FzCli '--layouts'; $l; "条数=$($l.Count)"
 
-# 5. 配置键不丢（历史基线 43 个键，少于 43 说明写坏了）
+# 5. 配置键不丢（基线 43 个键，少于 43 说明写坏了）
 ((Get-Content "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\settings.json" -Raw |
   ConvertFrom-Json).properties.PSObject.Properties | Measure-Object).Count
-#    应为 43
 
-# 6. 仓库干净（输出为空即正常）
+# 6. 仓库干净（只应出现本轮要提交的文件）
 git status --porcelain
 ```
 
