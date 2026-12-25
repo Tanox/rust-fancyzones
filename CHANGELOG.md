@@ -6,6 +6,18 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.15] - 2026-12-25
+
+### 新增
+
+- T-4 托盘与设置面板多语言（`src\i18n\`）：按 `GetUserDefaultUILanguage`（LANGID 低 10 位主语言 + 高 6 位子语言）选择简中（默认）/繁中/英文/日文，词条缺失回退简中；支持 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖（验收用）。
+- 托盘菜单、气球提示、面板分组/开关/列表表头/按钮/弹窗、布局套用与热键冲突提示全部改走词条表；`Cargo.toml` 的 `windows` 依赖补 `Win32_Globalization` feature，无新 crate。模块：`i18n\{mod,zh_cn,zh_tw,en,ja,tests}.rs`（`src\` 55 个 `.rs`）。
+
+### 验证
+
+- Windows：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed，含 5 个 i18n 测试）与 `build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过。
+- 端到端（`.tmp` 配置副本 + 原生 Rust 探针，`FANCYZONES_CONFIG_DIR` + `FANCYZONES_LANG` 启动 `app\FancyZonesTray.exe --settings`）：四语言均打开真实面板并读取 38 条控件文案——zh-CN 标题「FancyZones 设置」/「保存并生效」、zh-TW「FancyZones 設定」/「儲存並生效」、en-US「FancyZones Settings」/「Apply to selected monitor」、ja-JP「FancyZones 設定」/「Shift を押しながらスナップ」；真实 `settings.json` SHA-256 保持 `47C48BF7…`，探针期间拉起的 `PowerToys.FancyZones` 已清理。
+
 ## [2.0.14] - 2026-12-25
 
 ### 修复

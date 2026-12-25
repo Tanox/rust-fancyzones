@@ -20,13 +20,13 @@ pub enum Lang {
 }
 
 impl Lang {
-    /// 解析 Windows LANGID（低字节主语言，高字节子语言）。
+    /// 解析 Windows LANGID（低 10 位主语言，高 6 位子语言，即 `MAKELANGID` 布局）。
     pub fn from_langid(id: u16) -> Self {
-        let primary = id & 0xFF;
-        let sub = id >> 8;
+        let primary = id & 0x3FF;
+        let sub = id >> 10;
         match primary {
             0x04 => match sub {
-                0x02 | 0x03 | 0x06 => Self::ZhTw, // 繁中：台湾 / 香港 / 澳门
+                0x01 | 0x03 | 0x05 => Self::ZhTw, // 繁中：台湾 / 香港 / 澳门
                 _ => Self::ZhCn,                  // 简中：大陆 / 新加坡 / 其他
             },
             0x09 => Self::En,
@@ -132,69 +132,4 @@ pub fn format_template(template: &str, args: &[&str]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn detects_langid_primary_and_sublanguage() {
-        assert_eq!(Lang::from_langid(0x0804), Lang::ZhCn);
-        assert_eq!(Lang::from_langid(0x1004), Lang::ZhCn); // zh-SG
-        assert_eq!(Lang::from_langid(0x0404), Lang::ZhTw);
-        assert_eq!(Lang::from_langid(0x0C04), Lang::ZhTw); // zh-HK
-        assert_eq!(Lang::from_langid(0x0409), Lang::En);
-        assert_eq!(Lang::from_langid(0x0411), Lang::Ja);
-        assert_eq!(Lang::from_langid(0x0000), Lang::ZhCn);
-    }
-
-    #[test]
-    fn parses_language_codes() {
-        assert_eq!(Lang::from_code("zh-CN"), Some(Lang::ZhCn));
-        assert_eq!(Lang::from_code("zh_Hant"), Some(Lang::ZhTw));
-        assert_eq!(Lang::from_code("en"), Some(Lang::En));
-        assert_eq!(Lang::from_code(" ja-JP "), Some(Lang::Ja));
-        assert_eq!(Lang::from_code("ko-KR"), None);
-    }
-
-    #[test]
-    fn falls_back_to_simplified_chinese() {
-        assert_eq!(
-            lookup_in("tray_menu_exit", &[]),
-            lookup(Lang::ZhCn, "tray_menu_exit")
-        );
-        assert_eq!(lookup(Lang::ZhCn, "__not_a_key__"), "__not_a_key__");
-    }
-
-    #[test]
-    fn formats_placeholders_safely() {
-        assert_eq!(
-            format_template("已套用「{0}」到 {1} #{2}（{3}）", &["主显示器", "HPN", "3"]),
-            "已套用「主显示器」到 HPN #3（{3}）"
-        );
-        assert_eq!(format_template("50% {unknown}", &["x"]), "50% {unknown}");
-        assert_eq!(format_template("no placeholder", &[]), "no placeholder");
-    }
-
-    #[test]
-    fn all_languages_have_identical_complete_keys() {
-        let expected = zh_cn::PAIRS;
-        assert!(!expected.is_empty());
-        for (lang, pairs) in [
-            (Lang::ZhCn, zh_cn::PAIRS),
-            (Lang::ZhTw, zh_tw::PAIRS),
-            (Lang::En, en::PAIRS),
-            (Lang::Ja, ja::PAIRS),
-        ] {
-            let keys: Vec<&str> = pairs.iter().map(|(k, _)| *k).collect();
-            assert_eq!(keys.len(), expected.len(), "{lang:?} 词条数不一致");
-            for (key, value) in pairs {
-                assert!(!value.is_empty(), "{lang:?} 的 {key} 为空");
-                assert!(
-                    expected.iter().any(|(k, _)| k == key),
-                    "{lang:?} 出现多余词条 {key}"
-                );
-            }
-            let unique: std::collections::HashSet<&str> = keys.iter().copied().collect();
-            assert_eq!(unique.len(), keys.len(), "{lang:?} 存在重复键");
-        }
-    }
-}
+mod tests;

@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 10 轮（2026-12-25）**：T-4 托盘与设置面板多语言（v2.0.15）。按用户选择「先做本机可完成项」推进。要点：
+
+- 新增 `src\i18n\`：`mod.rs` 定义 `Lang { ZhCn, ZhTw, En, Ja }`，`from_langid` 按 LANGID 低 10 位主语言 + 高 6 位子语言（`MAKELANGID` 布局）识别（0x04 中文：台风/港/澳=繁中，其余=简中；0x09 英文；0x11 日文；未知默认简中），`detect()` 优先 `FANCYZONES_LANG`（zh-CN/zh-TW/en-US/ja-JP 及别名）再用 `GetUserDefaultUILanguage`，`OnceLock` 启动时定一次；`lookup`/`t` 缺失回退简中，`tf`/`format_template` 替换 `{0}`… 占位符。四语言词条表 `zh_cn.rs`/`zh_tw.rs`/`en.rs`/`ja.rs`（各 70 个键，开关按设置键名、其余用 `tray_*`/`group_*`/`btn_*` 等键）；测试拆到 `tests.rs`（LANGID/代码解析、回退、占位符、四语言键集/去重/非空）。
+- `src\ui.rs`：`DRAG`/`WINDOW_BEHAVIOR`/`SWITCH`/`APPEARANCE` 改为 `[(&str, bool)]`，文案经 `i18n::t(设置键)`；分组名、表头、标签、按钮、标题、所有弹窗与「已套用…」提示走 `i18n::t`/`tf`；`src\tray.rs` 菜单六项/分隔线、气球提示、退出询问走词条；`src\hotkey_probe.rs` 冲突提示与 `src\applied.rs` 套用成功消息改为 `tf`。`Cargo.toml` 的 `windows` 依赖补 `Win32_Globalization` feature（无新 crate），`main.rs` 加 `#[cfg(windows)] mod i18n;`。
+- 验证：Windows 本机 `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过。端到端：`.tmp` 配置副本 + `.tmp\langprobe.rs`（`EnumWindows` 找 `FancyZonesSettingsWnd`、`EnumChildWindows` 收集控件文本，环境变量 `FANCYZONES_CONFIG_DIR` + `FANCYZONES_LANG` 启动 `app\FancyZonesTray.exe --settings`）→ 四语言均读到 38 条文案：zh-CN「FancyZones 设置」/「保存并生效」、zh-TW「FancyZones 設定」/「儲存並生效」、en-US「FancyZones Settings」/「Apply to selected monitor」、ja-JP「FancyZones 設定」/「Shift を押しながらスナップ」。真实 `settings.json` SHA-256 保持 `47C48BF7…`；探针期间托盘按正常逻辑拉起的 `PowerToys.FancyZones` 已全部结束。`.tmp` 探针与配置副本已清理。
+- 模块数：`src\` 55 个 `.rs`（新增 `i18n\` 6 个文件）。
+
 **第 9 轮（2026-12-25）**：T-2 编辑器热键冲突预检（v2.0.13）。T-10 阶段 2 剩余 macOS 真机验收受外部环境阻塞、T-1 只剩人工真机复测，按用户选择推进第一条可本地实现的 T-2。要点：
 
 - 新增 `src\hotkey_probe.rs`（`cfg(windows)`）：`available()` 用 `RegisterHotKey(None, PROBE_ID=0x7A31, 修饰键, vk)` 试注册后立即 `UnregisterHotKey`；`check_change(current, next)` 对 `code==0` 或 `next == current`（本体自己持有当前热键）直接放行，不同且试注册失败则返回「编辑器热键 {描述} 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」。
@@ -94,7 +101,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\` 49 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs`）；旧 C# 实现已删除 |
+| 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -128,10 +135,12 @@
 - **本轮沙箱拦截**：PowerShell 工具里 `Add-Type` 报「compiles and loads .NET code at runtime」、`New-Object -ComObject WScript.Shell` 报「COM object instantiation」；需要 Win32/COM 验收时改用 `.tmp` 下 `rustc` 编译的原生 Rust 探针（`#[link(name = "user32")] extern "system"`），查快捷方式目标改为读 `.lnk` 原始字节。
 - **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`FANCYZONES_CONFIG_DIR=.tmp\e2e-config` 启动 `app\FancyZonesTray.exe --settings` 会按正常逻辑 `start_fz` 拉起真实 `PowerToys.FancyZones`；先记进程快照，测完结束新增 PID 与托盘进程。面板控件查找：顶层类 `FancyZonesSettingsWnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；录制可按 `WM_LBUTTONDOWN` + `WM_KEYDOWN` 到热键框，保存按 `BM_CLICK`，冲突提示是面板进程的 `#32770` 窗口。
 - **进程名匹配要兼容 `.exe`**：`PROCESSENTRY32W.szExeFile` 含扩展名，调用方常传不带 `.exe` 的名字；v2.0.14 起统一走 `platform::exe_name_matches`（`src\platform\win_process.rs`），新增按名查/杀进程必须复用它，勿再直接 `eq_ignore_ascii_case`。
+- **Windows LANGID 不是两个字节**：`MAKELANGID(p, s) = (s << 10) | p`，主语言在低 10 位、子语言在高 6 位（如 zh-TW=0x0404 sub=1、zh-HK=0x0C04 sub=3、zh-MO=0x1404 sub=5、zh-SG=0x1004 sub=4）；按高/低字节拆会把 zh-TW 误判成简中（v2.0.15 测试抓到并已修正）。
+- **界面文案一律走 `i18n::t` / `i18n::tf`**（`src\i18n\`）：新增可见文案必须在四种语言词条表（`zh_cn/zh_tw/en/ja.rs`）同时补键，键集一致性测试会拦截缺漏；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖，切换语言后需重启托盘生效。
 
 ## 下一步
 
-T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**（本机无 macOS 工具链，无法本地推进；或经用户确认推送触发 `macos-latest` CI）。T-2 热键冲突预检（v2.0.13）与 `pids_by_name` 进程名匹配修复（v2.0.14）已完成。T-1 只剩真机换分辨率/接口复测与拖窗吸附复测（人工操作）。其余按 `docs\TASKS.md` 顺序：T-3（编辑器 self-contained，需要授权改 `E:\Github\PowerToys` 源码/构建流程）、T-4（托盘界面多语言，纯外壳实现）、T-5（剩余设置项）、T-11（Linux，需 Linux 桌面环境）。本地 main 领先 origin/main，用户确认暂不推送；发布动作每次单独确认。
+T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**（本机无 macOS 工具链，无法本地推进；或经用户确认推送触发 `macos-latest` CI）。T-2 热键冲突预检（v2.0.13）、`pids_by_name` 进程名匹配修复（v2.0.14）与 T-4 多语言（v2.0.15）已完成。T-1 只剩真机换分辨率/接口复测与拖窗吸附复测（人工操作）。其余按 `docs\TASKS.md` 顺序：T-5（剩余设置项，本机可做）、T-3（编辑器 self-contained，需要授权改 `E:\Github\PowerToys` 源码/构建流程）、T-11（Linux，需 Linux 桌面环境）。本地 main 领先 origin/main，用户确认暂不推送；发布动作每次单独确认。
 
 ## 待用户决策
 
@@ -139,4 +148,4 @@ T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**（本机
 - `legacy\csharp\`：已按用户确认删除（v2.0.12）。
 - 是否推送本地提交到 origin/main（可触发 macos-latest CI 做 macOS 编译链接验证）：此前确认暂不推送，后续需要时再确认。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。
-- 下一轮任务选择：T-3 需先授权动 PowerToys 源码树，T-4 多语言可纯外壳实现，T-5 设置项优先级最低。
+- 下一轮任务选择：T-5 剩余设置项（本机可做），T-3 需先授权动 PowerToys 源码树，T-11 需 Linux 桌面环境。

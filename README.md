@@ -28,6 +28,7 @@ src\                      托盘 + 设置面板源码（Rust）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
   hotkey.rs / keycode.rs  热键对象与按键解析
   hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）
+  i18n\                   界面多语言（简中/繁中/英文/日文词条，按系统 UI 语言选择，缺失回退简中）
   layouts.rs              布局列表（跨平台共享）
   layout_apply.rs         Windows 显示器选择与 --apply-layout 解析
   layout_parse.rs         布局文件解析（自定义/内置/占用统计）
@@ -73,6 +74,8 @@ build.ps1                 cargo 构建并组装 app\
 | 退出 | 可选同时关掉 FancyZones |
 
 设置面板覆盖 21 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，本体立刻重注册）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
+
+界面文案支持简体中文（默认）/ 繁体中文 / 英文 / 日文：托盘菜单、设置面板与弹窗按系统 UI 语言自动选择（启动时确定，改系统语言后重启托盘生效），缺失回退简中；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖。
 
 ## 命令行
 

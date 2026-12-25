@@ -70,6 +70,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `applied.rs` / `applied_io.rs` | `applied-layouts.json` 写入：`.bak` 备份、`fs::copy` 覆盖触发本体热加载、写后回读校验、失败从备份恢复 |
 | `hotkey.rs` / `keycode.rs` | 热键对象序列化与虚拟键码/修饰键解析（Win 键靠 `GetAsyncKeyState` 补查） |
 | `hotkey_probe.rs` | 面板保存前热键冲突预检：`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册，占用时提示且不写配置（与当前配置相同的热键放行） |
+| `i18n\` | 界面多语言（Windows 专用）：`GetUserDefaultUILanguage` 的 LANGID（低 10 位主语言 + 高 6 位子语言）选简中/繁中/英文/日文，缺失回退简中；`FANCYZONES_LANG` 可覆盖；`t`/`tf` 提供词条与 `{0}` 占位符格式化，托盘/面板/弹窗统一走词条表 |
 | `json_util.rs` | 容错 JSON 字段读取 |
 | `icon.rs` | 用 GDI 现画托盘图标，不落 `ICO` 资源文件 |
 | `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |

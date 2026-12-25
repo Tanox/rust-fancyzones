@@ -5,7 +5,7 @@
 
 ## 未完成
 
-按顺序做，一次一条。**优先级（2026-12-25 用户选定）**：T-10 阶段 2 代码已完成，受 macOS 真机/工具链外部环境阻塞；T-1 只剩真机复测；T-2 热键冲突预检（v2.0.13）与顺手修复的进程名匹配缺陷（v2.0.14）已完成，其余顺延。
+按顺序做，一次一条。**优先级（2026-12-25 用户选定）**：T-10 阶段 2 代码已完成，受 macOS 真机/工具链外部环境阻塞；T-1 只剩真机复测；T-2 热键冲突预检（v2.0.13）、进程名匹配修复（v2.0.14）与 T-4 多语言（v2.0.15）已完成；下一项 T-5（剩余设置项），其余顺延。
 
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 
@@ -42,14 +42,6 @@
 
 验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
 
-### T-4 托盘界面多语言
-
-来源：`docs/roadmap.md` 待做 4。
-
-`app\` 里已有 zh-CN / en-US / zh-TW / ja-JP 四套资源，但托盘与面板文案是硬编码中文。要引入 `.resx` 并按系统 UI 语言取文案。
-
-验收：切换系统显示语言后重启托盘，菜单与面板跟随切换。
-
 ### T-5 补齐剩余设置项
 
 来源：`docs/roadmap.md` 待做 5。
@@ -66,6 +58,7 @@
 
 ## 已完成
 
+- **T-4 托盘与设置面板多语言**（2026-12-25，v2.0.15）：新增 `src\i18n\`（`mod.rs` 语言检测/回退/占位符格式化 + `zh_cn.rs` / `zh_tw.rs` / `en.rs` / `ja.rs` 四语言词条 + `tests.rs`），按 `GetUserDefaultUILanguage` 的 LANGID（低 10 位主语言 + 高 6 位子语言）选简中（默认）/繁中/英文/日文，缺失回退简中，支持 `FANCYZONES_LANG` 覆盖；托盘菜单/气球/面板分组与开关/表头/按钮/弹窗/布局套用与热键冲突提示全部走词条表。验证：单测 22 passed（5 个 i18n 测试含四语言键集一致）、`build.ps1 -NoZip -NoRestart` 34.8 MB / 39 文件；`.tmp` 配置副本原生探针分别以 zh-CN/zh-TW/en-US/ja-JP 启动 `--settings`，四语言均读到 38 条控件文案（标题与按钮逐语言核对）；真实 `settings.json` 哈希未变。
 - **修复进程名匹配缺陷**（2026-12-25，v2.0.14）：`PROCESSENTRY32W.szExeFile` 含 `.exe`，原 `pids_by_name("PowerToys.FancyZones")` 直接比较永远为空，导致「本体是否已运行」判断、重启/退出结束本体失效。新增 `src\platform\win_process.rs::exe_name_matches`（兼容带/不带 `.exe`、大小写不敏感、空名不匹配）并让 `pids_by_name`（及共用它的 `kill_by_name`）改用它；补 4 个单元测试含当前进程真实快照命中。验证：fmt/clippy/test（17 passed）/`build.ps1 -NoZip -NoRestart` 与 CLI 冒烟通过，真实配置 43 键未变。
 - **T-2 编辑器热键冲突预检**（2026-12-25，v2.0.13）：新增 `src\hotkey_probe.rs`（`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册；`check_change` 对与当前配置相同/空热键放行，因为本体自己持有当前热键），面板 `Form::save` 在写 `fancyzones_editor_hotkey` 与 `settings.json` 之前调用，冲突时弹窗提示并提前返回，不改旧热键与配置。验证：单测 13 passed；`.tmp` 配置副本原生 Rust 探针端到端验证——探针占 F9 → 托盘 `--settings` 打开面板 → 录制 F9 点保存 → 提示「编辑器热键 F9 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」，保存前后副本 `settings.json` SHA-256 一致、热键仍为 `Win + Shift + \``，真实配置未变。
 - **T-9 跨平台第一阶段：平台分层骨架与多平台文档**（2026-12-25）：按用户选定方向（分阶段；macOS/Linux 完整窗口布局吸附后端；各平台原生 UI 分开实现）落地——新增 `src\platform\`（`mod.rs` + `windows.rs`/`macos.rs`/`linux.rs`）、`src\backend\`（`WindowBackend` 接口与三平台骨架）、`src\cross_platform.rs` 入口骨架；`main.rs` 以 `cfg(windows)` 门控全部 Win32 模块；`Cargo.toml` 把 `windows` 改为目标依赖、`build.rs` 仅 Windows 输出清单链接参数；CI 检查矩阵扩到 windows/macos/ubuntu；README、`docs\architecture.md`、`docs\roadmap.md` 增补「多平台支持」与路线。Windows 行为未改，`cargo fmt`/`clippy -D warnings`/`test`/`check` 通过；macOS/Linux 本机无对应目标工具链，实际编译由 CI 验证。

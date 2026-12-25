@@ -107,7 +107,7 @@ git status --porcelain
 ## 项目地图
 
 ```
-src\                    外壳源码（Rust，49 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
+src\                    外壳源码（Rust，55 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 / i18n\ 界面多语言 /
                         store.rs 配置读写 / cli.rs + cli_layout.rs 命令 / layouts.rs + layout_parse.rs 布局解析 /
                         layout_apply.rs + applied.rs + applied_io.rs 写入与恢复 / hotkey.rs + keycode.rs 热键 /
                         hotkey_probe.rs 保存前热键冲突预检 / json_util.rs JSON 读取 / ids.rs 共享常量 / icon.rs 图标 / shortcut.rs 自启 /
