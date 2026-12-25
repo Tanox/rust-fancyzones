@@ -56,8 +56,21 @@
 
 验收：补一项就对照本体行为验一项，不批量堆 UI。
 
+### T-10 多平台：macOS 原生界面与完整窗口吸附后端
+
+按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
+
+验收：在 macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
+
+### T-11 多平台：Linux 原生界面与完整窗口吸附后端
+
+按用户选定方向：Linux 用桌面原生托盘与设置面板（X11/Wayland 分别处理），自建 X11/EWMH（Wayland 按合成器协议）吸附后端；配置目录 `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`。
+
+验收：在 Linux 桌面（X11 与 Wayland 至少各一种）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
+
 ## 已完成
 
+- **T-9 跨平台第一阶段：平台分层骨架与多平台文档**（2026-12-25）：按用户选定方向（分阶段；macOS/Linux 完整窗口布局吸附后端；各平台原生 UI 分开实现）落地——新增 `src\platform\`（`mod.rs` + `windows.rs`/`macos.rs`/`linux.rs`）、`src\backend\`（`WindowBackend` 接口与三平台骨架）、`src\cross_platform.rs` 入口骨架；`main.rs` 以 `cfg(windows)` 门控全部 Win32 模块；`Cargo.toml` 把 `windows` 改为目标依赖、`build.rs` 仅 Windows 输出清单链接参数；CI 检查矩阵扩到 windows/macos/ubuntu；README、`docs\architecture.md`、`docs\roadmap.md` 增补「多平台支持」与路线。Windows 行为未改，`cargo fmt`/`clippy -D warnings`/`test`/`check` 通过；macOS/Linux 本机无对应目标工具链，实际编译由 CI 验证。
 - **T-8 临时文件管理规范**（2026-12-25）：新建 `docs/temp-files.md`（统一 `.tmp\` 入口、自动创建、`build.ps1 -CleanTmp` 清理、`.gitignore` 忽略、测试副本 `.tmp\config-test\`、原子写中转文件例外说明）；`build.ps1` 加 `-CleanTmp` 与预建逻辑；`AGENTS.md`/`PROMPT.md`/`README.md`/`docs/STATE.md` 的 `%TEMP%` 约定统一改指 `.tmp\`；根目录与 `%TEMP%` 历史残留已扫描清理（根目录零残留，`%TEMP%` 清掉 23 项 `fz*`）。
 
 - **T-7 用 Rust 完整重构外壳**（2026-12-25）：C#/WinForms 外壳（`src\FancyZonesTray\`，9 个 .cs + csproj）整体改写为 Rust + 原生 Win32（`src\` 9 个模块），旧码 `git mv` 到 `legacy\csharp\FancyZonesTray\` 只作对照。行为逐项对齐：托盘六项菜单、21 个开关 + 高亮色 + 不透明度 + 排除应用 + 热键录制 + 只读布局列表、`--get/--set/--sethotkey/--layouts/--path/--settings`、单实例、开机自启、`.bak` + 临时文件 + 保留未知键（43 键顺序不变）。`build.ps1` 改为 `cargo build --release`，产物从 91 KB（需 .NET 11）降到约 240 KB 单文件（免运行时）。零 error 零 warning。

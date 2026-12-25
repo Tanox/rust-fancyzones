@@ -4,6 +4,17 @@
 
 ## 上轮停在哪
 
+**第 6 轮（2026-12-25）**：多平台第一阶段（T-9，v2.0.8）。用户明确选定方向：**分阶段推进**（本轮文档+平台分层骨架）、**macOS/Linux 需完整窗口布局/吸附后端**、**各平台原生 UI 分开实现**（不采用统一跨平台 GUI 框架）。要点：
+
+- 新增 `src\platform\`：`mod.rs` 按 `cfg(windows)` / `target_os = "macos"` / `target_os = "linux"` 导出；`windows.rs` 为原 `platform.rs` 内容（`git mv`）；`macos.rs` / `linux.rs` 骨架提供 `setup_console` / `out` / `config_dir`（配置目录分别为 `~/Library/Application Support/FancyZones` 与 `$XDG_CONFIG_HOME/fancyzones` / `~/.config/fancyzones`，均优先 `FANCYZONES_CONFIG_DIR`）。
+- 新增 `src\backend\`：`WindowBackend` trait（`platform()` / `displays()` / `apply_layout()`）、`DisplayInfo` / `ZoneRect` / `LayoutSpec` 与 windows/macos/linux 三平台实现骨架；Windows 复用 `monitors::monitors()`，macOS/Linux 返回「尚未实现」。
+- 新增 `src\cross_platform.rs`：非 Windows 入口（`--version` / `--help` / `--monitors` 占位，打印配置目录与骨架状态）；`main.rs` 入口 `#![cfg_attr(windows, windows_subsystem = "windows")]`，全部 Win32 模块用 `#[cfg(windows)]` 门控，Windows 逻辑移入 `windows_entry`，行为不变。
+- `Cargo.toml`：`windows` crate 移到 `[target.'cfg(windows)'.dependencies]`；`build.rs` 仅在 `CARGO_CFG_TARGET_OS=windows` 时输出 `/MANIFEST*` 链接参数；`Cargo.lock` 版本升 2.0.8。
+- CI `.github\workflows\build.yml`：`check` 任务扩为矩阵 `windows-latest` / `macos-latest` / `ubuntu-latest`，各跑 fmt、clippy `-D warnings`、test、`cargo build --locked`；Windows release 双架构构建保留。
+- 文档：README 增「多平台支持」表与限制；`docs\architecture.md` 增「多平台分层架构」；`docs\roadmap.md` 增 macOS/Linux 待做项；TASKS 增 T-9（已完成）与 T-10/T-11（待做）。
+- 验证：Windows 本机 `cargo fmt --all --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`、`cargo check --offline` 全过；本机未装 macOS/Linux 目标工具链，非 Windows 分支只做了 rustfmt 解析检查，实际编译由 CI 验证。
+- 模块数：`src\` 共 27 个 `.rs`（含 platform 4 + backend 4 + cross_platform）。
+
 **第 5 轮（2026-12-25）**：文档全量同步（v2.0.5，纯文档改动按规则同样 bump）。要点：
 
 - `AGENTS.md` / `PROMPT.md` 的模块清单从 9 个补到 19 个；「写配置只走 `store::SettingsStore`」改为「写配置只走专门的写入层」：`settings.json` → `store.rs`，`applied-layouts.json` → `applied.rs`/`applied_io.rs`，并写明覆盖必须用 `fs::copy`（`rename` 不触发本体热加载）。
@@ -53,7 +64,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\*.rs`（Rust，19 个模块文件）；`legacy\csharp\` 为旧实现，不构建 |
+| 源码位置 | `src\` 27 个 `.rs` 模块（含 `platform\`、`backend\`、`cross_platform.rs`）；`legacy\csharp\` 为旧实现，不构建 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -82,7 +93,7 @@
 
 ## 下一步
 
-**T-1 收尾**：面板新控件截图已完成（v2.0.6）；只剩真机换分辨率/接口后再套一次。之后做 **T-2 热键冲突预检**。
+按 TASKS 顺序仍先做 **T-2 热键冲突预检**（T-1 只剩真机换分辨率/接口复测）；多平台后续为 **T-10 macOS 原生界面与完整窗口吸附后端**、**T-11 Linux 原生界面与完整窗口吸附后端**（需对应平台真机）。CI 首次在 macos/ubuntu 上运行后，确认骨架分支确实通过。
 
 ## 待用户决策
 

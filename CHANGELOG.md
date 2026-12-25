@@ -6,6 +6,18 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.8] - 2026-12-25
+
+### 新增
+
+- 多平台第一阶段（T-9）：新增 `platform\` 平台抽象层（`windows.rs`/`macos.rs`/`linux.rs`，按 `cfg` 导出控制台输出与配置目录）、`backend\` 跨平台窗口后端接口 `WindowBackend` 与三平台骨架、`cross_platform.rs` 非 Windows 入口骨架（`--version` / `--help` / `--monitors` 占位）。
+- CI 检查矩阵扩展为 `windows-latest` / `macos-latest` / `ubuntu-latest`（fmt、clippy `-D warnings`、test、build），Windows 双架构 release 构建保留。
+
+### 变更
+
+- `Cargo.toml` 将 `windows` crate 改为 `[target.'cfg(windows)'.dependencies]` 目标依赖；`build.rs` 仅在 Windows 目标输出清单链接参数；`main.rs` 用 `cfg(windows)` 门控全部 Win32 模块，Windows 行为不变。
+- README 新增「多平台支持」表与限制说明；`docs\architecture.md` 新增「多平台分层架构」；`docs\roadmap.md`、`docs\TASKS.md`、`docs\STATE.md`、`AGENTS.md`、`PROMPT.md` 同步 macOS/Linux 路线（原生 UI 分开实现 + 完整窗口吸附后端，分阶段推进）。
+
 ## [2.0.7] - 2026-12-25
 
 ### 新增

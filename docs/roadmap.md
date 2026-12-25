@@ -14,26 +14,39 @@
 - [x] 编辑器热键录制：点一下按组合键，写进 `fancyzones_editor_hotkey` 对象，本体立即重注册（已实测 Win+Alt+` 切换后立刻生效，再切回原键同样生效）
 - [x] 布局切换：面板里选布局套到指定显示器，写入 `applied-layouts.json`（`EnumDisplayDevices` 拼 `monitor-instance`，兼容同 `monitor-number` 的旧条目；写前备份 `.bak`、写后回读校验）
 - [x] 滚轮误改滑块、焦点自动滚到底部的两个交互问题
+- [x] 多平台第一阶段（v2.0.8）：建立 `platform\` 平台抽象层（Windows/macOS/Linux cfg 分流）、`backend\` 窗口布局后端接口 `WindowBackend` 与三平台骨架入口 `cross_platform.rs`；Windows 行为不变；`Cargo.toml` 把 `windows` 依赖改为 `cfg(windows)` 目标依赖，`build.rs` 仅 Windows 写清单链接参数；CI 增加 `windows-latest` / `macos-latest` / `ubuntu-latest` 检查矩阵；README / architecture / roadmap / TASKS / STATE 同步「多平台支持」章节
 
 ## 待做
 
-### 1. 热键冲突检测
+### 1. 多平台：macOS 原生界面与完整窗口吸附后端
+
+按用户选定的方向：macOS 使用**原生 UI**（AppKit/Cocoa 托盘 + 设置面板），并自建**完整窗口布局/吸附后端**（Accessibility API + Quartz/CoreGraphics 枚举窗口与显示器、移动/缩放窗口、监听拖拽），不依赖 FancyZones 本体。复用 Windows 侧的配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。需要 macOS 真机与辅助功能权限验证。
+
+验收：在 macOS 上能通过原生托盘打开设置面板、读写配置，并把布局套用到指定显示器后拖窗能吸附。
+
+### 2. 多平台：Linux 原生界面与完整窗口吸附后端
+
+按用户选定的方向：Linux 使用**原生 UI**（桌面托盘 + 设置面板，X11/Wayland 分别处理），并自建**完整窗口布局/吸附后端**（X11 用 EWMH/Xlib，Wayland 视合成器协议），配置目录 `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`。需要 Linux 桌面环境验证（X11 与 Wayland 至少各一种）。
+
+验收：在 Linux 桌面上能通过原生托盘打开设置面板、读写配置，并把布局套用到指定显示器后拖窗能吸附。
+
+### 3. 热键冲突检测
 
 `RegisterHotKey` 失败只在本体日志里报 error，界面无感知。可以在面板保存前先试注册一次（`RegisterHotKey` + `UnregisterHotKey`）来预判冲突。
 
-### 2. 编辑器 self-contained 发布
+### 4. 编辑器 self-contained 发布
 
 外壳已经不是框架依赖了（Rust 单文件）。剩下的只有本体拉起的布局编辑器仍要 .NET 11 桌面运行时。改成自带运行时体积 +约 100 MB，换来拷到裸机即用；需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程。
 
-### 3. 多语言
+### 5. 多语言
 
 `app\` 里已经保留了 zh-CN / en-US / zh-TW / ja-JP 四套本体资源，但托盘与面板文案是硬编码中文（`src\` 里直接写字符串）。要做多语言需要抽一层文案表 + 按 `GetUserDefaultUILanguage` 取值。
 
-### 4. 剩余设置项
+### 6. 剩余设置项
 
 见 `settings-reference.md` 里标记 ⬜ 的项，主要是布局名标签那组和各类颜色。价值不高，按需补。
 
-### 5. 面板悬浮提示
+### 7. 面板悬浮提示
 
 C# 版每个开关都有 tooltip，Rust 版未移植（`TOOLTIPS_CLASS` + `TTM_ADDTOOL`）。想要的话在 `ui.rs` 建控件时顺手挂上。
 

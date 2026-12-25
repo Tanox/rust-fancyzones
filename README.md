@@ -9,6 +9,8 @@
 
 本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。重写前的 C#/WinForms 版本留在 `legacy\csharp\` 作对照，不再构建。
 
+> **多平台进展**：目前 Windows 版本功能完整；macOS / Linux 已完成平台分层骨架（`platform\`、`backend\` 与 CI 矩阵），原生界面与完整窗口布局/吸附后端为后续任务，详见下方「多平台支持」。
+
 ## 下载
 
 [Releases 页面](https://github.com/sutchan/powertoys-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；只有布局编辑器（本体拉起的那一个）仍依赖 .NET 11 桌面运行时。
@@ -34,7 +36,14 @@ src\                      托盘 + 设置面板源码（Rust）
   json_util.rs            容错 JSON 读取
   icon.rs                 代码绘制的托盘图标
   shortcut.rs             开机自启快捷方式（IShellLink）
-  platform.rs             Win32 小工具（宽字符串、控制台、进程、字体）
+  platform\               平台抽象层
+    mod.rs                按目标平台导出对应实现
+    windows.rs            Win32 小工具（宽字符串、控制台、进程、字体）
+    macos.rs              macOS 骨架（控制台、配置目录）
+    linux.rs              Linux 骨架（控制台、配置目录）
+  backend\                跨平台窗口布局后端接口（WindowBackend trait + 平台骨架）
+    mod.rs / windows.rs / macos.rs / linux.rs
+  cross_platform.rs       macOS/Linux 入口骨架（版本、帮助、--monitors 占位）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
 legacy\csharp\            重写前的 C#/WinForms 实现，只读参考
 docs\                     架构、设置项对照、路线图、界面截图
@@ -91,9 +100,19 @@ app\FancyZonesTray.exe --path
 
 写盘策略：先备份 `.bak`，再写临时文件、覆盖目标文件；`settings.json` 不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。`applied-layouts.json` 写入后回读校验，失败自动从 `.bak` 恢复。
 
+## 多平台支持
+
+| 平台 | 当前状态 | 界面 | 窗口布局 / 吸附后端 | 配置目录 |
+|---|---|---|---|---|
+| Windows | 完整可用 | 原生 Win32 托盘 + 设置面板 | FancyZones 本体（C++，Windows 专属） | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
+| macOS | 平台骨架 | 计划：原生 AppKit/Cocoa 托盘与面板 | 计划：Accessibility + Quartz 自建吸附后端 | `~/Library/Application Support/FancyZones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
+| Linux | 平台骨架 | 计划：原生桌面托盘与面板（X11/Wayland 分实现） | 计划：X11/Wayland 自建吸附后端 | `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
+
+分阶段路线（详见 `docs\roadmap.md`）：第一阶段（已完成）建立 `platform\` 平台抽象层、`backend\` 窗口后端接口与 Windows/macOS/Linux CI 检查矩阵，Windows 行为保持不变；后续阶段按平台分别实现**原生 UI** 与**完整窗口布局/吸附后端**（macOS 与 Linux 不依赖 FancyZones 本体，各自自建后端；不采用统一跨平台 GUI 框架）。当前 macOS/Linux 二进制仅提供 `--version`、`--help` 与 `--monitors` 占位，尚无托盘、面板与吸附功能。
+
 ## 构建
 
-需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。
+需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。Windows 完整构建走下面的脚本；macOS/Linux 目前只有平台骨架，CI 在 `windows-latest` / `macos-latest` / `ubuntu-latest` 上运行 `cargo fmt`、`clippy -D warnings`、`test` 与 `build`（平台骨架无 Win32 依赖，可直接 `cargo check --locked`）。
 
 ```powershell
 .\build.ps1                      # cargo build --release，产物到 app\，并打 dist\zip
@@ -129,15 +148,16 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 | 文件 | 内容 |
 |---|---|
 | `CHANGELOG.md` | 各版本变更记录 |
-| `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、为什么必须指定工作目录 |
+| `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、多平台分层架构、为什么必须指定工作目录 |
 | `docs\settings-reference.md` | 全部设置项的键名/含义/类型/默认值，热键对象结构，命令行 |
 | `docs\temp-files.md` | 临时文件管理规范：统一放 `.tmp\`、自动创建、清理方式与例外 |
-| `docs\roadmap.md` | 已完成 / 待做（热键冲突检测、多语言等） |
+| `docs\roadmap.md` | 已完成 / 待做（热键冲突检测、多语言、macOS/Linux 原生 UI 与后端等） |
 | `AGENTS.md` | 给 AI 代理的约定与踩坑清单 |
 | `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |
 
 ## 已知限制
 
+- **macOS/Linux 尚未完成**：目前只有平台骨架（`--version` / `--help` / `--monitors` 占位），原生托盘、设置面板与完整窗口布局/吸附后端待后续任务实现；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突无提示**：录制后若组合键已被别的程序占用，本体只会往日志里写 error，界面不知道。
 - **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时（托盘不需要）。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。

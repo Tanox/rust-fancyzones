@@ -72,10 +72,34 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `json_util.rs` | 容错 JSON 字段读取 |
 | `icon.rs` | 用 GDI 现画托盘图标，不落 `ICO` 资源文件 |
 | `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
-| `platform.rs` | 宽字符串、控制台附着、进程启停、字体 |
+| `platform\windows.rs` | Win32 小工具：宽字符串、控制台附着、进程启停、字体；由 `platform\mod.rs` 按目标平台导出 |
+| `platform\macos.rs` / `platform\linux.rs` | 非 Windows 平台骨架：控制台输出与配置目录（当前仅支撑骨架入口编译） |
+| `backend\` | 跨平台窗口布局后端接口 `WindowBackend`（`DisplayInfo` / `ZoneRect` / `LayoutSpec`）与三平台实现骨架：Windows 复用 `monitors`，macOS/Linux 暂返回「尚未实现」 |
+| `cross_platform.rs` | 非 Windows 入口：`--version` / `--help` / `--monitors` 占位，后续接平台原生 UI 与后端 |
 | `w32.rs` / `w32_types.rs` | Win32 控件常量与结构体的收口层 |
 
 面板是纯同步代码：`WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_VSCROLL` 里直接改状态，点「保存并生效」时一次性 `store.save()`。
+
+## 多平台分层架构
+
+当前 Windows 版全部走 Win32；macOS/Linux 采用「平台分层骨架 + 后续按平台原生实现」的两阶段方案（用户已选定：**各平台原生 UI 分开实现**，且 macOS/Linux 需要**完整窗口布局/吸附后端**）。
+
+```
+main.rs
+├─ cfg(windows) ──> windows_entry() ──> tray/ui/cli + FancyZones 本体（现有实现）
+└─ cfg(not(windows)) ──> cross_platform.rs（骨架入口）
+                          ├─ platform\   ← 各平台基础能力（控制台、配置目录等）同名导出
+                          └─ backend\    ← WindowBackend trait（displays / apply_layout）
+                                             ├─ windows.rs：复用 monitors（布局写入仍走现有链路）
+                                             ├─ macos.rs：骨架（计划 Accessibility + Quartz）
+                                             └─ linux.rs：骨架（计划 X11 + Wayland）
+```
+
+- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`main.rs` 用 `#[cfg(windows)]` 门控全部 Win32 模块。
+- **接口契约**：`backend::WindowBackend` 定义 `platform()`、`displays()`、`apply_layout(display_id, layout)`；各平台实现同名导出 `PlatformBackend`，由 `backend::platform_backend()` 返回。
+- **配置目录规划**：Windows 保持 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`；macOS 计划 `~/Library/Application Support/FancyZones/`；Linux 计划 `$XDG_CONFIG_HOME/fancyzones`（缺省 `~/.config/fancyzones/`）；三者都优先读 `FANCYZONES_CONFIG_DIR` 用于测试隔离。
+- **后续阶段**：macOS 用 AppKit/Cocoa 原生托盘与面板 + Accessibility/Quartz 自建吸附后端；Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
+- **CI**：`check` 任务在 `windows-latest`、`macos-latest`、`ubuntu-latest` 跑 fmt/clippy/test/build；Windows 另有两个架构的 release 构建。
 
 ## 为什么启动时要指定工作目录
 
@@ -85,7 +109,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirectory 未设置
 ```
 
-`ShellExecuteEx` 不给 `lpDirectory` 时按调用进程的当前目录 + PATH + App Paths 解析。而托盘启动本体时用 `Command::current_dir(程序目录)` 明确指向程序目录（`platform.rs`），所以热键链路稳定。如果从空 Start-in 的快捷方式直接启动本体，热键就会静默失败 —— 这也是为什么托盘要接管启动。
+`ShellExecuteEx` 不给 `lpDirectory` 时按调用进程的当前目录 + PATH + App Paths 解析。而托盘启动本体时用 `Command::current_dir(程序目录)` 明确指向程序目录（`platform\windows.rs`），所以热键链路稳定。如果从空 Start-in 的快捷方式直接启动本体，热键就会静默失败 —— 这也是为什么托盘要接管启动。
 
 ## 数据文件
 

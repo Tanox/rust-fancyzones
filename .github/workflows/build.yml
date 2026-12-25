@@ -1,7 +1,7 @@
 name: CI
 
-# 外壳是 Win32 专属（windows crate + MSVC manifest 链接），只能在 Windows 上构建。
-# 「多端」在这里落在 Windows 的多个目标架构：x86_64 与 aarch64。
+# 平台分层：Windows 是完整功能（Win32 外壳 + FancyZones 本体），并构建 x86_64 / aarch64；
+# macOS 与 Linux 目前只有平台分层骨架（不依赖 Win32），在此矩阵里保证可编译，后续任务再补原生 UI 与窗口后端。
 # 完整的可分发目录（app\，含 PowerToys 本体二进制）不在本仓库，CI 只构建外壳 exe。
 
 on:
@@ -19,9 +19,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: windows-latest
+  check:
+    name: Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - macos-latest
+          - ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,6 +50,9 @@ jobs:
       - name: Test
         # 目前没有单元测试，此步保证 test 配置能编译，未来加测试后自动生效。
         run: cargo test --locked
+
+      - name: Build
+        run: cargo build --locked
 
   build:
     name: Build (${{ matrix.target }})

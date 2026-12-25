@@ -1,12 +1,16 @@
 [package]
 name = "fancyzones-tray"
-version = "2.0.7"
+version = "2.0.8"
 edition = "2021"
 description = "FancyZones 托盘宿主与设置面板（Rust 重构版）"
 license = "MIT"
 build = "build.rs"
 
 [dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# Win32 外壳只会在 Windows 编译；macOS/Linux 目前仅为平台分层骨架，不引入 Win32 依赖。
+[target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security",
@@ -25,7 +29,6 @@ windows = { version = "0.62", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
-serde_json = { version = "1", features = ["preserve_order"] }
 
 [profile.release]
 opt-level = "z"

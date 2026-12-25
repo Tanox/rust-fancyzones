@@ -107,12 +107,13 @@ git status --porcelain
 ## 项目地图
 
 ```
-src\                    外壳源码（Rust，19 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
+src\                    外壳源码（Rust，27 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
                         store.rs settings.json 读写 / cli.rs + cli_layout.rs 命令 /
                         monitors.rs 显示器枚举 / layouts.rs + layout_parse.rs 布局解析 /
                         applied.rs + applied_io.rs applied-layouts.json 写入 / hotkey.rs + keycode.rs 热键 /
                         json_util.rs JSON 读取 / icon.rs 图标 / shortcut.rs 自启 /
-                        platform.rs 系统调用 / w32.rs + w32_types.rs Win32 常量收口
+                        platform\ 平台抽象层（windows/macos/linux.rs）/ backend\ 窗口后端接口与三平台骨架 /
+                        cross_platform.rs 非 Windows 入口骨架 / w32.rs + w32_types.rs Win32 常量收口
 legacy\csharp\          旧 C#/WinForms 实现，只读对照，不构建
 app\                    可直接运行目录，构建产物
 dist\                   发版 zip，构建产物
