@@ -54,6 +54,7 @@
 
 ## 已完成
 
+- **T-6 许可合规修复（A+B）**（2026-12-25）：对照上游核对后，源码层合规、二进制分发不合规（`app\` 与 zip 里 0 个许可文件，MIT 要求随副本附带声明）。已改 `LICENSE`（版权人 Sutchan，加适用范围与商标段）、新建 `THIRD-PARTY-NOTICES.md`（8 组组件的版本与条款，逐条取自 NuGet 缓存里的 `.nuspec`，附 Microsoft MIT 全文）、README 加非官方声明与「许可」段、`build.ps1` 打包前把两个许可文件拷进 `app\`。产物从 37 文件变 39 文件，zip 同步。发版 `v1.0.1`。
 - **T-0 建立接力基础设施**（2026-12-25）：建 `docs/TASKS.md`、`docs/STATE.md`；同时修掉两个基线缺陷——构建被运行中的托盘锁文件搞挂（`build.ps1` 加停机/重启）、CLI 输出在 PowerShell 里抓不到（`Program.cs` 不再对重定向的输出调 `AttachConsole`，文档改用 `cmd /c` 取值）。
 - 从 PowerToys 源码单独构建 FancyZones 本体（静态 CRT + LTCG，1.11 MB）
 - 托盘宿主：图标、编辑器入口、重启、配置目录、开机自启、退出

@@ -1,0 +1,58 @@
+# 第三方组件与许可声明
+
+本文件随 `app\` 运行目录和发版包 `fancyzones-standalone.zip` 一同分发。
+`app\` 里的可执行文件不全是本仓库编译的：FancyZones 本体与编辑器由 Microsoft PowerToys 源码构建，界面依赖若干第三方库。下列条款要求随二进制副本一并提供版权与许可声明，故此文件必须保留在包内。
+
+版本号取自本机 NuGet 缓存里对应包的 `.nuspec`（`%USERPROFILE%\.nuget\packages\<包名>\<版本>\`），不是估计值。
+
+## 清单
+
+| 组件 | 产物中的文件 | 版本 | 许可 | 来源 |
+|---|---|---|---|---|
+| Microsoft PowerToys（FancyZones 本体与编辑器） | `PowerToys.FancyZones.exe`、`PowerToys.FancyZonesEditor.exe/.dll`、`PowerToys.FancyZonesEditorCommon.dll`、`PowerToys.Common.UI.dll`、`PowerToys.ManagedCommon.dll`、`PowerToys.ManagedTelemetry.dll`、`PowerToys.Interop.dll`、`PowerToys.GPOWrapper*.dll`，以及 zh-CN / en-US / zh-TW / ja-JP 资源目录 | 构建自本机源码树 | MIT（Microsoft） | https://github.com/microsoft/PowerToys |
+| ModernWpfUI | `ModernWpf.dll`、`ModernWpf.Controls.dll` 及各语言 `*.resources.dll` | 0.9.4 | MIT | https://github.com/Kinnara/ModernWpf |
+| System.IO.Abstractions（TestableIO） | `System.IO.Abstractions.dll`、`TestableIO.System.IO.Abstractions.dll`、`TestableIO.System.IO.Abstractions.Wrappers.dll`、`Testably.Abstractions.FileSystem.Interface.dll` | 23.1.1 / 11.1.0 | MIT | https://github.com/TestableIO/System.IO.Abstractions |
+| Microsoft.Diagnostics.Tracing.TraceEvent | `Microsoft.Diagnostics.Tracing.TraceEvent.dll`、`Microsoft.Diagnostics.FastSerialization.dll`、`Microsoft.Diagnostics.NETCore.Client.dll`、`Dia2Lib.dll`、`TraceReloggerLib.dll` | 4.0.2 / 0.2.661903 | MIT | https://github.com/microsoft/perfview |
+| Microsoft.Extensions.* | `Microsoft.Extensions.DependencyInjection.dll`、`Microsoft.Extensions.Logging.dll` | 11.0.1 | MIT | https://github.com/dotnet/runtime |
+| CsWinRT（WinRT 运行时） | `WinRT.Runtime.dll` | 2.3.1 | MIT（Microsoft） | https://github.com/microsoft/CsWinRT |
+| System.Management | `System.Management.dll` | 11.0.1 | MIT | https://github.com/dotnet/runtime |
+| Windows SDK 投影 | `Microsoft.Windows.SDK.NET.dll`、`Microsoft.Windows.SDK.NET.xml` | 10.0.26100.87 | Microsoft Windows SDK 许可（`https://aka.ms/WinSDKLicenseURL`），该投影程序集随应用分发 | https://aka.ms/WinSDKProjectURL |
+
+`Microsoft.Windows.SDK.NET.dll` 是唯一不属于 MIT 的组件，它按 Windows SDK 的许可条款分发，官方允许随应用一起再分发。上游 PowerToys 同样分发这个文件。
+
+## Microsoft PowerToys 的 MIT 许可全文
+
+```
+The MIT License
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+PowerToys 仓库另有 `NOTICE.md`（约 136 KB），列出其整体产品用到的第三方材料，其中与 FancyZones 相关的段落包括 `spdlog` 与 `ModernWpf`：
+https://github.com/microsoft/PowerToys/blob/main/NOTICE.md
+
+## 商标
+
+PowerToys、FancyZones、Microsoft 是 Microsoft Corporation 的商标。本项目为第三方独立项目，与 Microsoft 无关联，也未获其认可或背书；名称的使用仅为说明这些二进制来自 PowerToys 源码。
+
+## 本仓库原创部分
+
+`src\FancyZonesTray\` 下的外壳源码、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。

@@ -31,8 +31,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 
 ## 硬约束
 
-1. **不要改 PowerToys 源码**。要改行为只能在外壳层做；本体行为靠写配置文件驱动。
-2. **不要引入 vcpkg 或联网拉依赖**。本机这条路走不通（GitHub Releases 超时），外壳只用 SDK 自带组件。
+1. **不要改 PowerToys 源码**。要改行为只能在外壳层做；本体行为靠写配置文件驱动。2. **不要引入 vcpkg 或联网拉依赖**。本机这条路走不通（GitHub Releases 超时），外壳只用 SDK 自带组件。
 3. **写配置必须走 `FancyZonesSettingsStore`**：它负责备份（`.bak`）、临时文件替换、保留未知键。绕过它直接 `File.WriteAllText` 会破坏 `settings.json` 的结构（本体要求 `properties.<id>.value` 包装）。
 4. **面板里不要 `AutoSize` 套 `AutoSize`**：`FlowLayoutPanel` + `GroupBox` 双 AutoSize 会互相压缩到几像素宽。分组框用固定高度（`42 + 行数*28`）配 `Dock=Top`，并注意 WinForms 的 `Dock=Top` 是按加入顺序反向堆叠。
 5. **多行 TextBox 只认 `\r\n`**：配置文件里存的是 `\r` 分隔，读出来必须转换，否则内容会被吞成一行。
@@ -43,10 +42,11 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 10. **热键对象的 `win` 不在 `Keys` 的 `Modifiers` 里**：录制时必须用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`，只靠 `KeyEventArgs` 拿不到 Win 键。
 11. **构建前必须没有托盘在跑**：`PublishSingleFile` 覆盖 `app\FancyZonesTray.exe` 时，运行中的实例会锁文件，报错是 `Unable to access file during bundling` + `It is forbidden to change Manifest state`，看不出根因。`build.ps1` 现在会先结束 `app\` 里起的实例、构建完再拉起来；`-NoRestart` 可禁止重启。
 12. **CLI 输出在 PowerShell 里抓不到**：外壳是 GUI 子系统进程（WinExe），`$x = exe --get`、`exe --get > file` 都会得到空串/0 字节（PS 不等 GUI 进程退出）。要脚本化取值必须走 `cmd /c "exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。另外 `--` 开头的参数一律返回退出码 0，成败只能看输出内容。
+13. **许可文件必须进产物**：`app\` 里混着 Microsoft PowerToys 的二进制和 7 类第三方库，MIT 要求版权与许可声明随副本附带。`build.ps1` 打包前会把 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 拷进 `app\`；加新依赖时必须同步补进 `THIRD-PARTY-NOTICES.md`。
 
 ## 相关路径
 
-- 本体产物：`E:\Github\PowerToys\x64\Release\PowerToys.FancyZones.exe`
-- 旧版运行目录（已废弃）：`E:\Github\PowerToys\FancyZones-Standalone`
+- 本体产物：PowerToys 源码树里的 `x64\Release\PowerToys.FancyZones.exe`（下文用 `$PT` 指该源码树，本机为 `E:\Github\PowerToys`）
+- 旧版运行目录（已废弃）：`$PT\FancyZones-Standalone`
 - 配置目录：`%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones`
-- 自启快捷方式：`[Environment]::GetFolderPath('Startup')\FancyZones.lnk`（本机被重定向到 `E:\Users\Admin\Start Menu\Programs\Startup`）
+- 自启快捷方式：`[Environment]::GetFolderPath('Startup')\FancyZones.lnk`（该目录可能被系统重定向，不要假定在 `%APPDATA%` 下）

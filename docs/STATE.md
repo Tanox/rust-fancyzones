@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 2 轮（2026-12-25）**：许可合规修复（T-6）。核对结论与动作：
+
+- 上游 PowerToys 是 MIT（`Copyright (c) Microsoft Corporation. All rights reserved.`），另有 136 KB 的 `NOTICE.md`，其中 `spdlog`（第 1140 行）、`ModernWpf`（第 2631 行）与本项目产物相关。
+- 修复前：`app\` 37 个文件、zip 37 个条目里，许可文件 0 个 —— 二进制分发不合规。
+- 修复后：`LICENSE` 版权人改 Sutchan 并加「适用范围 / 上游 / 商标」段；新增 `THIRD-PARTY-NOTICES.md`（8 组组件，版本取自 NuGet 缓存 `.nuspec`，含 Microsoft MIT 全文）；README 顶部加非官方声明、文末加「许可」段；`build.ps1` 打包前拷两个许可文件进 `app\`。产物 37 → 39 文件。
+- 仓库改为公开，`AGENTS.md` 里的本机用户目录路径已换成 `[Environment]::GetFolderPath('Startup')` 说明。
+
 **第 1 轮（2026-12-25）**：建好 `docs/TASKS.md` 与本文；修掉两个让基线不通过的缺陷。
 
 1. `.\build.ps1 -NoZip` 原本直接失败，报 `Unable to access file during bundling` / `It is forbidden to change Manifest state after it was written`。根因是 `app\FancyZonesTray.exe` 正在运行、锁住了文件，`PublishSingleFile` 覆盖不了。已在 `build.ps1` 加「结束 app\ 里起的托盘 → 构建 → 重新拉起」，并加 `-NoRestart` 开关。
@@ -15,7 +22,7 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip` 成功，`app\` 34.6 MB / 37 个文件 |
+| 构建 | `.\build.ps1 -NoZip` 成功，`app\` 34.6 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 自定义布局 | 6 个：4K竖屏 / 上方显示器 / 主显示器 / U2312HM-竖屏 / U2720Q-2 / U2790PQU竖屏 |
@@ -37,8 +44,8 @@
 
 ## 下一步
 
-**T-1 布局切换**。第一步不要写代码，先只读分析：备份 `applied-layouts.json` 与 `custom-layouts.json`，把现有条目结构（主键、`applied-layout` 里的 `type`/`zone-count`/`sensitivity-radius`）摸清楚，再决定用 `EnumDisplayDevices` 自己拼 `monitor-instance` 还是按 `monitor` + `monitor-number` 模糊匹配。
+**T-1 布局切换**，路线已定为 **A：用 `EnumDisplayDevices` + `EnumDisplaySettings` 自己拼 `device.monitor-instance`**，与本体生成的键完全一致。第一步不要写代码，先只读分析：备份 `applied-layouts.json` 与 `custom-layouts.json`，确认现有条目的主键形态、`applied-layout` 里的 `type`/`zone-count`/`sensitivity-radius` 取值，再动手。
 
 ## 待用户决策
 
-- 仓库可见性仍是私有；改公开前要先把 `AGENTS.md` 里的本机绝对路径清掉。
+- 无。仓库已公开，T-1 路线已定；发布动作仍需每次单独确认。

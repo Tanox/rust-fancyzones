@@ -1,5 +1,7 @@
 # FancyZones 独立版
 
+> **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
+
 把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个 91 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
 原版安装体积 678.9 MB，本版运行目录 34.6 MB。
 
@@ -101,3 +103,11 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 ## 与旧位置的关系
 
 项目最初在 PowerToys 源码树下的 `FancyZones-Standalone\` 里试跑，后来源码与产物迁到本仓库，`app\` 才是当前版本（带设置面板）。旧目录可以删掉，自启快捷方式已经指向本目录。
+
+## 许可
+
+- **本仓库原创部分**（`src\FancyZonesTray\`、`build.ps1`、`docs\`）：MIT，Copyright (c) 2026 Sutchan，见 [`LICENSE`](LICENSE)。
+- **`app\` 与发版 zip 里的 FancyZones 本体**：由 Microsoft PowerToys 源码构建，MIT，Copyright (c) Microsoft Corporation，许可全文附在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
+- **第三方组件**：ModernWpfUI、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.*、CsWinRT、System.Management 均为 MIT；`Microsoft.Windows.SDK.NET.dll` 按 Windows SDK 许可随应用分发。版本与条款逐项列在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
+- **商标**：PowerToys、FancyZones、Microsoft 为 Microsoft Corporation 商标，本项目与其无关联、未获背书。
+

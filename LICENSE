@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 powertoys-fancyzones contributors
+Copyright (c) 2026 Sutchan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,8 +22,19 @@ SOFTWARE.
 
 ---
 
-本仓库只包含 FancyZones 独立版的外壳（托盘 + 设置面板）。
+## 适用范围
 
-app\ 里的 FancyZones 本体（PowerToys.FancyZones.exe、PowerToys.FancyZonesEditor.exe
-及其依赖）由 Microsoft PowerToys 源码构建而来，PowerToys 以 MIT 许可发布，
-Copyright (c) Microsoft Corporation，详见 https://github.com/microsoft/PowerToys
+上面这段 MIT 许可覆盖本仓库的原创部分：`src\FancyZonesTray\` 下的外壳源码（托盘宿主、设置面板、布局读取、CLI）、`build.ps1`、以及 `docs\` 里的文档。
+
+## 上游与第三方
+
+`app\`（以及 Release 里 `fancyzones-standalone.zip`）中的 FancyZones 本体由 Microsoft PowerToys 源码构建，不在本许可的覆盖范围内：
+
+- PowerToys 以 MIT 许可发布，`Copyright (c) Microsoft Corporation. All rights reserved.`
+- 产物中还包含 ModernWpf、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.* 等第三方组件
+
+各组件清单、版本、许可条款与 Microsoft MIT 全文见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。该文件随 `app\` 与发版 zip 一同分发。
+
+## 商标
+
+PowerToys、FancyZones、Microsoft 是 Microsoft Corporation 的商标。本项目为第三方独立项目，与 Microsoft 无关联，也未获其认可或背书，对这些名称的使用仅为描述性说明。

@@ -75,6 +75,19 @@ else {
 
 Write-Host '[4/4] 清理与统计'
 Get-ChildItem -LiteralPath $app -Recurse -File -Include '*.pdb' | Remove-Item -Force
+
+# MIT 要求「版权声明与许可声明随所有副本附带」：本体与第三方库都在 app\ 里，
+# 所以许可文件必须跟着产物走，不能只留在仓库根。
+foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    $from = Join-Path $root $doc
+    if (Test-Path -LiteralPath $from) {
+        Copy-Item -LiteralPath $from -Destination (Join-Path $app $doc) -Force
+    }
+    else {
+        Write-Warning "缺少 $doc，产物将不带许可声明（不合规）"
+    }
+}
+
 $size = (Get-ChildItem -LiteralPath $app -Recurse -File | Measure-Object Length -Sum).Sum
 $count = (Get-ChildItem -LiteralPath $app -Recurse -File).Count
 Write-Host ("完成：{0}  （{1} MB / {2} 个文件）" -f $app, [math]::Round($size / 1MB, 1), $count)
