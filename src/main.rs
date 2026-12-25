@@ -20,9 +20,15 @@ mod hotkey;
 mod ids;
 mod json_util;
 mod keycode;
+mod layout_assignments;
 mod layout_parse;
 mod layouts;
 mod store;
+mod zone_geometry;
+
+// macOS 原生实现（AppKit 托盘/面板、Accessibility/Quartz 显示与吸附）
+#[cfg(target_os = "macos")]
+mod macos;
 
 // Windows 专属实现
 #[cfg(windows)]

@@ -42,14 +42,13 @@ pub fn load_all() -> Vec<Assignment> {
         return list;
     }
     let bak = backup_file();
-    fs::read_to_string(&bak)
-        .ok()
-        .and_then(|text| parse_list(&text))
-        .map(|list| {
+    if let Ok(text) = fs::read_to_string(&bak) {
+        if let Some(list) = parse_list(&text) {
             let _ = fs::copy(&bak, &file);
-            list
-        })
-        .unwrap_or_default()
+            return list;
+        }
+    }
+    Vec::new()
 }
 
 /// 把绑定写入配置目录；同显示器已有条目则替换，其余保留。
@@ -72,7 +71,11 @@ pub fn assign(assignment: &Assignment) -> Result<(), String> {
     let verify = fs::read_to_string(&file)
         .ok()
         .and_then(|text| parse_list(&text))
-        .map(|saved| saved.iter().any(|item| item.display_id == assignment.display_id))
+        .map(|saved| {
+            saved
+                .iter()
+                .any(|item| item.display_id == assignment.display_id)
+        })
         .unwrap_or(false);
     if verify {
         Ok(())
@@ -198,9 +201,24 @@ mod tests {
             layout_uuid: "{F248EE92-5B97-4275-8BF9-4EFFE5096A7D}".to_string(),
             layout_name: name.to_string(),
             zones: vec![
-                ZoneRect { left: 0.0, top: 0.0, right: 0.5, bottom: 1.0 },
-                ZoneRect { left: 0.5, top: 0.0, right: 1.0, bottom: 0.5 },
-                ZoneRect { left: 0.5, top: 0.5, right: 1.0, bottom: 1.0 },
+                ZoneRect {
+                    left: 0.0,
+                    top: 0.0,
+                    right: 0.5,
+                    bottom: 1.0,
+                },
+                ZoneRect {
+                    left: 0.5,
+                    top: 0.0,
+                    right: 1.0,
+                    bottom: 0.5,
+                },
+                ZoneRect {
+                    left: 0.5,
+                    top: 0.5,
+                    right: 1.0,
+                    bottom: 1.0,
+                },
             ],
         }
     }

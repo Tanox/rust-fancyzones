@@ -2,7 +2,8 @@
 
 use std::ffi::c_void;
 
-use super::ffi::{self, AXUIElementRef, CGRect, CGPoint, CGSize, CFTypeRef};
+use super::ffi::{self, AXUIElementRef, CFTypeRef, CGPoint, CGRect, CGSize};
+use super::objc;
 
 /// 是否已获得「隐私与安全性 → 辅助功能」权限。
 pub fn is_trusted() -> bool {
@@ -25,7 +26,7 @@ pub unsafe fn window_at_point(x: f64, y: f64) -> Option<AXUIElementRef> {
     // 系统返回的是光标下的具体控件（文本区/按钮等），沿 AXParent 向上找到 AXWindow。
     let mut current = element;
     for _ in 0..16 {
-        if let Some(role) = ffi::ax_copy_string(current, ffi::kAXRoleAttribute) {
+        if let Some(role) = objc::ax_copy_string(current, ffi::kAXRoleAttribute) {
             if role == "AXWindow" {
                 return Some(current);
             }

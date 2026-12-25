@@ -1,6 +1,6 @@
 //! 布局切换相关命令行：`--monitors` / `--apply-layout` / `--restore-applied`。
 //! 配置恢复跨平台共享；显示器枚举与布局套用的 Windows 实现走 `layout_apply`，
-//! macOS/Linux 暂用后端骨架占位。
+//! macOS 走 `backend::macos`（Quartz 显示器 + `macos-layouts.json` 绑定），Linux 仍为占位。
 
 use crate::applied_io;
 #[cfg(windows)]
@@ -75,10 +75,15 @@ pub fn run(args: &[String]) -> bool {
             Ok(message) => out(&format!("{message}\n")),
             Err(err) => out(&format!("应用失败：{err}\n")),
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        match crate::backend::platform_backend().apply_selection(&tokens[0], &tokens[1]) {
+            Ok(message) => out(&format!("{message}\n")),
+            Err(err) => out(&format!("应用失败：{err}\n")),
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         {
             let _ = (&tokens[0], &tokens[1]);
-            out("当前平台尚未实现布局应用：macOS/Linux 窗口后端待接入（--layouts 仍可用）\n");
+            out("当前平台尚未实现布局应用：Linux 窗口后端待接入（--layouts 仍可用）\n");
         }
         return true;
     }

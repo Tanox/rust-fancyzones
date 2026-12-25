@@ -38,13 +38,11 @@ pub fn display_id(raw: CGDirectDisplayID) -> String {
 
 /// 判断一个全局坐标点落在哪块显示器内。
 pub fn find_at(list: &[RawDisplay], x: f64, y: f64) -> Option<RawDisplay> {
-    list.iter()
-        .copied()
-        .find(|display| {
-            let bounds = display.bounds;
-            x >= bounds.origin.x
-                && x < bounds.origin.x + bounds.size.width
-                && y >= bounds.origin.y
-                && y < bounds.origin.y + bounds.size.height
-        })
+    list.iter().copied().find(|display| {
+        let bounds = display.bounds;
+        x >= bounds.origin.x
+            && x < bounds.origin.x + bounds.size.width
+            && y >= bounds.origin.y
+            && y < bounds.origin.y + bounds.size.height
+    })
 }

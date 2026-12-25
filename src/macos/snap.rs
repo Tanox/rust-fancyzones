@@ -3,14 +3,13 @@
 
 use std::ffi::c_void;
 use std::panic::AssertUnwindSafe;
-use std::sync::atomic::{AtomicPtr, Ordering};
 
 use crate::layout_assignments;
 use crate::zone_geometry;
 
 use super::ax;
 use super::displays;
-use super::ffi::{self, AXUIElementRef, CGRect, CGPoint};
+use super::ffi::{self, AXUIElementRef, CGPoint, CGRect};
 
 const CG_EVENT_LEFT_MOUSE_UP: u32 = 2;
 const EVENT_MASK_LEFT_MOUSE_UP: u64 = 1 << CG_EVENT_LEFT_MOUSE_UP;
@@ -20,8 +19,6 @@ const EVENT_TAP_OPTION_DEFAULT: u32 = 0;
 
 /// 吸附成功后窗口与目标分区的容差（点），避免重复写同一位置。
 const FRAME_TOLERANCE: f64 = 2.0;
-
-static EVENT_TAP: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
 /// 安装全局鼠标松开监听；未授予辅助功能权限或创建事件 tap 失败时返回 false。
 pub fn start() -> bool {
@@ -40,6 +37,7 @@ pub fn start() -> bool {
         if tap.is_null() {
             return false;
         }
+        // run loop 持有 source、source 持有 port，加入 common modes 后无需额外保活。
         let source = ffi::CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
         if source.is_null() {
             ffi::CFRelease(tap as ffi::CFTypeRef);
@@ -49,7 +47,6 @@ pub fn start() -> bool {
         ffi::CFRunLoopAddSource(run_loop, source, ffi::kCFRunLoopCommonModes);
         ffi::CFRelease(source as ffi::CFTypeRef);
         ffi::CGEventTapEnable(tap, true);
-        EVENT_TAP.store(tap, Ordering::SeqCst);
         true
     }
 }

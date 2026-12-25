@@ -118,16 +118,8 @@ fn canvas_zones(info: &Value) -> Vec<ZoneRect> {
         .iter()
         .map(|(_, y, _, height)| y + height)
         .fold(0.0f32, f32::max);
-    let ref_w = if ref_width > 0.0 {
-        ref_width
-    } else {
-        max_x
-    };
-    let ref_h = if ref_height > 0.0 {
-        ref_height
-    } else {
-        max_y
-    };
+    let ref_w = if ref_width > 0.0 { ref_width } else { max_x };
+    let ref_h = if ref_height > 0.0 { ref_height } else { max_y };
     if ref_w <= 0.0 || ref_h <= 0.0 {
         return Vec::new();
     }
@@ -145,8 +137,8 @@ fn canvas_zones(info: &Value) -> Vec<ZoneRect> {
 pub fn default_zones(kind: &str, zone_count: i32) -> Vec<ZoneRect> {
     let count = zone_count.max(1) as usize;
     match kind {
-        "rows" => uniform_zones(1, count),
-        "columns" => uniform_zones(count, 1),
+        "rows" => uniform_zones(count, 1),
+        "columns" => uniform_zones(1, count),
         "grid" | "priority-grid" => {
             let (rows, cols) = grid_shape(count);
             let mut map = vec![vec![0i32; cols]; rows];
@@ -159,13 +151,7 @@ pub fn default_zones(kind: &str, zone_count: i32) -> Vec<ZoneRect> {
                     }
                 }
             }
-            grid_from_map(
-                rows,
-                cols,
-                &equal_edges(rows),
-                &equal_edges(cols),
-                &map,
-            )
+            grid_from_map(rows, cols, &equal_edges(rows), &equal_edges(cols), &map)
         }
         "focus" => focus_zones(count),
         _ => Vec::new(),
@@ -182,7 +168,7 @@ fn grid_shape(count: usize) -> (usize, usize) {
         rows = 1;
     }
     let mut cols = count / rows;
-    if count % rows != 0 {
+    if !count.is_multiple_of(rows) {
         cols += 1;
     }
     (rows, cols.max(1))
@@ -317,10 +303,13 @@ pub fn zone_at(zones: &[ZoneRect], nx: f32, ny: f32) -> Option<usize> {
     let mut nearest: Option<(usize, f32)> = None;
     for (index, zone) in zones.iter().enumerate() {
         let area = ((zone.right - zone.left) * (zone.bottom - zone.top)).abs();
-        if nx >= zone.left && nx <= zone.right && ny >= zone.top && ny <= zone.bottom {
-            if containing.map(|(_, best)| area < best).unwrap_or(true) {
-                containing = Some((index, area));
-            }
+        if nx >= zone.left
+            && nx <= zone.right
+            && ny >= zone.top
+            && ny <= zone.bottom
+            && containing.map(|(_, best)| area < best).unwrap_or(true)
+        {
+            containing = Some((index, area));
         }
         let cx = (zone.left + zone.right) * 0.5;
         let cy = (zone.top + zone.bottom) * 0.5;
@@ -464,15 +453,35 @@ mod tests {
     #[test]
     fn zone_at_prefers_containing_smallest_then_nearest() {
         let zones = vec![
-            ZoneRect { left: 0.0, top: 0.0, right: 1.0, bottom: 1.0 },
-            ZoneRect { left: 0.0, top: 0.0, right: 0.5, bottom: 0.5 },
+            ZoneRect {
+                left: 0.0,
+                top: 0.0,
+                right: 1.0,
+                bottom: 1.0,
+            },
+            ZoneRect {
+                left: 0.0,
+                top: 0.0,
+                right: 0.5,
+                bottom: 0.5,
+            },
         ];
         assert_eq!(zone_at(&zones, 0.25, 0.25), Some(1));
         assert_eq!(zone_at(&zones, 0.75, 0.75), Some(0));
         // 都没有包含时（缩小大分区模拟间隙）取中心最近
         let gap = vec![
-            ZoneRect { left: 0.0, top: 0.0, right: 0.4, bottom: 1.0 },
-            ZoneRect { left: 0.6, top: 0.0, right: 1.0, bottom: 1.0 },
+            ZoneRect {
+                left: 0.0,
+                top: 0.0,
+                right: 0.4,
+                bottom: 1.0,
+            },
+            ZoneRect {
+                left: 0.6,
+                top: 0.0,
+                right: 1.0,
+                bottom: 1.0,
+            },
         ];
         assert_eq!(zone_at(&gap, 0.45, 0.5), Some(0));
         assert_eq!(zone_at(&gap, 0.55, 0.5), Some(1));
@@ -481,7 +490,12 @@ mod tests {
 
     #[test]
     fn pixel_rect_maps_to_display_bounds() {
-        let zone = ZoneRect { left: 0.25, top: 0.5, right: 0.75, bottom: 1.0 };
+        let zone = ZoneRect {
+            left: 0.25,
+            top: 0.5,
+            right: 0.75,
+            bottom: 1.0,
+        };
         let (x, y, width, height) = zone_pixel_rect(100, 200, 1000, 800, &zone);
         assert!((x - 350.0).abs() < 0.001);
         assert!((y - 600.0).abs() < 0.001);
