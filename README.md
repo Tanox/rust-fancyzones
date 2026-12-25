@@ -5,13 +5,19 @@
 
 本仓库只放外壳部分（C#/WinForms）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。
 
+## 下载
+
+[Releases 页面](https://github.com/sutchan/powertoys-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`（9.8 MB，解压 34.6 MB / 37 个文件），解压后双击 `FancyZonesTray.exe`。需要 .NET 11 桌面运行时。
+
+不想下二进制就克隆源码自己编，见下面的「构建」。
+
 ## 目录结构
 
 ```
-app\                      可直接运行的独立版（双击 FancyZonesTray.exe）
+app\                      可直接运行的独立版（双击 FancyZonesTray.exe），构建产物，不进版本库
 src\FancyZonesTray\       托盘 + 设置面板源码
-docs\                     界面截图
-dist\fancyzones-standalone.zip   打包好的发版包
+docs\                     架构、设置项对照、路线图、界面截图
+dist\fancyzones-standalone.zip   打包好的发版包，构建产物，不进版本库
 build.ps1                 编译外壳并组装 app\
 ```
 
