@@ -8,8 +8,8 @@
 
 - 上游 PowerToys 是 MIT（`Copyright (c) Microsoft Corporation. All rights reserved.`），另有 136 KB 的 `NOTICE.md`，其中 `spdlog`（第 1140 行）、`ModernWpf`（第 2631 行）与本项目产物相关。
 - 修复前：`app\` 37 个文件、zip 37 个条目里，许可文件 0 个 —— 二进制分发不合规。
-- 修复后：`LICENSE` 版权人改 Sutchan 并加「适用范围 / 上游 / 商标」段；新增 `THIRD-PARTY-NOTICES.md`（8 组组件，版本取自 NuGet 缓存 `.nuspec`，含 Microsoft MIT 全文）；README 顶部加非官方声明、文末加「许可」段；`build.ps1` 打包前拷两个许可文件进 `app\`。产物 37 → 39 文件。
-- 仓库改为公开，`AGENTS.md` 里的本机用户目录路径已换成 `[Environment]::GetFolderPath('Startup')` 说明。
+- 修复后：`LICENSE` 版权人改 Sutchan，且保持**纯 MIT 正文**（最初在正文后追加说明段，被 GitHub 识别成 `NOASSERTION / Other`，已把说明移进 `THIRD-PARTY-NOTICES.md`，现在识别为 MIT）；新增 `THIRD-PARTY-NOTICES.md`（8 组组件，版本取自 NuGet 缓存 `.nuspec`，含 Microsoft MIT 全文与许可结构说明）；README 顶部加非官方声明、文末加「许可」段；`build.ps1` 打包前拷两个许可文件进 `app\`。产物 37 → 39 文件。
+- 仓库已改为 public，`v1.0.1` Release 资产替换为带许可的新包（旧资产已删）；`AGENTS.md` 里的本机用户目录路径换成 `[Environment]::GetFolderPath('Startup')` 说明。
 
 **第 1 轮（2026-12-25）**：建好 `docs/TASKS.md` 与本文；修掉两个让基线不通过的缺陷。
 
