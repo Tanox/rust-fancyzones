@@ -73,8 +73,13 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 
 ## 界面
 
-- `docs\settings-top.png` — 拖动与吸附 / 窗口行为 / 布局切换
-- `docs\settings-layouts.png` — 外观（含热键录制）、布局列表、排除应用
+设置面板上半部分，拖动与吸附、窗口行为、布局切换三组开关：
+
+![设置面板顶部](docs/settings-top.png)
+
+往下是外观（分区高亮色、不透明度、编辑器热键录制）、布局列表与排除应用：
+
+![设置面板中段](docs/settings-layouts.png)
 
 ## 文档
 
