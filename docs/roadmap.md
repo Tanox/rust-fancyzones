@@ -16,12 +16,13 @@
 - [x] 滚轮误改滑块、焦点自动滚到底部的两个交互问题
 - [x] 多平台第一阶段（v2.0.8）：建立 `platform\` 平台抽象层（Windows/macOS/Linux cfg 分流）、`backend\` 窗口布局后端接口 `WindowBackend` 与三平台骨架入口 `cross_platform.rs`；Windows 行为不变；`Cargo.toml` 把 `windows` 依赖改为 `cfg(windows)` 目标依赖，`build.rs` 仅 Windows 写清单链接参数；CI 增加 `windows-latest` / `macos-latest` / `ubuntu-latest` 检查矩阵；README / architecture / roadmap / TASKS / STATE 同步「多平台支持」章节
 - [x] 多平台第二阶段（v2.0.10，T-10 阶段 1）：共享配置核心跨平台化——`store::config_dir` 委托 `platform::config_dir`（Windows 行为不变），`layouts` 拆出纯列表与 Windows 专用 `layout_apply`，`NULL_GUID` 抽到 `ids.rs`；`store/hotkey/keycode/json_util/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译，macOS/Linux 命令行支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`；`cross_platform.rs` 接入共享 CLI；`#[cfg_attr(not(windows), allow(dead_code))]` 消除非 Windows clippy 告警
+- [ ] 多平台第二阶段（v2.0.11，T-10 阶段 2，macOS 原生界面与吸附后端）：代码已完成——`src\macos\`（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端，直接 FFI 零新依赖）、`zone_geometry\`（布局分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定写入）、`backend\macos.rs`、`--monitors`/`--apply-layout` macOS 分支；Windows 门禁通过，macOS 源码仅经本机 feature 模拟 clippy + 10 个单元测试。**剩余真机验收**（见下方待做 1）：macOS 编译链接、辅助功能授权、面板读写与拖窗吸附
 
 ## 待做
 
-### 1. 多平台：macOS 原生界面与完整窗口吸附后端
+### 1. 多平台：macOS 原生界面与完整窗口吸附后端（代码完成，待真机验收）
 
-按用户选定的方向：macOS 使用**原生 UI**（AppKit/Cocoa 托盘 + 设置面板），并自建**完整窗口布局/吸附后端**（Accessibility API + Quartz/CoreGraphics 枚举窗口与显示器、移动/缩放窗口、监听拖拽），不依赖 FancyZones 本体。复用 Windows 侧的配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。需要 macOS 真机与辅助功能权限验证。
+按用户选定的方向：macOS 使用**原生 UI**（AppKit/Cocoa 托盘 + 设置面板），并自建**完整窗口布局/吸附后端**（Accessibility API + Quartz/CoreGraphics 枚举窗口与显示器、移动/缩放窗口、监听拖拽），不依赖 FancyZones 本体。复用 Windows 侧的配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。v2.0.11 已实现全部源码（绑定存独立 `macos-layouts.json`），本机无 macOS 工具链与真机，剩余 **macOS 真机验收**（含 `objc_msgSend` 传 `CGRect` 的 x86_64 ABI 确认、框架链接、辅助功能授权）。
 
 验收：在 macOS 上能通过原生托盘打开设置面板、读写配置，并把布局套用到指定显示器后拖窗能吸附。
 

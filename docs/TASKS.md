@@ -13,6 +13,8 @@
 
 进度（2026-12-25，v2.0.10，阶段 1 共享核心）：按用户选择先做跨平台共享核心——`store::config_dir` 委托 `platform::config_dir`（Windows 保持 `%LOCALAPPDATA%` 逻辑，macOS/Linux 用各自配置目录并优先 `FANCYZONES_CONFIG_DIR`）；`layouts` 拆为纯列表 `layouts.rs` + Windows 专用 `layout_apply.rs`；`NULL_GUID` 移到 `ids.rs`。共享模块 `ids/json_util/store/hotkey/keycode/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译；`cross_platform.rs` 接入共享 CLI，macOS/Linux 支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`，`--monitors` / `--apply-layout` 暂返回未实现提示。Windows 本机门禁通过；Linux/macOS 实际源码用临时 crate（serde_json 离线）以 `-D warnings` 编译并运行共享 CLI 验证；临时工程已清理。剩余：macOS 原生 AppKit 托盘/面板与 Accessibility/Quartz 窗口后端（本机无 macOS 工具链与真机，需 macOS 环境/CI 验证）。
 
+进度（2026-12-25，v2.0.11，阶段 2 代码完成、待 macOS 真机验收）：新增 `src\macos\`（直接 FFI 调 AppKit/CoreFoundation/CoreGraphics/ApplicationServices，零新依赖）——菜单栏托盘 `NSStatusItem` + 设置面板 `NSWindow`（开关/不透明度/颜色/排除应用/布局与显示器下拉/套用/保存/重新载入/状态栏）、`displays`（CoreGraphics 枚举）、`ax` + `snap`（Accessibility 找 `AXWindow` 并按左键抬起监听吸附到光标所在分区，未授权引导系统设置）；新增 `src\zone_geometry\`（解析自定义 grid/canvas 与内置布局为归一化分区、`zone_at` 命中与像素换算）与 `src\layout_assignments\`（`macos-layouts.json` 绑定写入，`.bak` + `.tmp` + `fs::copy` + 回读校验）；`backend\macos.rs` 接入显示器枚举与布局套用；macOS 无参数/`--settings` 启动原生面板，`--monitors`/`--apply-layout` 接入 macOS 后端（Linux 仍占位）；`zone_geometry.rs`/`layout_assignments.rs` 拆为目录模块（源码共 47 个 `.rs`，均 ≤260 行）。验证：Windows 本机 fmt/clippy/test/build 与 CLI 冒烟通过；macOS 源码在 `.tmp\maccheck` 用 feature 模拟（剥离 framework 链接属性）跑 clippy `-D warnings` 与 10 个单元测试通过，真机链接/运行与 `objc_msgSend` 结构体参数 ABI 尚未验证（本机无 macOS 工具链与真机，需 macOS 环境或推送触发 `macos-latest` CI）。真机验收通过前本项保留未完成。
+
 验收：在 macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
 
 ### T-1 布局切换：面板里选布局，套到指定显示器（实现完成，待真机验收）

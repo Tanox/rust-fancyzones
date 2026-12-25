@@ -4,6 +4,17 @@
 
 ## 上轮停在哪
 
+**第 8 轮（2026-12-25）**：T-10 阶段 2（macOS 原生界面 + 完整窗口吸附后端，v2.0.11）。按用户选定「直接写 T-10 macOS 原生代码」完成全部源码；要点：
+
+- 新增 `src\macos\`（14 个 `.rs`，统一由 `src\macos\mod.rs` 导出，`main.rs` 用 `#[cfg(target_os = "macos")] mod macos;`）：`ffi.rs` 为 objc/AppKit/CoreFoundation/CoreGraphics/ApplicationServices 的 `extern "C"` 声明与 `CGPoint/CGSize/CGRect`（链接属性 `cfg_attr(target_os = "macos", link(..., kind = "framework"))`）；`msg.rs` 为 `objc_msgSend` 强类型包装（不返回结构体，规避 x86_64 `objc_msgSend_stret`）；`objc.rs` 类/选择器/NSString、动态类 `FancyZonesMacDelegate` 方法注册；`displays.rs`（`CGGetActiveDisplayList`/`CGDisplayBounds`/`CGDisplayIsMain`）、`ax.rs`（`AXIsProcessTrusted`、`AXUIElementCopyElementAtPosition` 沿 parent 找 `AXWindow`、读/写 `AXPosition`/`AXSize`）、`snap.rs`（`CGEventTapCreate` 监听左键抬起，命中分区后吸附，容差 2.0）、`state.rs`/`controls.rs`/`window.rs`/`panel.rs`/`app.rs`（AppKit 菜单栏托盘 + 设置面板，面板读写走共享 `store`/`layouts`/`backend`；无辅助功能权限时打开系统设置链接并提示）。
+- 新增 `src\zone_geometry\`（`mod/parse/defaults/tests.rs`）：自定义 grid（`cell-child-map` 合并 + 百分比）与 canvas（`ref-width/height` 缩放）和内置 `rows/columns/grid/priority-grid/focus` 解析成归一化分区；`zone_at` 优先包含光标的最小面积分区，否则最近中心；`zone_pixel_rect` 换算像素。
+- 新增 `src\layout_assignments\`（`mod/tests.rs`）：`macos-layouts.json`（数组 `applied-layouts`，条目含 `display-id/display-name/layout-uuid/layout-name/zones`），写入走 `.bak` + `.tmp` + `fs::copy` + 回读校验，失败从备份恢复。
+- `backend\macos.rs` 改为真实实现：`platform()` 返回 macOS 描述、`displays()` 走 CoreGraphics 映射 `display-{id}` 与 `主显示器（W×H）`/`显示器 N（W×H）`、`apply_layout` 校验并写 `layout_assignments`；`cli_layout.rs` 的 `--apply-layout` 增加 macOS 分支走 `backend`；`cross_platform.rs` macOS 无参数/`--settings` 启动原生面板；Linux 保留占位提示。
+- 模块拆分（控制单文件行数）：`zone_geometry.rs` → `zone_geometry\` 目录、`layout_assignments.rs` → `layout_assignments\` 目录；`Cargo.toml`/`Cargo.lock` 版本 2.0.11，无新依赖。
+- 验证：Windows 本机 `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`、`build.ps1 -NoZip`（34.7 MB / 39 文件）通过；`--get`（hotkey=Win + Shift + `、opacity=15）、`--layouts` 6 条、`--monitors` 3 条、`--path`、真实配置 43 键均正常。macOS 源码本机在 `.tmp\maccheck` 临时 crate 用 feature 模拟（`cfg(windows)`→`winsim`、`cfg(target_os="macos")`→`macsim`，并剥离 `link(kind="framework")` 与 `objc` 链接属性后）跑 `cargo clippy --offline --all-targets -- -D warnings` 与 `cargo test --offline`（10 passed）通过；临时 crate 用完已清理。
+- 未做/风险：本机无 macOS 工具链与真机，**未在 macOS 上链接、运行或做辅助功能授权/拖窗吸附真机验收**；`objc_msgSend` 传 `CGRect` 参数在 x86_64 的 ABI 细节、AppKit/AX/Quartz 实际行为均需 macOS 环境或推送触发 `macos-latest` CI 验证。
+- 模块数：`src\` 47 个 `.rs`（新增 `macos\` 14、`zone_geometry\` 4、`layout_assignments\` 2；删除 2 个旧单文件）。
+
 **第 7 轮（2026-12-25）**：按用户选定优先 T-10，用户进一步选择「先做跨平台共享核心」（本机只有 Windows 工具链，macOS 原生 AppKit/AX 后端无法本地编译运行）。要点（v2.0.10）：
 
 - 共享核心跨平台化：`store::config_dir()` 委托 `platform::config_dir()`（Windows 平台实现原样搬入 `platform\windows.rs`，保留 `FANCYZONES_CONFIG_DIR` 优先与 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones`）；`layouts.rs` 拆为纯列表（`LayoutView` + `list_views`），Windows 专用显示器匹配/`--apply-layout` 移到新 `layout_apply.rs`；`NULL_GUID` 从 `monitors.rs` 抽到新 `ids.rs`；`applied_io.rs`、`cli.rs`、`cli_layout.rs`、`store/hotkey/keycode/json_util/layout_parse` 全平台编译。
@@ -74,7 +85,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\` 29 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`）；`legacy\csharp\` 为旧实现，不构建 |
+| 源码位置 | `src\` 47 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`）；`legacy\csharp\` 为旧实现，不构建 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -100,10 +111,14 @@
 - **本会话 Bash 工具里 `cmd /c` / `powershell.exe` 被安全策略拦截**：用 PowerShell 工具 + `Start-Process -Wait -RedirectStandardOutput`，或 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File`（在 PowerShell 工具内）。
 - **写 `applied-layouts.json` 必须用 `fs::copy` 覆盖而不是 `rename`**：rename 不触发本体 FileWatcher 重载。
 - **`applied-layout` 的 `type`/`zone-count`/`sensitivity-radius` 不与布局一致时本体静默回落默认布局**：写后回读校验不可省。
+- **Windows 上 `--version` / `--help` 不在 CLI 里**（仅 `cross_platform.rs` 非 Windows 入口处理）：给 `app\FancyZonesTray.exe` 传 `--version` 会落回启动托盘并常驻，`Start-Process -Wait` 会挂住；验收冒烟用 `--get` / `--layouts` / `--monitors` / `--path`，挂起的托盘进程要及时结束。
+- **PowerShell `Start-Process` 的 `-RedirectStandardOutput` 与 `-RedirectStandardError` 不能指向同一文件**（报「RedirectStandardOutput 和 RedirectStandardError 相同」）：必须分别指向两个不同路径。
+- **macOS 源码本机只能用 feature 模拟做类型级检查**：`.tmp\maccheck` 把 `cfg(windows)`/`cfg(target_os="macos")` 替换成 `cfg(feature=...)` 后会因 `link(kind="framework")` / `objc` 在 Windows 宿主链接失败（E0455 / LNK1181），需在临时副本里剥离这些链接属性；该检查**不等于 macOS 真机链接/运行**（`objc_msgSend` 传/返结构体 ABI、AppKit/AX 权限与吸附行为、`CGEventTap` 监听均未真机验证）。
+- **macOS 原生模块全部 `#[cfg(target_os = "macos")]` 门控**：Windows 本机编译不会触碰 `src\macos\`，改这些文件后必须重跑 `.tmp\maccheck` 模拟或依赖 `macos-latest` CI；`Cargo.toml` 禁止为此引入新依赖。
 
 ## 下一步
 
-T-10 阶段 2：macOS 原生界面（AppKit/Cocoa 托盘 + 设置面板）与完整窗口吸附后端（Accessibility/Quartz）。本机只有 Windows 工具链，需 macOS 环境或推送触发 macOS CI 编译验证；本地 main 领先 origin/main，用户暂未要求推送。T-1 只剩真机换分辨率/接口复测，可并行补做；T-2 热键冲突预检、T-11 Linux 等顺延。
+T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**：在真实 macOS 上编译运行（或推送触发 `macos-latest` CI 确认链接与 clippy），授予辅助功能权限后验证原生托盘/面板读写配置、`--monitors` / `--apply-layout` 与拖窗吸附。本机无 macOS 工具链，无法本地推进真机验收；本地 main 领先 origin/main，用户暂未要求推送。T-1 只剩真机换分辨率/接口复测，可并行补做；T-2 热键冲突预检、T-11 Linux 等顺延。
 
 ## 待用户决策
 

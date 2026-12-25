@@ -73,38 +73,43 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `icon.rs` | 用 GDI 现画托盘图标，不落 `ICO` 资源文件 |
 | `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
 | `platform\windows.rs` | Win32 小工具：宽字符串、控制台附着、进程启停、字体；由 `platform\mod.rs` 按目标平台导出 |
-| `platform\macos.rs` / `platform\linux.rs` | 非 Windows 平台骨架：控制台输出与配置目录（当前仅支撑骨架入口编译） |
-| `backend\` | 跨平台窗口布局后端接口 `WindowBackend`（`DisplayInfo` / `ZoneRect` / `LayoutSpec`）与三平台实现骨架：Windows 复用 `monitors`，macOS/Linux 暂返回「尚未实现」 |
-| `cross_platform.rs` | 非 Windows 入口：`--version` / `--help` / `--monitors` 占位，后续接平台原生 UI 与后端 |
+| `platform\macos.rs` / `platform\linux.rs` | 非 Windows 平台实现：控制台输出与配置目录（macOS `~/Library/Application Support/FancyZones/`、Linux `$XDG_CONFIG_HOME/fancyzones`） |
+| `backend\` | 跨平台窗口布局后端接口 `WindowBackend`（`DisplayInfo` / `ZoneRect` / `LayoutSpec`）与三平台实现：Windows 复用 `monitors`，macOS 用 CoreGraphics + `layout_assignments`，Linux 占位 |
+| `macos\` | macOS 原生实现（仅 `cfg(target_os = "macos")` 编译）：`app`/`window`/`panel`/`controls`/`state` 为 AppKit 菜单栏托盘与设置面板；`displays`/`ax`/`snap` 为 CoreGraphics 显示器枚举与 Accessibility/Quartz 左键抬起吸附；`ffi`/`msg`/`objc` 为 objc/AppKit/CoreFoundation 直接 FFI（零新依赖） |
+| `zone_geometry\` | 布局分区几何：解析自定义 `grid`/`canvas` 与内置 `rows/columns/grid/priority-grid/focus` 为归一化分区，`zone_at` 命中与像素矩形换算 |
+| `layout_assignments\` | macOS 布局绑定存储 `macos-layouts.json`（`.bak` + `.tmp` + `fs::copy` + 回读校验，失败回滚） |
+| `cross_platform.rs` | 非 Windows 入口：macOS 无参数/`--settings` 启动原生面板；Linux 共享 CLI + 占位提示 |
 | `w32.rs` / `w32_types.rs` | Win32 控件常量与结构体的收口层 |
 
 面板是纯同步代码：`WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_VSCROLL` 里直接改状态，点「保存并生效」时一次性 `store.save()`。
 
 ## 多平台分层架构
 
-当前 Windows 版全部走 Win32；macOS/Linux 已完成「平台分层骨架 + 共享配置核心」，后续按平台原生实现 UI 与窗口后端（用户已选定：**各平台原生 UI 分开实现**，且 macOS/Linux 需要**完整窗口布局/吸附后端**）。
+当前 Windows 版全部走 Win32；macOS 已完成原生 AppKit 界面与 Accessibility/Quartz 吸附后端（v2.0.11，待真机验收）；Linux 仍为共享核心 + 后端占位。用户已选定：**各平台原生 UI 分开实现**，且 macOS/Linux 需要**完整窗口布局/吸附后端**。
 
 ```
 main.rs
 ├─ shared/ 共享核心（所有平台编译，不依赖 Win32）
 │   ids · json_util · store · hotkey · keycode · layout_parse · layouts · applied_io
-│   cli · cli_layout（窗口后端命令在非 Windows 分支走 backend 占位）
+│   cli · cli_layout（窗口后端命令走 backend） · zone_geometry · layout_assignments
 ├─ platform\   ← 各平台基础能力（setup_console / out / config_dir）同名导出
 │   windows.rs / macos.rs / linux.rs（配置目录：Windows LOCALAPPDATA、macOS Application Support、Linux XDG）
 ├─ backend\    ← WindowBackend trait（platform / displays / apply_layout）
 │   ├─ windows.rs：复用 monitors
-│   ├─ macos.rs：骨架（计划 Accessibility + Quartz）
+│   ├─ macos.rs：CoreGraphics displays + layout_assignments（macos-layouts.json）
 │   └─ linux.rs：骨架（计划 X11 + Wayland）
 ├─ cfg(windows) ──> windows_entry() ──> tray/ui/applied/monitors/layout_apply + FancyZones 本体
-└─ cfg(not(windows)) ──> cross_platform.rs（共享 CLI 可用；无 GUI，后端命令返回未实现提示）
+├─ cfg(target_os="macos") ──> macos\（AppKit 托盘/面板 + AX/Quartz 吸附）
+└─ cfg(not(windows)) ──> cross_platform.rs（macOS 启动原生面板；Linux 共享 CLI，后端命令返回未实现提示）
 ```
 
-- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`main.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `w32` / `w32_types`），共享模块无条件编译。
-- **共享核心**：`store`（`config_dir()` 委托 `platform::config_dir()`）、`hotkey` / `keycode`、`json_util`、`layout_parse`、`layouts::list_views()`、`applied_io`（`.bak` 恢复）、`cli` / `cli_layout` 不依赖 Win32；仅 Windows 专用字段/函数在非 Windows 用 `#[cfg_attr(not(windows), allow(dead_code))]` 保持 `clippy -D warnings` 通过。`layout_apply`（显示器匹配与 `--apply-layout` 写入）留在 Windows 侧，非 Windows 分支由 `backend` 占位。
+- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`main.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `w32` / `w32_types`），`#[cfg(target_os = "macos")]` 门控 `macos\`，共享模块无条件编译。
+- **共享核心**：`store`（`config_dir()` 委托 `platform::config_dir()`）、`hotkey` / `keycode`、`json_util`、`layout_parse`、`layouts::list_views()`、`applied_io`（`.bak` 恢复）、`cli` / `cli_layout`、`zone_geometry`、`layout_assignments` 不依赖 Win32；仅 Windows 专用字段/函数在非 Windows 用 `#[cfg_attr(not(windows), allow(dead_code))]` 保持 `clippy -D warnings` 通过。`layout_apply`（Windows 显示器匹配与 `--apply-layout` 写入）留在 Windows 侧，macOS 由 `backend\macos.rs` 实现，Linux 占位。
 - **接口契约**：`backend::WindowBackend` 定义 `platform()`、`displays()`、`apply_layout(display_id, layout)`；各平台实现同名导出 `PlatformBackend`，由 `backend::platform_backend()` 返回。
 - **配置目录**：Windows `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`；macOS `~/Library/Application Support/FancyZones/`；Linux `$XDG_CONFIG_HOME/fancyzones`（缺省 `~/.config/fancyzones/`）；三者都优先读 `FANCYZONES_CONFIG_DIR` 用于测试隔离。
-- **当前平台能力**：Windows 完整；macOS/Linux 命令行支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`（`--monitors` / `--apply-layout` 暂返回未实现提示），无托盘/设置面板/吸附。
-- **后续阶段**：macOS 用 AppKit/Cocoa 原生托盘与面板 + Accessibility/Quartz 自建吸附后端；Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
+- **当前平台能力**：Windows 完整；macOS 共享 CLI + 原生 AppKit 托盘/设置面板 + Accessibility/Quartz 吸附后端与 `macos-layouts.json`（代码完成，本机仅特性模拟检查，待真机验收）；Linux 共享 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），`--monitors` / `--apply-layout` 返回未实现提示，无托盘/面板/吸附。
+- **macOS 实现要点**：直接通过 `objc_msgSend` / `extern "C"` 调 AppKit、CoreFoundation、CoreGraphics、ApplicationServices，不引入 crate；托盘为 `NSStatusItem` 菜单栏图标，面板为 `NSWindow`；`CGEventTapCreate` 监听左键抬起，`AXUIElementCopyElementAtPosition` + 父链找 `AXWindow`，按 `zone_at`/`zone_pixel_rect` 写 `AXPosition`/`AXSize`；未获辅助功能权限（`AXIsProcessTrusted` 为假）时打开系统设置对应页面。
+- **后续阶段**：Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
 - **CI**：`check` 任务在 `windows-latest`、`macos-latest`、`ubuntu-latest` 跑 fmt/clippy/test/build；Windows 另有两个架构的 release 构建。
 
 ## 为什么启动时要指定工作目录
@@ -130,6 +135,8 @@ ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirecto
 | `layout-hotkeys.json` | 布局快速切换热键 | 布局编辑器 |
 | `editor-parameters.json` | 主程序传给编辑器的上下文（当前分区、目标显示器等） | 本体在拉起编辑器前写 |
 | `app-zone-history.json` | 每个应用上次所在分区 | 本体 |
+
+macOS 侧另用同配置目录下的 `macos-layouts.json` 保存「显示器 id（`display-{CGDirectDisplayID}`）→ 布局 uuid/名称 + 归一化分区列表」绑定（`layout_assignments`，不属于 Windows 本体文件）。
 
 注意 `applied-layouts.json` 以 `monitor-instance` 为主键，同一块屏在分辨率/接口变化后会生成新条目 —— 想改"当前布局"必须命中正确的 instance，否则改了不生效。
 

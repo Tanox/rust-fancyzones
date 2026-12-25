@@ -6,6 +6,26 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.11] - 2026-12-25
+
+### 新增
+
+- 多平台第二阶段（T-10 阶段 2，macOS 原生界面与完整窗口吸附后端）：
+  - 原生界面 `src\macos\`：直接 FFI 调 AppKit/CoreFoundation（不引入新依赖）——菜单栏托盘（`NSStatusItem` 标题 `FZ`，菜单「打开设置… / 重新载入设置 / 退出」）与设置面板 `NSWindow`（4 个开关、不透明度/高亮色/排除应用输入框、布局与显示器下拉、套用/保存/重新载入按钮、状态栏）；读写走共享 `store` / `layouts` / `backend`。
+  - 窗口后端 `src\backend\macos.rs` + `src\macos\{displays,ax,snap}.rs`：CoreGraphics 枚举显示器（`--monitors` 可用），Accessibility/Quartz 吸附后端（`CGEventTapCreate` 监听左键抬起 → `AXUIElementCopyElementAtPosition` 找 `AXWindow` → 按光标所在分区 `AXUIElementSetAttributeValue` 写 size/position）；未获辅助功能权限时打开系统设置对应页面并在状态栏提示。
+  - 布局分区几何 `src\zone_geometry\`：解析自定义 `grid`/`canvas` 布局与内置 `rows/columns/grid/priority-grid/focus` 为归一化分区，提供 `zone_at` 命中与像素矩形换算；`src\layout_assignments\`：写入 `macos-layouts.json` 显示器绑定（`.bak` + `.tmp` + `fs::copy` + 回读校验，失败回滚）。
+  - macOS 下无参数 / `--settings` 启动原生面板，`--monitors` / `--apply-layout` 接入 macOS 后端（Linux 仍为占位提示）。
+
+### 变更
+
+- 为满足单文件行数上限拆分：`zone_geometry.rs` → `zone_geometry\{mod,parse,defaults,tests}.rs`；`layout_assignments.rs` → `layout_assignments\{mod,tests}.rs`（源码共 47 个 `.rs` 模块，依赖仍为 `windows` + `serde_json`）。
+- 文档同步 README / architecture / roadmap / TASKS / STATE / AGENTS / PROMPT。
+
+### 验证
+
+- Windows 本机：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`、`build.ps1 -NoZip` 通过；CLI 冒烟 `--get` / `--layouts`(6) / `--monitors`(3) / `--path` 与真实配置 43 键核对通过。
+- macOS 源码本机用 `.tmp\maccheck` 临时 crate（feature 模拟 macOS 目标，剥离链接属性）跑 `cargo clippy --offline --all-targets -- -D warnings` 与 `cargo test --offline`（10 passed）通过；**不等同于 macOS 真机链接/运行**，AppKit/AX/Quartz 实际行为与 `objc_msgSend` 结构体参数 ABI 仍待 macOS 环境/CI 验证。
+
 ## [2.0.10] - 2026-12-25
 
 ### 新增
