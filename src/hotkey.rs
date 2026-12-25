@@ -1,6 +1,6 @@
 //! 编辑器热键的键码模型与文本描述（录制、写配置、命令行共用）。
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Hotkey {
     pub win: bool,
     pub ctrl: bool,

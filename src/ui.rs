@@ -822,6 +822,16 @@ impl Form {
         self.store.set_int("fancyzones_highlight_opacity", pos);
 
         let hotkey = hotkey_get(self.hotkey_box);
+        let current_hotkey = self.store.get_hotkey("fancyzones_editor_hotkey");
+        if let Err(conflict) = crate::hotkey_probe::check_change(&current_hotkey, &hotkey) {
+            p::msg(
+                Some(self.hwnd),
+                &conflict,
+                "FancyZones 设置",
+                MB_OK | MB_ICONWARNING,
+            );
+            return;
+        }
         if hotkey.code != 0 {
             self.store.set_hotkey("fancyzones_editor_hotkey", &hotkey);
         }

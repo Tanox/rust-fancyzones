@@ -27,6 +27,7 @@ src\                      托盘 + 设置面板源码（Rust）
   ui.rs                   设置面板（Win32 控件手工布局）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
   hotkey.rs / keycode.rs  热键对象与按键解析
+  hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）
   layouts.rs              布局列表（跨平台共享）
   layout_apply.rs         Windows 显示器选择与 --apply-layout 解析
   layout_parse.rs         布局文件解析（自定义/内置/占用统计）
@@ -70,7 +71,7 @@ build.ps1                 cargo 构建并组装 app\
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
-设置面板覆盖 21 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键，本体立刻重注册）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
+设置面板覆盖 21 个布尔项、分区高亮色、高亮不透明度、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，本体立刻重注册）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
 
 ## 命令行
 
@@ -164,7 +165,7 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 ## 已知限制
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
-- **热键冲突无提示**：录制后若组合键已被别的程序占用，本体只会往日志里写 error，界面不知道。
+- **命令行热键无冲突提示**：面板内录制保存前会试注册检测占用并提示，但 `--sethotkey` 命令行仍是直接写配置；若组合键已被别的程序占用，本体会在日志里报 error。
 - **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时（托盘不需要）。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 - **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。

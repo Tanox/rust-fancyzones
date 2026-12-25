@@ -6,6 +6,18 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.13] - 2026-12-25
+
+### 新增
+
+- T-2 编辑器热键冲突预检：新增 `src\hotkey_probe.rs`，保存前用 `RegisterHotKey` + 立即 `UnregisterHotKey` 试注册；被占用时明确告知并保持旧热键。
+- 面板 `Form::save` 在写 `fancyzones_editor_hotkey` 与保存前调用 `check_change`：与当前配置相同（本体自己持有）或空热键直接放行，冲突则弹窗提示并提前返回，本次保存不写入 `settings.json`。
+
+### 验证
+
+- Windows：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（13 passed，含占用/放行/修饰键映射）；`build.ps1 -NoZip -NoRestart`（34.7 MB / 39 文件）通过。
+- 端到端（`.tmp` 配置副本 + 原生 Rust 探针）：探针持 F9 占用 → 启动托盘 `--settings` 打开真实面板 → 录制 F9 点保存 → 弹出「编辑器热键 F9 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」；保存前后 `settings.json` SHA-256 一致（`47C48BF7…`），热键仍为 `Win + Shift + \``，真实配置哈希未变。
+
 ## [2.0.12] - 2026-12-25
 
 ### 移除

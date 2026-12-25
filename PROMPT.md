@@ -107,10 +107,10 @@ git status --porcelain
 ## 项目地图
 
 ```
-src\                    外壳源码（Rust，47 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
+src\                    外壳源码（Rust，48 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
                         store.rs 配置读写 / cli.rs + cli_layout.rs 命令 / layouts.rs + layout_parse.rs 布局解析 /
                         layout_apply.rs + applied.rs + applied_io.rs 写入与恢复 / hotkey.rs + keycode.rs 热键 /
-                        json_util.rs JSON 读取 / ids.rs 共享常量 / icon.rs 图标 / shortcut.rs 自启 /
+                        hotkey_probe.rs 保存前热键冲突预检 / json_util.rs JSON 读取 / ids.rs 共享常量 / icon.rs 图标 / shortcut.rs 自启 /
                         platform\ 平台抽象层（windows/macos/linux.rs）/ backend\ 窗口后端接口与三平台实现 /
                         macos\ macOS 原生界面与吸附后端（AppKit 托盘面板、Accessibility/Quartz、直接 FFI）/
                         zone_geometry\ 布局分区几何 / layout_assignments\ macOS 布局绑定存储 /

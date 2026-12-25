@@ -4,6 +4,14 @@
 
 ## 上轮停在哪
 
+**第 9 轮（2026-12-25）**：T-2 编辑器热键冲突预检（v2.0.13）。T-10 阶段 2 剩余 macOS 真机验收受外部环境阻塞、T-1 只剩人工真机复测，按用户选择推进第一条可本地实现的 T-2。要点：
+
+- 新增 `src\hotkey_probe.rs`（`cfg(windows)`）：`available()` 用 `RegisterHotKey(None, PROBE_ID=0x7A31, 修饰键, vk)` 试注册后立即 `UnregisterHotKey`；`check_change(current, next)` 对 `code==0` 或 `next == current`（本体自己持有当前热键）直接放行，不同且试注册失败则返回「编辑器热键 {描述} 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」。
+- `src\hotkey.rs` 的 `Hotkey` 加 `PartialEq, Eq`；`src\ui.rs` 的 `Form::save` 在 `set_hotkey` 与 `store.save()` 之前调用 `check_change`，失败弹 `MB_OK | MB_ICONWARNING` 并 `return`，本次不写 `settings.json`（旧热键保持不动）；`main.rs` 加 `#[cfg(windows)] mod hotkey_probe;`。版本升至 2.0.13，无新依赖。
+- 验证：Windows 本机 `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（13 passed，新增 3 个热键预检测试）与 `build.ps1 -NoZip -NoRestart` 通过。端到端：`.tmp\e2e` 原生 `rustc` 探针持 F9 占用 → `FANCYZONES_CONFIG_DIR=.tmp\e2e-config` 启动 `app\FancyZonesTray.exe --settings` → 找到面板 `FZHotkey` 控件模拟录制 F9 → 点保存（ID 100）→ 捕获 `#32770` 提示框文字「…编辑器热键 F9 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」；保存前后测试副本 `settings.json` SHA-256 一致（`47C48BF7…`）、热键仍 `Win + Shift + \``，真实配置 SHA-256 全程 `47C48BF7…` 未变；测试进程已清理。`.tmp` 探针与配置副本已删除。
+- 观察（未改代码）：`platform\windows.rs` 的 `pids_by_name("PowerToys.FancyZones")` 与 `PROCESSENTRY32W.szExeFile`（含 `.exe`）比较，疑似永远匹配不到；本轮未修，验收时启动的托盘会自动拉起真实 `PowerToys.FancyZones`（已按测试前快照结束）。
+- 模块数：`src\` 48 个 `.rs`（新增 `hotkey_probe.rs`）。
+
 **第 8 轮（2026-12-25）**：T-10 阶段 2（macOS 原生界面 + 完整窗口吸附后端，v2.0.11）。按用户选定「直接写 T-10 macOS 原生代码」完成全部源码；要点：
 
 - 新增 `src\macos\`（14 个 `.rs`，统一由 `src\macos\mod.rs` 导出，`main.rs` 用 `#[cfg(target_os = "macos")] mod macos;`）：`ffi.rs` 为 objc/AppKit/CoreFoundation/CoreGraphics/ApplicationServices 的 `extern "C"` 声明与 `CGPoint/CGSize/CGRect`（链接属性 `cfg_attr(target_os = "macos", link(..., kind = "framework"))`）；`msg.rs` 为 `objc_msgSend` 强类型包装（不返回结构体，规避 x86_64 `objc_msgSend_stret`）；`objc.rs` 类/选择器/NSString、动态类 `FancyZonesMacDelegate` 方法注册；`displays.rs`（`CGGetActiveDisplayList`/`CGDisplayBounds`/`CGDisplayIsMain`）、`ax.rs`（`AXIsProcessTrusted`、`AXUIElementCopyElementAtPosition` 沿 parent 找 `AXWindow`、读/写 `AXPosition`/`AXSize`）、`snap.rs`（`CGEventTapCreate` 监听左键抬起，命中分区后吸附，容差 2.0）、`state.rs`/`controls.rs`/`window.rs`/`panel.rs`/`app.rs`（AppKit 菜单栏托盘 + 设置面板，面板读写走共享 `store`/`layouts`/`backend`；无辅助功能权限时打开系统设置链接并提示）。
@@ -86,7 +94,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\` 47 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`）；旧 C# 实现已删除 |
+| 源码位置 | `src\` 48 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -116,14 +124,20 @@
 - **PowerShell `Start-Process` 的 `-RedirectStandardOutput` 与 `-RedirectStandardError` 不能指向同一文件**（报「RedirectStandardOutput 和 RedirectStandardError 相同」）：必须分别指向两个不同路径。
 - **macOS 源码本机只能用 feature 模拟做类型级检查**：`.tmp\maccheck` 把 `cfg(windows)`/`cfg(target_os="macos")` 替换成 `cfg(feature=...)` 后会因 `link(kind="framework")` / `objc` 在 Windows 宿主链接失败（E0455 / LNK1181），需在临时副本里剥离这些链接属性；该检查**不等于 macOS 真机链接/运行**（`objc_msgSend` 传/返结构体 ABI、AppKit/AX 权限与吸附行为、`CGEventTap` 监听均未真机验证）。
 - **macOS 原生模块全部 `#[cfg(target_os = "macos")]` 门控**：Windows 本机编译不会触碰 `src\macos\`，改这些文件后必须重跑 `.tmp\maccheck` 模拟或依赖 `macos-latest` CI；`Cargo.toml` 禁止为此引入新依赖。
+- **热键冲突预检要对“当前配置相同”放行**：面板里再按一次现有热键时，试注册会因本体自己持有而失败；`check_change` 先比较 `current`，相同直接通过。
+- **本轮沙箱拦截**：PowerShell 工具里 `Add-Type` 报「compiles and loads .NET code at runtime」、`New-Object -ComObject WScript.Shell` 报「COM object instantiation」；需要 Win32/COM 验收时改用 `.tmp` 下 `rustc` 编译的原生 Rust 探针（`#[link(name = "user32")] extern "system"`），查快捷方式目标改为读 `.lnk` 原始字节。
+- **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`FANCYZONES_CONFIG_DIR=.tmp\e2e-config` 启动 `app\FancyZonesTray.exe --settings` 会按正常逻辑 `start_fz` 拉起真实 `PowerToys.FancyZones`；先记进程快照，测完结束新增 PID 与托盘进程。面板控件查找：顶层类 `FancyZonesSettingsWnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；录制可按 `WM_LBUTTONDOWN` + `WM_KEYDOWN` 到热键框，保存按 `BM_CLICK`，冲突提示是面板进程的 `#32770` 窗口。
+- **疑似进程名匹配缺陷（未修）**：`platform\windows.rs::pids_by_name("PowerToys.FancyZones")` 与 `szExeFile`（含 `.exe`）比较可能永远为空，影响“本体是否已运行”的判断与按名结束；如需处理另行立项。
 
 ## 下一步
 
-T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**：在真实 macOS 上编译运行（或推送触发 `macos-latest` CI 确认链接与 clippy），授予辅助功能权限后验证原生托盘/面板读写配置、`--monitors` / `--apply-layout` 与拖窗吸附。本机无 macOS 工具链，无法本地推进真机验收；本地 main 领先 origin/main，用户暂未要求推送。T-1 只剩真机换分辨率/接口复测，可并行补做；T-2 热键冲突预检、T-11 Linux 等顺延。
+T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**（本机无 macOS 工具链，无法本地推进；或经用户确认推送触发 `macos-latest` CI）。T-2 热键冲突预检已完成（v2.0.13）。T-1 只剩真机换分辨率/接口复测与拖窗吸附复测（人工操作）。其余按 `docs\TASKS.md` 顺序：T-3（编辑器 self-contained，需要授权改 `E:\Github\PowerToys` 源码/构建流程）、T-4（托盘界面多语言，纯外壳实现）、T-5（剩余设置项）、T-11（Linux，需 Linux 桌面环境）。本地 main 领先 origin/main，用户确认暂不推送；发布动作每次单独确认。
 
 ## 待用户决策
 
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
 - `legacy\csharp\`：已按用户确认删除（v2.0.12）。
-- 是否推送本地提交到 origin/main（可触发 macos-latest CI 做 macOS 编译链接验证）：本轮确认暂不推送，后续需要时再确认。
+- 是否推送本地提交到 origin/main（可触发 macos-latest CI 做 macOS 编译链接验证）：此前确认暂不推送，后续需要时再确认。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。
+- 疑似 `pids_by_name` 进程名匹配缺陷（`PowerToys.FancyZones` vs `.exe`）是否立项修复。
+- 下一轮任务选择：T-3 需先授权动 PowerToys 源码树，T-4 多语言可纯外壳实现，T-5 设置项优先级最低。

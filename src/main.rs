@@ -34,6 +34,8 @@ mod macos;
 #[cfg(windows)]
 mod applied;
 #[cfg(windows)]
+mod hotkey_probe;
+#[cfg(windows)]
 mod icon;
 #[cfg(windows)]
 mod layout_apply;

@@ -16,6 +16,7 @@
 - [x] 滚轮误改滑块、焦点自动滚到底部的两个交互问题
 - [x] 多平台第一阶段（v2.0.8）：建立 `platform\` 平台抽象层（Windows/macOS/Linux cfg 分流）、`backend\` 窗口布局后端接口 `WindowBackend` 与三平台骨架入口 `cross_platform.rs`；Windows 行为不变；`Cargo.toml` 把 `windows` 依赖改为 `cfg(windows)` 目标依赖，`build.rs` 仅 Windows 写清单链接参数；CI 增加 `windows-latest` / `macos-latest` / `ubuntu-latest` 检查矩阵；README / architecture / roadmap / TASKS / STATE 同步「多平台支持」章节
 - [x] 多平台第二阶段（v2.0.10，T-10 阶段 1）：共享配置核心跨平台化——`store::config_dir` 委托 `platform::config_dir`（Windows 行为不变），`layouts` 拆出纯列表与 Windows 专用 `layout_apply`，`NULL_GUID` 抽到 `ids.rs`；`store/hotkey/keycode/json_util/layout_parse/layouts/applied_io/cli/cli_layout` 全平台编译，macOS/Linux 命令行支持 `--get / --set / --sethotkey / --layouts / --path / --restore-applied`；`cross_platform.rs` 接入共享 CLI；`#[cfg_attr(not(windows), allow(dead_code))]` 消除非 Windows clippy 告警
+- [x] 编辑器热键冲突预检（v2.0.13，T-2）：新增 `hotkey_probe.rs`，面板保存前用 `RegisterHotKey` + `UnregisterHotKey` 试注册，占用时提示且不写入 `settings.json`（与当前配置相同放行）
 - [ ] 多平台第二阶段（v2.0.11，T-10 阶段 2，macOS 原生界面与吸附后端）：代码已完成——`src\macos\`（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端，直接 FFI 零新依赖）、`zone_geometry\`（布局分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定写入）、`backend\macos.rs`、`--monitors`/`--apply-layout` macOS 分支；Windows 门禁通过，macOS 源码仅经本机 feature 模拟 clippy + 10 个单元测试。**剩余真机验收**（见下方待做 1）：macOS 编译链接、辅助功能授权、面板读写与拖窗吸附
 
 ## 待做
@@ -32,9 +33,9 @@
 
 验收：在 Linux 桌面上能通过原生托盘打开设置面板、读写配置，并把布局套用到指定显示器后拖窗能吸附。
 
-### 3. 热键冲突检测
+### 3. 热键冲突检测（已完成，v2.0.13，见 `docs\TASKS.md` 已完成区 T-2）
 
-`RegisterHotKey` 失败只在本体日志里报 error，界面无感知。可以在面板保存前先试注册一次（`RegisterHotKey` + `UnregisterHotKey`）来预判冲突。
+面板保存前试注册预检已实现；命令行 `--sethotkey` 暂未接入。
 
 ### 4. 编辑器 self-contained 发布
 

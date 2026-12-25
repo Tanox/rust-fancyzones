@@ -5,7 +5,7 @@
 
 ## 未完成
 
-按顺序做，一次一条。**优先级（2026-12-25 用户选定）**：下一轮先做 T-10（macOS 原生界面与完整窗口吸附后端），其余项顺延；T-1 只剩真机复测，可并行补做。
+按顺序做，一次一条。**优先级（2026-12-25 用户选定）**：T-10 阶段 2 代码已完成，受 macOS 真机/工具链外部环境阻塞；T-1 只剩真机复测；本轮按用户选择先做 T-2 热键冲突预检（已完成 v2.0.13），其余顺延。
 
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 
@@ -33,14 +33,6 @@
 - 真机拖窗吸附、换分辨率/换接口后再套一次（目前只做了模拟 instance 变更）
 
 已补验收（v2.0.6）：面板新控件截图确认完成（三张面板截图已重截，图上可见「目标显示器」列表与「套用到所选显示器」按钮）；顺带发现并修复布局列表表头列名缺 `\0` 结尾导致文字串行的 bug。
-
-### T-2 编辑器热键冲突预检
-
-来源：`docs/roadmap.md` 待做 2。
-
-`RegisterHotKey` 失败只写本体日志，界面无感知。做法：面板保存前先 `RegisterHotKey` + `UnregisterHotKey` 试注册一次，占用则提示而不是静默失败。
-
-验收：拿一个已被占用的组合键（例如另一个程序注册过的）录制保存时，面板给出明确提示，`settings.json` 里旧热键保持不动。
 
 ### T-3 编辑器 self-contained 发布
 
@@ -74,6 +66,7 @@
 
 ## 已完成
 
+- **T-2 编辑器热键冲突预检**（2026-12-25，v2.0.13）：新增 `src\hotkey_probe.rs`（`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册；`check_change` 对与当前配置相同/空热键放行，因为本体自己持有当前热键），面板 `Form::save` 在写 `fancyzones_editor_hotkey` 与 `settings.json` 之前调用，冲突时弹窗提示并提前返回，不改旧热键与配置。验证：单测 13 passed；`.tmp` 配置副本原生 Rust 探针端到端验证——探针占 F9 → 托盘 `--settings` 打开面板 → 录制 F9 点保存 → 提示「编辑器热键 F9 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」，保存前后副本 `settings.json` SHA-256 一致、热键仍为 `Win + Shift + \``，真实配置未变。
 - **T-9 跨平台第一阶段：平台分层骨架与多平台文档**（2026-12-25）：按用户选定方向（分阶段；macOS/Linux 完整窗口布局吸附后端；各平台原生 UI 分开实现）落地——新增 `src\platform\`（`mod.rs` + `windows.rs`/`macos.rs`/`linux.rs`）、`src\backend\`（`WindowBackend` 接口与三平台骨架）、`src\cross_platform.rs` 入口骨架；`main.rs` 以 `cfg(windows)` 门控全部 Win32 模块；`Cargo.toml` 把 `windows` 改为目标依赖、`build.rs` 仅 Windows 输出清单链接参数；CI 检查矩阵扩到 windows/macos/ubuntu；README、`docs\architecture.md`、`docs\roadmap.md` 增补「多平台支持」与路线。Windows 行为未改，`cargo fmt`/`clippy -D warnings`/`test`/`check` 通过；macOS/Linux 本机无对应目标工具链，实际编译由 CI 验证。
 - **T-8 临时文件管理规范**（2026-12-25）：新建 `docs/temp-files.md`（统一 `.tmp\` 入口、自动创建、`build.ps1 -CleanTmp` 清理、`.gitignore` 忽略、测试副本 `.tmp\config-test\`、原子写中转文件例外说明）；`build.ps1` 加 `-CleanTmp` 与预建逻辑；`AGENTS.md`/`PROMPT.md`/`README.md`/`docs/STATE.md` 的 `%TEMP%` 约定统一改指 `.tmp\`；根目录与 `%TEMP%` 历史残留已扫描清理（根目录零残留，`%TEMP%` 清掉 23 项 `fz*`）。
 
