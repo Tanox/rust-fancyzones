@@ -19,7 +19,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 
 - 编译：`cargo build --release --offline`（产物 `target\release\fancyzones-tray.exe`，`build.ps1` 复制成 `app\FancyZonesTray.exe`）
 - 静态检查：`cargo check --offline`；要求零 error 零 warning 再提交
-- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > %TEMP%\fz.txt"` 再读文件（原因见第 5 条）
+- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）
 - 本体构建在另一套脚本里：`E:\Github\PowerToys\build-fancyzones.ps1`，不要在这里重复实现
 
 ## 目录约定
@@ -50,9 +50,9 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 9. **热键对象的 `win` 不在键盘消息的修饰位里**：录制时用 `GetAsyncKeyState(VK_LWIN/VK_RWIN)` 补查，只靠 `WM_KEYDOWN` 拿不到 Win 键。
 10. **许可文件必须进产物**：`app\` 里混着 Microsoft PowerToys 的二进制和 7 类第三方库，MIT 要求版权与许可声明随副本附带。`build.ps1` 打包前会把 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 拷进 `app\`；加新 crate 时必须同步补进 `THIRD-PARTY-NOTICES.md`。
 11. **`windows` 0.62 的函数散落在不同模块**，找错命名空间会白折腾：`InvalidateRect`/`RedrawWindow` 在 `Graphics::Gdi`；`SetScrollInfo`/`NMHDR` 在 `UI::Controls`；`SetFocus` 在 `UI::Input::KeyboardAndMouse`；`ScrollWindowEx`/`PostMessageW` 在 `WindowsAndMessaging`；`GetParent` 返回 `Result<HWND>` 要 `.unwrap_or_default()`；`SB_LINEUP.0` 是 `i32`。查签名直接 Grep `C:\Users\<user>\.cargo\registry\src\*\windows-0.62.*\src\Windows\Win32\**\mod.rs`。
-12. **测试不要写真实配置**：设 `$env:FANCYZONES_CONFIG_DIR` 指向 `%TEMP%` 下的副本，测完清理；动开机自启前先备份 `FancyZones.lnk`，测完还原并把旧目录的托盘重新拉起（同机只能有一个托盘，互斥量 `Local\FancyZonesTray_SingleInstance`）。
+12. **测试不要写真实配置**：设 `$env:FANCYZONES_CONFIG_DIR` 指向 `.tmp\config-test\` 的副本，测完清理；动开机自启前先备份 `FancyZones.lnk`，测完还原并把旧目录的托盘重新拉起（同机只能有一个托盘，互斥量 `Local\FancyZonesTray_SingleInstance`）。
 
-临时脚本、调试输出、取证文件只放 `.tmp/`（已加入 `.gitignore`），用完即删，不要写到仓库根目录；需要长期留存的证据并入 `docs/` 或测试断言。
+临时文件（脚本中间产物、日志、测试输出、取证文件）**只放 `.tmp/`**，用完即删，不要写到仓库根目录；完整规范见 `docs/temp-files.md`（统一入口、自动创建、`build.ps1 -CleanTmp` 清理、测试副本放 `.tmp\config-test\`）。需要长期留存的证据并入 `docs/` 或测试断言。
 
 ## 相关路径
 

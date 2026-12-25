@@ -6,6 +6,17 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.7] - 2026-12-25
+
+### 新增
+
+- 临时文件管理规范（`docs/temp-files.md`）：所有临时文件（脚本中间产物、日志、测试输出、取证文件）统一进仓库根的 `.tmp\`，禁止散落根目录；`.gitignore` 已忽略、`build.ps1` 自动预建、`-CleanTmp` 一键清空；测试配置副本统一放 `.tmp\config-test\`。明确例外：`settings.json.tmp` / `applied-layouts.json.tmp` 是配置目录里的原子写中转文件，不受本规范管辖。
+
+### 变更
+
+- `build.ps1` 新增 `-CleanTmp` 开关并预建 `.tmp\`；`AGENTS.md` / `PROMPT.md` / `README.md` / `docs/STATE.md` 里零散的 `%TEMP%` 约定统一改为 `.tmp\` 路径，消除硬编码散落。
+- 清理本机 `%TEMP%` 中前几轮遗留的 `fz*` 测试输出（23 项）。
+
 ## [2.0.6] - 2026-12-25
 
 ### 修复

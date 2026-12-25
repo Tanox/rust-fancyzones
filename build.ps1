@@ -1,9 +1,10 @@
 ﻿# 编译 FancyZones 托盘外壳（Rust），并组装运行目录 app\
-# 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip] [-NoRestart]
+# 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip] [-NoRestart] [-CleanTmp]
 param(
     [string]$RuntimeSource = '',
     [switch]$NoZip,
-    [switch]$NoRestart
+    [switch]$NoRestart,
+    [switch]$CleanTmp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,8 +13,20 @@ $app = Join-Path $root 'app'
 $crate = Join-Path $root 'Cargo.toml'
 $bin = Join-Path $root 'target\release\fancyzones-tray.exe'
 $appExe = Join-Path $app 'FancyZonesTray.exe'
+# 临时文件统一入口（规范见 docs/temp-files.md）：脚本中间产物、测试输出一律进这里
+$tmp = Join-Path $root '.tmp'
+
+if ($CleanTmp) {
+    if (Test-Path -LiteralPath $tmp) {
+        Get-ChildItem -LiteralPath $tmp -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "已清空 $tmp"
+    return
+}
 
 New-Item -ItemType Directory -Force -Path $app | Out-Null
+# 预建 .tmp\，保证后续命令可以直接往里写
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 # 正在运行的托盘会锁住 app\FancyZonesTray.exe，覆盖不了（报错是拒绝访问，看不出根因），
 # 所以先停机。只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。

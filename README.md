@@ -104,10 +104,11 @@ app\FancyZonesTray.exe --path
 
 单独调试也可以直接 `cargo build --release`，产物在 `target\release\fancyzones-tray.exe`。
 
-开发时如果不想动真实配置，用环境变量把配置目录指到临时目录：
+开发时如果不想动真实配置，用环境变量把配置目录指到仓库的 `.tmp\` 临时目录（规范见 `docs\temp-files.md`）：
 
 ```powershell
-$env:FANCYZONES_CONFIG_DIR = "$env:TEMP\fz-test"
+$env:FANCYZONES_CONFIG_DIR = ".\.tmp\config-test"
+New-Item -ItemType Directory -Force $env:FANCYZONES_CONFIG_DIR | Out-Null
 Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_CONFIG_DIR
 ```
 
@@ -130,6 +131,7 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 | `CHANGELOG.md` | 各版本变更记录 |
 | `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、为什么必须指定工作目录 |
 | `docs\settings-reference.md` | 全部设置项的键名/含义/类型/默认值，热键对象结构，命令行 |
+| `docs\temp-files.md` | 临时文件管理规范：统一放 `.tmp\`、自动创建、清理方式与例外 |
 | `docs\roadmap.md` | 已完成 / 待做（热键冲突检测、多语言等） |
 | `AGENTS.md` | 给 AI 代理的约定与踩坑清单 |
 | `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |

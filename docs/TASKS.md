@@ -58,6 +58,8 @@
 
 ## 已完成
 
+- **T-8 临时文件管理规范**（2026-12-25）：新建 `docs/temp-files.md`（统一 `.tmp\` 入口、自动创建、`build.ps1 -CleanTmp` 清理、`.gitignore` 忽略、测试副本 `.tmp\config-test\`、原子写中转文件例外说明）；`build.ps1` 加 `-CleanTmp` 与预建逻辑；`AGENTS.md`/`PROMPT.md`/`README.md`/`docs/STATE.md` 的 `%TEMP%` 约定统一改指 `.tmp\`；根目录与 `%TEMP%` 历史残留已扫描清理（根目录零残留，`%TEMP%` 清掉 23 项 `fz*`）。
+
 - **T-7 用 Rust 完整重构外壳**（2026-12-25）：C#/WinForms 外壳（`src\FancyZonesTray\`，9 个 .cs + csproj）整体改写为 Rust + 原生 Win32（`src\` 9 个模块），旧码 `git mv` 到 `legacy\csharp\FancyZonesTray\` 只作对照。行为逐项对齐：托盘六项菜单、21 个开关 + 高亮色 + 不透明度 + 排除应用 + 热键录制 + 只读布局列表、`--get/--set/--sethotkey/--layouts/--path/--settings`、单实例、开机自启、`.bak` + 临时文件 + 保留未知键（43 键顺序不变）。`build.ps1` 改为 `cargo build --release`，产物从 91 KB（需 .NET 11）降到约 240 KB 单文件（免运行时）。零 error 零 warning。
 - **T-6 许可合规修复（A+B）**（2026-12-25）：对照上游核对后，源码层合规、二进制分发不合规（`app\` 与 zip 里 0 个许可文件，MIT 要求随副本附带声明）。已改 `LICENSE`（版权人 Sutchan，保持纯 MIT 正文以免 GitHub 误判成 Other）、新建 `THIRD-PARTY-NOTICES.md`（8 组组件的版本与条款，逐条取自 NuGet 缓存里的 `.nuspec`，附 Microsoft MIT 全文）、README 加非官方声明与「许可」段、`build.ps1` 打包前把两个许可文件拷进 `app\`。产物 37 → 39 文件，仓库转公开，`v1.0.1` 资产已换成带许可的包。
 - **T-0 建立接力基础设施**（2026-12-25）：建 `docs/TASKS.md`、`docs/STATE.md`；同时修掉两个基线缺陷——构建被运行中的托盘锁文件搞挂（`build.ps1` 加停机/重启）、CLI 输出在 PowerShell 里抓不到（`Program.cs` 不再对重定向的输出调 `AttachConsole`，文档改用 `cmd /c` 取值）。

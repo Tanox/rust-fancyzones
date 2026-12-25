@@ -18,7 +18,7 @@
 - **写配置只走专门的写入层**：`settings.json` 走 `store::SettingsStore`（`src\store.rs`），`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`。它们负责 `.bak` 备份、临时文件替换、保留未知键、写后校验。绕过它们直接写文件会破坏结构，本体就读不到。`applied-layouts.json` 覆盖写必须用 `fs::copy`（`rename` 不触发本体热加载）。
 - **不引入新依赖**，不用 vcpkg，cargo 一律 `--offline`。本机拉 GitHub Releases 会超时，外壳只用 `windows` + `serde_json` 两个 crate（已在本机 registry 缓存里）。
 - **`app\`、`dist\` 是产物**，不进版本库，也不许手工改里面的文件 —— 会被 `build.ps1` 覆盖。
-- **临时脚本/取证输出只放 `.tmp\`**（已在 `.gitignore` 忽略），会话结束即删；测试用配置副本按 `AGENTS.md` 第 12 条放 `%TEMP%` 并清理，不要散落在仓库根目录。
+- **临时文件只放仓库根的 `.tmp\`**（已在 `.gitignore` 忽略，规范见 `docs/temp-files.md`），谁产生谁删除、会话结束即清；测试用配置副本放 `.tmp\config-test\`（`AGENTS.md` 第 12 条）并清理，不要散落在仓库根目录或 `%TEMP%`。
 - 其余面板/热键/Win32 的坑见 `AGENTS.md`「硬约束」1–12 条，动界面或热键前必须读。
 
 ## 每轮开始
