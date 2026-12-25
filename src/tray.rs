@@ -36,13 +36,15 @@ struct Tray {
 
 impl Tray {
     fn nid(&self) -> NOTIFYICONDATAW {
-        let mut nid = NOTIFYICONDATAW::default();
-        nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
-        nid.hWnd = self.hwnd;
-        nid.uID = 1;
-        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
-        nid.uCallbackMessage = WM_TRAY;
-        nid.hIcon = self.icon;
+        let mut nid = NOTIFYICONDATAW {
+            cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+            hWnd: self.hwnd,
+            uID: 1,
+            uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP,
+            uCallbackMessage: WM_TRAY,
+            hIcon: self.icon,
+            ..Default::default()
+        };
         copy_wide(&mut nid.szTip, "FancyZones");
         nid
     }
@@ -67,12 +69,14 @@ impl Tray {
             return;
         }
         unsafe {
-            let mut nid = NOTIFYICONDATAW::default();
-            nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
-            nid.hWnd = self.hwnd;
-            nid.uID = 1;
-            nid.uFlags = NIF_INFO;
-            nid.dwInfoFlags = NIIF_ERROR;
+            let mut nid = NOTIFYICONDATAW {
+                cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
+                hWnd: self.hwnd,
+                uID: 1,
+                uFlags: NIF_INFO,
+                dwInfoFlags: NIIF_ERROR,
+                ..Default::default()
+            };
             copy_wide(&mut nid.szInfoTitle, title);
             copy_wide(&mut nid.szInfo, text);
             let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);

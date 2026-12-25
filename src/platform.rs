@@ -94,11 +94,13 @@ pub fn msg(
 
 pub fn font(face: &str, point_size: f32, dpi: u32, bold: bool) -> HFONT {
     let height = -((point_size * dpi as f32 / 72.0).round() as i32);
-    let mut lf = LOGFONTW::default();
-    lf.lfHeight = height;
-    lf.lfWeight = if bold { 700 } else { 400 };
-    lf.lfCharSet = DEFAULT_CHARSET;
-    lf.lfQuality = CLEARTYPE_QUALITY;
+    let mut lf = LOGFONTW {
+        lfHeight: height,
+        lfWeight: if bold { 700 } else { 400 },
+        lfCharSet: DEFAULT_CHARSET,
+        lfQuality: CLEARTYPE_QUALITY,
+        ..Default::default()
+    };
     let name: Vec<u16> = face.encode_utf16().take(31).collect();
     lf.lfFaceName[..name.len()].copy_from_slice(&name);
     unsafe { CreateFontIndirectW(&lf) }

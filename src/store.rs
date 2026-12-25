@@ -312,7 +312,7 @@ fn to_info(node: &Value, origin: &str, applied: &[(String, Vec<String>)]) -> Lay
 
     let mut unique: Vec<&String> = Vec::new();
     for m in &monitors {
-        if !unique.iter().any(|u| *u == m) {
+        if !unique.contains(&m) {
             unique.push(m);
         }
     }

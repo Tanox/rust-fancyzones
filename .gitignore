@@ -6,6 +6,9 @@ app/
 dist/
 
 # 本地环境
+.tmp/
+.tmp-*
+*_tmp*
 *.user
 .vs/
 *.suo

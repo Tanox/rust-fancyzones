@@ -33,8 +33,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        # 不加 -D warnings：当前还有若干 clippy 提示待清理，先保持不阻断。
-        run: cargo clippy --locked --all-targets
+        run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Test
         # 目前没有单元测试，此步保证 test 配置能编译，未来加测试后自动生效。

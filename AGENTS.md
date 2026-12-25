@@ -52,6 +52,8 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 11. **`windows` 0.62 的函数散落在不同模块**，找错命名空间会白折腾：`InvalidateRect`/`RedrawWindow` 在 `Graphics::Gdi`；`SetScrollInfo`/`NMHDR` 在 `UI::Controls`；`SetFocus` 在 `UI::Input::KeyboardAndMouse`；`ScrollWindowEx`/`PostMessageW` 在 `WindowsAndMessaging`；`GetParent` 返回 `Result<HWND>` 要 `.unwrap_or_default()`；`SB_LINEUP.0` 是 `i32`。查签名直接 Grep `C:\Users\<user>\.cargo\registry\src\*\windows-0.62.*\src\Windows\Win32\**\mod.rs`。
 12. **测试不要写真实配置**：设 `$env:FANCYZONES_CONFIG_DIR` 指向 `%TEMP%` 下的副本，测完清理；动开机自启前先备份 `FancyZones.lnk`，测完还原并把旧目录的托盘重新拉起（同机只能有一个托盘，互斥量 `Local\FancyZonesTray_SingleInstance`）。
 
+临时脚本、调试输出、取证文件只放 `.tmp/`（已加入 `.gitignore`），用完即删，不要写到仓库根目录；需要长期留存的证据并入 `docs/` 或测试断言。
+
 ## 相关路径
 
 - 本体产物：PowerToys 源码树里的 `x64\Release\PowerToys.FancyZones.exe`（下文用 `$PT` 指该源码树，本机为 `E:\Github\PowerToys`）

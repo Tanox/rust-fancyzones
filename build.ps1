@@ -32,7 +32,7 @@ else {
 Write-Host '[2/4] cargo build --release'
 Push-Location $root
 try {
-    cargo build --release --manifest-path $crate
+    cargo build --release --offline --manifest-path $crate
     if ($LASTEXITCODE -ne 0) { throw "cargo build 失败，退出码 $LASTEXITCODE" }
 }
 finally {

@@ -6,6 +6,14 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.2] - 2026-12-25
+
+### 变更
+
+- `build.ps1` 的 cargo 构建补上 `--offline`，与 `AGENTS.md` 硬约束 2 一致。
+- `.gitignore` 增加 `.tmp/`、`.tmp-*`、`*_tmp*`；`PROMPT.md` 与 `AGENTS.md` 写明临时文件只放 `.tmp/`、用完即删。
+- CI 的 clippy 步骤启用 `-D warnings`，并清掉源码里全部 12 条 clippy 提示（结构体改用初始化语法、去掉无用转换/运算、合并相同分支、`dangling_mut` 等），行为不变。
+
 ## [2.0.1] - 2026-12-25
 
 ### 文档

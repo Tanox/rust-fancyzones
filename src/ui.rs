@@ -270,7 +270,7 @@ impl Form {
             ID_TRACK,
             inst,
         );
-        w32::send(track, w32::TBM_SETRANGE, 1, ((100i32 << 16) | 0) as isize);
+        w32::send(track, w32::TBM_SETRANGE, 1, (100i32 << 16) as isize);
         w32::send(track, w32::TBM_SETTICFREQ, 10, 0);
         let opacity = self
             .store
@@ -392,11 +392,13 @@ impl Form {
             .enumerate()
         {
             let mut header: Vec<u16> = title.encode_utf16().collect();
-            let mut column = LvColumnW::default();
-            column.mask = w32::LVCF_TEXT | w32::LVCF_WIDTH | w32::LVCF_SUBITEM;
-            column.cx = *width;
-            column.psz_text = header.as_mut_ptr();
-            column.i_sub_item = index as i32;
+            let column = LvColumnW {
+                mask: w32::LVCF_TEXT | w32::LVCF_WIDTH | w32::LVCF_SUBITEM,
+                cx: *width,
+                psz_text: header.as_mut_ptr(),
+                i_sub_item: index as i32,
+                ..Default::default()
+            };
             w32::send(
                 list,
                 w32::LVM_INSERTCOLUMNW,
@@ -868,18 +870,22 @@ fn insert_row(list: HWND, index: usize, cells: &[&str]) {
         return;
     }
     let mut first: Vec<u16> = cells[0].encode_utf16().chain(std::iter::once(0)).collect();
-    let mut item = LvItemW::default();
-    item.mask = w32::LVIF_TEXT;
-    item.i_item = index as i32;
-    item.i_sub_item = 0;
-    item.psz_text = first.as_mut_ptr();
+    let item = LvItemW {
+        mask: w32::LVIF_TEXT,
+        i_item: index as i32,
+        i_sub_item: 0,
+        psz_text: first.as_mut_ptr(),
+        ..Default::default()
+    };
     w32::send(list, w32::LVM_INSERTITEMW, 0, &item as *const _ as isize);
 
     for (sub, text) in cells.iter().enumerate().skip(1) {
         let mut buf: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-        let mut sub_item = LvItemW::default();
-        sub_item.i_sub_item = sub as i32;
-        sub_item.psz_text = buf.as_mut_ptr();
+        let sub_item = LvItemW {
+            i_sub_item: sub as i32,
+            psz_text: buf.as_mut_ptr(),
+            ..Default::default()
+        };
         w32::send(
             list,
             w32::LVM_SETITEMTEXTW,
@@ -998,7 +1004,7 @@ unsafe extern "system" fn hotkey_proc(
             let border_color = if state.capturing {
                 COLORREF(0x00D7_7800)
             } else {
-                COLORREF(0x00AA_AA_AA & 0x00FF_FFFF)
+                COLORREF(0x00AA_AAAA)
             };
             let border = CreateSolidBrush(border_color);
             FrameRect(hdc, &rect, border);
@@ -1239,7 +1245,7 @@ unsafe extern "system" fn form_proc(
             LRESULT(0)
         }
         WM_COMMAND => {
-            let id = (wparam.0 & 0xFFFF) as usize;
+            let id = wparam.0 & 0xFFFF;
             let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
             if id == ID_SAVE {
                 form.save();
@@ -1259,9 +1265,9 @@ unsafe extern "system" fn form_proc(
                 }
             } else if id == ID_COLOR {
                 form.pick_color();
-            } else if id == ID_EDIT && code == w32::EN_CHANGE {
-                form.dirty = true;
-            } else if id >= ID_TOGGLE_BASE && code == w32::BN_CLICKED {
+            } else if (id == ID_EDIT && code == w32::EN_CHANGE)
+                || (id >= ID_TOGGLE_BASE && code == w32::BN_CLICKED)
+            {
                 form.dirty = true;
             }
             LRESULT(0)
@@ -1405,7 +1411,7 @@ pub fn open() -> bool {
             100,
             100,
             Some(hwnd),
-            Some(HMENU(1 as *mut c_void)),
+            Some(HMENU(std::ptr::dangling_mut::<c_void>())),
             Some(inst),
             None,
         )
