@@ -71,4 +71,4 @@ PowerToys、FancyZones、Microsoft 是 Microsoft Corporation 的商标。本项�
 
 ## 本仓库原创部分
 
-`src\` 下的 Rust 外壳源码、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。`legacy\csharp\` 是同一作者的旧实现，仅供对照，不参与构建。
+`src\` 下的 Rust 外壳源码、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。

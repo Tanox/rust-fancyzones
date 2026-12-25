@@ -6,6 +6,13 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.12] - 2026-12-25
+
+### 移除
+
+- 按用户确认删除 `legacy\csharp\`（9 个旧 C#/WinForms 外壳源文件与 csproj，早已不参与构建），仓库只保留 Rust 实现；README / PROMPT / AGENTS / roadmap / STATE / THIRD-PARTY-NOTICES 同步移除对旧实现的引用。
+- 用户同时确认：旧运行目录 `E:\Github\powertoys-fancyzones\app\` 保留不动；本地提交暂不推送到 origin/main。
+
 ## [2.0.11] - 2026-12-25
 
 ### 新增

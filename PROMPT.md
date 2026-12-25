@@ -2,7 +2,7 @@
 
 你是本项目唯一执行者。目标：按 `docs/TASKS.md` 逐项推进，直到全部完成且验收通过。
 
-本项目 = PowerToys FancyZones 的外壳（**Rust + 原生 Win32** 托盘 + 设置面板）+ 从源码单独构建的本体二进制。仓库里**只有外壳源码**，`app\` 是构建产物。旧 C#/WinForms 实现留在 `legacy\csharp\`，只作行为对照。
+本项目 = PowerToys FancyZones 的外壳（**Rust + 原生 Win32** 托盘 + 设置面板）+ 从源码单独构建的本体二进制。仓库里**只有外壳源码**，`app\` 是构建产物。
 
 ## 铁律
 
@@ -115,7 +115,6 @@ src\                    外壳源码（Rust，47 个模块）：main.rs 入口+C
                         macos\ macOS 原生界面与吸附后端（AppKit 托盘面板、Accessibility/Quartz、直接 FFI）/
                         zone_geometry\ 布局分区几何 / layout_assignments\ macOS 布局绑定存储 /
                         cross_platform.rs 非 Windows 入口 / w32.rs + w32_types.rs Win32 常量收口
-legacy\csharp\          旧 C#/WinForms 实现，只读对照，不构建
 app\                    可直接运行目录，构建产物
 dist\                   发版 zip，构建产物
 docs\TASKS.md           唯一任务清单

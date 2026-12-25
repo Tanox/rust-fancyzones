@@ -7,7 +7,7 @@
 把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个 265 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
 原版安装体积 678.9 MB，本版运行目录 34.7 MB。
 
-本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。重写前的 C#/WinForms 版本留在 `legacy\csharp\` 作对照，不再构建。
+本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。
 
 > **多平台进展**：Windows 版本功能完整；macOS 已完成原生界面（AppKit 菜单栏托盘 + 设置面板）与完整窗口吸附后端（Accessibility/Quartz，配置绑定独立存 `macos-layouts.json`），代码经本机特性模拟检查、**待 macOS 真机验收**；Linux 已建立平台分层骨架与共享配置核心（共享 CLI 可用），原生界面与后端待实现。详见下方「多平台支持」。
 
@@ -52,7 +52,6 @@ src\                      托盘 + 设置面板源码（Rust）
   layout_assignments\     macOS 布局绑定存储（macos-layouts.json，.bak/.tmp/fs::copy/回读校验）
   cross_platform.rs       非 Windows 入口（macOS 启动原生面板，Linux 共享 CLI + 占位提示）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
-legacy\csharp\            重写前的 C#/WinForms 实现，只读参考
 docs\                     架构、设置项对照、路线图、界面截图
 dist\fancyzones-standalone.zip   打包好的发版包，构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\

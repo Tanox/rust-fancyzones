@@ -14,6 +14,7 @@
 - 验证：Windows 本机 `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`、`build.ps1 -NoZip`（34.7 MB / 39 文件）通过；`--get`（hotkey=Win + Shift + `、opacity=15）、`--layouts` 6 条、`--monitors` 3 条、`--path`、真实配置 43 键均正常。macOS 源码本机在 `.tmp\maccheck` 临时 crate 用 feature 模拟（`cfg(windows)`→`winsim`、`cfg(target_os="macos")`→`macsim`，并剥离 `link(kind="framework")` 与 `objc` 链接属性后）跑 `cargo clippy --offline --all-targets -- -D warnings` 与 `cargo test --offline`（10 passed）通过；临时 crate 用完已清理。
 - 未做/风险：本机无 macOS 工具链与真机，**未在 macOS 上链接、运行或做辅助功能授权/拖窗吸附真机验收**；`objc_msgSend` 传 `CGRect` 参数在 x86_64 的 ABI 细节、AppKit/AX/Quartz 实际行为均需 macOS 环境或推送触发 `macos-latest` CI 验证。
 - 模块数：`src\` 47 个 `.rs`（新增 `macos\` 14、`zone_geometry\` 4、`layout_assignments\` 2；删除 2 个旧单文件）。
+- 本轮收尾按用户选择：旧运行目录 `E:\Github\powertoys-fancyzones\app\` 保留不动；本地提交暂不推送 origin/main；确认删除 `legacy\csharp\`（9 个旧 C# 文件）并同步文档引用，版本升至 v2.0.12（纯清理，不改代码逻辑）。
 
 **第 7 轮（2026-12-25）**：按用户选定优先 T-10，用户进一步选择「先做跨平台共享核心」（本机只有 Windows 工具链，macOS 原生 AppKit/AX 后端无法本地编译运行）。要点（v2.0.10）：
 
@@ -85,7 +86,7 @@
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\` 47 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`）；`legacy\csharp\` 为旧实现，不构建 |
+| 源码位置 | `src\` 47 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -122,6 +123,7 @@ T-10 阶段 2 代码已完成（v2.0.11），待 **macOS 真机验收**：在真
 
 ## 待用户决策
 
-- 旧运行目录 `E:\Github\powertoys-fancyzones\app\` 是否停用（托盘与自启快捷方式现均已指向本仓库 `app\` 产物）。
-- `legacy\csharp\` 是否长期保留（现按"不删用户文件"保留，README 已说明它不参与构建）。
+- 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
+- `legacy\csharp\`：已按用户确认删除（v2.0.12）。
+- 是否推送本地提交到 origin/main（可触发 macos-latest CI 做 macOS 编译链接验证）：本轮确认暂不推送，后续需要时再确认。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。

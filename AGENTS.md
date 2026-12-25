@@ -6,7 +6,7 @@
 
 PowerToys FancyZones 的**外壳**：托盘宿主 + 设置面板，Rust + 原生 Win32（无常驻 GUI 框架、无 .NET 依赖）。
 FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\Github\PowerToys` 源码树。
-重写前的 C#/WinForms 实现留在 `legacy\csharp\FancyZonesTray\`，只作行为对照，已不参与构建。
+重写前的 C#/WinForms 实现已按用户确认删除（原 `legacy\csharp\`），仓库只保留 Rust 实现。
 
 ## 命令
 
@@ -27,7 +27,6 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 | 路径 | 说明 |
 |---|---|
 | `src\` | Rust 源码（47 个模块）。共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`main.rs` 入口、`tray.rs`/`ui.rs`、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
-| `legacy\csharp\FancyZonesTray\` | 旧 C# 实现，只读参考，不要改、不要加回构建 |
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |
 | `docs\` | 架构、设置项对照、路线图、截图 |
