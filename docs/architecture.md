@@ -74,6 +74,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `icon.rs` | 用 GDI 现画托盘图标，不落 `ICO` 资源文件 |
 | `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
 | `platform\windows.rs` | Win32 小工具：宽字符串、控制台附着、进程启停、字体；由 `platform\mod.rs` 按目标平台导出 |
+| `platform\win_process.rs` | Windows 进程名匹配 `exe_name_matches`：兼容 `szExeFile` 带/不带 `.exe` 与大小写，供 `pids_by_name` / `kill_by_name` 共用 |
 | `platform\macos.rs` / `platform\linux.rs` | 非 Windows 平台实现：控制台输出与配置目录（macOS `~/Library/Application Support/FancyZones/`、Linux `$XDG_CONFIG_HOME/fancyzones`） |
 | `backend\` | 跨平台窗口布局后端接口 `WindowBackend`（`DisplayInfo` / `ZoneRect` / `LayoutSpec`）与三平台实现：Windows 复用 `monitors`，macOS 用 CoreGraphics + `layout_assignments`，Linux 占位 |
 | `macos\` | macOS 原生实现（仅 `cfg(target_os = "macos")` 编译）：`app`/`window`/`panel`/`controls`/`state` 为 AppKit 菜单栏托盘与设置面板；`displays`/`ax`/`snap` 为 CoreGraphics 显示器枚举与 Accessibility/Quartz 左键抬起吸附；`ffi`/`msg`/`objc` 为 objc/AppKit/CoreFoundation 直接 FFI（零新依赖） |

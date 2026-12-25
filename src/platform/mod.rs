@@ -5,7 +5,11 @@
 //! 原生 API 实现，不共享 Win32 代码。
 
 #[cfg(windows)]
+mod win_process;
+#[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub use win_process::exe_name_matches;
 #[cfg(windows)]
 pub use windows::*;
 

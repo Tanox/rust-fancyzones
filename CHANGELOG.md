@@ -6,6 +6,16 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.14] - 2026-12-25
+
+### 修复
+
+- 修复 `platform::pids_by_name` / `kill_by_name` 进程名匹配不到的问题：`PROCESSENTRY32W.szExeFile` 含 `.exe`，原实现直接与调用方传入的 `"PowerToys.FancyZones"` 比较导致始终为空，影响「本体是否已运行」判断、重启本体与退出时结束本体。新增 `src\platform\win_process.rs` 的 `exe_name_matches`（兼容带/不带 `.exe`、大小写不敏感、空名不匹配），`pids_by_name` 改用它。
+
+### 验证
+
+- Windows：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（17 passed，含 4 个进程名匹配测试与当前进程真实快照命中测试）；`build.ps1 -NoZip -NoRestart`（34.7 MB / 39 文件）通过。
+
 ## [2.0.13] - 2026-12-25
 
 ### 新增

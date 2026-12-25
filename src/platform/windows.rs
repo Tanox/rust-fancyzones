@@ -156,7 +156,8 @@ pub fn pids_by_name(name: &str) -> Vec<u32> {
         };
         let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
         while more {
-            if from_wide(&entry.szExeFile).eq_ignore_ascii_case(name) {
+            // szExeFile 带 `.exe`，调用方通常传不带扩展名的进程名
+            if super::exe_name_matches(&from_wide(&entry.szExeFile), name) {
                 pids.push(entry.th32ProcessID);
             }
             more = Process32NextW(snapshot, &mut entry).is_ok();

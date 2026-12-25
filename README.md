@@ -42,6 +42,7 @@ src\                      托盘 + 设置面板源码（Rust）
   platform\               平台抽象层
     mod.rs                按目标平台导出对应实现
     windows.rs            Win32 小工具（宽字符串、控制台、进程、字体）
+    win_process.rs        Windows 进程名匹配（兼容带/不带 `.exe`，进程查找与结束共用）
     macos.rs              macOS 骨架（控制台、配置目录）
     linux.rs              Linux 骨架（控制台、配置目录）
   backend\                跨平台窗口布局后端接口（WindowBackend trait + 三平台实现）
