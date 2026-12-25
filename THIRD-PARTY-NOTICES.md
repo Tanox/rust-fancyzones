@@ -3,6 +3,12 @@
 本文件随 `app\` 运行目录和发版包 `fancyzones-standalone.zip` 一同分发。
 `app\` 里的可执行文件不全是本仓库编译的：FancyZones 本体与编辑器由 Microsoft PowerToys 源码构建，界面依赖若干第三方库。下列条款要求随二进制副本一并提供版权与许可声明，故此文件必须保留在包内。
 
+## 仓库许可结构
+
+- **本仓库原创部分**（`src\FancyZonesTray\`、`build.ps1`、`docs\`）：MIT，`Copyright (c) 2026 Sutchan`，全文见 [`LICENSE`](LICENSE)。该文件保持标准 MIT 正文，不加附注，以便 GitHub 正确识别许可类型 —— 说明性内容都放在本文件。
+- **`app\` 与 zip 里的 FancyZones 本体**：Microsoft PowerToys，MIT，`Copyright (c) Microsoft Corporation. All rights reserved.`，全文见下。
+- **第三方库**：清单见下，均为 MIT，唯一例外是 `Microsoft.Windows.SDK.NET.dll`。
+
 版本号取自本机 NuGet 缓存里对应包的 `.nuspec`（`%USERPROFILE%\.nuget\packages\<包名>\<版本>\`），不是估计值。
 
 ## 清单

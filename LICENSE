@@ -19,22 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-## 适用范围
-
-上面这段 MIT 许可覆盖本仓库的原创部分：`src\FancyZonesTray\` 下的外壳源码（托盘宿主、设置面板、布局读取、CLI）、`build.ps1`、以及 `docs\` 里的文档。
-
-## 上游与第三方
-
-`app\`（以及 Release 里 `fancyzones-standalone.zip`）中的 FancyZones 本体由 Microsoft PowerToys 源码构建，不在本许可的覆盖范围内：
-
-- PowerToys 以 MIT 许可发布，`Copyright (c) Microsoft Corporation. All rights reserved.`
-- 产物中还包含 ModernWpf、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.* 等第三方组件
-
-各组件清单、版本、许可条款与 Microsoft MIT 全文见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。该文件随 `app\` 与发版 zip 一同分发。
-
-## 商标
-
-PowerToys、FancyZones、Microsoft 是 Microsoft Corporation 的商标。本项目为第三方独立项目，与 Microsoft 无关联，也未获其认可或背书，对这些名称的使用仅为描述性说明。
