@@ -15,7 +15,7 @@
 ## 项目硬约束（违反就是返工）
 
 - **不改 PowerToys 源码**（`E:\Github\PowerToys`）。要改行为只能在外壳层做，本体行为靠写配置文件驱动。
-- **写配置只走 `store::SettingsStore`**（`src\store.rs`）：它负责 `.bak` 备份、临时文件替换、保留未知键。绕过它直接写文件会破坏 `properties.<id>.value` 结构，本体就读不到。
+- **写配置只走专门的写入层**：`settings.json` 走 `store::SettingsStore`（`src\store.rs`），`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`。它们负责 `.bak` 备份、临时文件替换、保留未知键、写后校验。绕过它们直接写文件会破坏结构，本体就读不到。`applied-layouts.json` 覆盖写必须用 `fs::copy`（`rename` 不触发本体热加载）。
 - **不引入新依赖**，不用 vcpkg，cargo 一律 `--offline`。本机拉 GitHub Releases 会超时，外壳只用 `windows` + `serde_json` 两个 crate（已在本机 registry 缓存里）。
 - **`app\`、`dist\` 是产物**，不进版本库，也不许手工改里面的文件 —— 会被 `build.ps1` 覆盖。
 - **临时脚本/取证输出只放 `.tmp\`**（已在 `.gitignore` 忽略），会话结束即删；测试用配置副本按 `AGENTS.md` 第 12 条放 `%TEMP%` 并清理，不要散落在仓库根目录。
@@ -101,14 +101,18 @@ git status --porcelain
 | 热键 | 按 `Win+Shift+\`` 能唤起布局编辑器；在面板里改成别的组合键后**不重启**再按新键，立即生效 |
 | 设置面板 | 三个分组框没有被压窄；滚动到底部时焦点不会把页面拽下去；滚轮滚过不透明度滑块不会改值 |
 | 设置写回 | 面板里改一项 → 托盘「重启 FancyZones」→ 重新打开面板值还在 |
+| 布局切换 | 面板选布局 + 目标显示器点「套用到所选显示器」，`--layouts` 的占用随之变化；`--monitors` 列出的 instance 与 `applied-layouts.json` 写入的一致；`--restore-applied` 能回滚 |
 | 排除应用 | 多行文本框粘贴多行应用名，保存后重开面板仍是多行（不是被吞成一行） |
 
 ## 项目地图
 
 ```
-src\                    外壳源码（Rust）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
-                        store.rs 配置读写 / cli.rs 命令 / icon.rs 图标 / shortcut.rs 自启 /
-                        platform.rs 系统调用 / w32.rs Win32 常量收口
+src\                    外壳源码（Rust，19 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 /
+                        store.rs settings.json 读写 / cli.rs + cli_layout.rs 命令 /
+                        monitors.rs 显示器枚举 / layouts.rs + layout_parse.rs 布局解析 /
+                        applied.rs + applied_io.rs applied-layouts.json 写入 / hotkey.rs + keycode.rs 热键 /
+                        json_util.rs JSON 读取 / icon.rs 图标 / shortcut.rs 自启 /
+                        platform.rs 系统调用 / w32.rs + w32_types.rs Win32 常量收口
 legacy\csharp\          旧 C#/WinForms 实现，只读对照，不构建
 app\                    可直接运行目录，构建产物
 dist\                   发版 zip，构建产物

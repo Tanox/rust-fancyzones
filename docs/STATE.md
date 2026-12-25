@@ -4,6 +4,14 @@
 
 ## 上轮停在哪
 
+**第 5 轮（2026-12-25）**：文档全量同步（v2.0.5，纯文档改动按规则同样 bump）。要点：
+
+- `AGENTS.md` / `PROMPT.md` 的模块清单从 9 个补到 19 个；「写配置只走 `store::SettingsStore`」改为「写配置只走专门的写入层」：`settings.json` → `store.rs`，`applied-layouts.json` → `applied.rs`/`applied_io.rs`，并写明覆盖必须用 `fs::copy`（`rename` 不触发本体热加载）。
+- `docs/architecture.md` 模块表补齐 19 个模块及各自职责（显示器枚举、布局解析、applied 写入链路）。
+- 外壳二进制体积 240 KB → 265 KB（T-1 新模块后的实测值），README / architecture / roadmap / TASKS / STATE 五处同步。
+- `THIRD-PARTY-NOTICES.md` 的 serde 行从「随 `Cargo.lock`」改为精确版本（serde 1.0.230 / serde_json 1.0.157）。
+- `.github\CONTRIBUTING.md` 同步「写配置只走专门的写入层」规则。
+
 **第 4 轮（2026-12-25）**：T-1 布局切换实现（v2.0.3）。要点：
 
 - 新增模块：`monitors.rs`（`EnumDisplayDevices`/`EnumDisplaySettings` 拼 `monitor`/`monitor-instance`/`monitor-number`/序列号，与本体 `DeviceId::operator==` 一致：instance 不同时退回比较 `monitor-number`）、`layout_parse.rs`（自定义/内置布局解析，`zone-count` 取 `cell-child-map` 最大值 +1）、`layouts.rs`（列表视图 + 显示器解析）、`applied.rs`（写 `applied-layouts.json`：先 `.bak`，写 `.tmp` 后 `copy` 覆盖以触发本体 FileWatcher，写后回读校验失败自动回滚）、`applied_io.rs`、`hotkey.rs`、`keycode.rs`、`json_util.rs`、`cli_layout.rs`、`w32_types.rs`。
@@ -42,8 +50,8 @@
 | 项 | 值 |
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.7 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 约 240 KB，单文件，不需要 .NET 运行时 |
-| 源码位置 | `src\*.rs`（Rust，v2.0.3 起 19 个模块文件）；`legacy\csharp\` 为旧实现，不构建 |
+| 外壳二进制 | `app\FancyZonesTray.exe` 约 265 KB，单文件，不需要 .NET 运行时 |
+| 源码位置 | `src\*.rs`（Rust，19 个模块文件）；`legacy\csharp\` 为旧实现，不构建 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（少于 43 说明写坏了） |
 | 面板开关数 | 21（旧文案写 23 是错的） |
@@ -77,7 +85,6 @@
 ## 待用户决策
 
 - 面板新控件截图验收方式（本机 PowerShell 安全策略拦截 `Add-Type` / 反射加载，自动截图不可用）。
-- 部署是否切到 `E:\Github\rust-fancyzones\app\`：托盘现已从本仓库产物运行，自启快捷方式是否改指向本仓库产物、旧目录 `E:\Github\powertoys-fancyzones\app\` 是否停用。
+- 旧运行目录 `E:\Github\powertoys-fancyzones\app\` 是否停用（托盘与自启快捷方式现均已指向本仓库 `app\` 产物）。
 - `legacy\csharp\` 是否长期保留（现按"不删用户文件"保留，README 已说明它不参与构建）。
 - 发布动作（打 zip、发 Release）仍需每次单独确认。
-- `.github/workflows/build.yml` 的 `concurrency` 改动仍留在工作区未提交（用户选择保留不提交）。

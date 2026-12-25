@@ -35,7 +35,7 @@
 
 来源：`docs/roadmap.md` 待做 3。
 
-托盘已与 .NET 解耦（Rust 单文件，240 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
+托盘已与 .NET 解耦（Rust 单文件，265 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
 
 验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
 

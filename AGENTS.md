@@ -26,7 +26,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 
 | 路径 | 说明 |
 |---|---|
-| `src\` | Rust 源码。`main.rs`（入口 + CLI 分流）、`tray.rs`（托盘）、`ui.rs`（面板）、`store.rs`（配置读写）、`cli.rs`、`icon.rs`、`shortcut.rs`、`platform.rs`、`w32.rs`（Win32 常量收口） |
+| `src\` | Rust 源码（19 个模块）。`main.rs`（入口 + CLI 分流）、`tray.rs`（托盘）、`ui.rs`（面板）、`store.rs`（settings.json 读写）、`cli.rs`/`cli_layout.rs`（命令行）、`monitors.rs`（显示器枚举与 monitor-instance 拼装）、`layouts.rs`/`layout_parse.rs`（布局视图与解析）、`applied.rs`/`applied_io.rs`（applied-layouts.json 写入/备份/恢复）、`hotkey.rs`/`keycode.rs`（热键对象与按键解析）、`json_util.rs`、`icon.rs`、`shortcut.rs`、`platform.rs`、`w32.rs`/`w32_types.rs`（Win32 常量与结构体收口） |
 | `legacy\csharp\FancyZonesTray\` | 旧 C# 实现，只读参考，不要改、不要加回构建 |
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |
@@ -36,7 +36,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 
 1. **不要改 PowerToys 源码**。要改行为只能在外壳层做；本体行为靠写配置文件驱动。
 2. **不要联网拉依赖**。本机 GitHub Releases 超时；cargo 一律加 `--offline`，只用本机 registry 缓存里已有的 crate（目前只有 `windows 0.62` 与 `serde_json`）。
-3. **写配置必须走 `store::SettingsStore`**：它负责备份（`.bak`）、临时文件替换、保留未知键（`preserve_order` 的 `Map` + 只改 `properties.<id>.value`）。绕过它直接写文件会破坏 `settings.json` 结构。
+3. **写配置必须走专门的写入层**：`settings.json` 走 `store::SettingsStore`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`。两者都负责备份（`.bak`）、临时文件替换、写后校验；`SettingsStore` 另保留未知键（`preserve_order` 的 `Map` + 只改 `properties.<id>.value`）。绕过它们直接写文件会破坏 JSON 结构。注意 `applied-layouts.json` 必须用 `fs::copy` 覆盖目标文件（`rename` 不触发本体 FileWatcher 热加载）。
 4. **构建前必须没有托盘在跑**：复制到 `app\FancyZonesTray.exe` 时运行中的实例会锁文件。`build.ps1` 会先结束 `app\` 里起的实例、构建完再拉起；`-NoRestart` 可禁止重启。
 5. **CLI 输出在 PowerShell 里抓不到**：外壳是 GUI 子系统进程（`#![windows_subsystem = "windows"]`），`$x = exe --get`、`exe --get > file` 都会得到空串/0 字节。要脚本化取值必须走 `cmd /c "exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。另外 `--` 开头的参数一律返回退出码 0，成败只能看输出内容。
 6. **面板是手写 Win32 布局，别引入"看起来更省事"的捷径**：

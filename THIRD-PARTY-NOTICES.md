@@ -17,7 +17,7 @@
 |---|---|---|---|
 | `windows` | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `windows-core` / `windows-link` / `windows-result` / `windows-strings` | 随 `windows` 解析 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| `serde` / `serde_json` | 随 `Cargo.lock` | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| `serde` / `serde_json` | 1.0.230 / 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 
 这些 crate 以静态链接方式编入 `FancyZonesTray.exe`，不产生额外分发文件；`cargo build --release` 加 `strip`，产物里不含源码。
 

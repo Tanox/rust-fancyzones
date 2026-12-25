@@ -7,7 +7,7 @@ PowerToys 的 FancyZones 分成两半：
 - **模块本体**：`PowerToys.FancyZones.exe`（C++，负责拖拽吸附、注册热键、画分区）
 - **外壳**：托盘图标、设置界面、模块开关 —— 这些都在 `PowerToys.exe` 和 `Settings.exe` 里
 
-从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 240 KB 的单文件托盘进程（Rust + 原生 Win32，不依赖 .NET），加上设置面板和布局列表。
+从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个 265 KB 的单文件托盘进程（Rust + 原生 Win32，不依赖 .NET），加上设置面板和布局列表。
 
 ## 进程与文件
 
@@ -45,7 +45,7 @@ FancyZones.cpp:1586 SettingsUpdate(id)
 
 所以面板里的"保存并生效"只是写文件，不存在 IPC，也不需要重启。代价是写文件必须干净 —— 写坏一样会触发一次失败的 `LoadSettings`（保留旧值并打 warn 日志，不会崩）。
 
-写盘策略（`src\store.rs`）：
+写盘策略（`settings.json` 走 `src\store.rs`，`applied-layouts.json` 走 `src\applied.rs` / `applied_io.rs`，两者一致）：
 
 1. 备份 `settings.json.bak`
 2. 写 `settings.json.tmp`
@@ -63,9 +63,17 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `main.rs` | 单实例互斥量、`--xxx` 分流到 `cli`、`Comctl32` 初始化、启动托盘消息循环 |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支） |
 | `ui.rs` | 设置面板：一个自绘滚动容器 + 手排的分组框、复选框、SysListView32、多行 Edit |
+| `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
+| `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
+| `monitors.rs` | `EnumDisplayDevices` / `EnumDisplaySettings` 枚举显示器，拼 `monitor` / `monitor-instance` / `monitor-number` / 序列号（对齐本体 `DeviceId::operator==`） |
+| `layouts.rs` / `layout_parse.rs` | 布局列表视图；解析 `custom-layouts.json` / `default-layouts.json`（行列、`cell-child-map` → `zone-count`）与占用统计 |
+| `applied.rs` / `applied_io.rs` | `applied-layouts.json` 写入：`.bak` 备份、`fs::copy` 覆盖触发本体热加载、写后回读校验、失败从备份恢复 |
+| `hotkey.rs` / `keycode.rs` | 热键对象序列化与虚拟键码/修饰键解析（Win 键靠 `GetAsyncKeyState` 补查） |
+| `json_util.rs` | 容错 JSON 字段读取 |
 | `icon.rs` | 用 GDI 现画托盘图标，不落 `ICO` 资源文件 |
 | `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
-| `platform.rs` / `w32.rs` | 宽字符串、控制台附着、进程启停、字体、控件常量收口 |
+| `platform.rs` | 宽字符串、控制台附着、进程启停、字体 |
+| `w32.rs` / `w32_types.rs` | Win32 控件常量与结构体的收口层 |
 
 面板是纯同步代码：`WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_VSCROLL` 里直接改状态，点「保存并生效」时一次性 `store.save()`。
 

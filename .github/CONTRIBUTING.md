@@ -11,7 +11,7 @@ PowerToys FancyZones 的**外壳**：托盘宿主 + 设置面板，用 Rust + �
 - **只改外壳**：不要改 PowerToys 源码（`E:\Github\PowerToys`）。本体行为只能靠写配置文件驱动。
 - **不引入新依赖**：本机直连 GitHub Releases 会超时，cargo 一律 `--offline`，只用 registry 缓存里已有的 crate（目前是 `windows 0.62` 与 `serde_json`）。
 - **保持零 warning**：改动提交前 `cargo check --offline` 与 `cargo build --release --offline` 都要零 error、零 warning。
-- **写配置只走 `store::SettingsStore`**：它负责 `.bak` 备份、临时文件替换、保留未知键。
+- **写配置只走专门的写入层**：`settings.json` 走 `store::SettingsStore`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`；它们负责 `.bak` 备份、临时文件替换、保留未知键、写后校验。绕过它们直接写文件会破坏 JSON 结构。
 - 动手改界面或热键前，先读 [`AGENTS.md`](../AGENTS.md) 的「硬约束」，里面是本仓库积累的 Win32 布局坑。
 
 ## 环境

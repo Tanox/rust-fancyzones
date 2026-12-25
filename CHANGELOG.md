@@ -6,6 +6,15 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.5] - 2026-12-25
+
+### 文档
+
+- 全量文档与 v2.0.4 现状对齐：`AGENTS.md` / `PROMPT.md` 的模块清单从 9 个补齐到 19 个；`docs/architecture.md` 模块表补全各模块职责（显示器枚举、布局解析、`applied-layouts.json` 写入链路）。
+- 「写配置只走 `store::SettingsStore`」的表述改为「写配置只走专门的写入层」：`settings.json` 走 `store.rs`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`（含 `fs::copy` 覆盖触发本体热加载的说明），`AGENTS.md`、`PROMPT.md`、`.github/CONTRIBUTING.md` 同步。
+- 外壳体积 240 KB → 265 KB（T-1 后实测），README、`docs/architecture.md`、`docs/roadmap.md`、`docs/TASKS.md`、`docs/STATE.md` 同步。
+- `THIRD-PARTY-NOTICES.md` 的 serde 行改为精确版本（serde 1.0.230 / serde_json 1.0.157）。
+
 ## [2.0.4] - 2026-12-25
 
 ### 文档

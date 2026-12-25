@@ -3,7 +3,7 @@
 ## 已完成
 
 - [x] 从 PowerToys 源码单独构建 FancyZones 本体（静态 CRT + LTCG，1.11 MB）
-- [x] 外壳用 **Rust + 原生 Win32** 完整重写（旧 C#/WinForms 版留 `legacy\csharp\` 对照）：单文件约 240 KB，不再需要 .NET 运行时
+- [x] 外壳用 **Rust + 原生 Win32** 完整重写（旧 C#/WinForms 版留 `legacy\csharp\` 对照）：单文件约 265 KB，不再需要 .NET 运行时
 - [x] 托盘宿主：图标、编辑器入口、重启、配置目录、开机自启、退出
 - [x] 启动时锁定工作目录，修掉热键找不到编辑器的隐患
 - [x] 设置面板：21 个开关 + 高亮色 + 不透明度 + 排除应用
@@ -21,19 +21,19 @@
 
 `RegisterHotKey` 失败只在本体日志里报 error，界面无感知。可以在面板保存前先试注册一次（`RegisterHotKey` + `UnregisterHotKey`）来预判冲突。
 
-### 3. 编辑器 self-contained 发布
+### 2. 编辑器 self-contained 发布
 
 外壳已经不是框架依赖了（Rust 单文件）。剩下的只有本体拉起的布局编辑器仍要 .NET 11 桌面运行时。改成自带运行时体积 +约 100 MB，换来拷到裸机即用；需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程。
 
-### 4. 多语言
+### 3. 多语言
 
 `app\` 里已经保留了 zh-CN / en-US / zh-TW / ja-JP 四套本体资源，但托盘与面板文案是硬编码中文（`src\` 里直接写字符串）。要做多语言需要抽一层文案表 + 按 `GetUserDefaultUILanguage` 取值。
 
-### 5. 剩余设置项
+### 4. 剩余设置项
 
 见 `settings-reference.md` 里标记 ⬜ 的项，主要是布局名标签那组和各类颜色。价值不高，按需补。
 
-### 6. 面板悬浮提示
+### 5. 面板悬浮提示
 
 C# 版每个开关都有 tooltip，Rust 版未移植（`TOOLTIPS_CLASS` + `TTM_ADDTOOL`）。想要的话在 `ui.rs` 建控件时顺手挂上。
 
