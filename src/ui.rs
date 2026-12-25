@@ -35,6 +35,8 @@ const ID_LIST: usize = 120;
 const ID_EDIT: usize = 130;
 const ID_HOTKEY: usize = 140;
 const ID_SWATCH: usize = 150;
+const ID_COLOR_BASE: usize = 160;
+const ID_INT_BASE: usize = 170;
 const ID_TOGGLE_BASE: usize = 200;
 
 struct Placement {
@@ -47,8 +49,24 @@ struct Placement {
     stretch: bool,
 }
 
+struct ColorField {
+    id: &'static str,
+    swatch: HWND,
+    color: String,
+}
+
+struct IntField {
+    id: &'static str,
+    edit: HWND,
+    default: i32,
+    min: i32,
+    max: i32,
+}
+
 struct Form {
     hwnd: HWND,
+    colors: Vec<ColorField>,
+    ints: Vec<IntField>,
     dpi: u32,
     scale: f32,
     store: Store,
@@ -91,7 +109,7 @@ const DRAG: [(&str, bool); 7] = [
     ("fancyzones_disableRoundCornersOnSnap", false),
 ];
 
-const WINDOW_BEHAVIOR: [(&str, bool); 8] = [
+const WINDOW_BEHAVIOR: [(&str, bool); 9] = [
     ("fancyzones_zoneSetChange_moveWindows", false),
     ("fancyzones_displayOrWorkAreaChange_moveWindows", true),
     ("fancyzones_appLastZone_moveWindows", false),
@@ -100,14 +118,19 @@ const WINDOW_BEHAVIOR: [(&str, bool); 8] = [
     ("fancyzones_moveWindowAcrossMonitors", false),
     ("fancyzones_span_zones_across_monitors", false),
     ("fancyzones_show_on_all_monitors", false),
+    ("fancyzones_moveWindowsBasedOnPosition", false),
 ];
 
-const SWITCH: [(&str, bool); 4] = [
+const SWITCH: [(&str, bool); 5] = [
     ("fancyzones_quickLayoutSwitch", true),
     ("fancyzones_flashZonesOnQuickSwitch", true),
     ("fancyzones_mouseWheelLayoutSwitch", false),
     ("fancyzones_windowSwitching", true),
+    ("fancyzones_monitorRotation", false),
 ];
+
+const LABEL_TOGGLE: (&str, bool) = ("fancyzones_layoutNameLabelEnabled", true);
+const MISC_TOGGLE: (&str, bool) = ("use_cursorpos_editor_startupscreen", true);
 
 const APPEARANCE: [(&str, bool); 2] = [
     ("fancyzones_showZoneNumber", true),
@@ -130,9 +153,11 @@ impl Form {
                 42 + WINDOW_BEHAVIOR.len() as i32 * 28,
             ),
             (i18n::t("group_switch"), 42 + SWITCH.len() as i32 * 28),
-            (i18n::t("group_appearance"), 205),
+            (i18n::t("group_appearance"), 300),
             (i18n::t("group_layout"), 294),
             (i18n::t("group_excluded"), 170),
+            (i18n::t("group_label_name"), 42 + 7 * 30),
+            (i18n::t("group_misc"), 42 + 2 * 30),
         ];
 
         // 先建分组框，保证它们垫在控件下面
@@ -167,6 +192,23 @@ impl Form {
             self.add_toggle(3, row, id, i18n::t(id), *default, toggle_index);
             toggle_index += 1;
         }
+        let _ = self.add_toggle(
+            6,
+            0,
+            LABEL_TOGGLE.0,
+            i18n::t(LABEL_TOGGLE.0),
+            LABEL_TOGGLE.1,
+            toggle_index,
+        );
+        toggle_index += 1;
+        let _ = self.add_toggle(
+            7,
+            0,
+            MISC_TOGGLE.0,
+            i18n::t(MISC_TOGGLE.0),
+            MISC_TOGGLE.1,
+            toggle_index,
+        );
 
         let color_label = child(
             scroll,
@@ -349,6 +391,32 @@ impl Form {
             h: 20,
             stretch: false,
         });
+
+        // 补齐外观颜色、布局名标签与其它设置（T-5 剩余项）
+        self.add_color_row(3, 190, "fancyzones_zoneColor", "#AACDFF");
+        self.add_color_row(3, 220, "fancyzones_zoneBorderColor", "#FFFFFF");
+        self.add_color_row(3, 250, "fancyzones_zoneNumberColor", "#000000");
+
+        self.add_int_row(6, 50, "fancyzones_layoutNameLabelPlacement", 1, 0, 6);
+        self.add_color_row(6, 80, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
+        self.add_color_row(
+            6,
+            110,
+            "fancyzones_layoutNameLabelBackgroundColor",
+            "#262626",
+        );
+        self.add_int_row(6, 140, "fancyzones_layoutNameLabelFontSize", 36, 8, 128);
+        self.add_int_row(6, 170, "fancyzones_layoutNameLabelPadding", 12, 0, 64);
+        self.add_int_row(
+            6,
+            200,
+            "fancyzones_layoutNameLabelDuration",
+            1500,
+            300,
+            10000,
+        );
+
+        self.add_int_row(7, 50, "fancyzones_overlappingZonesAlgorithm", 0, 0, 3);
 
         // 布局列表
         let list = child(
@@ -602,6 +670,128 @@ impl Form {
         hwnd
     }
 
+    fn add_color_row(&mut self, group: usize, y: i32, id: &'static str, default_hex: &str) {
+        let inst = hinst();
+        let label = child(
+            self.scroll,
+            w!("STATIC"),
+            i18n::t(id),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
+        p::set_font(label, self.font);
+        self.placements.push(Placement {
+            hwnd: label,
+            group,
+            x: 14,
+            y: y + 2,
+            w: 180,
+            h: 20,
+            stretch: false,
+        });
+        let color = self.store.get_string(id, default_hex);
+        let swatch = child(self.scroll, w!("FZSwatch"), "", 0, 0, ID_SWATCH, inst);
+        let swatch_state = Box::new(SwatchState {
+            color: parse_color(&color),
+        });
+        unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
+        self.placements.push(Placement {
+            hwnd: swatch,
+            group,
+            x: 200,
+            y,
+            w: 28,
+            h: 22,
+            stretch: false,
+        });
+        let index = self.colors.len();
+        let button = child(
+            self.scroll,
+            w!("BUTTON"),
+            i18n::t("btn_pick_color"),
+            w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
+            0,
+            ID_COLOR_BASE + index,
+            inst,
+        );
+        p::set_font(button, self.font);
+        self.placements.push(Placement {
+            hwnd: button,
+            group,
+            x: 236,
+            y: y - 2,
+            w: 110,
+            h: 26,
+            stretch: false,
+        });
+        self.colors.push(ColorField { id, swatch, color });
+    }
+
+    fn add_int_row(
+        &mut self,
+        group: usize,
+        y: i32,
+        id: &'static str,
+        default: i32,
+        min: i32,
+        max: i32,
+    ) {
+        let inst = hinst();
+        let label = child(
+            self.scroll,
+            w!("STATIC"),
+            i18n::t(id),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
+        p::set_font(label, self.font);
+        self.placements.push(Placement {
+            hwnd: label,
+            group,
+            x: 14,
+            y: y + 2,
+            w: 180,
+            h: 20,
+            stretch: false,
+        });
+        let index = self.ints.len();
+        let edit = child(
+            self.scroll,
+            w!("EDIT"),
+            "",
+            w32::ES_NUMBER | w32::ES_AUTOHSCROLL | WS_TABSTOP_BIT,
+            WS_EX_CLIENTEDGE_BIT,
+            ID_INT_BASE + index,
+            inst,
+        );
+        p::set_font(edit, self.font);
+        let value = self.store.get_int(id, default).clamp(min, max);
+        let text = p::wide(&value.to_string());
+        unsafe {
+            let _ = SetWindowTextW(edit, PCWSTR(text.as_ptr()));
+        }
+        self.placements.push(Placement {
+            hwnd: edit,
+            group,
+            x: 200,
+            y,
+            w: 90,
+            h: 24,
+            stretch: false,
+        });
+        self.ints.push(IntField {
+            id,
+            edit,
+            default,
+            min,
+            max,
+        });
+    }
+
     fn sync_track_label(&self) {
         if self.track.0.is_null() || self.track_value.0.is_null() {
             return;
@@ -778,29 +968,49 @@ impl Form {
         }
     }
 
-    fn pick_color(&mut self) {
+    fn choose_color(&self, current: &str) -> Option<(String, COLORREF)> {
         let mut custom = [COLORREF(0x00FF_FFFF); 16];
         let mut dialog = CHOOSECOLORW {
             lStructSize: std::mem::size_of::<CHOOSECOLORW>() as u32,
             hwndOwner: self.hwnd,
-            rgbResult: parse_color(&self.color),
+            rgbResult: parse_color(current),
             lpCustColors: custom.as_mut_ptr(),
             Flags: windows::Win32::UI::Controls::Dialogs::CHOOSECOLOR_FLAGS(
                 CC_RGBINIT.0 | CC_FULLOPEN.0,
             ),
             ..Default::default()
         };
-        let chosen = unsafe { ChooseColorW(&mut dialog) };
-        if !chosen.as_bool() {
-            return;
+        if !unsafe { ChooseColorW(&mut dialog) }.as_bool() {
+            return None;
         }
         let rgb = dialog.rgbResult.0;
         let r = rgb & 0xFF;
         let g = (rgb >> 8) & 0xFF;
         let b = (rgb >> 16) & 0xFF;
-        self.color = format!("#{r:02X}{g:02X}{b:02X}");
-        swatch_set(self.swatch, dialog.rgbResult);
+        Some((format!("#{r:02X}{g:02X}{b:02X}"), dialog.rgbResult))
+    }
+
+    fn pick_color(&mut self) {
+        let Some((hex, rgb)) = self.choose_color(&self.color.clone()) else {
+            return;
+        };
+        self.color = hex;
+        swatch_set(self.swatch, rgb);
         self.dirty = true;
+    }
+
+    fn pick_color_at(&mut self, index: usize) {
+        let Some(field) = self.colors.get(index) else {
+            return;
+        };
+        let Some((hex, rgb)) = self.choose_color(&field.color) else {
+            return;
+        };
+        if let Some(field) = self.colors.get_mut(index) {
+            field.color = hex;
+            swatch_set(field.swatch, rgb);
+            self.dirty = true;
+        }
     }
 
     fn save(&mut self) {
@@ -810,6 +1020,21 @@ impl Form {
         }
         self.store
             .set_string("fancyzones_zoneHighlightColor", &self.color);
+        for field in &self.colors {
+            self.store.set_string(field.id, &field.color);
+        }
+        for field in &self.ints {
+            let value = window_text(field.edit)
+                .trim()
+                .parse::<i32>()
+                .unwrap_or(field.default)
+                .clamp(field.min, field.max);
+            self.store.set_int(field.id, value);
+            let text = p::wide(&value.to_string());
+            unsafe {
+                let _ = SetWindowTextW(field.edit, PCWSTR(text.as_ptr()));
+            }
+        }
 
         let pos = w32::send(self.track, w32::TBM_GETPOS, 0, 0) as i32;
         self.store.set_int("fancyzones_highlight_opacity", pos);
@@ -1303,6 +1528,10 @@ unsafe extern "system" fn scroll_proc(
             form.scroll_by(step);
             LRESULT(0)
         }
+        // 子控件都挂在滚动容器下，按钮/编辑框/列表的通知先到容器，必须转交窗体处理
+        WM_COMMAND | WM_NOTIFY | WM_HSCROLL | WM_DIRTY => {
+            SendMessageW(parent, msg, Some(wparam), Some(lparam))
+        }
         WM_CTLCOLORSTATIC => {
             // 用不透明底色：列表表头也是走这个消息，透明模式会把下面一行的文字透出来。
             let hdc = HDC(wparam.0 as *mut c_void);
@@ -1410,9 +1639,17 @@ unsafe extern "system" fn form_proc(
                 }
             } else if id == ID_COLOR {
                 form.pick_color();
+            } else if id >= ID_COLOR_BASE
+                && id < ID_COLOR_BASE + form.colors.len()
+                && code == w32::BN_CLICKED
+            {
+                form.pick_color_at(id - ID_COLOR_BASE);
             } else if id == ID_APPLY_LAYOUT {
                 form.apply_selected_layout();
             } else if (id == ID_EDIT && code == w32::EN_CHANGE)
+                || (id >= ID_INT_BASE
+                    && id < ID_INT_BASE + form.ints.len()
+                    && code == w32::EN_CHANGE)
                 || (id >= ID_TOGGLE_BASE && code == w32::BN_CLICKED)
             {
                 form.dirty = true;
@@ -1570,6 +1807,8 @@ pub fn open() -> bool {
 
     let form = Box::new(Form {
         hwnd,
+        colors: Vec::new(),
+        ints: Vec::new(),
         dpi,
         scale: dpi as f32 / 96.0,
         store,
