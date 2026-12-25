@@ -60,10 +60,10 @@ app\FancyZonesTray.exe --path
 
 ```powershell
 .\build.ps1                      # 编译到 app\，保留已有运行时文件
-.\build.ps1 -RuntimeSource "E:\Github\PowerToys\FancyZones-Standalone"
+.\build.ps1 -RuntimeSource "<已有的独立版目录>"   # 顺便补齐缺失的运行时文件
 ```
 
-FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 spdlog 静态库）见另一份脚本 `E:\Github\PowerToys\build-fancyzones.ps1`，本仓库不重复这段流程。
+FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 spdlog 静态库）在 PowerToys 源码树里构建，本仓库不重复这段流程；构建产物拷进 `app\` 即可被外壳使用。
 
 ## 界面
 
@@ -89,4 +89,4 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 
 ## 与旧位置的关系
 
-先前先在 `E:\Github\PowerToys\FancyZones-Standalone\` 下试跑，现在源码与产物都迁到本目录，`app\` 才是当前版本（带设置面板）。旧目录可以删掉，自启快捷方式已经指向本目录。
+项目最初在 PowerToys 源码树下的 `FancyZones-Standalone\` 里试跑，后来源码与产物迁到本仓库，`app\` 才是当前版本（带设置面板）。旧目录可以删掉，自启快捷方式已经指向本目录。
