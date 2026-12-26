@@ -4,7 +4,10 @@
 //! 网络走 `http`（Windows WinHTTP；macOS/Linux curl），安装走 `install_win` /
 //! `install_unix`。Windows 更新包固定为完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`。
 
+#[path = "archive.rs"]
+mod archive;
 pub mod cli;
+use archive::extract_archive;
 mod feed;
 mod http;
 #[cfg(not(windows))]
@@ -27,10 +30,6 @@ pub const DEFAULT_FEED_URL: &str =
 pub const CANCELLED: &str = "已取消";
 /// 更新包与解压产物体积上限（防止畸形/恶意发布耗尽磁盘与内存）。
 pub(crate) const MAX_ARCHIVE_BYTES: u64 = 1_500_000_000;
-/// 解压目录合计允许的最大字节数。
-const MAX_EXTRACTED_BYTES: u64 = 1_500_000_000;
-/// 更新包允许的最大条目数。
-const MAX_ARCHIVE_ENTRIES: usize = 20_000;
 
 #[derive(Clone, Debug)]
 pub struct UpdateInfo {
@@ -148,144 +147,6 @@ pub fn prepare(
     Ok(extracted)
 }
 
-fn tar_command() -> std::process::Command {
-    #[cfg(windows)]
-    {
-        if let Ok(root) = std::env::var("SystemRoot") {
-            let tar = Path::new(&root).join("System32").join("tar.exe");
-            if tar.is_file() {
-                return std::process::Command::new(tar);
-            }
-        }
-        std::process::Command::new("tar")
-    }
-    #[cfg(not(windows))]
-    {
-        std::process::Command::new("tar")
-    }
-}
-
-fn safe_entry(entry: &str) -> bool {
-    if entry.is_empty() || entry.starts_with('/') || entry.starts_with('\\') {
-        return false;
-    }
-    let normalized = entry.replace('\\', "/");
-    if normalized.contains(':') {
-        return false;
-    }
-    !normalized.split('/').any(|part| part == "..")
-}
-
-/// 校验 `tar -tf` 列出的条目路径：拒绝绝对路径、盘符与 `..`，并限制条目数量。
-fn validate_listing(stdout: &[u8]) -> Result<(), String> {
-    let names = String::from_utf8_lossy(stdout);
-    let mut count = 0usize;
-    for line in names.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        count += 1;
-        if count > MAX_ARCHIVE_ENTRIES {
-            return Err(format!("更新包条目数超过上限（{MAX_ARCHIVE_ENTRIES}）"));
-        }
-        if !safe_entry(line) {
-            return Err(format!("更新包包含不安全的路径：{line}"));
-        }
-    }
-    if count == 0 {
-        return Err("更新包为空或格式不受支持".into());
-    }
-    Ok(())
-}
-
-/// 校验 `tar -tvf` 的条目类型：只允许普通文件与目录，拒绝符号链接/硬链接/设备等。
-fn validate_types(stdout: &[u8]) -> Result<(), String> {
-    let text = String::from_utf8_lossy(stdout);
-    for line in text.lines().filter(|l| !l.trim().is_empty()) {
-        let first = line.as_bytes().first().copied().unwrap_or(0) as char;
-        if !matches!(first, '-' | 'd') {
-            return Err(format!("更新包包含不支持的条目类型：{}", line.trim()));
-        }
-    }
-    Ok(())
-}
-
-/// 解压后遍历实际落盘目录：拒绝符号链接/特殊文件并限制条目数与总字节数。
-fn validate_extracted(root: &Path) -> Result<(), String> {
-    let mut stack = vec![root.to_path_buf()];
-    let mut count = 0usize;
-    let mut total = 0u64;
-    while let Some(dir) = stack.pop() {
-        let entries = std::fs::read_dir(&dir).map_err(|e| format!("遍历解压目录失败：{e}"))?;
-        for entry in entries {
-            let entry = entry.map_err(|e| format!("遍历解压目录条目失败：{e}"))?;
-            let path = entry.path();
-            let kind = entry
-                .file_type()
-                .map_err(|e| format!("读取解压条目类型失败：{e}"))?;
-            if kind.is_symlink() {
-                return Err(format!("更新包包含符号链接：{}", path.display()));
-            }
-            if kind.is_dir() {
-                stack.push(path);
-            } else if kind.is_file() {
-                count += 1;
-                if count > MAX_ARCHIVE_ENTRIES {
-                    return Err(format!("解压条目数超过上限（{MAX_ARCHIVE_ENTRIES}）"));
-                }
-                let len = entry.metadata().map(|m| m.len()).unwrap_or(0);
-                total = total.saturating_add(len);
-                if total > MAX_EXTRACTED_BYTES {
-                    return Err("解压后体积超过上限".into());
-                }
-            } else {
-                return Err(format!("更新包包含不支持的条目：{}", path.display()));
-            }
-        }
-    }
-    Ok(())
-}
-
-/// 解压 zip / tar.gz（Windows 10+ 自带 bsdtar；macOS/Linux 自带 tar）。
-fn extract_archive(archive: &Path, dest: &Path) -> Result<(), String> {
-    let listing = tar_command()
-        .arg("-tf")
-        .arg(archive)
-        .output()
-        .map_err(|e| format!("无法运行 tar 读取更新包：{e}"))?;
-    if !listing.status.success() {
-        return Err(format!(
-            "无法读取更新包（tar 退出码 {:?}）：{}",
-            listing.status.code(),
-            String::from_utf8_lossy(&listing.stderr).trim()
-        ));
-    }
-    validate_listing(&listing.stdout)?;
-    let verbose = tar_command()
-        .arg("-tvf")
-        .arg(archive)
-        .output()
-        .map_err(|e| format!("无法运行 tar 检查更新包条目：{e}"))?;
-    if !verbose.status.success() {
-        return Err(format!(
-            "无法检查更新包条目（tar 退出码 {:?}）",
-            verbose.status.code()
-        ));
-    }
-    validate_types(&verbose.stdout)?;
-    let output = tar_command()
-        .arg("-xf")
-        .arg(archive)
-        .arg("-C")
-        .arg(dest)
-        .output()
-        .map_err(|e| format!("无法运行 tar 解压更新包：{e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "解压更新包失败：{}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    validate_extracted(dest)
-}
-
 fn validate_payload(extracted: &Path) -> Result<(), String> {
     #[cfg(windows)]
     let required = ["FancyZonesTray.exe", "FancyZonesCore.exe"];
@@ -336,62 +197,5 @@ pub fn cleanup_temp_later() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rejects_unsafe_archive_entries() {
-        assert!(safe_entry("FancyZonesTray.exe"));
-        assert!(safe_entry("zh-CN/ModernWpf.dll"));
-        assert!(safe_entry("zh-CN\\ModernWpf.dll"));
-        assert!(!safe_entry("../evil.exe"));
-        assert!(!safe_entry("a/../../evil.exe"));
-        assert!(!safe_entry("/etc/passwd"));
-        assert!(!safe_entry("\\windows\\system32\\evil.dll"));
-        assert!(!safe_entry("C:/evil.exe"));
-        assert!(!safe_entry(""));
-    }
-
-    #[test]
-    fn validates_listing_and_types() {
-        assert!(validate_listing(b"FancyZonesTray.exe\nzh-CN/ModernWpf.dll\n").is_ok());
-        assert!(validate_listing(b"../evil.exe\n").is_err());
-        assert!(validate_listing(b"").is_err());
-        let too_many = (0..=MAX_ARCHIVE_ENTRIES)
-            .map(|i| format!("f{i}.txt"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(validate_listing(too_many.as_bytes()).is_err());
-        assert!(validate_types(b"-rw-r--r--  0 u g 1 Jan 1 00:00 a.exe").is_ok());
-        assert!(validate_types(b"drwxr-xr-x  0 u g 0 Jan 1 00:00 dir").is_ok());
-        assert!(validate_types(b"lrwxrwxrwx  0 u g 7 Jan 1 00:00 link -> target").is_err());
-        assert!(validate_types(b"hrw-r--r--  0 u g 1 Jan 1 00:00 hard").is_err());
-    }
-
-    #[test]
-    fn rejects_symlink_in_extracted_tree() {
-        let dir = std::env::temp_dir().join(format!(
-            "fz-extract-test-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
-        std::fs::create_dir_all(dir.join("sub")).unwrap();
-        std::fs::write(dir.join("sub").join("ok.txt"), b"hello").unwrap();
-        assert!(validate_extracted(&dir).is_ok());
-        #[cfg(windows)]
-        let link_result = std::os::windows::fs::symlink_file(
-            dir.join("sub").join("ok.txt"),
-            dir.join("link.txt"),
-        );
-        #[cfg(unix)]
-        let link_result =
-            std::os::unix::fs::symlink(dir.join("sub").join("ok.txt"), dir.join("link.txt"));
-        if link_result.is_ok() {
-            assert!(validate_extracted(&dir).is_err());
-        }
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+#[path = "tests.rs"]
+mod tests;

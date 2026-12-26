@@ -3,40 +3,21 @@
 use serde_json::{Map, Value};
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::hotkey::Hotkey;
 
+#[path = "store_io.rs"]
+mod store_io;
+use store_io::{backup_path, value_to_int, write_verified};
+
 /// 配置目录（按平台分流：Windows `%LOCALAPPDATA%\...\FancyZones`，macOS/Linux 见 `platform\`）。
-pub fn config_dir() -> PathBuf {
+pub fn config_dir() -> std::path::PathBuf {
     crate::platform::config_dir()
 }
 
-pub fn settings_file() -> PathBuf {
+pub fn settings_file() -> std::path::PathBuf {
     config_dir().join("settings.json")
-}
-
-fn backup_path(file: &Path) -> PathBuf {
-    PathBuf::from(format!("{}.bak", file.display()))
-}
-
-/// JSON 数值/字符串转 i32：超出范围一律回退，禁止 `as i32` 静默截断。
-fn value_to_int(value: &Value) -> Option<i32> {
-    match value {
-        Value::Number(n) => {
-            if let Some(i) = n.as_i64() {
-                i32::try_from(i).ok()
-            } else {
-                n.as_f64()
-                    .filter(|f| {
-                        f.fract() == 0.0 && *f >= f64::from(i32::MIN) && *f <= f64::from(i32::MAX)
-                    })
-                    .map(|f| f as i32)
-            }
-        }
-        Value::String(s) => s.trim().parse::<i32>().ok(),
-        _ => None,
-    }
 }
 
 pub struct Store {
@@ -229,142 +210,10 @@ impl Store {
         let file = settings_file();
         let json = serde_json::to_string_pretty(&self.root)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-        Self::write_verified(&file, &json)
-    }
-
-    /// 备份 → 写临时文件并校验 → 覆盖主文件并校验；失败时尽量从 `.bak` 还原。
-    fn write_verified(file: &Path, json: &str) -> io::Result<()> {
-        let bak = backup_path(file);
-        let had_old = file.exists();
-        if had_old {
-            fs::copy(file, &bak)?;
-        }
-        let tmp = PathBuf::from(format!("{}.tmp", file.display()));
-        let cleanup = |restore: bool| {
-            let _ = fs::remove_file(&tmp);
-            if restore && had_old {
-                let _ = fs::copy(&bak, file);
-            }
-        };
-        if let Err(err) = fs::write(&tmp, json) {
-            cleanup(false);
-            return Err(err);
-        }
-        match fs::read_to_string(&tmp) {
-            Ok(staged) if staged == json => {}
-            Ok(_) => {
-                cleanup(false);
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "临时文件回读内容不一致",
-                ));
-            }
-            Err(err) => {
-                cleanup(false);
-                return Err(err);
-            }
-        }
-        if let Err(err) = fs::copy(&tmp, file) {
-            cleanup(true);
-            return Err(err);
-        }
-        let _ = fs::remove_file(&tmp);
-        match fs::read_to_string(file) {
-            Ok(written) if written == json => Ok(()),
-            _ => {
-                cleanup(true);
-                Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "写入后回读校验失败，已从备份恢复",
-                ))
-            }
-        }
+        write_verified(&file, &json)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    fn temp_dir(tag: &str) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!(
-            "fz-store-test-{tag}-{}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&dir).unwrap();
-        dir
-    }
-
-    #[test]
-    fn int_values_out_of_range_fall_back() {
-        let store = Store::from_text(
-            r#"{"properties":{
-                "big":{"value":4294967296},
-                "float":{"value":12.5},
-                "float_ok":{"value":42.0},
-                "text":{"value":" 77 "},
-                "bad":{"value":"9999999999"}
-            }}"#,
-        )
-        .unwrap();
-        assert_eq!(store.get_int("big", -1), -1);
-        assert_eq!(store.get_int("float", -1), -1);
-        assert_eq!(store.get_int("float_ok", -1), 42);
-        assert_eq!(store.get_int("text", -1), 77);
-        assert_eq!(store.get_int("bad", -1), -1);
-        let hk = Store::from_text(r#"{"properties":{"hk":{"value":{"code":4294967296}}}}"#)
-            .unwrap()
-            .get_hotkey("hk");
-        assert_eq!(hk.code, 0);
-    }
-
-    #[test]
-    fn corrupt_main_recovers_from_backup() {
-        let dir = temp_dir("recover");
-        let file = dir.join("settings.json");
-        let bak = backup_path(&file);
-        let good = r#"{"name":"FancyZones","version":"1.0","properties":{"fancyzones_highlight_opacity":{"value":30}}}"#;
-        fs::write(&file, "{ broken").unwrap();
-        fs::write(&bak, good).unwrap();
-        let store = Store::load_from(&file);
-        assert!(store.load_error().is_none());
-        assert_eq!(store.get_int("fancyzones_highlight_opacity", 50), 30);
-        assert_eq!(fs::read_to_string(&file).unwrap(), good);
-        let _ = fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn corrupt_main_and_backup_refuses_overwrite() {
-        let dir = temp_dir("refuse");
-        let file = dir.join("settings.json");
-        let bak = backup_path(&file);
-        fs::write(&file, "{ broken").unwrap();
-        fs::write(&bak, "also broken").unwrap();
-        let store = Store::load_from(&file);
-        assert!(store.load_error().is_some());
-        assert!(store.save().is_err());
-        assert_eq!(fs::read_to_string(&file).unwrap(), "{ broken");
-        assert_eq!(fs::read_to_string(&bak).unwrap(), "also broken");
-        let _ = fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn write_verified_keeps_previous_backup_and_content() {
-        let dir = temp_dir("write");
-        let file = dir.join("settings.json");
-        fs::write(&file, "old-content").unwrap();
-        Store::write_verified(&file, "new-content").unwrap();
-        assert_eq!(fs::read_to_string(&file).unwrap(), "new-content");
-        assert_eq!(
-            fs::read_to_string(backup_path(&file)).unwrap(),
-            "old-content"
-        );
-        assert!(!PathBuf::from(format!("{}.tmp", file.display())).exists());
-        let _ = fs::remove_dir_all(dir);
-    }
-}
+#[path = "store_tests.rs"]
+mod tests;

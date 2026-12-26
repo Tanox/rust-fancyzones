@@ -1,0 +1,84 @@
+use super::*;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "fz-store-test-{tag}-{}-{nanos}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn int_values_out_of_range_fall_back() {
+    let store = Store::from_text(
+        r#"{"properties":{
+                "big":{"value":4294967296},
+                "float":{"value":12.5},
+                "float_ok":{"value":42.0},
+                "text":{"value":" 77 "},
+                "bad":{"value":"9999999999"}
+            }}"#,
+    )
+    .unwrap();
+    assert_eq!(store.get_int("big", -1), -1);
+    assert_eq!(store.get_int("float", -1), -1);
+    assert_eq!(store.get_int("float_ok", -1), 42);
+    assert_eq!(store.get_int("text", -1), 77);
+    assert_eq!(store.get_int("bad", -1), -1);
+    let hk = Store::from_text(r#"{"properties":{"hk":{"value":{"code":4294967296}}}}"#)
+        .unwrap()
+        .get_hotkey("hk");
+    assert_eq!(hk.code, 0);
+}
+
+#[test]
+fn corrupt_main_recovers_from_backup() {
+    let dir = temp_dir("recover");
+    let file = dir.join("settings.json");
+    let bak = backup_path(&file);
+    let good = r#"{"name":"FancyZones","version":"1.0","properties":{"fancyzones_highlight_opacity":{"value":30}}}"#;
+    fs::write(&file, "{ broken").unwrap();
+    fs::write(&bak, good).unwrap();
+    let store = Store::load_from(&file);
+    assert!(store.load_error().is_none());
+    assert_eq!(store.get_int("fancyzones_highlight_opacity", 50), 30);
+    assert_eq!(fs::read_to_string(&file).unwrap(), good);
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn corrupt_main_and_backup_refuses_overwrite() {
+    let dir = temp_dir("refuse");
+    let file = dir.join("settings.json");
+    let bak = backup_path(&file);
+    fs::write(&file, "{ broken").unwrap();
+    fs::write(&bak, "also broken").unwrap();
+    let store = Store::load_from(&file);
+    assert!(store.load_error().is_some());
+    assert!(store.save().is_err());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "{ broken");
+    assert_eq!(fs::read_to_string(&bak).unwrap(), "also broken");
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn write_verified_keeps_previous_backup_and_content() {
+    let dir = temp_dir("write");
+    let file = dir.join("settings.json");
+    fs::write(&file, "old-content").unwrap();
+    write_verified(&file, "new-content").unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), "new-content");
+    assert_eq!(
+        fs::read_to_string(backup_path(&file)).unwrap(),
+        "old-content"
+    );
+    assert!(!PathBuf::from(format!("{}.tmp", file.display())).exists());
+    let _ = fs::remove_dir_all(dir);
+}
