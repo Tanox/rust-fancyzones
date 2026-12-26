@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.18] - 2026-12-26
+
+### 变更
+
+- `README.md` 下载链接由 `sutchan/powertoys-fancyzones/releases/latest` 改为本仓库 `Tanox/rust-fancyzones/releases/latest`（按用户确认）。
+
 ## [2.0.17] - 2026-12-26
 
 ### 变更

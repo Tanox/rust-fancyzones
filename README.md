@@ -13,7 +13,7 @@
 
 ## 下载
 
-[Releases 页面](https://github.com/sutchan/powertoys-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；只有布局编辑器（本体拉起的那一个）仍依赖 .NET 11 桌面运行时。
+[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；只有布局编辑器（本体拉起的那一个）仍依赖 .NET 11 桌面运行时。
 
 不想下二进制就克隆源码自己编，见下面的「构建」。
 
