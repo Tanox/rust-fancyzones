@@ -116,7 +116,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.42`（`app.manifest` = `2.0.42.0`）。
-- 远端：`origin/main` = `fb3ae82`（v2.0.40 收尾，已推送）；v2.0.41（`ffcc051`/`270fd59`/`de306fd`）与 v2.0.42 收尾提交仅在本地，**尚未推送**（v2.0.41 三提交由并行会话按工作区改动切分提交）。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.42 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
+- 远端：`origin/main` 已推送至 `937f50f`（`fb3ae82..937f50f`，含 v2.0.41 三提交、v2.0.42 功能提交 `aad133c`/`af5f8c6` 与打包补记 `937f50f`；本行状态补记提交随后仅追加文档）。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.42 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-23 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
