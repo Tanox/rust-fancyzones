@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 32 轮（2026-12-26）**：按用户选择实现面板悬浮提示（T-23，v2.0.42）。要点：
+
+- 新增 `src\ui_tooltip.rs`：`tooltips_class32`（`TTS_ALWAYSTIP | TTS_NOPREFIX`，`TTM_SETMAXTIPWIDTH` 按 DPI 折行），25 个开关逐一 `TTM_ADDTOOLW`（`TTF_IDISHWND | TTF_SUBCLASS`，`TOOLINFO.hwnd` = 控件父窗口 `FZScroll`，`uId` = 控件 HWND）；`Form` 新增 `tip` 字段，`build()` 末尾 `setup_tooltips()`，`WM_DESTROY` 显式销毁。
+- 四语言各补 25 条 `tip_*` 词条；为控制行数（zh_cn 173 / zh_tw 182 / en 140 / ja 140）给 `PAIRS` 加 `#[rustfmt::skip]`，词条一行一条。
+- 验证：fmt / clippy `-D warnings` / test（66 passed，新增 `ui_tooltip` 覆盖测试 1）；`.tmp` 隔离配置 UI 探针：提示窗口创建、`TTM_GETTOOLCOUNT`=25、`SetCursorPos` 悬停首个开关后提示框可见（382×39）。未重跑 `release` 构建 / `build.ps1`。
+- 探针坑：`TTM_ADDTOOLW` 在 `Window` 显示前异步完成前不要立刻读 `TTM_GETTOOLCOUNT`（需稍等）；`TOOLINFO.hwnd` 必须是控件父窗口才能让 `TTF_SUBCLASS` 生效；`GetWindowText` 读不到提示文本（正常），用窗口尺寸验证折行。
+
 **第 31 轮（2026-12-26）**：P1 可靠性修复批次（T-22，v2.0.41）。要点：
 
 - 修复 1（热加载与写盘竞态）：`src\fzcore\watch.rs` 指纹改内容指纹（长度 + FNV-1a 哈希），识别同长度改写与半截覆盖；`Settings::try_load` / `json_util::read_array_checked` / `try_load_entries` 在解析失败时返回 `None`，`reload_settings` / `reload_applied` 跳过本轮保留旧状态；新增 `store::replace_verified`（临时文件回读校验 + 覆盖后回读校验，不碰 `.bak`），`write_verified`、`Store::recover_or_error`、`applied::apply_layout`、`applied_io` 恢复路径统一改用，恢复不再破坏备份。
@@ -103,14 +110,15 @@
 | v2.0.39 | T-20 设置窗口改为 4 个标签页（原生 `SysTabControl32`，按页分组显隐 + 按页滚动范围 + 每页滚动位置记忆）；T-21 修复 `.gitignore` 的 `bin/` 误忽略 `src\bin\` 导致第二二进制入口从未入库的严重缺陷 |
 | v2.0.40 | 全面审查 P0 三项：模态重入 UB 守卫（`reentry.rs`）、键盘钩子异步化（`WM_APP_KB_KEY`）、CI 归档补 `FancyZonesCore.exe` 并改名非 standalone + 更新包校验编辑器；拆分 `ui_classes.rs` |
 | v2.0.41 | T-22 P1 可靠性修复：热加载内容指纹与解析失败跳过、`replace_verified` 统一覆盖/恢复、`on_destroy` 清理全局表、滑块子类化槽位修正、保存预检顺序与 `WM_CLOSE` 保留窗口、标签滚动钳制与 DPI 换算、`WM_VSCROLL` lparam 过滤；拆出 `ui_form_layout_paint.rs`，全仓库 ≤200 行 |
+| v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.41`（`app.manifest` = `2.0.41.0`）。
-- 远端：`origin/main` = `fb3ae82`（v2.0.40 收尾，已推送）；v2.0.41 收尾提交仅在本地，**尚未推送**。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.41 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.42`（`app.manifest` = `2.0.42.0`）。
+- 远端：`origin/main` = `fb3ae82`（v2.0.40 收尾，已推送）；v2.0.41（`ffcc051`/`270fd59`/`de306fd`）与 v2.0.42 收尾提交仅在本地，**尚未推送**（v2.0.41 三提交由并行会话按工作区改动切分提交）。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.42 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
-- 任务盘点：`docs\TASKS.md` 未完成区为空（T-22 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
+- 任务盘点：`docs\TASKS.md` 未完成区为空（T-23 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
 
 ## 基线数字（下一轮开工前对照）
 
@@ -119,7 +127,7 @@
 | 构建 | 最近成功：`cargo build --release --offline --locked`（v2.0.38，target release 托盘 `fancyzones-tray.exe` 464,896 / 本体 `fancyzones-core.exe` 340,480 字节）；`app\` 仍为 v2.0.34 产物未重跑 `build.ps1`：214.7 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；旧 `dist\fancyzones-standalone.zip` 90,429,795 字节（v2.0.37 起改为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 452,096 字节（约 441 KB，v2.0.34 产物；含自动更新功能），单文件，不需要 .NET 运行时 |
 | 本体二进制 | `app\FancyZonesCore.exe` 335,872 字节（Rust 本体，T-13，v2.0.34 产物） |
-| 源码规模 | `src\` v2.0.41 为 138 个 `.rs` / 14,682 行（新增 `json_util_tests.rs`、`fzcore\watch_tests.rs`、`fzcore\window_move_tests.rs`、`ui_form_layout_paint.rs`）；**无文件超过 200 行**（最大 `fzcore\window_move.rs` 191 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 源码规模 | `src\` v2.0.42 为 139 个 `.rs` / 14,972 行（新增 `ui_tooltip.rs`）；**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -129,7 +137,7 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 65 passed（v2.0.41 新增 `json_util` 3、`fzcore::watch` 2、`fzcore::settings` 1、`store` 1、`fzcore::window_move` 1、`ui_tabs` 2；二进制目标 0 个） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 66 passed（v2.0.42 新增 `ui_tooltip::tests` 1；二进制目标 0 个） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑

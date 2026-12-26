@@ -127,10 +127,12 @@ impl Form {
 
 fn add_tip(tip: HWND, owner: HWND, control: HWND, text: &str) {
     let mut buf: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    // TOOLINFO.hwnd 是包含该工具的父窗口（开关都挂在滚动容器下）
+    let parent = unsafe { GetParent(control) }.unwrap_or(owner);
     let tool = TTTOOLINFOW {
         cbSize: size_of::<TTTOOLINFOW>() as u32,
         uFlags: TTF_IDISHWND | TTF_SUBCLASS,
-        hwnd: owner,
+        hwnd: parent,
         uId: control.0 as usize,
         lpszText: PWSTR(buf.as_mut_ptr()),
         ..Default::default()

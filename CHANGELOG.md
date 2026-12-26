@@ -6,6 +6,18 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.42] - 2026-12-26
+
+### 新增（T-23：面板悬浮提示）
+
+- **开关悬浮说明**：新增 `src\ui_tooltip.rs`，用原生 `tooltips_class32`（`TTS_ALWAYSTIP | TTS_NOPREFIX`、`TTF_IDISHWND | TTF_SUBCLASS`）为 25 个开关逐一挂上 `tooltips_class32` 悬浮提示（原 C# 版有、Rust 版缺失的 roadmap 待做 7）。`TOOLINFO.hwnd` 使用控件父窗口（`FZScroll`），长说明经 `TTM_SETMAXTIPWIDTH` 按 DPI 折行；提示窗口随设置窗体创建、`WM_DESTROY` 销毁。
+- **四语言词条**：新增 25 条 `tip_*` 词条（简中 / 繁中 / 英文 / 日文），词条表加 `#[rustfmt::skip]` 保持一行一词条；单测校验 25 个开关均映射到词条且四语言非空。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（66 passed，新增 `ui_tooltip::tests::every_toggle_has_a_translated_tip`）。
+- `.tmp` 隔离配置 UI 探针（空配置目录 + 中文界面）：设置窗体与 `tooltips_class32` 窗口创建成功，`TTM_GETTOOLCOUNT` = 25；鼠标移到首个可见开关上后提示框可见，尺寸 382×39（已折行）。
+
 ## [2.0.41] - 2026-12-26
 
 ### 修复（P1 可靠性批次，T-22）

@@ -55,9 +55,9 @@
 
 `settings-reference.md` 里的全部设置项已接入面板：新增 2 个开关、5 个取色器、5 个整数输入（标签位置/字号/内边距/时长、重叠判定算法）以及对应四语言词条。
 
-### 7. 面板悬浮提示
+### 7. 面板悬浮提示（已完成，v2.0.42，见 `docs\TASKS.md` 已完成区 T-23）
 
-C# 版每个开关都有 tooltip，Rust 版未移植（`TOOLTIPS_CLASS` + `TTM_ADDTOOL`）。想要的话在 `ui.rs` 建控件时顺手挂上。
+用原生 `tooltips_class32`（`TTF_IDISHWND | TTF_SUBCLASS`）给 25 个开关各挂一条四语言悬浮说明（`src\ui_tooltip.rs`）。
 
 ## 明确不做
 
