@@ -20,7 +20,6 @@ const ID_STATUS: usize = 1;
 const ID_BAR: usize = 2;
 const ID_CANCEL: usize = 3;
 const WS_TABSTOP_BIT: u32 = 0x0001_0000;
-const PBM_SETPOS: u32 = 0x0402;
 const PBM_SETRANGE32: u32 = 0x0406;
 
 struct ProgressWnd {
@@ -33,80 +32,9 @@ struct ProgressWnd {
     cancel_requested: bool,
 }
 
-fn child(
-    parent: HWND,
-    class: PCWSTR,
-    text: &str,
-    style_bits: u32,
-    id: usize,
-    inst: HINSTANCE,
-) -> HWND {
-    let text_w = p::wide(text);
-    unsafe {
-        CreateWindowExW(
-            WINDOW_EX_STYLE(0),
-            class,
-            PCWSTR(text_w.as_ptr()),
-            w32::style(style_bits | w32::WS_CHILD | w32::WS_VISIBLE | w32::WS_CLIPSIBLINGS),
-            0,
-            0,
-            10,
-            10,
-            Some(parent),
-            Some(HMENU(id as *mut c_void)),
-            Some(inst),
-            None,
-        )
-        .unwrap_or_default()
-    }
-}
-
-fn set_text(hwnd: HWND, text: &str) {
-    let wide = p::wide(text);
-    unsafe {
-        let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
-    }
-}
-
-fn refresh(state: &ProgressWnd) {
-    let phase = state.shared.phase.load(Ordering::SeqCst);
-    let version = &state.shared.version;
-    let (text, pos) = match phase {
-        1 => {
-            let transferred = state.shared.downloaded.load(Ordering::SeqCst);
-            let total = state.shared.total.load(Ordering::SeqCst);
-            match (
-                transferred.saturating_mul(100).checked_div(total),
-                transferred.saturating_mul(1000).checked_div(total),
-            ) {
-                (Some(pct), Some(pos)) => (
-                    i18n::tf(
-                        "update_phase_download_pct",
-                        &[version, &pct.min(100).to_string()],
-                    ),
-                    pos.min(1000) as usize,
-                ),
-                _ => (i18n::tf("update_phase_download", &[version]), 0),
-            }
-        }
-        2 => (i18n::t("update_phase_verify").to_string(), 1000),
-        3 => (i18n::t("update_phase_extract").to_string(), 1000),
-        4 => (i18n::t("update_phase_prepare").to_string(), 1000),
-        _ => (i18n::t("update_phase_prepare").to_string(), 0),
-    };
-    set_text(state.label, &text);
-    w32::send(state.bar, PBM_SETPOS, pos, 0);
-}
-
-fn request_cancel(state: &mut ProgressWnd) {
-    if state.cancel_requested {
-        return;
-    }
-    state.cancel_requested = true;
-    state.shared.cancel.store(true, Ordering::SeqCst);
-    set_text(state.cancel, i18n::t("update_btn_canceling"));
-    w32::send(state.cancel, WM_ENABLE, 0, 0);
-}
+#[path = "update_progress_ui.rs"]
+mod progress_ui;
+use progress_ui::{child, refresh, request_cancel};
 
 unsafe extern "system" fn progress_proc(
     hwnd: HWND,
