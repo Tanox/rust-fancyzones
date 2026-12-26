@@ -143,8 +143,6 @@ impl Form {
     }
 }
 
-#[path = "ui_tabs.rs"]
-mod tabs;
 #[path = "ui_form_appearance.rs"]
 mod form_appearance;
 #[path = "ui_form_apply.rs"]
@@ -173,6 +171,8 @@ mod open;
 mod scroll;
 #[path = "ui_swatch.rs"]
 mod swatch;
+#[path = "ui_tabs.rs"]
+mod tabs;
 #[path = "ui_widgets.rs"]
 mod widgets;
 
