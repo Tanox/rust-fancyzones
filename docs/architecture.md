@@ -22,7 +22,7 @@ PowerToys.FancyZones.exe      模块本体（来自 PowerToys 源码构建）
 └─ 拉起 → PowerToys.FancyZonesEditor.exe（按文件名，靠工作目录/App Paths 找）
 ```
 
-`PowerToys.FancyZonesEditor.exe` 是 WPF，框架依赖 .NET 11 桌面运行时。
+`PowerToys.FancyZonesEditor.exe` 是 WPF，按 self-contained 发布自带 .NET 11 运行时（T-3，v2.0.20）。
 
 ## 设置热加载链路
 

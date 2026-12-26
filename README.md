@@ -5,7 +5,7 @@
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
 把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个 293 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
-原版安装体积 678.9 MB，本版运行目录 34.8 MB。
+原版安装体积 678.9 MB，本版运行目录 215.4 MB（布局编辑器自带 .NET 运行时）。
 
 本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。
 
@@ -13,7 +13,7 @@
 
 ## 下载
 
-[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；只有布局编辑器（本体拉起的那一个）仍依赖 .NET 11 桌面运行时。
+[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；布局编辑器（本体拉起的那一个）自带 .NET 11 运行时（self-contained），整包解压即可用，无需另装运行时。
 
 不想下二进制就克隆源码自己编，见下面的「构建」。
 
@@ -202,7 +202,7 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **命令行热键无冲突提示**：面板内录制保存前会试注册检测占用并提示，但 `--sethotkey` 命令行仍是直接写配置；若组合键已被别的程序占用，本体会在日志里报 error。
-- **编辑器依赖 .NET 11 桌面运行时**：编辑器是框架依赖发布，裸机需另装运行时（托盘不需要）。
+- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身仍是约 293 KB 的 Rust 单文件。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 - **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。
 

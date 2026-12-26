@@ -6,6 +6,22 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.20] - 2026-12-26
+
+### 变更
+
+- **T-3 编辑器 self-contained 发布**（`E:\Github\PowerToys` 源码树，不涉及本仓库 Rust 代码）：
+  - `build-fancyzones.ps1`：`[3/4]` C# 组件改用 `SelfContained=true` + `RuntimeIdentifier=win-x64` 构建（输出落在 `win-x64` 子目录），`[4/4]` 编辑器发布改为 self-contained；顺带修正 `FancyZonesEditorCommon.csproj` 的旧路径（`src\modules\fancyzones\FancyZonesEditorCommon\`）与脚本文件编码（补 UTF-8 BOM，PowerShell 5.1 才能解析中文）。
+  - 编辑器改为自带 .NET 11.0.0 运行时（`runtimeconfig.json` 由 `frameworks` 变为 `includedFrameworks`），`app\` 运行目录由 39 个文件 / 34.8 MB 增至 646 个文件 / 215.4 MB，发版包 `dist\fancyzones-standalone.zip` 由 9,915,729 字节 / 9.5 MB 增至 87,847,976 字节 / 83.8 MB；`FancyZonesEditor`、`FancyZonesEditorCommon` 等 dll 与 `THIRD-PARTY-NOTICES.md` 已同步。
+  - 许可：`THIRD-PARTY-NOTICES.md` 补「Microsoft .NET Runtime 11.0.0 + Windows Desktop Runtime 11.0.0（self-contained）」条目与 `D3DCompiler_47_cor3.dll` 可再分发说明。
+  - 文档：README / `docs\architecture.md` / `docs\roadmap.md` / `docs\TASKS.md`（T-3 移入已完成）/ `docs\STATE.md`（第 14 轮）同步，删除「编辑器依赖 .NET 11 桌面运行时」的旧表述。
+
+### 验证
+
+- 自包含编辑器在剥离 dotnet 的环境（`PATH=C:\Windows\System32;C:\Windows`、清除 `DOTNET_ROOT`，`Get-Command dotnet` 为空）独立启动：进程存活且响应，日志显示完成参数解析、显示布局遮罩、读取布局模板与自定义布局，无异常。
+- 同环境下启动 `app\PowerToys.FancyZones.exe`，用原生探针模拟 `Win+Shift+`` 热键，成功拉起 `app\PowerToys.FancyZonesEditor.exe`（进程响应正常）；结束后真实 `settings.json` SHA-256 仍为 `47C48BF7…`、43 键未变，无残留进程。
+- `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoRestart`（215.4 MB / 646 文件、zip 83.8 MB）通过。
+
 ## [2.0.19] - 2026-12-26
 
 ### 新增

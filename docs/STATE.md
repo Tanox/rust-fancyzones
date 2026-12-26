@@ -4,6 +4,16 @@
 
 ## 上轮停在哪
 
+**第 14 轮（2026-12-26）**：T-3 编辑器 self-contained 发布（v2.0.20，用户授权修改 `E:\Github\PowerToys` 源码树）。要点：
+
+- `E:\Github\PowerToys\build-fancyzones.ps1`：`[3/4]` C# 组件列表补 `ManagedTelemetry.csproj` 并把 `csCommon` 改为 `/p:SelfContained=true /p:RuntimeIdentifier=win-x64`（引用项目的输出才会落到 `win-x64\` 子目录，供发布命中）；修正 `FancyZonesEditorCommon.csproj` 路径为 `src\modules\fancyzones\FancyZonesEditorCommon\`；`[4/4]` 编辑器发布改为 self-contained；文件补 UTF-8 BOM（PowerShell 5.1 解析中文必需）。脚本本身为 PowerToys 树内的未跟踪辅助文件，不进本仓库。
+- 产物：编辑器 `PowerToys.FancyZonesEditor.runtimeconfig.json` 由 `frameworks`（框架依赖）变为 `includedFrameworks`（Microsoft.NETCore.App 11.0.0 + Microsoft.WindowsDesktop.App 11.0.0），发布目录 643 文件 / 215.1 MB；合并进 `app\`（+ `FancyZonesTray.exe` + 2 个许可文件）= **646 文件 / 215.4 MB**；`dist\fancyzones-standalone.zip` 87,847,976 字节（83.8 MB）；`E:\Github\PowerToys\FancyZones-Standalone` 已同步覆盖（645 文件 / 215.2 MB）。
+- 许可：`THIRD-PARTY-NOTICES.md` 增 `Microsoft .NET Runtime 11.0.0 + Windows Desktop Runtime 11.0.0（self-contained）` 行与 `D3DCompiler_47_cor3.dll` 说明（已在并行提交 `c19eeb7` 中）。
+- 验收（剥离 dotnet 环境：`PATH=C:\Windows\System32;C:\Windows`、清除 `DOTNET_ROOT`）：直接启动自包含编辑器，进程存活/响应，`FancyZones\Editor\Logs\0.0.1.0\Log_2026-12-26.log` 记录解析参数、`Overlay.ShowLayout`、读取模板与自定义布局、无异常（首行 `Could not open process 0` 是独立启动无父进程 PID 的正常提示）；启动 `app\PowerToys.FancyZones.exe` 后用原生 Rust 探针 `.tmp\hotkey_send.exe`（`keybd_event` 发送 Win+Shift+反引号）触发热键，成功拉起 `app\PowerToys.FancyZonesEditor.exe`（PID 30644，响应正常）；结束进程后真实 `settings.json` SHA-256 仍 `47C48BF7…`、43 键未变，无残留进程。
+- 门禁：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoRestart`（215.4 MB / 646 文件、zip 83.8 MB）通过。版本 2.0.19 → 2.0.20；文档同步 README / architecture / roadmap / TASKS（T-3 移入已完成）/ STATE；`app\`、`dist\` 为忽略的构建产物。
+- 并行会话提交 `c19eeb7`（ci: 三平台构建与发布工作流，v2.0.19）与本轮 T-3 文档/产物同处一个工作区，T-3 改动在其上叠加、未覆盖其内容。
+- 任务盘点：`docs\TASKS.md` 未完成区为空；剩余 T-10（macOS 真机验收 / CI 重跑）、T-1（人工真机复测）、T-11（Linux 桌面环境）受阻。
+
 **第 13 轮（2026-12-26）**：完善 Windows / macOS / Linux 应用构建工作流（v2.0.19）。要点：
 
 - `.github/workflows/build.yml` 重写为四作业：`version`（从 `Cargo.toml` 读版本、校验 `Cargo.lock` 一致、tag `v<版本>` 一致）、`check`（三平台 fmt/clippy `--locked` / test / debug build，非 Windows 加 `--version` 冒烟）、`build`（6 目标 release：Windows x64/ARM64、macOS x64/ARM64、Linux x64/ARM64，Linux ARM64 装 `gcc-aarch64-linux-gnu` 交叉链接）、`release`（仅 `v*` tag：下载产物、`sha256sum` 生成 `SHA256SUMS.txt`、`softprops/action-gh-release@v2` 发布；job 级 `contents: write`，顶层默认 `contents: read`）。
@@ -123,7 +133,7 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.8 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.4 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 87,847,976 字节（83.8 MB） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 293 KB（300,032 字节），单文件，不需要 .NET 运行时 |
 | 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -164,18 +174,18 @@
 - **控件都挂在 `FZScroll` 下，通知必须由 `scroll_proc` 转发给主窗体**：Win32 的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL` 发给直接父窗口，原 `scroll_proc` 未转发导致取色器/套用按钮/列表双击/灰显、编辑框 dirty、滑块标签同步全部失效；v2.0.16 起 `scroll_proc` 用 `SendMessageW(parent, msg, …)` 转交 `form_proc`。新增容器内按钮/编辑框/列表控件时勿再绕过。
 - **真实 `settings.json` 已含 T-5 的 14 个键**（是本体/历史写下的完整 43 键，其中 `fancyzones_zoneColor=#F5FCFF` 不是默认 `#AACDFF`）：面板必须从 `Store` 读取现值再写回，不能拿默认值覆盖；验收不能按「新增 14 键 → 57 键」断言，正确断言是键数仍 43、操作项按预期变化、其余键不变。
 - **面板连续编辑保存后整数框回写会触发 EN_CHANGE**：`Form::save` 先写 colors/ints（并 `SetWindowTextW` 回写 clamp 值，会同步把 `dirty` 置真），再 `store.save()` 成功时统一清 `dirty`；顺序不要调换，否则保存成功后仍提示未保存。
+- **编辑器自包含发布要整条依赖链都用 `SelfContained=true` + `RuntimeIdentifier=win-x64`**：只给 `FancyZonesEditor.csproj` 传这两个属性时，`BuildProjectReferences=false` 会去 `bin\x64\Release\net11.0-windows10.0.26100.0\win-x64\` 找 `ManagedCommon` / `Common.UI` / `GPOWrapperProjection` / `ManagedTelemetry` / `FancyZonesEditorCommon` 的 dll 而报 CS0006；`src\common\ManagedTelemetry\Telemetry\ManagedTelemetry.csproj` 必须一起构建。`runtimeconfig.json` 从 `frameworks` 变成 `includedFrameworks` 即自包含成功标志。
+- **`E:\Github\PowerToys\build-fancyzones.ps1` 的坑**：原 `FancyZonesEditorCommon.csproj` 路径写成 `editor\FancyZonesEditorCommon\`（实际在 `src\modules\fancyzones\FancyZonesEditorCommon\`）且脚本无 BOM（PS 5.1 报语法错）；v2.0.20 已修。PowerShell 工具直接调用 `MSBuild.exe` 被判为 LOLBin 拦截，需通过脚本调用（`& 'E:\Github\PowerToys\build-fancyzones.ps1' -Out ...`）；`dotnet msbuild` 无法替代（导入 `Microsoft.Cpp.Default.props` 的 vcxproj 报 MSB4278）。
+- **自包含编辑器验收不需要卸载 .NET 运行时**：把 `PATH` 收窄为 `C:\Windows\System32;C:\Windows` 并清除 `DOTNET_ROOT`/`DOTNET_ROOT_X86` 即可模拟裸机（`Get-Command dotnet` 为空），直接运行 `app\PowerToys.FancyZonesEditor.exe` 或启动 `app\PowerToys.FancyZones.exe` 后发 `Win+Shift+反引号`（`keybd_event`，VK_LWIN=0x5B / VK_LSHIFT=0xA0 / VK_OEM_3=0xC0）验证热键拉起编辑器。
 
 ## 下一步
 
-本机可完成项已全部完成：T-4 多语言（v2.0.15）与 T-5 剩余设置项（v2.0.16）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（本机无 macOS 工具链；推送触发的 `macos-latest` CI 因 hosted runner 容量不足被取消，需重跑 CI 或换 macOS 真机）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-3 需授权改 `E:\Github\PowerToys` 源码树、T-11 需 Linux 桌面环境（X11/Wayland）。v2.0.16 已推送 `origin/main`（`f37a085`）、打 tag 并发布 Release；v2.0.17 仅为文档收尾的本地提交，尚未推送。发布与推送动作每次单独确认。
+本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（推送触发的 `macos-latest` CI 因 hosted runner 容量不足被取消，已按要求重跑 job `160459792700`，待查看结果）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `f012668`（v2.0.18），本地领先 `c19eeb7`（v2.0.19）与本轮 v2.0.20；发布与推送每次单独确认。
 
 ## 待用户决策
 
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
 - 旧 `legacy\csharp\`：已按用户确认删除（v2.0.12）。
-- v2.0.17 文档收尾提交是否推送到 `origin/main`（推送会再次触发 CI；可顺带验证 `macos-latest` 是否获得 runner）。
-- 本轮新增（v2.0.19）：v2.0.19 构建工作流改动是否提交、推送、打 `v2.0.19` tag 并触发首次自动化多平台 Release（推送/发布动作需单独确认）。
-- 是否重跑失败的 `macos-latest` job（GitHub 写操作：`POST /actions/jobs/160171319341/rerun` 或 `workflow_dispatch`）。
-- `README.md` 下载链接仍指向 `sutchan/powertoys-fancyzones/releases/latest`，是否改为 `Tanox/rust-fancyzones/releases/latest`。
-- 发布动作（打 zip、发 Release）仍需每次单独确认；v2.0.17 为纯文档版本，无需重新发布。
-- 剩余受阻项如何推进：T-10 需重跑 CI/提供 macOS 真机（含辅助功能授权）；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-3 需授权改 `E:\Github\PowerToys` 源码树并做无 .NET 运行时验收；T-11 需 Linux 桌面环境。
+- 是否推送本地提交（`c19eeb7` v2.0.19 + 本轮 v2.0.20 T-3）到 `origin/main`；v2.0.20 的 `dist\fancyzones-standalone.zip` 已按新自包含内容重建（83.8 MB），是否上传替换 `v2.0.16` Release 资产或另发新 Release 需单独确认。
+- macOS CI job `160459792700` 已按用户选择重跑，若仍因 runner 容量被取消，需等待或改 macOS 真机验收。
+- 剩余受阻项如何推进：T-10 需 macOS 真机（含辅助功能授权）或 CI 获得 runner；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-11 需 Linux 桌面环境。

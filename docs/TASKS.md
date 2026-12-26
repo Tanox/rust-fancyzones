@@ -5,9 +5,11 @@
 
 ## 未完成
 
-无。本机可完成项已全部完成（T-4 多语言 v2.0.15、T-5 剩余设置项 v2.0.16）；其余任务见「受阻」，需要外部环境、授权或人工确认。
+无。本机可完成项已全部完成（T-4 多语言 v2.0.15、T-5 剩余设置项 v2.0.16、T-12 构建工作流 v2.0.19、T-3 编辑器 self-contained v2.0.20）；其余任务见「受阻」，需要外部环境或人工确认。
 
 ## 已完成
+
+- **T-3 编辑器 self-contained 发布**（2026-12-26，v2.0.20，用户授权修改 `E:\Github\PowerToys` 源码树）：`build-fancyzones.ps1` 的 `[3/4]` C# 组件改用 `SelfContained=true` + `RuntimeIdentifier=win-x64`（依赖 `ManagedTelemetry` / `ManagedCommon` / `Common.UI` / `GPOWrapperProjection` / `FancyZonesEditorCommon` 均按 `win-x64` 输出），`[4/4]` 编辑器发布改为 self-contained；修正 `FancyZonesEditorCommon.csproj` 旧路径（`src\modules\fancyzones\FancyZonesEditorCommon\`）并为脚本补 UTF-8 BOM（PowerShell 5.1 解析中文必需）。编辑器 `runtimeconfig.json` 由 `frameworks` 变为 `includedFrameworks`（Microsoft.NETCore.App 11.0.0 + Microsoft.WindowsDesktop.App 11.0.0），`app\` 39 文件 / 34.8 MB → 646 文件 / 215.4 MB，`dist\fancyzones-standalone.zip` 87,847,976 字节（83.8 MB）；`FancyZones-Standalone` 同步覆盖。`THIRD-PARTY-NOTICES.md` 增 .NET Runtime 11.0.0 行与 `D3DCompiler_47_cor3.dll` 说明。验证：剥离 dotnet 环境（`PATH=C:\Windows\System32;C:\Windows`、清除 `DOTNET_ROOT`，`Get-Command dotnet` 为空）独立启动自包含编辑器成功（进程响应，日志完成参数解析、布局遮罩、模板与自定义布局读取，无异常）；同环境下启动 `app\PowerToys.FancyZones.exe` 并用原生探针模拟 `Win+Shift+反引号`（VK_OEM_3）成功拉起 `app\PowerToys.FancyZonesEditor.exe`（PID 30644，响应正常），结束后真实 `settings.json` SHA-256 仍 `47C48BF7…`、43 键未变，无残留进程；fmt/clippy `-D warnings`/test（22 passed）/`build.ps1 -NoRestart` 通过。
 
 - **T-12 完善 Windows / macOS / Linux 应用构建工作流**（2026-12-26，v2.0.19）：重写 `.github/workflows/build.yml` 为 `version → check / build → release` 四作业：`version` 从 `Cargo.toml` 读取版本号并校验 `Cargo.lock` 与 tag `v<版本>` 一致；`check` 三平台跑 fmt/clippy/test/debug build 并对非 Windows 做 `--version` 冒烟；`build` 六目标矩阵（Windows x64/ARM64、macOS x64/ARM64、Linux x64/ARM64，Linux ARM64 交叉链接）release 构建并打包 `FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz` 上传 Artifacts；`release` 在 `v*` tag 时汇总产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release（归档只含外壳二进制与许可文件）。新增本地打包脚本 `scripts/package.ps1` / `scripts/package.sh`。验证：YAML 结构解析通过；Windows 本机 fmt/clippy/test（22 passed）通过；`cargo build --release --locked --target x86_64-pc-windows-msvc` 后 `scripts/package.ps1` 产出 `FancyZonesTray-v2.0.19-windows-x64.zip`（3 文件：`FancyZonesTray.exe` 300,032 字节、`LICENSE`、`THIRD-PARTY-NOTICES.md`）；`scripts/package.sh` 以临时占位二进制模拟 Linux 目标校验 tar.gz 条目结构与自动版本读取后清理；三平台 CI 实际运行待推送后验证。
 - **T-5 补齐剩余设置项**（2026-12-25，v2.0.16）：`docs/settings-reference.md` 中 14 个 ⬜ 项全部接入设置面板——窗口行为组加「按窗口位置而非鼠标判定」、布局切换组加「显示器旋转热键」（`WINDOW_BEHAVIOR` 9 项 / `SWITCH` 5 项，面板开关 21 → 25）；外观组新增分区底色/边框色/编号色 3 个取色器；新增「布局名标签」组（启用开关、位置 0–6 / 字号 8–128 / 内边距 0–64 / 时长 300–10000 整数输入，文字色/背景色 2 个取色器）与「其它」组（编辑器开在鼠标所在屏开关、重叠判定算法 0–3 整数输入）；`ui.rs` 新增 `ColorField`/`IntField`、`add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`，保存时写回新键并对整数按范围 clamp，四语言词条各补 18 个（每语言 88 键）；`w32.rs` 补 `ES_NUMBER`/`ES_AUTOHSCROLL`，无新依赖、无新模块（`src\` 55 个 `.rs`）。同时修复 `scroll_proc` 未把子控件 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体的问题（此前取色按钮、套用布局按钮、列表双击/灰显、编辑框脏标记等通知被滚动容器吞掉）。验证：Windows `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过；`.tmp` 配置副本端到端（原生 Rust 探针启动 `--settings`，`FANCYZONES_LANG=zh-CN`）读到 77 个控件与全部新增标签，翻转 4 个开关、写入 5 个整数（越界 99→64、100→300 按范围收敛）、点开取色对话框（标题「颜色」）取消、保存提示「已写入 settings.json，FancyZones 会立即重载，无需重启。」均正常；保存后副本保持 43 键、仅预期 9 项值变化、取色器颜色保留、`.bak` 生成；真实 `settings.json` SHA-256 始终 `47C48BF7…`；CLI `--get`/`--layouts`(6)/`--monitors`(3)/`--path`/`--set`（含新整数与颜色键）冒烟通过。发布：代码 `c6c7281` + 文档 `f37a085` 已推送 `origin/main`，tag `v2.0.16`，GitHub Release `497472566` 资产 `fancyzones-standalone.zip`（9,915,729 字节 / 39 文件，内含 `FancyZonesTray.exe` 300,032 字节）；推送触发的 CI run `51809616533` 中 Windows 双架构 release 构建与 Windows/Ubuntu Check 通过，`macos-latest` 因 GitHub hosted runner 容量不足排队 15 分钟未被分配而取消（非代码失败）。
@@ -36,7 +38,7 @@
 
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 
-**阻塞原因**：本机无 macOS 工具链与真机，无法本地编译链接与验收；需用户确认推送触发 `macos-latest` CI，或在 macOS 真机上验收（含辅助功能授权）。已推送 v2.0.16（`f37a085`）触发的 CI run `51809616533` 中 `Check (macos-latest)`（job `160171319341`）因 GitHub hosted runner 容量不足排队 15 分钟未被分配而 `cancelled`（`runner_name` 为空、0 步骤，注解「The job was not acquired by Runner of type hosted even after multiple attempts」），macOS 编译链接尚未获 CI 验证（最近一次成功 CI 为 `dfefb61`）；需重跑 CI（GitHub 写操作，待用户确认）或到 macOS 真机验收。
+**阻塞原因**：本机无 macOS 工具链与真机，无法本地编译链接与验收；需用户确认推送触发 `macos-latest` CI，或在 macOS 真机上验收（含辅助功能授权）。已推送 v2.0.16（`f37a085`）触发的 CI run `51809616533` 中 `Check (macos-latest)`（job `160171319341`）因 GitHub hosted runner 容量不足排队 15 分钟未被分配而 `cancelled`（`runner_name` 为空、0 步骤，注解「The job was not acquired by Runner of type hosted even after multiple attempts」），macOS 编译链接尚未获 CI 验证（最近一次成功 CI 为 `dfefb61`）；需重跑 CI（GitHub 写操作，待用户确认）或到 macOS 真机验收。后续 v2.0.18（`f012668`）推送触发的 CI run `51899624207` 中 `Check (macos-latest)`（job `160459792700`）再次因同样原因未获 runner 而取消；已按用户选择调用重跑该 job（HTTP 201），结果待观察。
 
 按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
 
@@ -65,16 +67,6 @@
 
 已补验收（v2.0.6）：面板新控件截图确认完成（三张面板截图已重截，图上可见「目标显示器」列表与「套用到所选显示器」按钮）；顺带发现并修复布局列表表头列名缺 `\0` 结尾导致文字串行的 bug。
 
-### T-3 编辑器 self-contained 发布
-
-**阻塞原因**：需用户授权修改 `E:\Github\PowerToys` 源码树并重走 `FancyZonesEditor` 的 self-contained 发布流程，且在无 .NET 11 桌面运行时的环境验收。
-
-来源：`docs/roadmap.md` 待做 3。
-
-托盘已与 .NET 解耦（Rust 单文件，约 293 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
-
-验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
-
 ### T-11 多平台：Linux 原生界面与完整窗口吸附后端
 
 **阻塞原因**：缺 Linux 桌面环境（X11 与 Wayland 至少各一种）与对应工具链，本机无法编译运行与验收。
@@ -86,5 +78,5 @@
 ## 明确不做
 
 - 不接管布局编辑：增删改仍交给官方编辑器（同 `roadmap.md`）
-- 不修改 PowerToys 源码
+- 不修改 PowerToys 业务源码（仅 `global.json` SDK 版本适配、`build-fancyzones.ps1` 构建脚本与编辑器发布参数，见 T-7/T-3）
 - 不附带安装程序：解压即用

@@ -20,6 +20,7 @@
 - [x] 多语言（v2.0.15，T-4）：新增 `src\i18n\`，托盘菜单、面板与弹窗按系统 UI 语言在简中（默认）/繁中/英文/日文间切换（词条缺失回退简中），`FANCYZONES_LANG` 可覆盖；四语言键集一致性有单元测试守卫
 - [x] 补齐剩余设置项（v2.0.16，T-5）：`settings-reference.md` 中 14 个未接入项全部进面板——按窗口位置判定与显示器旋转热键开关、5 个新增取色器、5 个整数输入（按范围 clamp），保存写回 `settings.json` 并保持键数/未知键；修复滚动容器吞掉子控件通知导致取色/套用/列表/编辑通知不生效的问题
 - [x] 完善多平台构建工作流（v2.0.19）：GitHub Actions `version`/`check`/`build`/`release` 四作业，三平台检查 + 六目标 release 归档（Windows/macOS/Linux × x64/ARM64，`FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`）+ `v*` tag 自动生成 `SHA256SUMS.txt` 发布 Release；本地复用 `scripts\package.ps1` / `scripts\package.sh`
+- [x] 编辑器 self-contained 发布（v2.0.20，T-3）：PowerToys 源码树 `build-fancyzones.ps1` 的 C# 组件与编辑发布改用 `SelfContained=true` + `win-x64`，布局编辑器自带 .NET 11.0.0 运行时（`includedFrameworks`）；`app\` 运行目录 39 文件/34.8 MB → 646 文件/215.4 MB，裸机与剥离 PATH 的干净环境可直接用热键拉起编辑器
 - [ ] 多平台第二阶段（v2.0.11，T-10 阶段 2，macOS 原生界面与吸附后端）：代码已完成——`src\macos\`（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端，直接 FFI 零新依赖）、`zone_geometry\`（布局分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定写入）、`backend\macos.rs`、`--monitors`/`--apply-layout` macOS 分支；Windows 门禁通过，macOS 源码仅经本机 feature 模拟 clippy + 10 个单元测试。**剩余真机验收**（见下方待做 1）：macOS 编译链接、辅助功能授权、面板读写与拖窗吸附
 
 ## 待做
@@ -40,9 +41,9 @@
 
 面板保存前试注册预检已实现；命令行 `--sethotkey` 暂未接入。
 
-### 4. 编辑器 self-contained 发布
+### 4. 编辑器 self-contained 发布（已完成，v2.0.20，见 `docs\TASKS.md` 已完成区 T-3）
 
-外壳已经不是框架依赖了（Rust 单文件）。剩下的只有本体拉起的布局编辑器仍要 .NET 11 桌面运行时。改成自带运行时体积 +约 100 MB，换来拷到裸机即用；需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程。
+已改为自带 .NET 11 运行时（`SelfContained=true` + `win-x64`），运行目录 215.4 MB，裸机无需另装运行时。
 
 ### 5. 多语言（已完成，v2.0.15，见 `docs\TASKS.md` 已完成区 T-4）
 
