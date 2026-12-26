@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 29 轮（2026-12-26）**：完成 T-20 设置窗口多标签页重构 + T-21 修复 `.gitignore` 误忽略源码目录（v2.0.39）。要点：
+
+- T-20 标签页：新增原生 `SysTabControl32` 页签控件（`src\ui_tabs.rs`），9 个分组拆为 4 页——常规（拖动与吸附 / 窗口行为）、布局（布局切换 / 布局）、外观（外观 / 布局名标签）、高级（编辑器热键 / 排除的应用 / 其它）；切换时只显示当前页分组框与控件、隐藏其余；滚动范围按当前页内容高度重算；每页独立记忆滚动位置；默认尺寸 600×560、最小 480×320（按 DPI 缩放）；新增四语言词条 5 条。
+- T-21 严重缺陷：`.gitignore` 的 `bin/` 模式匹配任意层级，**`src\bin\fancyzones_core.rs` 从未进入任何提交**（`origin/main` 同样缺失），全新克隆后 `cargo build` 直接失败。修复为 `/bin/`、`/obj/` 并补入库该文件。
+- 验证：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（49 passed）；`.tmp` 隔离配置端到端——`TCM_GETITEMCOUNT`=4，键盘导航逐页切换后可见分组与 `PAGES` 映射 4/4 一致，各页滚动范围按页重算（nMax 562/506/532/384），页 0 滚动至 nPos=112 切走切回仍 112、页 1 独立滚动到 56 互不污染，四页截图渲染正常。
+- 探针坑（复用价值高）：① `TCM_SETCURSEL` 程序化改选中项**不发送** `TCN_SELCHANGE`，无法用于验证切换，须用键盘导航或真实点击；② `TCM_GETITEMRECT` 依赖跨进程指针，跨进程调用返回 0，页签矩形需在目标进程内取；③ `WM_NOTIFY` 的 `NMHDR.code` 是 `u32`，`TCN_SELCHANGE` 为 `0xFFFFFDD9`；④ 滚动条掩码是 `SIF_RANGE=0x1` / `SIF_PAGE=0x2` / `SIF_POS=0x4`（写错会全读成 0）；⑤ `SysTabControl32` 右箭头在末页**不循环**，回到首页须用 `VK_HOME`。
+
 **第 28 轮（2026-12-26）**：完成 T-19 源码模块拆分与双二进制共享模块收敛（v2.0.38）。要点：
 
 - 共享库：`Cargo.toml` 新增 `[lib] name = "fancyzones_tray" path = "src\lib.rs"`，全部模块只在库目标声明；`src\main.rs` 仅调用 `fancyzones_tray::run_tray()`，`src\bin\fancyzones_core.rs` 仅调用 `fancyzones_tray::fzcore::app::run(&args)`；原 `main.rs` 入口逻辑（`--apply-update` 提前分流、CLI 分流、单实例互斥量、`Comctl32` 初始化、托盘启动）迁入 `src\entry.rs`；删除 `fancyzones-core` 对共享模块的 `#[path]` 重复声明。
@@ -72,11 +79,13 @@
 | v2.0.35–v2.0.36 | 补记 v2.0.34 提交状态；全面审查后同步文档与版本事实（纯文档） |
 | v2.0.37 | 审查建议落地：配置备份恢复/校验写入、整数防截断、更新包解压与下载体积校验、更新源 HTTPS、资产版本化命名、毒锁恢复、日志轮转、MSRV/Dependabot/Actions 固定 SHA/RustSec 审计 |
 | v2.0.38 | T-19 源码拆分：共享 lib 收敛双二进制入口，`ui.rs`/`tray.rs`/`fzcore`/`platform`/`update` 按职责拆分子模块并外置测试，`src\` 130 文件 / 0 个超 200 行 |
+| v2.0.39 | T-20 设置窗口改为 4 个标签页（原生 `SysTabControl32`，按页分组显隐 + 按页滚动范围 + 每页滚动位置记忆）；T-21 修复 `.gitignore` 的 `bin/` 误忽略 `src\bin\` 导致第二二进制入口从未入库的严重缺陷 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.38`（`app.manifest` = `2.0.38.0`）。
-- 远端：`origin/main` = `449f6c8`（已推送 `675ee5c..449f6c8`：v2.0.37 四个 + T-19 中间三个 + v2.0.38 收尾 `0547e1b` + 补记 `f642593` + 并行会话 `2252362` 设置面板标签分页及 `449f6c8` 清理），本地与远端同步。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37/v2.0.38 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.39`（`app.manifest` = `2.0.39.0`）。
+- 远端：`origin/main` = `d9677f3`（v2.0.38 推送成功，`675ee5c..449f6c8` + `d9677f3` 补记）；v2.0.39 的标签页重构与 `.gitignore` 修复在本轮提交，**尚未推送**。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37/v2.0.38/v2.0.39 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传。
+
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-19 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
 
@@ -87,7 +96,9 @@
 | 构建 | 最近成功：`cargo build --release --offline --locked`（v2.0.38，target release 托盘 `fancyzones-tray.exe` 464,896 / 本体 `fancyzones-core.exe` 340,480 字节）；`app\` 仍为 v2.0.34 产物未重跑 `build.ps1`：214.7 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；旧 `dist\fancyzones-standalone.zip` 90,429,795 字节（v2.0.37 起改为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 452,096 字节（约 441 KB，v2.0.34 产物；含自动更新功能），单文件，不需要 .NET 运行时 |
 | 本体二进制 | `app\FancyZonesCore.exe` 335,872 字节（Rust 本体，T-13，v2.0.34 产物） |
-| 源码规模 | `src\` T-19 收尾时 130 个 `.rs` / 13,857 行、无文件超 200 行；并行提交 `2252362` 后为 131 个 `.rs` / 14,046 行，`ui_form_layout.rs` 212 行（新增超 200 行，待后续拆分）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 源码规模 | `src\` T-19 收尾时 130 个 `.rs` / 13,857 行；并行提交 `2252362` 后为 131 个 `.rs` / 14,046 行，`ui_form_layout.rs` 212 行（超 200 行，待后续拆分）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
+
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（已包含 T-5 的 14 个键；写回保持 43 不变，少于 43 说明写坏了） |
 | 面板控件 | 25 个开关 + 6 个颜色取色器 + 5 个整数输入 + 滑块/排除应用/热键录制/布局列表/目标显示器下拉/检查更新按钮 |

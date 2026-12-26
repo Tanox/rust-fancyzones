@@ -6,6 +6,32 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.39] - 2026-12-26
+
+### 新增（T-20：设置窗口多标签页）
+
+- **标签页结构**：设置面板从单页长列表改为 4 个标签页，使用原生 `SysTabControl32`（`src\ui_tabs.rs`）作为标签栏。9 个分组框按设置类别归属：常规（拖动与吸附 / 窗口行为）、布局（布局切换 / 布局）、外观（外观 / 布局名标签）、高级（编辑器热键 / 排除的应用 / 其它）。
+- **切换行为**：切换时只显示当前页的分组框及其控件，其余分组框与控件 `SW_HIDE`；滚动范围（`nMax`）按当前页内容高度重算，不再按全部 9 组累加；每页独立记忆自己的滚动位置，切走再切回不丢。
+- **自适应**：窗口默认尺寸 600×560、最小尺寸 480×320，均按 DPI 缩放；较矮分辨率由滚动兜底。`WM_GETMINMAXINFO` 最小尺寸由 520×520 放宽，避免低分辨率下无法缩放。
+- **控件与词条**：既有控件 ID、设置项读写语义全部不变；新增四语言词条 `tab_general` / `tab_layouts` / `tab_appearance` / `tab_advanced` / `group_hotkey`（简中 / 繁中 / 英文 / 日文）。
+
+### 修复（T-21：`.gitignore` 误忽略源码目录）
+
+- **严重缺陷**：`.gitignore` 的 `bin/` 模式（无前导斜杠）在 Git 中匹配任意层级的同名目录，连带把源码目录 `src\bin\` 整个忽略，导致 `src\bin\fancyzones_core.rs` **从未进入任何提交**（`origin/main` 同样缺失）。后果是全新克隆后 `cargo build` 直接失败：`error: can't find bin 'fancyzones-core' at path src/bin/fancyzones_core.rs`。CI 若检出的是完整仓库同样会失败。
+- **修复**：`bin/` 改为 `/bin/`、`obj/` 改为 `/obj/`（仅匹配仓库根目录），并补充注释说明原因；`src\bin\fancyzones_core.rs` 补入版本控制。已用 `git check-ignore -v` 与 `git status --ignored` 全量复核，确认仓库内仅此一处误忽略。
+- **附带修正**：`.gitignore` 中 `obj/` 同样存在跨层级误匹配风险（当前仓库无 `obj` 目录，未造成实际影响），一并限定为根目录。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（单一库测试目标 49 passed）。
+- `.tmp` 隔离配置端到端（`FANCYZONES_CONFIG_DIR` 指向配置副本，不触碰真实配置）：
+  - 页签控件创建成功，`TCM_GETITEMCOUNT` 返回 4，窗口类为 `FancyZonesSettingsWnd`；
+  - 键盘导航逐页切换后，各页可见分组集合与 `PAGES` 映射**完全一致（4/4 通过）**；
+  - 各页滚动范围按页重算：`nMax` 分别为 562 / 506 / 532 / 384（视口 437）；
+  - 每页滚动位置独立记忆：页 0 滚动至 `nPos=112` → 切到页 1（`nPos=0`）→ 切回页 0 仍为 112；页 1 独立滚动至 56，切至页 3 再切回仍为 56，且未污染页 0；
+  - 四页截图渲染正常（分组框、复选框、编辑框、列表、底部按钮栏均正常）。
+- 全新 worktree 检出后 `cargo build --offline --locked` 成功，确认 T-21 修复后仓库可从零构建。
+
 ## [2.0.38] - 2026-12-26
 
 ### 重构（审查建议 T-19：源码模块拆分与双二进制共享模块收敛）
