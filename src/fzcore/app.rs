@@ -24,6 +24,7 @@ use super::window;
 use super::{diag, drag, keyboard, overlay, watch::Watcher};
 
 const TIMER_WATCH: usize = 1;
+const MAX_LOG_BYTES: u64 = 1024 * 1024;
 
 struct WindowData {
     watcher: Watcher,
@@ -32,15 +33,25 @@ struct WindowData {
 static MAIN_THREAD: AtomicU32 = AtomicU32::new(0);
 
 /// 写一行诊断日志到配置目录 `Logs\FancyZonesCore.log`（失败静默，不影响功能）。
+/// 超过 1 MiB 时轮转为 `.old`，避免长期运行无限增长。
 pub fn log(message: &str) {
     let dir = store::config_dir().join("Logs");
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
+    let path = dir.join("FancyZonesCore.log");
+    let too_big = std::fs::metadata(&path)
+        .map(|m| m.len() >= MAX_LOG_BYTES)
+        .unwrap_or(false);
+    if too_big {
+        let old = dir.join("FancyZonesCore.log.old");
+        let _ = std::fs::remove_file(&old);
+        let _ = std::fs::rename(&path, &old);
+    }
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(dir.join("FancyZonesCore.log"))
+        .open(&path)
     {
         let _ = writeln!(file, "[{}] {message}", std::process::id());
     }
@@ -156,6 +167,10 @@ fn panic_free_hooks(
 
 /// 本体入口；返回进程退出码。
 pub fn run(args: &[String]) -> i32 {
+    // release 配置 panic=abort，钩子仍会在进程中止前写下最后现场
+    std::panic::set_hook(Box::new(|info| {
+        log(&format!("panic: {info}"));
+    }));
     if args.iter().any(|a| a.starts_with("--")) {
         platform::setup_console();
         if diag::run(args) {

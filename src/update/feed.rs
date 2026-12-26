@@ -80,7 +80,7 @@ fn parse_asset(value: &Value) -> Option<Asset> {
 /// 当前平台/架构对应的更新包名（Windows 固定完整独立版）。
 pub fn expected_asset_name_for(platform: &str, arch: &str, version: &Version) -> String {
     match platform {
-        "windows" => "fancyzones-standalone.zip".to_string(),
+        "windows" => format!("FancyZonesTray-v{version}-windows-{arch}-standalone.zip"),
         "macos" => format!("FancyZonesTray-v{version}-macos-{arch}.zip"),
         _ => format!("FancyZonesTray-v{version}-linux-{arch}.tar.gz"),
     }
@@ -149,7 +149,7 @@ mod tests {
         let v = Version::parse("2.0.24").unwrap();
         assert_eq!(
             expected_asset_name_for("windows", "x64", &v),
-            "fancyzones-standalone.zip"
+            "FancyZonesTray-v2.0.24-windows-x64-standalone.zip"
         );
         assert_eq!(
             expected_asset_name_for("macos", "arm64", &v),
@@ -169,7 +169,8 @@ mod tests {
             "body": "notes",
             "assets": [
                 {"name": "SHA256SUMS.txt", "browser_download_url": "https://example.invalid/sums", "size": 10},
-                {"name": "fancyzones-standalone.zip", "browser_download_url": "https://example.invalid/pkg.zip", "size": 123, "digest": "sha256:abc"},
+                {"name": "FancyZonesTray-v9.9.9-windows-x64-standalone.zip", "browser_download_url": "https://example.invalid/pkg.zip", "size": 123, "digest": "sha256:abc"},
+                {"name": "FancyZonesTray-v9.9.9-windows-arm64-standalone.zip", "browser_download_url": "https://example.invalid/pkg-arm.zip", "size": 123, "digest": "sha256:def"},
                 {"name": "FancyZonesTray-v9.9.9-macos-arm64.zip", "browser_download_url": "https://example.invalid/mac-arm64.zip", "size": 1},
                 {"name": "FancyZonesTray-v9.9.9-macos-x64.zip", "browser_download_url": "https://example.invalid/mac-x64.zip", "size": 1},
                 {"name": "FancyZonesTray-v9.9.9-linux-arm64.tar.gz", "browser_download_url": "https://example.invalid/linux-arm64.tar.gz", "size": 1},
@@ -179,7 +180,7 @@ mod tests {
         }"#;
         let release = parse_release(json).unwrap();
         assert_eq!(release.version.to_string(), "9.9.9");
-        assert_eq!(release.assets.len(), 6);
+        assert_eq!(release.assets.len(), 7);
         let asset = select_asset(&release).unwrap();
         // 断言按当前平台选择对应资产（Windows 为完整独立版，macOS/Linux 为平台归档）。
         assert_eq!(asset.name, expected_asset_name(&release.version));
@@ -195,10 +196,12 @@ mod tests {
     #[test]
     fn parses_checksums_and_prefers_sums_over_digest() {
         let hash = "a".repeat(64);
-        let text = format!("{hash}  fancyzones-standalone.zip\nnot-a-hash  x\n");
+        let text = format!(
+            "{hash}  FancyZonesTray-v2.0.24-windows-x64-standalone.zip\nnot-a-hash  x\n"
+        );
         let sums = parse_checksums(&text);
         let asset = Asset {
-            name: "fancyzones-standalone.zip".into(),
+            name: "FancyZonesTray-v2.0.24-windows-x64-standalone.zip".into(),
             url: "https://example.invalid/a".into(),
             size: 1,
             digest: Some("sha256:bbbb".into()),

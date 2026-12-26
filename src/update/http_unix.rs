@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use super::super::CANCELLED;
+use super::super::{CANCELLED, MAX_ARCHIVE_BYTES};
 
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 
@@ -16,6 +16,8 @@ pub fn get_text(url: &str) -> Result<String, String> {
             "20",
             "--max-time",
             "60",
+            "--max-filesize",
+            "16777216",
             "--",
             url,
         ])
@@ -38,6 +40,7 @@ pub fn download(
     dest: &Path,
     progress: &mut dyn FnMut(u64, u64) -> bool,
 ) -> Result<(), String> {
+    let max_size = MAX_ARCHIVE_BYTES.to_string();
     let mut child = Command::new("curl")
         .args([
             "-fsSL",
@@ -45,6 +48,8 @@ pub fn download(
             "20",
             "--max-time",
             "1800",
+            "--max-filesize",
+            max_size.as_str(),
             "--",
             url,
         ])
@@ -86,6 +91,12 @@ pub fn download(
             return Err(format!("写入下载文件失败：{e}"));
         }
         done += n as u64;
+        if done > MAX_ARCHIVE_BYTES {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_file(dest);
+            return Err("更新包体积超过上限".into());
+        }
         if !progress(done, 0) {
             cancelled = true;
             let _ = child.kill();

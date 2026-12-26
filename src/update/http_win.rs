@@ -9,7 +9,7 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::GetLastError;
 use windows::Win32::Networking::WinHttp::*;
 
-use super::super::CANCELLED;
+use super::super::{CANCELLED, MAX_ARCHIVE_BYTES};
 
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 
@@ -101,6 +101,7 @@ fn query_u32(request: *mut c_void, info: u32) -> Option<u32> {
 
 fn fetch(
     url: &str,
+    max_bytes: u64,
     mut on_chunk: impl FnMut(&[u8]) -> Result<(), String>,
     mut on_progress: impl FnMut(u64, u64) -> bool,
 ) -> Result<(), String> {
@@ -201,6 +202,9 @@ fn fetch(
         WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
     )
     .unwrap_or(0) as u64;
+    if total > max_bytes {
+        return Err("响应体超过大小上限".into());
+    }
     if !on_progress(0, total) {
         return Err(CANCELLED.into());
     }
@@ -232,6 +236,9 @@ fn fetch(
         }
         buf.truncate(read as usize);
         done += u64::from(read);
+        if done > max_bytes {
+            return Err("响应体超过大小上限".into());
+        }
         on_chunk(&buf)?;
         if !on_progress(done, total) {
             return Err(CANCELLED.into());
@@ -244,6 +251,7 @@ pub fn get_text(url: &str) -> Result<String, String> {
     let mut data = Vec::new();
     fetch(
         url,
+        MAX_TEXT_BYTES as u64,
         |chunk| {
             if data.len() + chunk.len() > MAX_TEXT_BYTES {
                 return Err("更新信息响应过大".into());
@@ -264,6 +272,7 @@ pub fn download(
     let mut file = File::create(dest).map_err(|e| format!("无法创建下载文件：{e}"))?;
     let result = fetch(
         url,
+        MAX_ARCHIVE_BYTES,
         |chunk| {
             file.write_all(chunk)
                 .map_err(|e| format!("写入下载文件失败：{e}"))

@@ -38,7 +38,10 @@ pub fn value_text(value: &Value) -> String {
 
 pub fn number(value: Option<&Value>, fallback: i32) -> i32 {
     match value {
-        Some(Value::Number(n)) => n.as_i64().map(|v| v as i32).unwrap_or(fallback),
+        Some(Value::Number(n)) => n
+            .as_i64()
+            .and_then(|v| i32::try_from(v).ok())
+            .unwrap_or(fallback),
         Some(Value::String(s)) => s.trim().parse::<i32>().unwrap_or(fallback),
         _ => fallback,
     }

@@ -62,6 +62,13 @@ static APPLY_RUNNING: AtomicBool = AtomicBool::new(false);
 static CHECK_RESULT: Mutex<Option<CheckOutcome>> = Mutex::new(None);
 static APPLY_OUTCOME: Mutex<Option<ApplyOutcome>> = Mutex::new(None);
 
+/// 互斥量中毒（线程 panic）时取回内部数据继续运行：release 为 panic=abort，容错优先。
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 pub fn set_host(hwnd: HWND) {
     HOST_HWND.store(hwnd.0 as isize, Ordering::SeqCst);
 }
@@ -98,7 +105,7 @@ pub fn request_check(auto: bool) {
             Ok(CheckResult::Available(info)) => CheckOutcome::Available(info),
             Err(err) => CheckOutcome::Failed(err),
         };
-        *CHECK_RESULT.lock().unwrap() = Some(outcome);
+        *lock(&CHECK_RESULT) = Some(outcome);
         CHECK_RUNNING.store(false, Ordering::SeqCst);
         unsafe {
             let _ = PostMessageW(
@@ -114,7 +121,7 @@ pub fn request_check(auto: bool) {
 /// 主线程处理检查结果：自动检查只返回气泡内容；手动检查弹窗确认后开始下载更新。
 pub fn handle_checked() -> CheckUiAction {
     let auto = CHECK_AUTO.load(Ordering::SeqCst);
-    let Some(outcome) = CHECK_RESULT.lock().unwrap().take() else {
+    let Some(outcome) = lock(&CHECK_RESULT).take() else {
         return CheckUiAction::None;
     };
     match outcome {
@@ -184,7 +191,7 @@ fn start_apply(info: UpdateInfo) {
     }
     std::thread::spawn(move || {
         let outcome = run_apply(&info, &shared);
-        *APPLY_OUTCOME.lock().unwrap() = Some(outcome);
+        *lock(&APPLY_OUTCOME) = Some(outcome);
         shared.done.store(true, Ordering::SeqCst);
     });
 }
@@ -229,9 +236,7 @@ fn run_apply(info: &UpdateInfo, shared: &Arc<ApplyShared>) -> ApplyOutcome {
 
 /// 主线程取走下载/安装结果。
 pub fn handle_applied() -> ApplyOutcome {
-    let outcome = APPLY_OUTCOME
-        .lock()
-        .unwrap()
+    let outcome = lock(&APPLY_OUTCOME)
         .take()
         .unwrap_or_else(|| ApplyOutcome::Failed("未知错误".into()));
     APPLY_RUNNING.store(false, Ordering::SeqCst);

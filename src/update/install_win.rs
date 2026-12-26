@@ -81,17 +81,64 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// 更新助手入口（`--apply-update <旧 pid> <app 目录> <新目录> <工作目录>`）。
-pub fn helper_main(args: &[String]) -> i32 {
+struct HelperArgs {
+    old_pid: u32,
+    app_dir: PathBuf,
+    new_dir: PathBuf,
+    workdir: PathBuf,
+}
+
+/// 校验更新助手参数：绝对路径、目录结构、新目录与旧目录同级、工作目录在更新临时根下。
+fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
     if args.len() < 5 {
-        return 2;
+        return Err("更新助手参数数量不足".into());
     }
-    let Ok(old_pid) = args[1].parse::<u32>() else {
-        return 2;
-    };
+    let old_pid = args[1]
+        .parse::<u32>()
+        .ok()
+        .filter(|pid| *pid > 0)
+        .ok_or_else(|| "更新助手进程号无效".to_string())?;
     let app_dir = PathBuf::from(&args[2]);
     let new_dir = PathBuf::from(&args[3]);
     let workdir = PathBuf::from(&args[4]);
+    if !app_dir.is_absolute() || !new_dir.is_absolute() || !workdir.is_absolute() {
+        return Err("更新助手路径必须是绝对路径".into());
+    }
+    if !app_dir.is_dir() || !new_dir.is_dir() || !workdir.is_dir() {
+        return Err("更新助手目录不存在".into());
+    }
+    if app_dir.parent().is_none() || app_dir.parent() != new_dir.parent() {
+        return Err("新目录必须与程序目录位于同一父目录".into());
+    }
+    if !app_dir.join("FancyZonesCore.exe").is_file()
+        || !new_dir.join("FancyZonesTray.exe").is_file()
+        || !new_dir.join("FancyZonesCore.exe").is_file()
+    {
+        return Err("更新助手目录结构不完整".into());
+    }
+    let temp_root = std::env::temp_dir().join("FancyZonesTrayUpdate");
+    if !workdir.starts_with(&temp_root) {
+        return Err("更新助手工作目录不在更新临时目录内".into());
+    }
+    Ok(HelperArgs {
+        old_pid,
+        app_dir,
+        new_dir,
+        workdir,
+    })
+}
+
+/// 更新助手入口（`--apply-update <旧 pid> <app 目录> <新目录> <工作目录>`）。
+pub fn helper_main(args: &[String]) -> i32 {
+    let HelperArgs {
+        old_pid,
+        app_dir,
+        new_dir,
+        workdir,
+    } = match parse_helper_args(args) {
+        Ok(parsed) => parsed,
+        Err(_) => return 2,
+    };
 
     wait_pid_exit(old_pid, Duration::from_secs(15));
     std::thread::sleep(Duration::from_millis(200));
@@ -146,4 +193,62 @@ fn wait_pid_exit(pid: u32, timeout: Duration) {
 
 fn launch(exe: &Path, dir: &Path) {
     let _ = Command::new(exe).current_dir(dir).spawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_root(tag: &str) -> PathBuf {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir()
+            .join("FancyZonesTrayUpdate")
+            .join(format!("helper-{tag}-{}-{stamp}", std::process::id()));
+        std::fs::create_dir_all(root.join("new")).unwrap();
+        std::fs::create_dir_all(root.join("app")).unwrap();
+        std::fs::write(root.join("new").join("FancyZonesTray.exe"), b"tray").unwrap();
+        std::fs::write(root.join("new").join("FancyZonesCore.exe"), b"core").unwrap();
+        std::fs::write(root.join("app").join("FancyZonesCore.exe"), b"core").unwrap();
+        root
+    }
+
+    fn args_for(root: &Path) -> Vec<String> {
+        vec![
+            "FancyZonesTray.exe".into(),
+            "1234".into(),
+            root.join("app").to_string_lossy().into_owned(),
+            root.join("new").to_string_lossy().into_owned(),
+            root.to_string_lossy().into_owned(),
+        ]
+    }
+
+    #[test]
+    fn helper_args_are_validated() {
+        let root = temp_root("args");
+        let args = args_for(&root);
+        let parsed = parse_helper_args(&args).unwrap();
+        assert_eq!(parsed.old_pid, 1234);
+        assert_eq!(parsed.new_dir, root.join("new"));
+
+        assert!(parse_helper_args(&args[..4]).is_err());
+        let mut bad_pid = args.clone();
+        bad_pid[1] = "0".into();
+        assert!(parse_helper_args(&bad_pid).is_err());
+        let mut bad_pid_text = args.clone();
+        bad_pid_text[1] = "abc".into();
+        assert!(parse_helper_args(&bad_pid_text).is_err());
+
+        let mut missing_new = args.clone();
+        missing_new[3] = root.join("missing").to_string_lossy().into_owned();
+        assert!(parse_helper_args(&missing_new).is_err());
+
+        let mut outside = args.clone();
+        outside[4] = std::env::temp_dir().to_string_lossy().into_owned();
+        assert!(parse_helper_args(&outside).is_err());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

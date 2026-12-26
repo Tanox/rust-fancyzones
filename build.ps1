@@ -11,6 +11,14 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $app = Join-Path $root 'app'
 $crate = Join-Path $root 'Cargo.toml'
+# 版本号单一来源：Cargo.toml [package] version（独立版包名带版本号，防止旧包被按名误选）
+$version = ''
+$inPackage = $false
+foreach ($line in Get-Content -LiteralPath $crate) {
+    if ($line -match '^\s*\[(.+)\]\s*$') { $inPackage = ($Matches[1] -eq 'package'); continue }
+    if ($inPackage -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $version = $Matches[1]; break }
+}
+if (-not $version) { throw '无法从 Cargo.toml 读取版本号' }
 $bin = Join-Path $root 'target\release\fancyzones-tray.exe'
 $coreBin = Join-Path $root 'target\release\fancyzones-core.exe'
 $appExe = Join-Path $app 'FancyZonesTray.exe'
@@ -134,7 +142,7 @@ Write-Host ("完成：{0}  （{1} MB / {2} 个文件）" -f $app, [math]::Round(
 if (-not $NoZip) {
     $dist = Join-Path $root 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $zip = Join-Path $dist 'fancyzones-standalone.zip'
+    $zip = Join-Path $dist "FancyZonesTray-v$version-windows-x64-standalone.zip"
     Compress-Archive -Path (Join-Path $app '*') -DestinationPath $zip -Force
     Write-Host ("发版包：{0}（{1} MB）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1))
 }

@@ -89,7 +89,8 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
     let bak = backup_file();
 
     let mut root = load_or_restore()?;
-    if file.exists() {
+    let had_old = file.exists();
+    if had_old {
         fs::copy(&file, &bak).map_err(|e| format!("备份 applied-layouts.json 失败：{e}"))?;
     }
 
@@ -119,13 +120,28 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
         next.push(build_entry(None, layout, monitor));
     }
 
-    let obj = root.as_object_mut().expect("parse_root 已保证是对象");
+    let Some(obj) = root.as_object_mut() else {
+        return Err("applied-layouts.json 根节点不是对象".into());
+    };
     obj.insert("applied-layouts".into(), Value::Array(next));
 
     let json = serde_json::to_string_pretty(&root).map_err(|e| format!("序列化失败：{e}"))?;
     let tmp = PathBuf::from(format!("{}.tmp", file.display()));
-    fs::write(&tmp, json).map_err(|e| format!("写入临时文件失败：{e}"))?;
-    fs::copy(&tmp, &file).map_err(|e| format!("覆盖 applied-layouts.json 失败：{e}"))?;
+    fs::write(&tmp, &json).map_err(|e| format!("写入临时文件失败：{e}"))?;
+    let staged = fs::read_to_string(&tmp).map_err(|e| format!("回读临时文件失败：{e}"))?;
+    if staged != json || parse_root(&staged).is_err() {
+        let _ = fs::remove_file(&tmp);
+        return Err("临时文件回读校验失败".into());
+    }
+    if let Err(err) = fs::copy(&tmp, &file) {
+        let _ = fs::remove_file(&tmp);
+        if had_old {
+            let _ = fs::copy(&bak, &file);
+        }
+        return Err(format!(
+            "覆盖 applied-layouts.json 失败（已尝试从备份恢复）：{err}"
+        ));
+    }
     let _ = fs::remove_file(&tmp);
 
     match verify(&file, layout, monitor) {
@@ -176,7 +192,9 @@ fn verify(file: &PathBuf, layout: &LayoutView, monitor: &Monitor) -> Result<(), 
         if !uuid_ok {
             return Err("目标显示器的条目 uuid 不匹配".into());
         }
-        let a = applied.unwrap();
+        let Some(a) = applied else {
+            return Err("目标显示器的条目缺少 applied-layout".into());
+        };
         let type_ok = text(a.get("type")) == layout.apply_type;
         let count_ok = number(a.get("zone-count"), -1) == layout.zone_count;
         let radius_ok = number(a.get("sensitivity-radius"), -1) == layout.sensitivity_radius;

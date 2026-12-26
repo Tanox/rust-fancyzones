@@ -24,6 +24,9 @@ pub fn run(args: &[String]) -> bool {
         return true;
     }
     let mut store = Store::load();
+    if let Some(err) = store.load_error() {
+        out(&format!("配置读取异常：{err}\n"));
+    }
 
     if has("--get") {
         out(&format!("配置文件: {}\n", store::settings_file().display()));
