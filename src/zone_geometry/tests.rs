@@ -84,10 +84,28 @@ fn default_grid_and_rows() {
     approx(grid[3].left, 0.5);
     approx(grid[3].top, 0.5);
 
+    // Priority Grid 3 为本体预定义形状：25% / 50% / 25%
     let grid3 = default_zones("priority-grid", 3);
     assert_eq!(grid3.len(), 3);
-    approx(grid3[0].right, 1.0 / 3.0);
-    approx(grid3[2].left, 2.0 / 3.0);
+    approx(grid3[0].right, 0.25);
+    approx(grid3[1].left, 0.25);
+    approx(grid3[1].right, 0.75);
+    approx(grid3[2].left, 0.75);
+
+    // Priority Grid 2：左侧 2/3、右侧 1/3
+    let grid2 = default_zones("priority-grid", 2);
+    assert_eq!(grid2.len(), 2);
+    approx(grid2[0].right, 0.6667);
+    approx(grid2[1].left, 0.6667);
+
+    // Priority Grid 4：左列整列 + 中列整列 + 右上/右下
+    let grid4 = default_zones("priority-grid", 4);
+    assert_eq!(grid4.len(), 4);
+    approx(grid4[0].right, 0.25);
+    approx(grid4[1].right, 0.75);
+    approx(grid4[2].top, 0.0);
+    approx(grid4[2].bottom, 0.5);
+    approx(grid4[3].top, 0.5);
 }
 
 #[test]

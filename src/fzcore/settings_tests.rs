@@ -1,0 +1,77 @@
+use super::*;
+use crate::hotkey::Hotkey;
+use crate::store::Store;
+use serde_json::json;
+
+fn store_with(entries: &[(&str, serde_json::Value)]) -> Store {
+    let mut props = serde_json::Map::new();
+    for (key, value) in entries {
+        props.insert((*key).into(), json!({ "value": value }));
+    }
+    let root = json!({ "name": "FancyZones", "version": "1.0", "properties": props });
+    Store::from_text(&root.to_string()).unwrap()
+}
+
+#[test]
+fn defaults_when_keys_missing() {
+    let store = store_with(&[]);
+    let s = Settings::from_store(&store);
+    assert!(s.shift_drag);
+    assert!(s.show_zone_number);
+    assert_eq!(s.highlight_opacity, 50);
+    assert_eq!(s.zone_color, (170, 205, 255));
+    assert_eq!(s.editor_hotkey.code, 0xC0);
+    assert!(s.editor_hotkey.win && s.editor_hotkey.shift);
+}
+
+#[test]
+fn reads_values_and_clamps() {
+    let store = store_with(&[
+        ("fancyzones_shiftDrag", json!(false)),
+        ("fancyzones_overrideSnapHotkeys", json!(true)),
+        ("fancyzones_highlight_opacity", json!(150)),
+        ("fancyzones_overlappingZonesAlgorithm", json!(-3)),
+        ("fancyzones_zoneColor", json!("#F5FCFF")),
+        ("fancyzones_zoneBorderColor", json!("bad")),
+        (
+            "fancyzones_editor_hotkey",
+            json!({"win": true, "ctrl": true, "alt": false, "shift": false, "code": 192}),
+        ),
+    ]);
+    let s = Settings::from_store(&store);
+    assert!(!s.shift_drag);
+    assert!(s.override_snap_hotkeys);
+    assert_eq!(s.highlight_opacity, 100);
+    assert_eq!(s.overlapping_algorithm, 0);
+    assert_eq!(s.zone_color, (245, 252, 255));
+    assert_eq!(s.zone_border_color, (255, 255, 255));
+    let hk = Hotkey {
+        win: true,
+        ctrl: true,
+        alt: false,
+        shift: false,
+        code: 192,
+    };
+    assert_eq!(s.editor_hotkey, hk);
+}
+
+#[test]
+fn excluded_apps_split_and_match() {
+    let store = store_with(&[(
+        "fancyzones_excluded_apps",
+        json!("TaskMgr.exe\rwechatapp.exe\r"),
+    )]);
+    let s = Settings::from_store(&store);
+    assert_eq!(s.excluded_apps.len(), 2);
+    assert!(s.is_excluded("taskmgr.exe"));
+    assert!(s.is_excluded("TASKMGR"));
+    assert!(s.is_excluded("WeChatApp.EXE"));
+    assert!(!s.is_excluded("notepad.exe"));
+}
+
+#[test]
+fn parse_color_handles_formats() {
+    assert_eq!(parse_color("#112233", (0, 0, 0)), (0x11, 0x22, 0x33));
+    assert_eq!(parse_color("aabbcc", (0, 0, 0)), (0xaa, 0xbb, 0xcc));
+    assert_eq!(parse_color("#12", (1, 2, 3)), (1, 2, 3));
+}

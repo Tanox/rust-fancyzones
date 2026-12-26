@@ -10,6 +10,7 @@ use crate::layouts::LayoutView;
 
 mod defaults;
 mod parse;
+mod priority;
 #[cfg(test)]
 mod tests;
 
@@ -33,7 +34,8 @@ pub fn default_zones(kind: &str, zone_count: i32) -> Vec<ZoneRect> {
     match kind {
         "rows" => defaults::uniform_zones(count, 1),
         "columns" => defaults::uniform_zones(1, count),
-        "grid" | "priority-grid" => defaults::default_grid_zones(count),
+        "grid" => defaults::default_grid_zones(count),
+        "priority-grid" => priority::priority_grid_zones(count),
         "focus" => defaults::focus_zones(count),
         _ => Vec::new(),
     }

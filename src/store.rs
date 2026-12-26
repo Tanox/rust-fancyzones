@@ -23,13 +23,21 @@ impl Store {
     pub fn load() -> Self {
         let parsed = fs::read_to_string(settings_file())
             .ok()
-            .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+            .and_then(|text| Self::from_text(&text));
+        parsed.unwrap_or_else(|| Self::from_root(Value::Object(Map::new())))
+    }
 
-        let mut root = match parsed {
-            Some(Value::Object(map)) => Value::Object(map),
-            _ => Value::Object(Map::new()),
-        };
+    /// 从已读到的 JSON 文本构造（缺少 properties 时补空对象）。
+    pub fn from_text(text: &str) -> Option<Self> {
+        let value = serde_json::from_str::<Value>(text).ok()?;
+        if !value.is_object() {
+            return None;
+        }
+        Some(Self::from_root(value))
+    }
 
+    fn from_root(value: Value) -> Self {
+        let mut root = value;
         let obj = root.as_object_mut().unwrap();
         let has_props = obj
             .get("properties")
