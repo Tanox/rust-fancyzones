@@ -196,7 +196,7 @@ fn extract_archive(archive: &Path, dest: &Path) -> Result<(), String> {
 
 fn validate_payload(extracted: &Path) -> Result<(), String> {
     #[cfg(windows)]
-    let required = ["FancyZonesTray.exe", "PowerToys.FancyZones.exe"];
+    let required = ["FancyZonesTray.exe", "FancyZonesCore.exe"];
     #[cfg(not(windows))]
     let required = ["fancyzones-tray"];
     let missing: Vec<&str> = required

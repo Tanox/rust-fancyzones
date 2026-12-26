@@ -65,7 +65,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tray_menu_exit", "退出"),
     ("tray_exit_title", "退出 FancyZones"),
     ("tray_exit_ask", "同时关闭 FancyZones 吗？"),
-    ("tray_no_fz", "找不到 PowerToys.FancyZones.exe"),
+    ("tray_no_fz", "找不到 FancyZonesCore.exe"),
     (
         "tray_no_fz_body",
         "请把本程序放在 FancyZones 独立版同一目录。当前目录：{0}",

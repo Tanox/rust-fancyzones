@@ -47,7 +47,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tray_menu_exit", "終了"),
     ("tray_exit_title", "FancyZones を終了"),
     ("tray_exit_ask", "FancyZones も同時に終了しますか？"),
-    ("tray_no_fz", "PowerToys.FancyZones.exe が見つかりません"),
+    ("tray_no_fz", "FancyZonesCore.exe が見つかりません"),
     ("tray_no_fz_body", "このプログラムをスタンドアロン版 FancyZones と同じフォルダーに配置してください。現在のフォルダー: {0}"),
     ("tray_start_failed", "FancyZones の起動に失敗しました"),
     ("tray_start_failed_body", "ShellExecute が失敗しました"),

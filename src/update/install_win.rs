@@ -96,7 +96,7 @@ pub fn helper_main(args: &[String]) -> i32 {
     wait_pid_exit(old_pid, Duration::from_secs(15));
     std::thread::sleep(Duration::from_millis(200));
     for _ in 0..2 {
-        crate::platform::kill_by_name("PowerToys.FancyZones");
+        crate::platform::kill_by_name("FancyZonesCore");
         crate::platform::kill_by_name("PowerToys.FancyZonesEditor");
         std::thread::sleep(Duration::from_millis(250));
     }

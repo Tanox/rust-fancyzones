@@ -47,7 +47,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tray_menu_exit", "Exit"),
     ("tray_exit_title", "Exit FancyZones"),
     ("tray_exit_ask", "Also close FancyZones?"),
-    ("tray_no_fz", "PowerToys.FancyZones.exe not found"),
+    ("tray_no_fz", "FancyZonesCore.exe not found"),
     ("tray_no_fz_body", "Place this program in the same folder as the standalone FancyZones build. Current folder: {0}"),
     ("tray_start_failed", "Failed to start FancyZones"),
     ("tray_start_failed_body", "ShellExecute failed"),

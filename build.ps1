@@ -12,6 +12,7 @@ $root = $PSScriptRoot
 $app = Join-Path $root 'app'
 $crate = Join-Path $root 'Cargo.toml'
 $bin = Join-Path $root 'target\release\fancyzones-tray.exe'
+$coreBin = Join-Path $root 'target\release\fancyzones-core.exe'
 $appExe = Join-Path $app 'FancyZonesTray.exe'
 # 临时文件统一入口（规范见 docs/temp-files.md）：脚本中间产物、测试输出一律进这里
 $tmp = Join-Path $root '.tmp'
@@ -30,7 +31,7 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 # 正在运行的托盘会锁住 app\FancyZonesTray.exe，覆盖不了（报错是拒绝访问，看不出根因），
 # 所以先停机。只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。
-Write-Host '[1/4] 检查运行中的托盘'
+Write-Host '[1/4] 检查运行中的托盘与本体'
 $running = @(Get-Process -Name 'FancyZonesTray' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
 if ($running.Count -gt 0) {
@@ -39,7 +40,14 @@ if ($running.Count -gt 0) {
     Start-Sleep -Milliseconds 300
 }
 else {
-    Write-Host '      没有需要结束的实例'
+    Write-Host '      没有需要结束的托盘实例'
+}
+$coreRunning = @(Get-Process -Name 'FancyZonesCore' -ErrorAction SilentlyContinue |
+    Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
+if ($coreRunning.Count -gt 0) {
+    Write-Host ("      结束 {0} 个本体进程（构建要替换 app\FancyZonesCore.exe）" -f $coreRunning.Count)
+    foreach ($p in $coreRunning) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
+    Start-Sleep -Milliseconds 300
 }
 
 Write-Host '[2/4] cargo build --release'
@@ -52,12 +60,18 @@ finally {
     Pop-Location
 }
 if (-not (Test-Path -LiteralPath $bin)) { throw "没有产物：$bin" }
+if (-not (Test-Path -LiteralPath $coreBin)) { throw "没有产物：$coreBin" }
 
 # crate 名是 fancyzones-tray，对外仍叫 FancyZonesTray.exe（自启快捷方式、旧配置都按这个名字找）
 Copy-Item -LiteralPath $bin -Destination $appExe -Force
+# Rust 本体：cargo 产物 fancyzones-core.exe → 发行名 FancyZonesCore.exe
+Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'FancyZonesCore.exe') -Force
+# 旧 C++ 本体已被 Rust 本体替代，不再随包分发
+$legacyCore = Join-Path $app 'PowerToys.FancyZones.exe'
+if (Test-Path -LiteralPath $legacyCore) { Remove-Item -LiteralPath $legacyCore -Force }
 
-# 运行时（FancyZones 主程序 + 编辑器）不在这里编译，缺失时从已有目录补
-$required = @('PowerToys.FancyZones.exe', 'PowerToys.FancyZonesEditor.exe')
+# 编辑器（WPF）不在这里编译，缺失时从已有独立版目录补
+$required = @('PowerToys.FancyZonesEditor.exe')
 $missing = $required | Where-Object { -not (Test-Path (Join-Path $app $_)) }
 
 if ($missing) {
@@ -69,8 +83,8 @@ if ($missing) {
         if (Test-Path -LiteralPath $candidate -PathType Container) { $src = (Resolve-Path -LiteralPath $candidate).Path }
         else { throw "RuntimeSource 不存在或不是目录：$candidate" }
         if ($src -eq [System.IO.Path]::GetPathRoot($src)) { throw "拒绝以盘符根目录作为复制源：$src" }
-        if (-not (Test-Path -LiteralPath (Join-Path $src 'PowerToys.FancyZones.exe'))) {
-            throw "RuntimeSource 里没有 PowerToys.FancyZones.exe，看起来不是独立版目录：$src"
+        if (-not (Test-Path -LiteralPath (Join-Path $src 'PowerToys.FancyZonesEditor.exe'))) {
+            throw "RuntimeSource 里没有 PowerToys.FancyZonesEditor.exe，看起来不是独立版目录：$src"
         }
     }
 
@@ -79,8 +93,8 @@ if ($missing) {
         Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {
             $relative = $_.FullName.Substring($src.Length).TrimStart('\')
             if ([string]::IsNullOrWhiteSpace($relative)) { return }
-            # 外壳自己那份不许被源目录覆盖
-            if ($relative -ieq 'FancyZonesTray.exe') { return }
+            # 外壳与 Rust 本体不许被源目录覆盖；旧 C++ 本体也不再复制
+            if ($relative -ieq 'FancyZonesTray.exe' -or $relative -ieq 'FancyZonesCore.exe' -or $relative -ieq 'PowerToys.FancyZones.exe') { return }
             $target = Join-Path $app $relative
             $targetFull = [System.IO.Path]::GetFullPath($target)
             if (-not $targetFull.StartsWith([System.IO.Path]::GetFullPath($app), [StringComparison]::OrdinalIgnoreCase)) {
@@ -91,7 +105,7 @@ if ($missing) {
         }
     }
     else {
-        Write-Warning ("缺少 {0}；用 -RuntimeSource 指定已有独立版目录，或先把 FancyZones 本体编好放进来" -f ($missing -join ', '))
+        Write-Warning ("缺少 {0}；用 -RuntimeSource 指定已有独立版目录，或先把编辑器放进来" -f ($missing -join ', '))
     }
 }
 else {
