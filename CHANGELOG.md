@@ -6,6 +6,13 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.25] - 2026-12-26
+
+### 变更
+
+- **CI 放宽 macOS 阻塞**（`.github\workflows\build.yml`）：将 macOS 从 `check` / `build` 矩阵拆出为独立的 `check-macos` 与 `build-macos` 作业并设 `continue-on-error: true`（非阻塞）；`release` 仅依赖 `version` / `check` / `build`（Windows/Linux），因此即使 macOS hosted runner 容量不足导致 macOS 作业排队被取消，tag 仍会正常生成 `SHA256SUMS.txt` 并发布 Windows/Linux 归档 Release。macOS 作业在 runner 可用时照常运行并上传 macOS 归档。
+- 重新打 tag `v2.0.25` 触发发布流程（`tag v2.0.22` 因 macOS 作业被取消导致 `release` skipped、未产出 Release）；Windows 完整独立包 `dist\fancyzones-standalone.zip` 另行上传到该 Release。
+
 ## [2.0.24] - 2026-12-26
 
 ### 变更

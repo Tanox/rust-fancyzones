@@ -138,12 +138,14 @@ app\FancyZonesTray.exe --path
 
 ### 跨平台工作流（GitHub Actions + 本地打包）
 
-`.github\workflows\build.yml` 分四个作业：
+`.github\workflows\build.yml` 分六个作业：
 
 - `version`：从 `Cargo.toml` 读取版本号（唯一来源），校验 `Cargo.lock` 一致、推送 tag 时 `v<版本>` 与之一致；
-- `check`：`windows-latest` / `macos-latest` / `ubuntu-latest` 跑 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、`cargo build --locked`（非 Windows 追加 `--version` 冒烟）；
-- `build`：6 个目标的 release 构建与打包，上传 Actions Artifacts；
-- `release`：仅在推送 `v*` tag 时汇总产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release（归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装）。
+- `check`：`windows-latest` / `ubuntu-latest` 跑 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、`cargo build --locked`；
+- `check-macos`：独立的 macOS 检查作业（`continue-on-error: true`，非阻塞，含 `--version` 冒烟），runner 容量不足被取消时不影响门禁与发布；
+- `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
+- `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release（不被 macOS runner 阻塞；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|

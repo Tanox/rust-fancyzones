@@ -2,9 +2,9 @@ name: CI
 
 # 跨平台构建工作流（Windows / macOS / Linux）：
 #   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
-#   2. check：三平台跑 fmt / clippy -D warnings / test / debug build（非 Windows 加 --version 冒烟）
-#   3. build：6 个目标 release 构建并打包 FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz
-#   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release
+#   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）；macOS 检查与构建独立为非阻塞作业
+#   3. build：Windows / Linux 4 目标 release 构建并打包 FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz
+#   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
 # Windows 完整独立版的 app\ 运行时（PowerToys 本体二进制）不在本仓库，CI 归档只含外壳，
 # 完整版仍需本机 build.ps1 组装；macOS 原生面板与 Linux 共享 CLI 随各平台二进制发布。
 
@@ -69,7 +69,6 @@ jobs:
       matrix:
         os:
           - windows-latest
-          - macos-latest
           - ubuntu-latest
     steps:
       - name: Checkout
@@ -110,6 +109,51 @@ jobs:
             exit 1
           fi
 
+  # macOS hosted runner 常因容量不足长时间排队后被取消，独立为非阻塞作业，不阻塞发布。
+  check-macos:
+    name: Check (macos-latest)
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: check-macos-latest
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build (debug)
+        run: cargo build --locked
+
+      - name: Version smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(./target/debug/fancyzones-tray --version)"
+          echo "$out"
+          expected="fancyzones-tray ${{ needs.version.outputs.version }}"
+          if [[ "$out" != "$expected" ]]; then
+            echo "::error::--version 输出不符：期望 '$expected'，实际 '$out'"
+            exit 1
+          fi
+
   build:
     name: Build (${{ matrix.target }})
     needs: version
@@ -128,16 +172,6 @@ jobs:
             target: aarch64-pc-windows-msvc
             platform: windows
             arch: arm64
-            archive: zip
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            platform: macos
-            arch: arm64
-            archive: zip
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            platform: macos
-            arch: x64
             archive: zip
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
@@ -183,6 +217,54 @@ jobs:
 
       - name: Package (macOS / Linux)
         if: runner.os != 'Windows'
+        shell: bash
+        run: bash scripts/package.sh '${{ matrix.target }}' '${{ needs.version.outputs.version }}'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FancyZonesTray-${{ matrix.target }}
+          path: dist/FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # macOS 构建独立为非阻塞作业：runner 可用时产出归档，被取消/失败不影响 Windows/Linux 发布。
+  build-macos:
+    name: Build (${{ matrix.target }})
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            platform: macos
+            arch: arm64
+            archive: zip
+          - target: x86_64-apple-darwin
+            platform: macos
+            arch: x64
+            archive: zip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build release
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package (macOS)
         shell: bash
         run: bash scripts/package.sh '${{ matrix.target }}' '${{ needs.version.outputs.version }}'
 
