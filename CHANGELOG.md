@@ -6,6 +6,22 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.41] - 2026-12-26
+
+### 修复（P1 可靠性批次，T-22）
+
+- **热加载与写盘竞态**：热加载指纹由 `(mtime, len)` 改为内容指纹（长度 + FNV-1a 哈希，`src\fzcore\watch.rs`），可识别同长度改写与覆盖过半截内容；解析失败时 `reload_settings` / `reload_applied` 跳过本轮保留旧状态（新增 `Settings::try_load`、`json_util::read_array_checked`、`applied::try_load_entries`），避免半截文件被当成空配置覆盖运行状态；`settings.json` / `applied-layouts.json` 覆盖写与从 `.bak` 恢复统一走 `store::replace_verified`（临时文件回读校验 + 覆盖后回读校验），恢复不再破坏备份、不再残留临时文件。
+- **窗口销毁清理全局表**：`drag::on_destroy` 无条件清理 `state.snapped`、`RESTORE_SIZES`、`TRANSPARENCY`（新增 `window_move::forget_window`），避免系统复用 HWND 时残留记录污染新窗口与表无限增长。
+- **滑块子类化写错槽位**：`src\ui_open.rs` 改为把旧窗口过程写入 `GWLP_USERDATA`、把 `track_proc` 写入 `GWLP_WNDPROC`（原先把回调地址写进 `GWLP_USERDATA`，未真正子类化）；滚轮现在转发给滚动容器，不再误改不透明度。
+- **热键冲突保存丢改动**：`ui_form_save::save` 改为先热键冲突预检、通过后才写内存 `Store`，并返回是否落盘成功；`WM_CLOSE` 在保存失败（冲突/写盘失败）时保留窗口，不再无条件销毁丢失未保存内容。
+- **标签切换滚动钳制**：`layout` 按当前页内容高度钳制 `scroll_y` 并回写 `tab_scroll`（`clamp_scroll`）；`WM_DPICHANGED` 同步按 DPI 比例换算滚动位置（`rescale_scroll` / `scale_scroll`）；布局计算拆出 `src\ui_form_layout_paint.rs`，`src\ui_form_layout.rs` 212 → 163 行，全仓库源码文件均回到 200 行以内。
+- **`WM_VSCROLL` 截获子控件滚动条**：`scroll_proc` 仅在 `lparam == 0`（容器自身滚动条）时滚动页面，子控件（列表/多行编辑）的滚动条消息交回 `DefWindowProcW`。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（65 passed，新增 10 个测试：`json_util` 3、`fzcore::watch` 2、`fzcore::settings` 1、`store` 1、`fzcore::window_move` 1、`ui_tabs` 2）。
+- `.tmp` 隔离配置 UI 探针（`FANCYZONES_CONFIG_DIR` 指向空目录，不触碰真实配置）：滑块滚轮转发使容器 `nPos 0 → 60` 且滑块位置保持 50 不变；`WM_VSCROLL` 带列表句柄 `lparam` 不滚动（0 → 0）、带 `lparam=0` 正常滚动（0 → 28）；滚动到页底（125）后切到最后一页，`nMax=384`、`page=385`、`nPos=0` 已钳制。
+
 ## [2.0.40] - 2026-12-26
 
 ### 修复（全面审查 P0 三项）

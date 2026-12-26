@@ -4,6 +4,17 @@
 
 ## 上轮停在哪
 
+**第 31 轮（2026-12-26）**：P1 可靠性修复批次（T-22，v2.0.41）。要点：
+
+- 修复 1（热加载与写盘竞态）：`src\fzcore\watch.rs` 指纹改内容指纹（长度 + FNV-1a 哈希），识别同长度改写与半截覆盖；`Settings::try_load` / `json_util::read_array_checked` / `try_load_entries` 在解析失败时返回 `None`，`reload_settings` / `reload_applied` 跳过本轮保留旧状态；新增 `store::replace_verified`（临时文件回读校验 + 覆盖后回读校验，不碰 `.bak`），`write_verified`、`Store::recover_or_error`、`applied::apply_layout`、`applied_io` 恢复路径统一改用，恢复不再破坏备份。
+- 修复 2（窗口销毁清理全局表）：`drag::on_destroy` 无条件清 `state.snapped`，并调 `window_move::forget_window` 清 `RESTORE_SIZES` / `TRANSPARENCY`（防 HWND 复用污染与表无限增长）。
+- 修复 3（滑块子类化）：`ui_open.rs` 把旧窗口过程写 `GWLP_USERDATA`、`track_proc` 写 `GWLP_WNDPROC`（此前写错槽位，`track_proc` 为死代码）。
+- 修复 4（热键冲突丢改动）：`ui_form_save::save` 先预检冲突再改内存 `Store`，返回 `bool`；`WM_CLOSE` 保存失败时保留窗口；`ID_SAVE` 忽略返回值。
+- 修复 5（标签滚动钳制）：`layout` 用 `clamp_scroll` 钳制 `scroll_y` 并回写 `tab_scroll`；`WM_DPICHANGED` 经 `rescale_scroll`/`scale_scroll` 按 DPI 比例换算；拆分 `src\ui_form_layout_paint.rs`（重绘 + 滚动条同步），`ui_form_layout.rs` 212 → 163 行，**全仓库无文件超过 200 行**。
+- 修复 6（`WM_VSCROLL` 截获子控件）：`scroll_proc` 仅 `lparam == 0` 时滚动容器，其余交 `DefWindowProcW`。
+- 验证：fmt / clippy `-D warnings` / test（65 passed，新增 10：`json_util` 3、`fzcore::watch` 2、`fzcore::settings` 1、`store` 1、`fzcore::window_move` 1、`ui_tabs` 2）；`.tmp` 隔离配置 UI 探针 7/7 通过（滑块滚轮转发滚动 0→60 且滑块位置 50 不变；`WM_VSCROLL` 带列表句柄 lparam 不滚、lparam=0 滚 0→28；页底 125 切末页 nPos=0、nMax=384）；未重跑 `build.ps1`/`app\` 更新。
+- 探针坑：`TCM_GETCURSEL` = `0x130B`（不是 `0x130A`）；向页签 `SendMessageW(WM_KEYDOWN, VK_RIGHT)` 可切换页并触发 `TCN_SELCHANGE`（无需真实焦点）。
+
 **第 30 轮（2026-12-26）**：全面审查后修复 P0 三项（v2.0.40）。要点：
 
 - 审查基线：`cargo fmt --check` / `clippy --offline --locked --all-targets -- -D warnings` / `test --offline --locked` 全绿（49 passed）；识别出严重项：窗口过程 `&mut` 跨模态重入 UB、`WH_KEYBOARD_LL` 回调同步重 I/O 可被系统静默摘钩、CI `-standalone.zip` 缺 `FancyZonesCore.exe` 致自更新必败、自更新缺签名（T-18 受阻）。
@@ -90,14 +101,16 @@
 | v2.0.37 | 审查建议落地：配置备份恢复/校验写入、整数防截断、更新包解压与下载体积校验、更新源 HTTPS、资产版本化命名、毒锁恢复、日志轮转、MSRV/Dependabot/Actions 固定 SHA/RustSec 审计 |
 | v2.0.38 | T-19 源码拆分：共享 lib 收敛双二进制入口，`ui.rs`/`tray.rs`/`fzcore`/`platform`/`update` 按职责拆分子模块并外置测试，`src\` 130 文件 / 0 个超 200 行 |
 | v2.0.39 | T-20 设置窗口改为 4 个标签页（原生 `SysTabControl32`，按页分组显隐 + 按页滚动范围 + 每页滚动位置记忆）；T-21 修复 `.gitignore` 的 `bin/` 误忽略 `src\bin\` 导致第二二进制入口从未入库的严重缺陷 |
+| v2.0.40 | 全面审查 P0 三项：模态重入 UB 守卫（`reentry.rs`）、键盘钩子异步化（`WM_APP_KB_KEY`）、CI 归档补 `FancyZonesCore.exe` 并改名非 standalone + 更新包校验编辑器；拆分 `ui_classes.rs` |
+| v2.0.41 | T-22 P1 可靠性修复：热加载内容指纹与解析失败跳过、`replace_verified` 统一覆盖/恢复、`on_destroy` 清理全局表、滑块子类化槽位修正、保存预检顺序与 `WM_CLOSE` 保留窗口、标签滚动钳制与 DPI 换算、`WM_VSCROLL` lparam 过滤；拆出 `ui_form_layout_paint.rs`，全仓库 ≤200 行 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.40`（`app.manifest` = `2.0.40.0`）。
-- 远端：`origin/main` = `d9677f3`（v2.0.38 推送成功，`675ee5c..449f6c8` + `d9677f3` 补记）；v2.0.39（`fe291cb`）与 v2.0.40（`4fb0858`/`bc68bb2`/`e9a78c2` + 本轮收尾提交）均仅在本地，**尚未推送**。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.40 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.41`（`app.manifest` = `2.0.41.0`）。
+- 远端：`origin/main` = `fb3ae82`（v2.0.40 收尾，已推送）；v2.0.41 收尾提交仅在本地，**尚未推送**。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.41 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
-- 任务盘点：`docs\TASKS.md` 未完成区为空（T-19 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
+- 任务盘点：`docs\TASKS.md` 未完成区为空（T-22 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
 
 ## 基线数字（下一轮开工前对照）
 
@@ -106,7 +119,7 @@
 | 构建 | 最近成功：`cargo build --release --offline --locked`（v2.0.38，target release 托盘 `fancyzones-tray.exe` 464,896 / 本体 `fancyzones-core.exe` 340,480 字节）；`app\` 仍为 v2.0.34 产物未重跑 `build.ps1`：214.7 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；旧 `dist\fancyzones-standalone.zip` 90,429,795 字节（v2.0.37 起改为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 452,096 字节（约 441 KB，v2.0.34 产物；含自动更新功能），单文件，不需要 .NET 运行时 |
 | 本体二进制 | `app\FancyZonesCore.exe` 335,872 字节（Rust 本体，T-13，v2.0.34 产物） |
-| 源码规模 | `src\` v2.0.40 为 134 个 `.rs` / 14,340 行（新增 `reentry.rs`、`fzcore\keyboard_tests.rs`、`ui_classes.rs`）；仅 `ui_form_layout.rs` 212 行超 200 行（待后续拆分）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 源码规模 | `src\` v2.0.41 为 138 个 `.rs` / 14,682 行（新增 `json_util_tests.rs`、`fzcore\watch_tests.rs`、`fzcore\window_move_tests.rs`、`ui_form_layout_paint.rs`）；**无文件超过 200 行**（最大 `fzcore\window_move.rs` 191 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -116,7 +129,7 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 55 passed（v2.0.40 新增 `reentry` 1、`keyboard_tests` 4、`update::tests` 更新包 payload 1；二进制目标 0 个） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 65 passed（v2.0.41 新增 `json_util` 3、`fzcore::watch` 2、`fzcore::settings` 1、`store` 1、`fzcore::window_move` 1、`ui_tabs` 2；二进制目标 0 个） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑
@@ -125,7 +138,7 @@
 
 - **源码结构与子模块**（v2.0.38）：全部模块只在 `src\lib.rs` 声明一次，两个二进制是薄入口（`main.rs` → `run_tray()`，`bin\fancyzones_core.rs` → `fzcore::app::run(&args)`），不要再给第二个二进制补 `#[path]` 重复声明，也不要在 `src\` 新增超过 200 行的源码文件。
 - **`#[path]` 子模块的路径与可见性**：通过 `#[path = "sub.rs"] mod sub;` 声明的子模块，其 `super::` 指向声明文件的模块而非所在目录（`fzcore\*.rs` 拆出模块内 `use super::xxx` 会报 E0432，需用 `crate::fzcore::xxx` 绝对路径）；跨子模块调用需 `pub(super)`（结构体字段、`unsafe extern "system" fn` 窗口过程同理），`#[path]` 外置测试访问私有符号用 `use super::子模块::{...}`。
-- 测试外置文件（`cli_tests.rs`、`store_tests.rs`、`fzcore\settings_tests.rs`、`fzcore\zones_tests.rs`、`update\*_tests.rs`）由所属模块尾部 `#[cfg(test)] #[path = "..."] mod tests;` 挂载，新增测试继续放对应 `*_tests.rs`。
+- 测试外置文件（`cli_tests.rs`、`json_util_tests.rs`、`store_tests.rs`、`fzcore\settings_tests.rs`、`fzcore\zones_tests.rs`、`fzcore\watch_tests.rs`、`fzcore\window_move_tests.rs`、`update\*_tests.rs`）由所属模块尾部 `#[cfg(test)] #[path = "..."] mod tests;` 挂载，新增测试继续放对应 `*_tests.rs`。
 - **构建前有托盘在跑就必挂**：`build.ps1` 已自动处理；手工 `Copy-Item target\release\... app\` 前先自己关掉。
 - **`build.ps1` 必须带 UTF-8 BOM**：Windows PowerShell 5.1 读无 BOM 的 UTF-8 会把中文按 GBK 解析报语法错。
 - **PS 5.1 `Get-ChildItem -LiteralPath ... -Include` 会失效并匹配所有文件**：清理 `*.pdb` 必须用 `-Filter '*.pdb'`（曾因此清空 `app\` 只剩 2 个文件）。
@@ -138,7 +151,7 @@
 - **CLI 恒返回 0**：判断成败只能看输出内容。
 - **Windows 上 `--version` / `--help` 不在 CLI 里**（仅 `cross_platform.rs` 非 Windows 入口处理）：给 `app\FancyZonesTray.exe` 传 `--version` 会落回启动托盘并常驻；验收冒烟用 `--get` / `--layouts` / `--monitors` / `--path` / `--check-update`。
 - **写 `settings.json` 必须走 `store::Store`**：它负责 `.bak`、临时文件替换、保留未知键（本体要求 `properties.<id>.value` 包装）；主文件损坏自动从 `.bak` 恢复并写回，双损坏时 `load_error` 记录原因且 `save` 拒绝覆盖（v2.0.37）。
-- **写 `applied-layouts.json` 必须用 `fs::copy` 覆盖而不是 `rename`**（`rename` 不触发本体 FileWatcher 热加载）；`type`/`zone-count`/`sensitivity-radius` 与布局不一致时本体静默回落默认布局，写后回读校验不可省。
+- **写 `applied-layouts.json` 必须复制覆盖而不是 `rename`**（`rename` 不触发本体 FileWatcher 热加载）；统一走 `store::replace_verified`（临时文件回读校验 + 覆盖后回读校验），`type`/`zone-count`/`sensitivity-radius` 与布局不一致时本体静默回落默认布局，写后回读校验不可省。
 - **进程名匹配要兼容 `.exe`**：`PROCESSENTRY32W.szExeFile` 含扩展名，按名查/杀统一走 `platform::exe_name_matches`（`src\platform\win_process.rs`），勿直接 `eq_ignore_ascii_case`。
 - **测试要用 `FANCYZONES_CONFIG_DIR`**：指到 `.tmp\config-test\` 副本，测完清理；动自启前备份 `FancyZones.lnk`，测完还原（同机只能有一个托盘，互斥量 `Local\FancyZonesTray_SingleInstance`）。
 

@@ -10,11 +10,9 @@ use crate::hotkey::Hotkey;
 #[path = "store_io.rs"]
 mod store_io;
 pub(crate) use store_io::replace_verified;
-use store_io::write_verified;
+use store_io::{backup_path, write_verified};
 #[path = "store_read.rs"]
 mod store_read;
-#[cfg(test)]
-use store_io::backup_path;
 
 /// 配置目录（按平台分流：Windows `%LOCALAPPDATA%\...\FancyZones`，macOS/Linux 见 `platform\`）。
 pub fn config_dir() -> std::path::PathBuf {

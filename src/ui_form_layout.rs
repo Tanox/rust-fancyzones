@@ -1,7 +1,6 @@
 //! 设置面板布局计算：标签栏、按钮栏、分组框与各控件位置和滚动范围。
 
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use super::tabs::{clamp_scroll, page_groups, TAB_BAR_H};

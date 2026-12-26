@@ -5,13 +5,13 @@
 
 ## 未完成
 
-- **T-22 P1 可靠性修复批次**（2026-12-26）：审查识别的六项 P1 可靠性/交互缺陷——① 热加载指纹与写盘竞态（`watch.rs` 只比 `(mtime,len)` 且解析失败替换基线、`store_io.rs`/`applied.rs`/`store.rs` 用 `fs::copy` 非原子覆盖、`json_util.rs` 解析失败返回空数组）；② 窗口销毁未清 `state.snapped`/`RESTORE_SIZES`/`TRANSPARENCY`（`drag.rs::on_destroy`）；③ 滑块子类化写入 `GWLP_USERDATA` 而非 `GWLP_WNDPROC`，滚轮误改不透明度；④ 热键冲突保存先改内存后预检导致丢改动、`WM_CLOSE` 无条件销毁窗口；⑤ 标签切换 `scroll_y` 未按内容高度钳制（`ui_tabs.rs`/`ui_form_layout.rs`/`WM_DPICHANGED`）；⑥ `WM_VSCROLL` 未检查 `lparam` 截获子控件滚动条（`ui_scroll.rs`）。验收：fmt/clippy `-D warnings`/test 全绿，新增单测覆盖各修复点，版本 2.0.41。
-
-（T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认，受阻项见下。）
+（当前无未完成项；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认，受阻项见下。）
 
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
+
+- **T-22 P1 可靠性修复批次**（2026-12-26，v2.0.41）：修复审查识别的六项 P1 缺陷——① 热加载指纹改内容哈希（长度 + FNV-1a），解析失败跳过本轮保留旧状态（`Settings::try_load` / `read_array_checked` / `try_load_entries`），`replace_verified` 统一 `settings.json` 与 `applied-layouts.json` 校验覆盖与备份恢复；② `drag::on_destroy` 无条件清理 `state.snapped` / `RESTORE_SIZES` / `TRANSPARENCY`（`window_move::forget_window`）；③ 滑块子类化写对槽位（旧过程存 `GWLP_USERDATA`、`track_proc` 写 `GWLP_WNDPROC`），滚轮转发容器不再误改不透明度；④ `ui_form_save::save` 先冲突预检后写内存并返回 `bool`，`WM_CLOSE` 失败时保留窗口；⑤ 标签页 `layout` 钳制 `scroll_y` 并回写 `tab_scroll`，`WM_DPICHANGED` 按 DPI 换算；拆出 `ui_form_layout_paint.rs`，全仓库源码 ≤200 行；⑥ `WM_VSCROLL` 仅 `lparam == 0` 处理容器自身滚动条。验证：fmt / clippy `-D warnings` / test（65 passed，新增 10）；`.tmp` 隔离配置 UI 探针 7/7 通过。
 
 - **T-21 修复 `src/bin` 源码目录被 `.gitignore` 误忽略**（2026-12-26，v2.0.39，严重缺陷）：`.gitignore` 的 `bin/` 模式（无前导斜杠）匹配任意层级目录，导致 `src\bin\fancyzones_core.rs` 从未进入任何提交——全新克隆后 `cargo build` 直接失败（`can't find bin 'fancyzones-core'`），`origin/main` 同样缺失该文件。修复：`bin/` 改为 `/bin/`、`obj/` 改为 `/obj/` 并补注释说明，源码文件补入库；已用 `git check-ignore` 与 `git status --ignored` 复核全仓库仅此一处误忽略。验证：全新 worktree（`git worktree add` 到空目录）克隆检出后 `cargo build --offline --locked` 成功。
 
