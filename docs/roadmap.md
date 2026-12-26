@@ -21,6 +21,7 @@
 - [x] 补齐剩余设置项（v2.0.16，T-5）：`settings-reference.md` 中 14 个未接入项全部进面板——按窗口位置判定与显示器旋转热键开关、5 个新增取色器、5 个整数输入（按范围 clamp），保存写回 `settings.json` 并保持键数/未知键；修复滚动容器吞掉子控件通知导致取色/套用/列表/编辑通知不生效的问题
 - [x] 完善多平台构建工作流（v2.0.19）：GitHub Actions `version`/`check`/`build`/`release` 四作业，三平台检查 + 六目标 release 归档（Windows/macOS/Linux × x64/ARM64，`FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`）+ `v*` tag 自动生成 `SHA256SUMS.txt` 发布 Release；本地复用 `scripts\package.ps1` / `scripts\package.sh`
 - [x] 编辑器 self-contained 发布（v2.0.20，T-3）：PowerToys 源码树 `build-fancyzones.ps1` 的 C# 组件与编辑发布改用 `SelfContained=true` + `win-x64`，布局编辑器自带 .NET 11.0.0 运行时（`includedFrameworks`）；`app\` 运行目录 39 文件/34.8 MB → 646 文件/215.4 MB，裸机与剥离 PATH 的干净环境可直接用热键拉起编辑器
+- [x] 应用内检查更新与在线安装（v2.0.26）：启动后延迟静默检查（新版仅气泡）、托盘菜单与设置面板手动检查入口；确认后应用内下载完整独立版 `fancyzones-standalone.zip`、强制校验 SHA256、安全解压、Windows 更新助手备份替换目录并重启托盘（失败回滚）；macOS/Linux 提供 `--check-update` / `--update` CLI 原子替换自身二进制
 - [ ] 多平台第二阶段（v2.0.11，T-10 阶段 2，macOS 原生界面与吸附后端）：代码已完成——`src\macos\`（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端，直接 FFI 零新依赖）、`zone_geometry\`（布局分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定写入）、`backend\macos.rs`、`--monitors`/`--apply-layout` macOS 分支；Windows 门禁通过，macOS 源码仅经本机 feature 模拟 clippy + 10 个单元测试。**剩余真机验收**（见下方待做 1）：macOS 编译链接、辅助功能授权、面板读写与拖窗吸附
 
 ## 待做

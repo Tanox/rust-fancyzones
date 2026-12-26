@@ -101,12 +101,14 @@ pub fn prepare(
         }
         None => HashMap::new(),
     };
-    if let Some(expected) = feed::expected_digest(&info.asset, &sums) {
-        let actual = sha256::file_hex(&archive).map_err(|e| format!("计算 SHA256 失败：{e}"))?;
-        if !actual.eq_ignore_ascii_case(expected.trim()) {
-            let _ = std::fs::remove_file(&archive);
-            return Err(format!("SHA256 校验失败：期望 {expected}，实际 {actual}"));
-        }
+    let Some(expected) = feed::expected_digest(&info.asset, &sums) else {
+        let _ = std::fs::remove_file(&archive);
+        return Err("更新源未提供 SHA256 校验值，已中止更新".into());
+    };
+    let actual = sha256::file_hex(&archive).map_err(|e| format!("计算 SHA256 失败：{e}"))?;
+    if !actual.eq_ignore_ascii_case(expected.trim()) {
+        let _ = std::fs::remove_file(&archive);
+        return Err(format!("SHA256 校验失败：期望 {expected}，实际 {actual}"));
     }
 
     if !progress(Stage::Extract, 0, 0) {
@@ -217,6 +219,8 @@ pub fn new_workdir() -> PathBuf {
 }
 
 /// 启动后延迟清理旧的更新临时目录（等更新助手进程退出并释放自身文件）。
+/// 目前仅 Windows 托盘启动时调用，非 Windows 平台保留共享实现避免死代码告警。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn cleanup_temp_later() {
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(4));

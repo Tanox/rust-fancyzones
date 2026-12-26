@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 19 轮（2026-12-26）**：应用内更新功能收尾、加固与文档同步（v2.0.27，含并行提交 `93ef0c2` 的后续修复）。要点：
+
+- 代码加固（在 `93ef0c2` 之上）：`src\update\http_win.rs` 的宽字符串补 NUL 终止符，并显式设置 `WINHTTP_OPTION_REDIRECT_POLICY_DEFAULT` 跟随 302 重定向（GitHub 资产直链会跳转对象存储）；`src\update\mod.rs` 的 SHA256 校验改为强制，发布缺少 `SHA256SUMS.txt` 与 `digest` 时直接中止更新；`cleanup_temp_later` 加 `#[cfg_attr(not(windows), allow(dead_code))]` 修复 Linux `clippy -D warnings` 失败（tag `v2.0.26` 的 CI：Windows 双架构、Linux 双架构、Check (windows-latest)、Version 均成功，但 `Check (ubuntu-latest)` job `160494790050` 因该 dead_code 失败，`Release` skipped、无 v2.0.26 Release）。
+- 验证：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（32 passed）、`cargo build --offline --locked` 在 v2.0.27 下全部通过。`.tmp\update-test` 本地 HTTP 模拟源（含 302 重定向）端到端：`--check-update` 发现 9.9.9 / 已最新 / 404 报错；`--update` 走 302 下载→校验→解压→载荷校验后在非独立版目录按预期报错并清理临时目录；错误校验值、缺失校验值、含 `../evil.txt` 的恶意 zip 均被拒绝且未写出目标外文件；测试服务器已停、临时目录已删。
+- 文档：CHANGELOG 新增 `[2.0.27]`（`[2.0.26]` 保留已推送 tag 的历史记录）；README 增补目录项、托盘「检查更新…」、更新机制说明、`--check-update`/`--update` 示例与已知限制；`docs\architecture.md` 增补 `update\` / `update_ui.rs` / `update_progress.rs` 模块行与更新链路；`docs\roadmap.md`、`docs\TASKS.md` 增完成项；`docs\STATE.md` 本轮记录。
+- 版本：tag `v2.0.26`（`b1867a8`）的 CI 因 Linux dead_code 失败未产出 Release；本轮在 `b1867a8` 之上将版本 bump 到 2.0.27，提交、推送并打 tag `v2.0.27` 重新走发布（Release 不被 macOS 阻塞），成功后重建并上传 `dist\fancyzones-standalone.zip`。
+
 **第 18 轮（2026-12-26）**：按用户选择放宽 CI 的 macOS 阻塞并重新走发布（v2.0.25）。要点：
 
 - `.github\workflows\build.yml`：`check` 矩阵缩为 `windows-latest` / `ubuntu-latest`；新增独立 `check-macos`（单作业，`continue-on-error: true`，含 `--version` 冒烟）；`build` 矩阵只留 Windows x64/ARM64 + Linux x64/ARM64；新增独立 `build-macos`（matrix 含 `aarch64-apple-darwin` / `x86_64-apple-darwin`，`continue-on-error: true`，同样上传 `FancyZonesTray-<target>` artifact）；`release` 的 `needs` 仍为 `[version, check, build]`，不被 macOS 作业阻塞。

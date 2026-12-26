@@ -129,6 +129,13 @@ fn fetch(
     let session = Handle::new(session_ptr, "WinHttpOpen")?;
     unsafe {
         let _ = WinHttpSetTimeouts(session.raw(), 15_000, 15_000, 60_000, 60_000);
+        // GitHub Release 资产会 302 到对象存储，必须显式允许跟随重定向
+        let policy = WINHTTP_OPTION_REDIRECT_POLICY_DEFAULT.to_le_bytes();
+        let _ = WinHttpSetOption(
+            Some(session.raw()),
+            WINHTTP_OPTION_REDIRECT_POLICY,
+            Some(&policy),
+        );
     }
 
     let host_w = wide(&parsed.host);

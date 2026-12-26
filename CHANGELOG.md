@@ -6,6 +6,13 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.27] - 2026-12-26
+
+### 修复
+
+- 更新功能加固与验证（`93ef0c2` / tag `v2.0.26` 之后的补充）：WinHTTP 显式启用重定向跟随（`WINHTTP_OPTION_REDIRECT_POLICY_DEFAULT`，GitHub Release 资产 302 到对象存储可直接下载），宽字符串统一以 NUL 结尾；SHA256 校验改为强制（`SHA256SUMS.txt` 与资产 `digest` 均缺失时中止更新）；`.tmp` 本地 HTTP 模拟源端到端验证 `--check-update` / `--update` 的重定向下载、校验、解压、错误校验值、缺失校验值与恶意路径包拒绝。README / `docs\architecture.md` / `docs\roadmap.md` / `docs\TASKS.md` / `docs\STATE.md` 同步更新入口、流程与限制。
+- **修复 Linux/非 Windows 编译告警**：`src\update\mod.rs` 的 `cleanup_temp_later` 仅 Windows 托盘启动时调用，加 `#[cfg_attr(not(windows), allow(dead_code))]`，避免 `Check (ubuntu-latest)` 在 `clippy -D warnings` 下失败（tag `v2.0.26` 的 CI 即因该 dead_code 告警失败、Windows/Linux 构建成功但 `Release` 被跳过，故改以 tag `v2.0.27` 发布）。
+
 ## [2.0.26] - 2026-12-26
 
 ### 新增

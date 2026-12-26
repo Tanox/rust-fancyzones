@@ -29,6 +29,9 @@ src\                      托盘 + 设置面板源码（Rust）
   hotkey.rs / keycode.rs  热键对象与按键解析
   hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）
   i18n\                   界面多语言（简中/繁中/英文/日文词条，按系统 UI 语言选择，缺失回退简中）
+  update\                 应用内更新核心（版本比较、Release 资产选择、SHA256、下载/解压/安装编排、更新 CLI；跨平台）
+  update_ui.rs            Windows 更新交互（后台检查、确认弹窗、进度窗口联动与结果分发）
+  update_progress.rs      Windows 更新进度窗口（下载/校验/解压/准备阶段与取消）
   layouts.rs              布局列表（跨平台共享）
   layout_apply.rs         Windows 显示器选择与 --apply-layout 解析
   layout_parse.rs         布局文件解析（自定义/内置/占用统计）
@@ -72,12 +75,15 @@ scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 | 设置… | 打开设置面板（见下） |
 | 重启 FancyZones | 改完配置或主程序卡住时用 |
 | 打开配置目录 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
+| 检查更新… | 检查 GitHub 最新 Release；发现新版本时弹窗确认，随后应用内下载 `fancyzones-standalone.zip`、校验 SHA256、解压并备份替换完整独立版目录，托盘自动重启；也可在设置面板点「检查更新」触发 |
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
 设置面板覆盖 25 个布尔项、6 个颜色取色器（分区高亮色、分区底色/边框色/编号色、布局名标签文字色/背景色）、高亮不透明度滑块、5 个整数输入（标签位置/字号/内边距/时长、重叠分区判定算法，保存时按范围收敛）、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，本体立刻重注册）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
 
 界面文案支持简体中文（默认）/ 繁体中文 / 英文 / 日文：托盘菜单、设置面板与弹窗按系统 UI 语言自动选择（启动时确定，改系统语言后重启托盘生效），缺失回退简中；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖。
+
+应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受完整独立版资产 `fancyzones-standalone.zip`；下载后按 Release 的 `SHA256SUMS.txt`（或资产 `digest`）强制校验 SHA256，解压前用 `tar` 列目录拒绝绝对路径与 `..`，更新助手等旧进程退出后备份替换整个程序目录并重启托盘，失败自动回滚。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像或本地测试）。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件）。
 
 ## 命令行
 
@@ -109,6 +115,10 @@ app\FancyZonesTray.exe --restore-applied
 # 打开设置面板 / 只打印配置文件路径
 app\FancyZonesTray.exe --settings
 app\FancyZonesTray.exe --path
+
+# 检查更新 / 下载并应用更新（Windows 仅接受完整独立版资产）
+app\FancyZonesTray.exe --check-update
+app\FancyZonesTray.exe --update
 ```
 
 写盘策略：先备份 `.bak`，再写临时文件、覆盖目标文件；`settings.json` 不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。`applied-layouts.json` 写入后回读校验，失败自动从 `.bak` 恢复。
@@ -205,6 +215,7 @@ FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 sp
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **命令行热键无冲突提示**：面板内录制保存前会试注册检测占用并提示，但 `--sethotkey` 命令行仍是直接写配置；若组合键已被别的程序占用，本体会在日志里报 error。
 - **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身仍是约 293 KB 的 Rust 单文件。
+- **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`），限流/断网时仅提示失败；Windows 更新只认完整独立版 `fancyzones-standalone.zip`，不会选择 CI 的外壳小包，且要求发布资产提供 SHA256 校验值（`SHA256SUMS.txt` 或 `digest`），缺失时中止更新；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 - **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。
 
