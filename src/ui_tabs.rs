@@ -1,0 +1,88 @@
+//! 设置面板标签页：页签分组、页签控件创建与切换。
+
+use windows::core::w;
+use windows::Win32::Foundation::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+
+use crate::i18n;
+use crate::platform as p;
+use crate::w32;
+
+use super::widgets::child;
+use super::Form;
+
+/// 一个标签页：标题词条 + 该页包含的分组下标（分组下标对应 `group_defs` 顺序）。
+pub(super) struct PageDef {
+    pub title: &'static str,
+    pub groups: &'static [usize],
+}
+
+/// 四个标签页：常规（行为开关）/ 布局（布局切换与列表）/ 外观（配色与标签）/ 高级（热键与排除应用）。
+pub(super) const PAGES: [PageDef; 4] = [
+    PageDef {
+        title: "tab_general",
+        groups: &[0, 1],
+    },
+    PageDef {
+        title: "tab_layouts",
+        groups: &[2, 4],
+    },
+    PageDef {
+        title: "tab_appearance",
+        groups: &[3, 6],
+    },
+    PageDef {
+        title: "tab_advanced",
+        groups: &[8, 5, 7],
+    },
+];
+
+/// 标签栏高度（逻辑像素，按 DPI 缩放）。
+pub(super) const TAB_BAR_H: i32 = 32;
+
+/// 取某页包含的分组下标。
+pub(super) fn page_groups(page: usize) -> &'static [usize] {
+    PAGES.get(page).map(|def| def.groups).unwrap_or(&[])
+}
+
+impl Form {
+    /// 创建页签控件并插入各页标题。
+    pub(super) fn create_tab_control(&mut self, inst: HINSTANCE) {
+        let tab = child(
+            self.hwnd,
+            w!("SysTabControl32"),
+            "",
+            super::WS_TABSTOP_BIT,
+            0,
+            0,
+            inst,
+        );
+        p::set_font(tab, self.font);
+        for (index, page) in PAGES.iter().enumerate() {
+            let title = i18n::t(page.title);
+            let mut buf: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+            let item = w32::TabItemW {
+                mask: w32::TCIF_TEXT,
+                psz_text: buf.as_mut_ptr(),
+                cch_text_max: buf.len() as i32,
+                ..Default::default()
+            };
+            w32::send(tab, w32::TCM_INSERTITEM, index, &item as *const _ as isize);
+        }
+        self.tab = tab;
+    }
+
+    /// 切换到指定标签页：记住旧页滚动位置，按新页内容重排。
+    pub(super) fn select_tab(&mut self, index: usize) {
+        if index >= PAGES.len() || index == self.tab_index {
+            return;
+        }
+        self.tab_scroll[self.tab_index] = self.scroll_y;
+        self.tab_index = index;
+        self.scroll_y = self.tab_scroll[index];
+        self.layout();
+        unsafe {
+            let _ = SetFocus(Some(self.tab));
+        }
+    }
+}

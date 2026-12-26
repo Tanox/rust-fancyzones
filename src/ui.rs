@@ -63,6 +63,9 @@ struct Form {
     scale: f32,
     store: Store,
     scroll: HWND,
+    tab: HWND,
+    tab_index: usize,
+    tab_scroll: Vec<i32>,
     groups: Vec<HWND>,
     group_defs: Vec<(&'static str, i32)>,
     placements: Vec<Placement>,
@@ -140,6 +143,8 @@ impl Form {
     }
 }
 
+#[path = "ui_tabs.rs"]
+mod tabs;
 #[path = "ui_form_appearance.rs"]
 mod form_appearance;
 #[path = "ui_form_apply.rs"]

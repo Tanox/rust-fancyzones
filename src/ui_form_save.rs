@@ -101,6 +101,7 @@ impl Form {
             (self.btn_close, false),
             (self.btn_open, false),
             (self.btn_update, false),
+            (self.tab, false),
         ]);
         for (hwnd, mono) in targets {
             p::set_font(hwnd, if mono { self.mono } else { self.font });

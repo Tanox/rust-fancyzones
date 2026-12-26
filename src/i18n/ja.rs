@@ -106,4 +106,9 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "キャンセル"),
     ("update_btn_canceling", "キャンセル中…"),
     ("update_failed", "更新に失敗しました: {0}"),
+    ("tab_general", "一般"),
+    ("tab_layouts", "レイアウト"),
+    ("tab_appearance", "外観"),
+    ("tab_advanced", "詳細"),
+    ("group_hotkey", "エディターのホットキー"),
 ];

@@ -106,4 +106,9 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "Cancel"),
     ("update_btn_canceling", "Cancelling…"),
     ("update_failed", "Update failed: {0}"),
+    ("tab_general", "General"),
+    ("tab_layouts", "Layouts"),
+    ("tab_appearance", "Appearance"),
+    ("tab_advanced", "Advanced"),
+    ("group_hotkey", "Editor Hotkey"),
 ];

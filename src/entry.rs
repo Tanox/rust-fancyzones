@@ -20,7 +20,7 @@ fn windows_entry(args: &[String]) {
     use windows::Win32::System::Threading::CreateMutexW;
     use windows::Win32::UI::Controls::{
         InitCommonControlsEx, ICC_LISTVIEW_CLASSES, ICC_PROGRESS_CLASS, ICC_STANDARD_CLASSES,
-        ICC_WIN95_CLASSES, INITCOMMONCONTROLSEX,
+        ICC_TAB_CLASSES, ICC_WIN95_CLASSES, INITCOMMONCONTROLSEX,
     };
 
     use crate::{cli, platform, shortcut, tray, update};
@@ -56,7 +56,8 @@ fn windows_entry(args: &[String]) {
             dwICC: ICC_STANDARD_CLASSES
                 | ICC_WIN95_CLASSES
                 | ICC_LISTVIEW_CLASSES
-                | ICC_PROGRESS_CLASS,
+                | ICC_PROGRESS_CLASS
+                | ICC_TAB_CLASSES,
         };
         let _ = InitCommonControlsEx(&icc);
     }

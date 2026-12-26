@@ -57,6 +57,13 @@ pub const LB_ADDSTRING: u32 = 0x0180;
 pub const LB_SETCURSEL: u32 = 0x0186;
 pub const LB_GETCURSEL: u32 = 0x0188;
 
+// ---- 标签控件（SysTabControl32）----
+pub const TCM_INSERTITEM: u32 = 4926;
+pub const TCM_SETCURSEL: u32 = 4876;
+pub const TCM_GETCURSEL: u32 = 4875;
+pub const TCN_SELCHANGE: u32 = 4294966745;
+pub const TCIF_TEXT: u32 = 1;
+
 pub const LVS_EX_FULLROWSELECT: u32 = 0x0000_0020;
 
 pub const LVIF_TEXT: u32 = 0x0001;

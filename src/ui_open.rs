@@ -44,8 +44,8 @@ pub fn open() -> bool {
             w32::style(0x00CE_0000), // WS_OVERLAPPEDWINDOW 去掉 WS_MAXIMIZEBOX
             CW_USEDEFAULT,
             CW_USEDEFAULT,
+            600,
             560,
-            680,
             None,
             None,
             Some(inst),
@@ -90,6 +90,9 @@ pub fn open() -> bool {
         scale: dpi as f32 / 96.0,
         store,
         scroll,
+        tab: HWND::default(),
+        tab_index: 0,
+        tab_scroll: vec![0; super::tabs::PAGES.len()],
         groups: Vec::new(),
         group_defs: Vec::new(),
         placements: Vec::new(),
@@ -138,8 +141,8 @@ pub fn open() -> bool {
     SETTINGS_HWND.store(hwnd.0 as isize, Ordering::SeqCst);
 
     unsafe {
-        let width = (560.0 * dpi as f32 / 96.0) as i32;
-        let height = (680.0 * dpi as f32 / 96.0) as i32;
+        let width = (600.0 * dpi as f32 / 96.0) as i32;
+        let height = (560.0 * dpi as f32 / 96.0) as i32;
         let screen_w = GetSystemMetrics(SM_CXSCREEN);
         let screen_h = GetSystemMetrics(SM_CYSCREEN);
         let _ = SetWindowPos(

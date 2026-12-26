@@ -98,3 +98,22 @@ pub struct NmLvCustomDraw {
     pub rc_text: RECT,
     pub u_align: u32,
 }
+
+// ---- 标签控件项目（TCITEMW，按 C 布局）----
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TabItemW {
+    pub mask: u32,
+    pub dw_state: u32,
+    pub dw_state_mask: u32,
+    pub psz_text: *mut u16,
+    pub cch_text_max: i32,
+    pub i_image: i32,
+    pub l_param: isize,
+}
+
+impl Default for TabItemW {
+    fn default() -> Self {
+        unsafe { std::mem::zeroed() }
+    }
+}

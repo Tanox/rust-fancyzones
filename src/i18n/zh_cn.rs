@@ -139,4 +139,9 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "取消"),
     ("update_btn_canceling", "正在取消…"),
     ("update_failed", "更新失败：{0}"),
+    ("tab_general", "常规"),
+    ("tab_layouts", "布局"),
+    ("tab_appearance", "外观"),
+    ("tab_advanced", "高级"),
+    ("group_hotkey", "编辑器热键"),
 ];

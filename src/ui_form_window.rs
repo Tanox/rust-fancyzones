@@ -43,8 +43,8 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_GETMINMAXINFO => {
             let info = &mut *(lparam.0 as *mut MINMAXINFO);
-            info.ptMinTrackSize.x = form.px(520);
-            info.ptMinTrackSize.y = form.px(520);
+            info.ptMinTrackSize.x = form.px(480);
+            info.ptMinTrackSize.y = form.px(320);
             LRESULT(0)
         }
         WM_DPICHANGED => {
@@ -115,6 +115,15 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_NOTIFY => {
             let header = &*(lparam.0 as *const NMHDR);
+            if header.hwndFrom == form.tab {
+                if header.code == w32::TCN_SELCHANGE {
+                    let index = w32::send(form.tab, w32::TCM_GETCURSEL, 0, 0);
+                    if index >= 0 {
+                        form.select_tab(index as usize);
+                    }
+                }
+                return LRESULT(0);
+            }
             if header.hwndFrom == form.list {
                 if header.code == w32::NM_DBLCLK_CODE {
                     form.list_double_click();

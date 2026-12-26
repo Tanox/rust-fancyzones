@@ -135,9 +135,9 @@ impl Form {
 
     pub(super) fn build_extra_rows(&mut self) {
         // 补齐外观颜色、布局名标签与其它设置（T-5 剩余项）
-        self.add_color_row(3, 190, "fancyzones_zoneColor", "#AACDFF");
-        self.add_color_row(3, 220, "fancyzones_zoneBorderColor", "#FFFFFF");
-        self.add_color_row(3, 250, "fancyzones_zoneNumberColor", "#000000");
+        self.add_color_row(3, 160, "fancyzones_zoneColor", "#AACDFF");
+        self.add_color_row(3, 190, "fancyzones_zoneBorderColor", "#FFFFFF");
+        self.add_color_row(3, 220, "fancyzones_zoneNumberColor", "#000000");
 
         self.add_int_row(6, 50, "fancyzones_layoutNameLabelPlacement", 1, 0, 6);
         self.add_color_row(6, 80, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");

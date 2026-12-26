@@ -26,11 +26,12 @@ impl Form {
                 42 + WINDOW_BEHAVIOR.len() as i32 * 28,
             ),
             (i18n::t("group_switch"), 42 + SWITCH.len() as i32 * 28),
-            (i18n::t("group_appearance"), 300),
+            (i18n::t("group_appearance"), 250),
             (i18n::t("group_layout"), 294),
             (i18n::t("group_excluded"), 170),
             (i18n::t("group_label_name"), 42 + 7 * 30),
             (i18n::t("group_misc"), 42 + 2 * 30),
+            (i18n::t("group_hotkey"), 42 + 30),
         ];
 
         // 先建分组框，保证它们垫在控件下面
@@ -105,6 +106,7 @@ impl Form {
             }
         }
 
+        self.create_tab_control(inst);
         self.sync_track_label();
     }
 

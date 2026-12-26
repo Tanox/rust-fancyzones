@@ -28,9 +28,9 @@ impl Form {
         p::set_font(hotkey_label, self.font);
         self.placements.push(Placement {
             hwnd: hotkey_label,
-            group: 3,
+            group: 8,
             x: 14,
-            y: 160,
+            y: 20,
             w: 84,
             h: 20,
             stretch: false,
@@ -54,9 +54,9 @@ impl Form {
         self.hotkey_box = hotkey;
         self.placements.push(Placement {
             hwnd: hotkey,
-            group: 3,
+            group: 8,
             x: 100,
-            y: 156,
+            y: 16,
             w: 210,
             h: 24,
             stretch: false,
@@ -74,9 +74,9 @@ impl Form {
         p::set_font(hint, self.font);
         self.placements.push(Placement {
             hwnd: hint,
-            group: 3,
+            group: 8,
             x: 318,
-            y: 160,
+            y: 20,
             w: 190,
             h: 20,
             stretch: false,
