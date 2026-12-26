@@ -4,8 +4,8 @@
 
 ## 这是什么
 
-PowerToys FancyZones 的**外壳**：托盘宿主 + 设置面板，Rust + 原生 Win32（无常驻 GUI 框架、无 .NET 依赖）。
-FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\Github\PowerToys` 源码树。
+PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + 本体全部为 **Rust + 原生 Win32**（无常驻 GUI 框架、无 .NET 依赖）。
+FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore\`，产物 `FancyZonesCore.exe`）；只有布局编辑器（`PowerToys.FancyZonesEditor.exe`，C# WPF self-contained）仍从 `E:\Github\PowerToys` 源码树构建。
 重写前的 C#/WinForms 实现已按用户确认删除（原 `legacy\csharp\`），仓库只保留 Rust 实现。
 
 ## 命令
@@ -17,16 +17,16 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 .\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
 
-- 编译：`cargo build --release --offline`（产物 `target\release\fancyzones-tray.exe`，`build.ps1` 复制成 `app\FancyZonesTray.exe`）
+- 编译：`cargo build --release --offline`（产物 `target\release\fancyzones-tray.exe` 与 `target\release\fancyzones-core.exe`，`build.ps1` 复制为 `app\FancyZonesTray.exe` 与 `app\FancyZonesCore.exe`）
 - 静态检查：`cargo check --offline`；要求零 error 零 warning 再提交
-- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）
-- 本体构建在另一套脚本里：`E:\Github\PowerToys\build-fancyzones.ps1`，不要在这里重复实现
+- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at x,y`（只读配置）
+- 布局编辑器仍在另一套脚本里构建：`E:\Github\PowerToys\build-fancyzones.ps1`，不要在这里重复实现
 
 ## 目录约定
 
 | 路径 | 说明 |
 |---|---|
-| `src\` | Rust 源码（55 个模块）。共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`main.rs` 入口、`tray.rs`/`ui.rs`、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`hotkey_probe.rs`（保存前热键冲突预检）、`i18n\`（简中/繁中/英文/日文词条与系统语言检测）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`win_process.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
+| `src\` | Rust 源码。共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`main.rs` 入口、`bin\fancyzones_core.rs`（本体入口）、`fzcore\`（Rust 本体：生命周期/设置/显示器/几何/覆盖层/拖拽/键盘/编辑器/热加载/诊断）、`tray.rs`/`ui.rs`、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`hotkey_probe.rs`（保存前热键冲突预检）、`i18n\`（简中/繁中/英文/日文词条与系统语言检测）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`win_process.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |
 | `docs\` | 架构、设置项对照、路线图、截图 |
@@ -36,7 +36,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 1. **不要改 PowerToys 源码**。要改行为只能在外壳层做；本体行为靠写配置文件驱动。
 2. **不要联网拉依赖**。本机 GitHub Releases 超时；cargo 一律加 `--offline`，只用本机 registry 缓存里已有的 crate（目前只有 `windows 0.62` 与 `serde_json`）。
 3. **写配置必须走专门的写入层**：`settings.json` 走 `store::SettingsStore`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`。两者都负责备份（`.bak`）、临时文件替换、写后校验；`SettingsStore` 另保留未知键（`preserve_order` 的 `Map` + 只改 `properties.<id>.value`）。绕过它们直接写文件会破坏 JSON 结构。注意 `applied-layouts.json` 必须用 `fs::copy` 覆盖目标文件（`rename` 不触发本体 FileWatcher 热加载）。
-4. **构建前必须没有托盘在跑**：复制到 `app\FancyZonesTray.exe` 时运行中的实例会锁文件。`build.ps1` 会先结束 `app\` 里起的实例、构建完再拉起；`-NoRestart` 可禁止重启。
+4. **构建前必须没有托盘与本体在跑**：复制到 `app\FancyZonesTray.exe` / `app\FancyZonesCore.exe` 时运行中的实例会锁文件。`build.ps1` 会先结束 `app\` 里起的托盘与本体、构建完再拉起；`-NoRestart` 可禁止重启。
 5. **CLI 输出在 PowerShell 里抓不到**：外壳是 GUI 子系统进程（`#![windows_subsystem = "windows"]`），`$x = exe --get`、`exe --get > file` 都会得到空串/0 字节。要脚本化取值必须走 `cmd /c "exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。另外 `--` 开头的参数一律返回退出码 0，成败只能看输出内容。
 6. **面板是手写 Win32 布局，别引入"看起来更省事"的捷径**：
    - Win32 新建子窗口压在同级上层，所以后建的复选框会被先建的 `BS_GROUPBOX` 盖住。`ui.rs` 的 `build()` 末尾把所有分组框 `SetWindowPos(.., HWND_BOTTOM, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)` 压到底解决。
@@ -47,7 +47,7 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
    - **滚动容器必须转发子控件通知**：分组框和控件都挂在 `FZScroll` 下，`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 会先到 `scroll_proc`，必须 `SendMessageW(parent, …)` 转给主窗体；否则取色器、套用布局按钮、列表双击/灰显绘制、编辑框脏标记与滑块标签同步都会失效（v2.0.16 修复）。
    - 颜色取色按钮命令 id 为 `ID_COLOR_BASE + colors 下标`（160 起），整数编辑框为 `ID_INT_BASE + ints 下标`（170 起），开关为 `ID_TOGGLE_BASE + 下标`（200 起）；新增同类控件必须沿用区间并补 `form_proc` 的 `WM_COMMAND` 分支。
 7. **多行编辑框只认 `\r\n`**：配置文件里存的是 `\r` 分隔，读出来必须转换，否则内容被吞成一行。
-8. **启动本体必须指定工作目录**：`platform::spawn` 里 `Command::current_dir(程序目录)`，否则本体按文件名找不到编辑器，热键静默失效。
+8. **启动本体必须指定工作目录**：`platform::shell_open` 拉起 `FancyZonesCore.exe` 时工作目录为程序目录，本体拉起 `PowerToys.FancyZonesEditor.exe` 时同样以程序目录为工作目录，否则编辑器按相对路径找不到资源。
 9. **热键对象的 `win` 不在键盘消息的修饰位里**：录制时用 `GetAsyncKeyState(VK_LWIN/VK_RWIN)` 补查，只靠 `WM_KEYDOWN` 拿不到 Win 键。
 10. **许可文件必须进产物**：`app\` 里混着 Microsoft PowerToys 的二进制和 7 类第三方库，MIT 要求版权与许可声明随副本附带。`build.ps1` 打包前会把 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 拷进 `app\`；加新 crate 时必须同步补进 `THIRD-PARTY-NOTICES.md`。
 11. **`windows` 0.62 的函数散落在不同模块**，找错命名空间会白折腾：`InvalidateRect`/`RedrawWindow` 在 `Graphics::Gdi`；`SetScrollInfo`/`NMHDR` 在 `UI::Controls`；`SetFocus` 在 `UI::Input::KeyboardAndMouse`；`ScrollWindowEx`/`PostMessageW` 在 `WindowsAndMessaging`；`GetParent` 返回 `Result<HWND>` 要 `.unwrap_or_default()`；`SB_LINEUP.0` 是 `i32`。查签名直接 Grep `C:\Users\<user>\.cargo\registry\src\*\windows-0.62.*\src\Windows\Win32\**\mod.rs`。
@@ -57,7 +57,8 @@ FancyZones 本体（C++）不在这里编译，`app\` 里的二进制来自 `E:\
 
 ## 相关路径
 
-- 本体产物：PowerToys 源码树里的 `x64\Release\PowerToys.FancyZones.exe`（下文用 `$PT` 指该源码树，本机为 `E:\Github\PowerToys`）
+- Rust 本体产物：`app\FancyZonesCore.exe`（`cargo build --release` → `target\release\fancyzones-core.exe`，由 `build.ps1` 复制）；旧 C++ 本体 `PowerToys.FancyZones.exe` 已移除
+- 编辑器产物：PowerToys 源码树（`E:\Github\PowerToys`）构建的 `PowerToys.FancyZonesEditor.exe` 及其 self-contained 运行时，`build.ps1 -RuntimeSource` 仅补这一部分
 - 旧版运行目录（已废弃）：`$PT\FancyZones-Standalone`
 - 配置目录：`%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones`
 - 自启快捷方式：`[Environment]::GetFolderPath('Startup')\FancyZones.lnk`（该目录可能被系统重定向，不要假定在 `%APPDATA%` 下）

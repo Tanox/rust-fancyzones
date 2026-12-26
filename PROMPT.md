@@ -2,7 +2,7 @@
 
 你是本项目唯一执行者。目标：按 `docs/TASKS.md` 逐项推进，直到全部完成且验收通过。
 
-本项目 = PowerToys FancyZones 的外壳（**Rust + 原生 Win32** 托盘 + 设置面板）+ 从源码单独构建的本体二进制。仓库里**只有外壳源码**，`app\` 是构建产物。
+本项目 = FancyZones 独立版（**Rust + 原生 Win32** 托盘 + 设置面板 + Rust 重写的本体 `FancyZonesCore.exe`），仅布局编辑器（`PowerToys.FancyZonesEditor.exe`）仍从 PowerToys 源码构建。仓库包含外壳与本体全部源码，`app\` 是构建产物。
 
 ## 铁律
 
@@ -107,7 +107,9 @@ git status --porcelain
 ## 项目地图
 
 ```
-src\                    外壳源码（Rust，55 个模块）：main.rs 入口+CLI 分流 / tray.rs 托盘 / ui.rs 面板 / i18n\ 界面多语言 /
+src\                    外壳与本体源码（Rust）：main.rs 入口+CLI 分流 / bin\fancyzones_core.rs 本体入口 /
+                        fzcore\ 本体（生命周期、设置、显示器、分区几何、覆盖层、拖拽、键盘热键、编辑器拉起、热加载、诊断）/
+                        tray.rs 托盘 / ui.rs 面板 / i18n\ 界面多语言 /
                         store.rs 配置读写 / cli.rs + cli_layout.rs 命令 / layouts.rs + layout_parse.rs 布局解析 /
                         layout_apply.rs + applied.rs + applied_io.rs 写入与恢复 / hotkey.rs + keycode.rs 热键 /
                         hotkey_probe.rs 保存前热键冲突预检 / json_util.rs JSON 读取 / ids.rs 共享常量 / icon.rs 图标 / shortcut.rs 自启 /

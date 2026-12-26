@@ -16,10 +16,10 @@
 
 ## 本项目特别注意
 
-本项目是 PowerToys FancyZones 的**非官方外壳**：
+本项目是 PowerToys FancyZones 的**非官方独立版**（Rust 重写的托盘与本体）：
 
-- 外壳自身会读写 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` 下的配置文件，并创建开机自启快捷方式；这些都是预期行为，不属于漏洞。
-- 上游 FancyZones 本体（`PowerToys.FancyZones.exe`）的问题请报告给 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)，本仓库不修改也不维护本体代码。
+- 外壳与 Rust 本体（`FancyZonesTray.exe` / `FancyZonesCore.exe`）会读写 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` 下的配置文件，并创建开机自启快捷方式；这些都是预期行为，不属于漏洞。
+- 布局编辑器及 .NET 运行时来自 Microsoft PowerToys，其问题请报告给 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)；本仓库不修改上游源码。
 - 本项目与 Microsoft 无关联，也未获其认可或背书。
 
 ## 期望

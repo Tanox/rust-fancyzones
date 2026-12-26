@@ -5,9 +5,9 @@
 
 ## 仓库许可结构
 
-- **本仓库原创部分**（`src\`（Rust）、`build.ps1`、`docs\`）：MIT，`Copyright (c) 2026 Sutchan`，全文见 [`LICENSE`](LICENSE)。该文件保持标准 MIT 正文，不加附注，以便 GitHub 正确识别许可类型 —— 说明性内容都放在本文件。
-- **`app\` 与 zip 里的 FancyZones 本体**：Microsoft PowerToys，MIT，`Copyright (c) Microsoft Corporation. All rights reserved.`，全文见下。
-- **第三方库**：外壳只静态链接两个 crate（见下）；`app\` 里的 .NET 组件与随编辑器自包含分发的 .NET 11 运行时随本体二进制分发，清单见下。
+- **本仓库原创部分**（`src\`（Rust，含 `fzcore\` 本体）、`build.ps1`、`docs\`）：MIT，`Copyright (c) 2026 Sutchan`，全文见 [`LICENSE`](LICENSE)。该文件保持标准 MIT 正文，不加附注，以便 GitHub 正确识别许可类型 —— 说明性内容都放在本文件。
+- **`app\` 与 zip 里的布局编辑器及第三方库**：Microsoft PowerToys 的编辑器组件与 .NET/第三方库（见下表），MIT 等；`FancyZonesCore.exe` 为本仓库原创 Rust 代码编译产物，不再包含 Microsoft 的 C++ 本体。PowerToys 的 MIT 许可全文见下。
+- **第三方库**：外壳与本体只静态链接两个 crate（见下）；`app\` 里的 .NET 组件与随编辑器自包含分发的 .NET 11 运行时随编辑器二进制分发，清单见下。
 
 版本号取自本机 NuGet 缓存里对应包的 `.nuspec`（`%USERPROFILE%\.nuget\packages\<包名>\<版本>\`）与 `Cargo.lock`，不是估计值。
 
@@ -19,13 +19,13 @@
 | `windows-core` / `windows-link` / `windows-result` / `windows-strings` | 随 `windows` 解析 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | `serde` / `serde_json` | 1.0.230 / 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 
-这些 crate 以静态链接方式编入 `FancyZonesTray.exe`，不产生额外分发文件；`cargo build --release` 加 `strip`，产物里不含源码。
+这些 crate 以静态链接方式编入 `FancyZonesTray.exe` 与 `FancyZonesCore.exe`，不产生额外分发文件；`cargo build --release` 加 `strip`，产物里不含源码。
 
 ## 清单
 
 | 组件 | 产物中的文件 | 版本 | 许可 | 来源 |
 |---|---|---|---|---|
-| Microsoft PowerToys（FancyZones 本体与编辑器） | `PowerToys.FancyZones.exe`、`PowerToys.FancyZonesEditor.exe/.dll`、`PowerToys.FancyZonesEditorCommon.dll`、`PowerToys.Common.UI.dll`、`PowerToys.ManagedCommon.dll`、`PowerToys.ManagedTelemetry.dll`、`PowerToys.Interop.dll`、`PowerToys.GPOWrapper*.dll`，以及 zh-CN / en-US / zh-TW / ja-JP 资源目录 | 构建自本机源码树 | MIT（Microsoft） | https://github.com/microsoft/PowerToys |
+| Microsoft PowerToys（FancyZones 布局编辑器） | `PowerToys.FancyZonesEditor.exe/.dll`、`PowerToys.FancyZonesEditorCommon.dll`、`PowerToys.Common.UI.dll`、`PowerToys.ManagedCommon.dll`、`PowerToys.ManagedTelemetry.dll`、`PowerToys.Interop.dll`、`PowerToys.GPOWrapper*.dll`，以及 zh-CN / en-US / zh-TW / ja-JP 资源目录 | 构建自本机源码树 | MIT（Microsoft） | https://github.com/microsoft/PowerToys |
 | Microsoft .NET Runtime 11.0.0 + Windows Desktop Runtime 11.0.0（随布局编辑器以 self-contained 方式自带） | `coreclr.dll`、`hostfxr.dll`、`hostpolicy.dll`、`System.*.dll`、`Microsoft.*.dll`、`Presentation*.dll`、`WindowsBase.dll`、`D3DCompiler_47_cor3.dll`、`amd64\` 目录及各语言资源目录 | 11.0.0 | MIT（Microsoft）；`D3DCompiler_47_cor3.dll` 为随 Windows Desktop 运行时分发的 DirectX 可再分发组件 | https://github.com/dotnet/runtime |
 | ModernWpfUI | `ModernWpf.dll`、`ModernWpf.Controls.dll` 及各语言 `*.resources.dll` | 0.9.4 | MIT | https://github.com/Kinnara/ModernWpf |
 | System.IO.Abstractions（TestableIO） | `System.IO.Abstractions.dll`、`TestableIO.System.IO.Abstractions.dll`、`TestableIO.System.IO.Abstractions.Wrappers.dll`、`Testably.Abstractions.FileSystem.Interface.dll` | 23.1.1 / 11.1.0 | MIT | https://github.com/TestableIO/System.IO.Abstractions |
@@ -72,4 +72,4 @@ PowerToys、FancyZones、Microsoft 是 Microsoft Corporation 的商标。本项�
 
 ## 本仓库原创部分
 
-`src\` 下的 Rust 外壳源码、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。
+`src\` 下的 Rust 外壳与本体源码（含 `fzcore\`）、`build.ps1`、`docs\` 由本项目作者编写，按 MIT 许可发布，见 `LICENSE`。

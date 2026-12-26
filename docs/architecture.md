@@ -2,48 +2,50 @@
 
 ## 为什么会有这个项目
 
-PowerToys 的 FancyZones 分成两半：
+PowerToys 的 FancyZones 分成三块：
 
-- **模块本体**：`PowerToys.FancyZones.exe`（C++，负责拖拽吸附、注册热键、画分区）
-- **外壳**：托盘图标、设置界面、模块开关 —— 这些都在 `PowerToys.exe` 和 `Settings.exe` 里
+- **模块本体**：拖拽吸附、键盘吸附、注册热键、分区覆盖层（原 `PowerToys.FancyZones.exe` C++，本仓库已按 T-13 全面用 Rust 重写为 `FancyZonesCore.exe`）
+- **布局编辑器**：`PowerToys.FancyZonesEditor.exe`（C# WPF，仍来自 PowerToys 源码构建，自带 .NET 运行时）
+- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 441 KB 单文件 Rust 托盘 + 设置面板实现）
 
-从源码单独构建只能拿到本体，于是它变成一个"没有入口的后台进程"。本仓库补的就是外壳这一层：一个约 441 KB 的单文件托盘进程（Rust + 原生 Win32，不依赖 .NET），加上设置面板和布局列表。
+本仓库包含外壳与本体的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有布局编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
 
 ## 进程与文件
 
 ```
-FancyZonesTray.exe            托盘宿主（本项目）
-├─ 启动 → PowerToys.FancyZones.exe（工作目录固定为程序目录）
+FancyZonesTray.exe            托盘宿主（本项目，Rust）
+├─ 启动 → FancyZonesCore.exe（工作目录固定为程序目录）
 ├─ 设置面板 → 读写 settings.json
 └─ 开机自启 → Startup\FancyZones.lnk
 
-PowerToys.FancyZones.exe      模块本体（来自 PowerToys 源码构建）
-├─ 拖拽吸附、注册 Win+Shift+` 热键
-└─ 拉起 → PowerToys.FancyZonesEditor.exe（按文件名，靠工作目录/App Paths 找）
+FancyZonesCore.exe            模块本体（本项目，Rust）
+├─ 单实例互斥量、隐藏消息窗口、WinEvent 拖拽事件、低层键盘钩子
+├─ 拖拽吸附、覆盖层、键盘吸附、编辑器/布局/切换热键、配置热加载
+├─ 诊断：--version / --dump-zones / --zone-at x,y
+└─ 拉起 → PowerToys.FancyZonesEditor.exe（工作目录固定为程序目录）
+
+PowerToys.FancyZonesEditor.exe 布局编辑器（C# WPF，来自 PowerToys 源码）
 ```
 
-`PowerToys.FancyZonesEditor.exe` 是 WPF，按 self-contained 发布自带 .NET 11 运行时（T-3，v2.0.20）。
+`PowerToys.FancyZonesEditor.exe` 是 WPF，按 self-contained 发布自带 .NET 11 运行时（T-3，v2.0.20）。Rust 本体模块见 `src\bin\fancyzones_core.rs`（入口）与 `src\fzcore\`（`app` 生命周期、`settings`、`monitor`、`applied`/`zones`、`overlay`、`drag`、`window`、`keyboard`、`editor`、`watch`、`diag`）。
 
 ## 设置热加载链路
 
 这是整个设计的关键：**改配置不需要重启进程**。
 
 ```
-FancyZonesTray 写 settings.json
-        ↓（ReadDirectoryChangesW）
-FancyZonesLib/Settings.cpp:66  FileWatcher 回调
+FancyZonesTray / 面板 写 settings.json（.bak + .tmp + fs::copy）
+        ↓（FancyZonesCore 每 400ms 轮询 mtime 与长度）
+fzcore::watch 监听 settings.json / applied-layouts.json / custom-layouts.json /
+              default-layouts.json / layout-hotkeys.json
         ↓
-PostMessageW(HWND_BROADCAST, WM_PRIV_SETTINGS_CHANGED)
+state::reload_settings / reload_applied → 刷新设置与布局缓存
         ↓
-FancyZones.cpp:1096 收到消息 → FancyZonesSettings::LoadSettings()
-        ↓
-逐项比较 → 变化项 NotifyObservers(SettingId::Xxx)
-        ↓
-FancyZones.cpp:1586 SettingsUpdate(id)
-  例：EditorHotkey → UnregisterHotKey + RegisterHotKey（新热键立即生效）
+按缓存重新计算已吸附窗口的分区并重排（zoneSetChange_moveWindows=true 时），
+日志写入 Logs\FancyZonesCore.log（"配置已重载"）
 ```
 
-所以面板里的"保存并生效"只是写文件，不存在 IPC，也不需要重启。代价是写文件必须干净 —— 写坏一样会触发一次失败的 `LoadSettings`（保留旧值并打 warn 日志，不会崩）。
+所以面板里的"保存并生效"只是写文件，不存在 IPC，也不需要重启。代价是写文件必须干净 —— 写坏一样会触发一次失败的加载（保留旧值，不会崩）。
 
 写盘策略（`settings.json` 走 `src\store.rs`，`applied-layouts.json` 走 `src\applied.rs` / `applied_io.rs`，两者一致）：
 
@@ -61,7 +63,9 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | 模块 | 职责 |
 |---|---|
 | `main.rs` | 单实例互斥量、更新助手 `--apply-update` 提前分流、`--xxx` 分流到 `cli`、`Comctl32` 初始化（含进度条控件类）、启动托盘消息循环 |
-| `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理 |
+| `bin\fancyzones_core.rs` | Rust 本体入口（第二二进制 `fancyzones-core` → `FancyZonesCore.exe`）：挂载共享核心与 `fzcore`，诊断参数直接处理，否则进本体消息循环 |
+| `fzcore\` | Rust 本体：`app`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`、`monitor`、`applied`/`zones`（像素几何与命中）、`overlay`（GDI 高亮覆盖层）、`drag`/`window`（拖拽吸附与 DWM 边框修正）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI） |
+| `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理 |
 | `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮 |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
 | `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
@@ -89,7 +93,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 
 面板是纯同步代码：主窗体处理 `WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_HSCROLL`（`FZScroll` 把挂在它下面的子控件通知转发上来），点「保存并生效」时一次性 `store.save()`。外观、布局名标签与其它组含取色器（`FZSwatch` + `ColorField`）与整数编辑框（`IntField`，保存时 clamp 到设置范围）。
 
-应用内更新链路：托盘窗口同时是更新交互的消息宿主（`update_ui::set_host`）。启动约 3 秒后触发一次静默检查（有新版只弹信息气泡），托盘菜单与设置面板按钮触发手动检查（有新版弹确认框）。确认后在后台线程创建系统临时目录 `FancyZonesTrayUpdate\work-<pid>`，依次下载发行资产、校验 SHA256（优先 `SHA256SUMS.txt`，其次资产 `digest`；缺失即中止）、用系统 `tar` 解压（解压前列目录拒绝绝对路径/盘符/`..`）并校验必需文件；Windows 把解压内容复制到 `app` 同级的 `.FancyZonesTray-new-<pid>`，再把当前 exe 复制为 `work-<pid>\helper\FancyZonesTrayUpdate.exe` 并以 `--apply-update <旧pid> <app目录> <新目录> <工作目录>` 拉起。托盘退出后助手结束残留的 FancyZones 本体/编辑器进程，把旧 `app` 改名为 `.FancyZonesTray-old-<pid>`、新目录改名为 `app` 并启动新 `FancyZonesTray.exe`；任一步失败则回滚并用旧版重启。新托盘启动 4 秒后清理临时更新目录。更新助手在单实例互斥量之前分流，避免被旧实例的互斥量挡住。
+应用内更新链路：托盘窗口同时是更新交互的消息宿主（`update_ui::set_host`）。启动约 3 秒后触发一次静默检查（有新版只弹信息气泡），托盘菜单与设置面板按钮触发手动检查（有新版弹确认框）。确认后在后台线程创建系统临时目录 `FancyZonesTrayUpdate\work-<pid>`，依次下载发行资产、校验 SHA256（优先 `SHA256SUMS.txt`，其次资产 `digest`；缺失即中止）、用系统 `tar` 解压（解压前列目录拒绝绝对路径/盘符/`..`）并校验必需文件；Windows 把解压内容复制到 `app` 同级的 `.FancyZonesTray-new-<pid>`，再把当前 exe 复制为 `work-<pid>\helper\FancyZonesTrayUpdate.exe` 并以 `--apply-update <旧pid> <app目录> <新目录> <工作目录>` 拉起。托盘退出后助手结束残留的 FancyZonesCore 本体/编辑器进程，把旧 `app` 改名为 `.FancyZonesTray-old-<pid>`、新目录改名为 `app` 并启动新 `FancyZonesTray.exe`；任一步失败则回滚并用旧版重启。新托盘启动 4 秒后清理临时更新目录。更新助手在单实例互斥量之前分流，避免被旧实例的互斥量挡住。
 
 ## 多平台分层架构
 
@@ -122,13 +126,7 @@ main.rs
 
 ## 为什么启动时要指定工作目录
 
-`FancyZonesLib/FancyZones.cpp` 约 851 行：
-
-```cpp
-ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirectory 未设置
-```
-
-`ShellExecuteEx` 不给 `lpDirectory` 时按调用进程的当前目录 + PATH + App Paths 解析。而托盘启动本体时用 `Command::current_dir(程序目录)` 明确指向程序目录（`platform\windows.rs`），所以热键链路稳定。如果从空 Start-in 的快捷方式直接启动本体，热键就会静默失败 —— 这也是为什么托盘要接管启动。
+`FancyZonesCore.exe` 拉起编辑器时通过 `ShellExecuteEx` 传入程序目录作为工作目录（`fzcore::editor` → `platform::shell_open(&editor, Some(&exe_dir()))`）；托盘启动本体时也用 `Command::current_dir(程序目录)`。编辑器按相对路径读取同目录资源，因此两边都必须锁定工作目录，否则从空 Start-in 的快捷方式启动时编辑器会静默失败 —— 这也是为什么托盘要接管启动。
 
 ## 数据文件
 
@@ -137,12 +135,12 @@ ShellExecuteEx(&sei);  // lpFile = L"PowerToys.FancyZonesEditor.exe"，lpDirecto
 | 文件 | 内容 | 谁写 |
 |---|---|---|
 | `settings.json` | 模块级开关、颜色、热键、排除应用 | 本面板 / 原版设置界面 |
-| `applied-layouts.json` | 每个 `monitor-instance` 当前用的布局（uuid/type/zone-count/间距） | FancyZones 本体；本面板 / `--apply-layout` 也会写（先备份 `.bak`，写后回读校验，失败自动回滚） |
+| `applied-layouts.json` | 每个 `monitor-instance` 当前用的布局（uuid/type/zone-count/间距） | Rust 本体 `fzcore` 读取；本面板 / `--apply-layout` 也会写（先备份 `.bak`，写后回读校验，失败自动回滚） |
 | `custom-layouts.json` | 用户自定义布局（uuid/name/type/info：行列、百分比、cell-child-map） | 布局编辑器 |
 | `default-layouts.json` | 内置模板（priority-grid 等） | 布局编辑器 |
-| `layout-hotkeys.json` | 布局快速切换热键 | 布局编辑器 |
-| `editor-parameters.json` | 主程序传给编辑器的上下文（当前分区、目标显示器等） | 本体在拉起编辑器前写 |
-| `app-zone-history.json` | 每个应用上次所在分区 | 本体 |
+| `layout-hotkeys.json` | 布局快速切换热键 | 布局编辑器写；Rust 本体读取 |
+| `editor-parameters.json` | 主程序传给编辑器的上下文（当前分区、目标显示器等） | Rust 本体在拉起编辑器前写 |
+| `app-zone-history.json` | 每个应用上次所在分区 | PowerToys 原版本体（当前 Rust 本体只读不写，原文件保留） |
 
 macOS 侧另用同配置目录下的 `macos-layouts.json` 保存「显示器 id（`display-{CGDirectDisplayID}`）→ 布局 uuid/名称 + 归一化分区列表」绑定（`layout_assignments`，不属于 Windows 本体文件）。
 
@@ -150,6 +148,6 @@ macOS 侧另用同配置目录下的 `macos-layouts.json` 保存「显示器 id�
 
 ## 单实例与共存
 
-本体有互斥量 `Local\PowerToys_FancyZones_InstanceMutex`，和原版 PowerToys 共用同一份配置目录。因此**不能与原版同时运行**，否则后启动的会直接退出。
+Rust 本体（`FancyZonesCore.exe`）使用互斥量 `Local\FancyZonesCore_InstanceMutex`（原 C++ 本体为 `Local\PowerToys_FancyZones_InstanceMutex`），两者共用同一份配置目录。**不要与旧 C++ 本体或原版 PowerToys 同时运行**，否则会重复吸附；托盘只会启动 `FancyZonesCore.exe`，发行包也不再包含 `PowerToys.FancyZones.exe`。
 
 托盘自己也有互斥量 `Local\FancyZonesTray_SingleInstance`，防止重复托盘。

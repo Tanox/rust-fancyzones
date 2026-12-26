@@ -4,10 +4,10 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-把 PowerToys 的 FancyZones 从源码单独构建出来，外加一个约 441 KB 的托盘宿主，用来补上原版被砍掉的外壳（托盘图标、设置界面、开机自启）。
-原版安装体积 678.9 MB，本版运行目录 215.5 MB（布局编辑器自带 .NET 运行时）。
+把 PowerToys 的 FancyZones 做成独立运行版：托盘外壳与 FancyZones 本体（拖拽吸附、键盘吸附、热键、分区覆盖层、布局编辑器拉起）全部用 **Rust + 原生 Win32** 实现，只有布局编辑器沿用 PowerToys 源码构建的 `PowerToys.FancyZonesEditor.exe`（自带 .NET 运行时）。
+原版安装体积 678.9 MB，本版运行目录约 215 MB。
 
-本仓库只放外壳部分（**Rust + 原生 Win32**，无 GUI 框架、无 .NET 运行时）；FancyZones 本体（C++）仍然从 microsoft/PowerToys 源码编译，`app\` 里的二进制就是编出来的产物。
+本仓库包含外壳与本体源码（`src\`，无 GUI 框架、零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 是构建产物，其中仅编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
 
 > **多平台进展**：Windows 版本功能完整；macOS 已完成原生界面（AppKit 菜单栏托盘 + 设置面板）与完整窗口吸附后端（Accessibility/Quartz，配置绑定独立存 `macos-layouts.json`），代码经本机特性模拟检查、**待 macOS 真机验收**；Linux 已建立平台分层骨架与共享配置核心（共享 CLI 可用），原生界面与后端待实现。详见下方「多平台支持」。
 
@@ -21,8 +21,10 @@
 
 ```
 app\                      可直接运行的独立版（双击 FancyZonesTray.exe），构建产物，不进版本库
-src\                      托盘 + 设置面板源码（Rust）
+src\                      托盘 + 设置面板 + 本体源码（Rust）
   main.rs                 入口：CLI 分流、单实例、comctl32 初始化
+  bin\fancyzones_core.rs  FancyZones 本体入口（第二二进制 fancyzones-core → FancyZonesCore.exe）
+  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断
   tray.rs                 托盘图标、右键菜单、拉起/结束本体
   ui.rs                   设置面板（Win32 控件手工布局）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
@@ -127,7 +129,7 @@ app\FancyZonesTray.exe --update
 
 | 平台 | 当前状态 | 界面 | 窗口布局 / 吸附后端 | 配置目录 |
 |---|---|---|---|---|
-| Windows | 完整可用 | 原生 Win32 托盘 + 设置面板 | FancyZones 本体（C++，Windows 专属） | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
+| Windows | 完整可用 | 原生 Win32 托盘 + 设置面板 | `FancyZonesCore.exe`（Rust 本体：拖拽/键盘吸附、热键、覆盖层；编辑器沿用 PowerToys） | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
 | macOS | 原生界面与吸附后端代码完成，**待真机验收** | 原生 AppKit 菜单栏托盘 + 设置面板（`src\macos\`） | 自建 Accessibility + Quartz/CoreGraphics 吸附后端（`macos-layouts.json` 绑定） | `~/Library/Application Support/FancyZones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
 | Linux | 共享核心 / 命令行可用 | 计划：原生桌面托盘与面板（X11/Wayland 分实现） | 计划：X11/Wayland 自建吸附后端 | `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`（可用 `FANCYZONES_CONFIG_DIR` 覆盖） |
 
@@ -144,7 +146,7 @@ app\FancyZonesTray.exe --update
 .\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
 
-单独调试也可以直接 `cargo build --release`，产物在 `target\release\fancyzones-tray.exe`。
+单独调试也可以直接 `cargo build --release`，产物为 `target\release\fancyzones-tray.exe` 与 `target\release\fancyzones-core.exe`（`build.ps1` 分别复制为 `app\FancyZonesTray.exe` 与 `app\FancyZonesCore.exe`）。
 
 ### 跨平台工作流（GitHub Actions + 本地打包）
 
@@ -182,7 +184,7 @@ New-Item -ItemType Directory -Force $env:FANCYZONES_CONFIG_DIR | Out-Null
 Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_CONFIG_DIR
 ```
 
-FancyZones 本体（C++，需要 VS 2026 + Windows SDK 10.0.26100 + 手工编 spdlog 静态库）在 PowerToys 源码树里构建，本仓库不重复这段流程；构建产物拷进 `app\` 即可被外壳使用。
+布局编辑器（C# WPF）仍在 PowerToys 源码树里用 `E:\Github\PowerToys\build-fancyzones.ps1` 单独构建（self-contained，自带 .NET 11 运行时），本仓库不重复编辑器构建流程；`build.ps1 -RuntimeSource <已有独立版目录>` 可从已有目录补齐缺失的编辑器文件。FancyZones 本体已由 Rust 实现并随本仓库一起编译，无需 VS 2026 / C++ 工具链。
 
 ## 界面
 

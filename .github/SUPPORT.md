@@ -31,4 +31,4 @@
 
 ---
 
-**注意**：本项目是 PowerToys FancyZones 的**非官方外壳**，与 Microsoft 无关联。上游本体（吸附、热键、布局编辑）的问题请去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys) 反馈；本仓库只负责托盘、设置面板与配置读写这一层。
+**注意**：本项目是 PowerToys FancyZones 的**非官方独立版**，与 Microsoft 无关联。托盘、设置面板与 Rust 本体（吸附、热键、覆盖层）问题请在本仓库 [Issues](https://github.com/Tanox/rust-fancyzones/issues) 反馈；布局编辑器及其 .NET 运行时来自 Microsoft PowerToys，相关问题请去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)。

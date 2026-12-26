@@ -4,11 +4,11 @@
 
 ## 本项目是什么
 
-PowerToys FancyZones 的**外壳**：托盘宿主 + 设置面板，用 Rust + 原生 Win32 写成，不依赖 .NET。FancyZones 本体（C++）不在本仓库编译，`app\` 里的二进制来自 PowerToys 源码树。更多背景见 [`README.md`](../README.md) 与 [`docs/architecture.md`](../docs/architecture.md)。
+PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + FancyZones 本体均用 Rust + 原生 Win32 写成，不依赖 .NET。只有布局编辑器（`PowerToys.FancyZonesEditor.exe`，C# WPF self-contained）仍从 PowerToys 源码树构建。更多背景见 [`README.md`](../README.md) 与 [`docs/architecture.md`](../docs/architecture.md)。
 
 ## 基本规则
 
-- **只改外壳**：不要改 PowerToys 源码（`E:\Github\PowerToys`）。本体行为只能靠写配置文件驱动。
+- **只改本项目**：不要改 PowerToys 源码（`E:\Github\PowerToys`）。Rust 外壳与本体源码都在 `src\`（本体在 `src\fzcore\` 与 `src\bin\fancyzones_core.rs`）。
 - **不引入新依赖**：本机直连 GitHub Releases 会超时，cargo 一律 `--offline`，只用 registry 缓存里已有的 crate（目前是 `windows 0.62` 与 `serde_json`）。
 - **保持零 warning**：改动提交前 `cargo check --offline` 与 `cargo build --release --offline` 都要零 error、零 warning。
 - **写配置只走专门的写入层**：`settings.json` 走 `store::SettingsStore`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`；它们负责 `.bak` 备份、临时文件替换、保留未知键、写后校验。绕过它们直接写文件会破坏 JSON 结构。
