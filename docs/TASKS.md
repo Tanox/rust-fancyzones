@@ -5,7 +5,7 @@
 
 ## 未完成
 
-- **T-19 源码模块拆分与双二进制共享模块收敛**（中，2026-12-26 审查 M5/M9）：当前 20 个源码文件超过 200 行（`ui.rs` 1927 行含 `build()` 约 500 行，`tray.rs` 465、`update\mod.rs` 397、`store.rs` 370、`window.rs` 320、`http_win.rs` 312、`fzcore\app.rs` 282、`overlay.rs` 278、`install_win.rs` 254、`update_progress.rs` 246、`update_ui.rs` 244、`drag.rs` 243、`platform\windows.rs` 242、`cli.rs` 241、`settings.rs` 229、`fzcore\zones.rs` 226、`update\feed.rs` 215、`applied.rs` 208 等），`fancyzones-core` 通过 `#[path]` 重复声明共享模块。需按职责拆分（UI 构建/事件/布局子模块、测试移出、共享 lib）并保持外部行为与四语言词条不变。
+- **T-19 源码模块拆分与双二进制共享模块收敛**（中，2026-12-26 审查 M5/M9）：当前 18 个源码文件超过 200 行（`ui.rs` 1927 行含 `build()` 约 500 行，`tray.rs` 465、`update\mod.rs` 397、`store.rs` 370、`window.rs` 320、`http_win.rs` 312、`fzcore\app.rs` 282、`overlay.rs` 278、`install_win.rs` 254、`update_progress.rs` 246、`update_ui.rs` 244、`drag.rs` 243、`platform\windows.rs` 242、`cli.rs` 241、`settings.rs` 229、`fzcore\zones.rs` 226、`update\feed.rs` 215、`applied.rs` 208），`fancyzones-core` 通过 `#[path]` 重复声明共享模块。需按职责拆分（UI 构建/事件/布局子模块、测试移出、共享 lib）并保持外部行为与四语言词条不变。
 
 T-14 已收入已完成区；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认。受阻项见下。
 
