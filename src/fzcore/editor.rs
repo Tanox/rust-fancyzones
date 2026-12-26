@@ -18,11 +18,11 @@ fn editor_path() -> String {
     format!("{}\\PowerToys.FancyZonesEditor.exe", platform::exe_dir())
 }
 
-fn monitor_json(m: &monitor::MonitorGeom, selected: bool) -> Value {
+fn monitor_json(m: &monitor::MonitorGeom, serial: &str, selected: bool) -> Value {
     json!({
         "monitor": m.monitor.monitor,
         "monitor-instance-id": m.monitor.instance,
-        "monitor-serial-number": m.monitor.serial,
+        "monitor-serial-number": serial,
         "monitor-number": m.monitor.number,
         "virtual-desktop": m.monitor.virtual_desktop,
         "dpi": m.dpi,
@@ -38,8 +38,14 @@ fn monitor_json(m: &monitor::MonitorGeom, selected: bool) -> Value {
 
 /// 生成并写入 `editor-parameters.json`。
 pub fn save_parameters() -> Result<(), String> {
-    let settings = state::with(|s| s.settings.clone());
     let monitors = monitor::all();
+    let (settings, serials): (super::settings::Settings, Vec<String>) = state::with(|s| {
+        let serials = monitors
+            .iter()
+            .map(|m| super::applied::serial_for(&s.applied, m))
+            .collect();
+        (s.settings.clone(), serials)
+    });
     let cursor = super::window::cursor_pos();
     let cursor_monitor = monitor::of_point(cursor).map(|m| m.handle);
     let primary = monitors
@@ -53,7 +59,8 @@ pub fn save_parameters() -> Result<(), String> {
     };
     let list: Vec<Value> = monitors
         .iter()
-        .map(|m| monitor_json(m, Some(m.handle) == target))
+        .zip(serials.iter())
+        .map(|(m, serial)| monitor_json(m, serial, Some(m.handle) == target))
         .collect();
     let root = json!({
         "process-id": std::process::id(),

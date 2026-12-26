@@ -37,6 +37,7 @@ pub struct AppliedEntry {
     pub monitor: String,
     pub instance: String,
     pub number: i32,
+    pub serial: String,
     pub layout: AppliedLayout,
 }
 
@@ -63,6 +64,7 @@ fn parse_entry(node: &Value) -> Option<AppliedEntry> {
         monitor,
         instance: text(device.get("monitor-instance")),
         number: number(device.get("monitor-number"), 0),
+        serial: text(device.get("serial-number")),
         layout: AppliedLayout {
             uuid,
             layout_type,
@@ -90,5 +92,14 @@ pub fn find_for_monitor(entries: &[AppliedEntry], monitor: &MonitorGeom) -> Appl
         .iter()
         .find(|entry| entry_matches(entry, monitor))
         .map(|entry| entry.layout.clone())
+        .unwrap_or_default()
+}
+
+/// 从 `applied-layouts.json` 的设备记录取序列号（编辑器参数用；无记录时为空串）。
+pub fn serial_for(entries: &[AppliedEntry], monitor: &MonitorGeom) -> String {
+    entries
+        .iter()
+        .find(|entry| entry_matches(entry, monitor))
+        .map(|entry| entry.serial.clone())
         .unwrap_or_default()
 }

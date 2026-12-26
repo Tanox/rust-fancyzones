@@ -6,6 +6,28 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.33] - 2026-12-26
+
+### 新增
+
+- **T-13 FancyZones 本体（主程序）Rust 完全重构并纳入发行包**：
+  - 新增第二二进制 `fancyzones-core`（`src\bin\fancyzones_core.rs` + `src\fzcore\` 18 个 `.rs` 文件，产物 `FancyZonesCore.exe`）：单实例互斥量 `Local\FancyZonesCore_InstanceMutex`、可选 `--parent-pid` 父进程监控、隐藏消息窗口与消息循环；诊断命令行 `--version` / `--dump-zones` / `--zone-at x,y`。
+  - `fzcore` 模块：`settings`（设置模型、默认值、颜色解析、排除应用）、`monitor`（显示器身份 / 工作区 / DPI）、`applied` + `zones`（`applied-layouts.json` 设备匹配、`priority-grid` 1–11 预定义形状、custom grid/canvas 与内置布局归一化、spacing 间距、命中算法）、`watch`（400ms 轮询 5 个配置文件热加载）、`overlay`（每屏置顶、点击穿透、不抢焦点的 GDI 覆盖层，绘制分区/高亮/编号）、`drag` + `window` + `state`（WinEvent 拖拽监听、可处理窗口判定、DWM 边框修正、`SetWindowPlacement` 吸附、拖拽透明与恢复尺寸）、`keyboard` + `commands`（`WH_KEYBOARD_LL`：编辑器热键、布局热键、窗口切换、`Win+方向键` 吸附与跨屏）、`editor`（写 `editor-parameters.json`，按程序目录拉起/切换 `PowerToys.FancyZonesEditor.exe`）。
+  - 发行包集成：`src\tray.rs` 改为拉起/结束/检测 `FancyZonesCore.exe`；`src\update\install_win.rs` 与 `src\update\mod.rs` 校验 `FancyZonesCore.exe`；`src\i18n\` 四语言文案同步；`build.ps1` 构建并复制 `FancyZonesCore.exe`、移除旧 `PowerToys.FancyZones.exe`、构建前结束 `app\` 内本体、`-RuntimeSource` 只补编辑器运行时。
+  - 文档与许可：README / `docs\architecture.md` / `docs\roadmap.md` / AGENTS / PROMPT / THIRD-PARTY-NOTICES / `.github\*` 同步为「Rust 外壳 + Rust 本体 + 仅编辑器来自 PowerToys」。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`：本体二进制 23 passed + 托盘二进制 32 passed（合计 55）。
+- `.tmp` 配置副本隔离验证：`--version` 输出 `FancyZonesCore 2.0.33`；`--dump-zones` 列出 3 显示器与真实布局分区；`--zone-at 100,100` 命中 HPN374C 分区 1；`priority-grid` 4 区 `spacing=16` 输出符合外缘 16 / 相邻 16 间距。
+- 运行中单实例互斥（第二实例约 0.3s 退出、退出码 0）、日志写入 `Logs\FancyZonesCore.log`、修改配置后记录「配置已重载」、托盘（隔离配置）拉起 `FancyZonesCore.exe`、模拟 `Win+Shift+反引号` 热键拉起 `PowerToys.FancyZonesEditor.exe` 并写出 `editor-parameters.json`（三显示器设备身份/序列号/工作区/选中屏）；测试后进程已清理，真实 `settings.json` SHA-256 仍为 `47c48bf7…`。
+- `build.ps1 -NoRestart`：`app\` 214.7 MB / 646 个文件，含 `FancyZonesCore.exe`（335,872 字节）且无 `PowerToys.FancyZones.exe`；`dist\fancyzones-standalone.zip` 87,593,453 字节（83.5 MB，sha256 `6495bf4e69ed…`），646 个条目含 `FancyZonesCore.exe` / 编辑器 / LICENSE / THIRD-PARTY-NOTICES.md，无旧 C++ 本体。
+- 未自动化验收（需真实桌面人工确认）：拖拽时覆盖层显示/高亮切换/吸附、`Win+方向键` 键盘吸附与切换窗口热键、`showZonesOnAllMonitors`、拖拽透明与 `restoreSize`。
+
+### 变更
+
+- 版本号 2.0.32 → 2.0.33（`Cargo.toml` / `Cargo.lock`）。
+
 ## [2.0.32] - 2026-12-26
 
 ### 变更

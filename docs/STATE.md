@@ -4,6 +4,14 @@
 
 ## 上轮停在哪
 
+**第 24 轮（2026-12-26）**：完成 T-13 FancyZones 本体 Rust 重写并纳入发行包（v2.0.33）。要点：
+
+- 新增 `fancyzones-core` 第二二进制（`src\bin\fancyzones_core.rs` + `src\fzcore\` 18 个 `.rs` 文件 → `app\FancyZonesCore.exe`）：单实例互斥量 `Local\FancyZonesCore_InstanceMutex`、父进程监控、隐藏消息窗口/消息循环、设置模型、显示器与工作区、分区像素几何（priority-grid 1–11 + spacing）、400ms 配置热加载、GDI 覆盖层、拖拽吸附、低层键盘钩子与热键、`editor-parameters.json` 与编辑器拉起、诊断 `--version`/`--dump-zones`/`--zone-at`。
+- `src\tray.rs` / `src\update\install_win.rs` / `src\update\mod.rs` / 四语言词条 / `build.ps1` 全部切换到 `FancyZonesCore.exe`；`build.ps1` 移除旧 `app\PowerToys.FancyZones.exe`、`-RuntimeSource` 只补编辑器运行时；文档与许可同步。
+- 验证：`cargo fmt`/`clippy -D warnings`/`test`（本体 23 + 托盘 32 passed）；`.tmp` 隔离副本 `--dump-zones` / `--zone-at` / 单实例 / 配置热加载日志 / 托盘拉起本体 / 模拟 `Win+Shift+反引号` 热键拉起编辑器并写参数文件；真实 `settings.json` 哈希未变；`build.ps1 -NoRestart` 产物 `app\` 214.7 MB / 646 文件、含 `FancyZonesCore.exe`（335,872 字节）无旧 C++ 本体；zip 87,593,453 字节（83.5 MB）。
+- 并行会话已把本轮代码与文档改动提交为 `12b407c`、`ab5b9c3`、`0f09916`、`fc69468`（本地领先 `origin/main`，未推送）；本轮收尾的序列号补充、CHANGELOG / TASKS / STATE 改动尚未提交。
+- 待人工真机确认：拖拽覆盖层显示/高亮/吸附、`Win+方向键` 键盘吸附、切换窗口热键、拖拽透明与 `restoreSize`。
+
 **第 23 轮（2026-12-26）**：整理清洁 `docs\TASKS.md`（v2.0.32，纯文档）。要点：
 
 - 已完成区压缩为按时间倒序摘要（保留任务编号供 roadmap 引用），受阻区 T-10/T-1/T-11 精简为「阻塞原因 / 现状 / 验收」，删除重复的 CI 逐次记录与过时口径；版本 2.0.31 → 2.0.32；未改动代码，未提交/未推送。
@@ -14,7 +22,7 @@
 - 同步当前事实：`origin/main` = `c7980a4`（v2.0.30），最新 Release 为 `v2.0.28`，`src\` 共 67 个 `.rs` 模块。
 - 版本 2.0.30 → 2.0.31；未改动代码，未提交/未推送。
 
-当前无本机可推进任务的未完成项；`docs\TASKS.md` 的「未完成」区为空，剩余均为受阻项（见「下一步」与 `docs\TASKS.md`）。
+当前无本机可推进任务的未完成项；`docs\TASKS.md` 的「未完成」区为空（T-13 已收入已完成区，人工桌面交互验收待用户确认），剩余均为受阻项（见「下一步」与 `docs\TASKS.md`）。
 
 ## 里程碑摘要
 
@@ -29,28 +37,31 @@
 | v2.0.22–v2.0.25 | 修复 macOS AX 符号链接与 Linux ARM64 交叉依赖；CI 放宽 macOS 阻塞并重新走发布流程 |
 | v2.0.26–v2.0.28 | 应用内检查更新与在线安装：`src\update\`（版本比较、Release 资产选择、强制 SHA256、安全解压、`--check-update`/`--update`/`--apply-update`、Windows 更新助手与进度窗口、macOS/Linux 原子替换）；WinHTTP 跟随 302 重定向；修复 Linux 平台资产测试；`v2.0.28` 发布成功 |
 | v2.0.29–v2.0.32 | 发布记录、体积口径同步、STATE 与 TASKS 文档清洁（纯文档） |
+| v2.0.33 | FancyZones 本体 Rust 重构（`FancyZonesCore.exe`，T-13）并纳入发行包；托盘/更新/`build.ps1` 切换，移除旧 C++ 本体；文档与许可同步 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.32`（纯文档清洁改动，待提交）。
-- 远端：`origin/main` = `c7980a4`（v2.0.30）；最新 tag / GitHub Release = `v2.0.28`（id `498129013`），含 Windows/Linux 四平台归档、`SHA256SUMS.txt`（518 字节）与手动上传的 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.33`。
+- 远端：`origin/main` = `c7980a4`（v2.0.30）；本地新增 `e57a6cc`、`12b407c`、`ab5b9c3`、`0f09916`、`fc69468`（v2.0.33）尚未推送；最新 tag / GitHub Release = `v2.0.28`（id `498129013`），含 Windows/Linux 四平台归档、`SHA256SUMS.txt`（518 字节）与手动上传的旧 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`）。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
-- 任务盘点：`docs\TASKS.md` 未完成区为空；受阻项为 T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）。
+- 任务盘点：`docs\TASKS.md` 未完成区为空；受阻项为 T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 已编码完成并进入发行包，拖拽覆盖层/高亮/吸附与键盘吸附的人工桌面交互待用户确认。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.5 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 约 87,918,421 字节（83.8 MB，v2.0.28 重建实测；随重建时间戳略有差异） |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 214.7 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 87,593,453 字节（83.5 MB，v2.0.33 重建实测，sha256 `6495bf4e69ed…`） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 451,584 字节（约 441 KB，含自动更新功能），单文件，不需要 .NET 运行时 |
-| 源码规模 | `src\` 67 个 `.rs` 模块：共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`（10 个文件）；Windows 专属 `main.rs`/`tray.rs`/`ui.rs`/`update_ui.rs`/`update_progress.rs`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 本体二进制 | `app\FancyZonesCore.exe` 335,872 字节（Rust 本体，T-13） |
+| 源码规模 | `src\` 87 个 `.rs` 文件（含 `fzcore\` 18 个）；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `main.rs`/`bin\fancyzones_core.rs`/`fzcore\`/`tray.rs`/`ui.rs`/`update_ui.rs`/`update_progress.rs`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（已包含 T-5 的 14 个键；写回保持 43 不变，少于 43 说明写坏了） |
 | 面板控件 | 25 个开关 + 6 个颜色取色器 + 5 个整数输入 + 滑块/排除应用/热键录制/布局列表/目标显示器下拉/检查更新按钮 |
 | 自定义布局 | 6 个：4K竖屏 / 上方显示器 / 主显示器 / U2312HM-竖屏 / U2720Q-2 / U2790PQU竖屏 |
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
-| 运行中进程 | `FancyZonesTray`（来自 `app\`）、`PowerToys.FancyZones` |
+| 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
+| 单元测试 | `cargo test --offline --locked`：本体二进制 23 passed + 托盘二进制 32 passed（合计 55） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑
@@ -98,15 +109,17 @@
 - **macOS 源码本机只能用 feature 模拟做类型级检查**：`.tmp\maccheck` 把 `cfg(windows)` / `cfg(target_os="macos")` 替换成 `cfg(feature=...)` 后会因 `link(kind="framework")` / `objc` 在 Windows 宿主链接失败（E0455 / LNK1181），需在临时副本里剥离链接属性；该检查**不等于 macOS 真机链接/运行**（`objc_msgSend` 传/返结构体 ABI、AppKit/AX 权限与吸附行为、`CGEventTap` 监听均未真机验证）。
 - **macOS 原生模块全部 `#[cfg(target_os = "macos")]` 门控**：Windows 本机编译不会触碰 `src\macos\`，改这些文件后必须重跑模拟检查或依赖 `macos-latest` CI；`Cargo.toml` 禁止为此引入新依赖。
 - **`E:\Github\PowerToys\build-fancyzones.ps1` 的坑**：`FancyZonesEditorCommon.csproj` 路径为 `src\modules\fancyzones\FancyZonesEditorCommon\`，脚本须 BOM；PowerShell 工具直接调用 `MSBuild.exe` 会被判为 LOLBin 拦截，需通过脚本调用；`dotnet msbuild` 无法替代（vcxproj 报 MSB4278）。
-- **自包含编辑器验收不需要卸载 .NET 运行时**：把 `PATH` 收窄为 `C:\Windows\System32;C:\Windows` 并清除 `DOTNET_ROOT`/`DOTNET_ROOT_X86` 即可模拟裸机（`Get-Command dotnet` 为空）；直接运行 `app\PowerToys.FancyZonesEditor.exe`，或启动 `app\PowerToys.FancyZones.exe` 后发 `Win+Shift+反引号`（`keybd_event`，VK_LWIN=0x5B / VK_LSHIFT=0xA0 / VK_OEM_3=0xC0）验证热键拉起编辑器。
-- **工具沙箱限制**：PowerShell 工具里 `Add-Type`、`New-Object -ComObject WScript.Shell` 可能被拦截；需要 Win32/COM 验收时改用 `.tmp` 下 `rustc` 编译的原生 Rust 探针，查快捷方式目标改为读 `.lnk` 原始字节。
-- **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`FANCYZONES_CONFIG_DIR=.tmp\...` 启动 `app\FancyZonesTray.exe --settings` 会按正常逻辑拉起真实 `PowerToys.FancyZones`；先记进程快照，测完结束新增 PID 与托盘进程。面板控件查找：顶层类 `FancyZonesSettingsWnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；冲突提示是面板进程的 `#32770` 窗口。
+- **自包含编辑器验收不需要卸载 .NET 运行时**：把 `PATH` 收窄为 `C:\Windows\System32;C:\Windows` 并清除 `DOTNET_ROOT`/`DOTNET_ROOT_X86` 即可模拟裸机（`Get-Command dotnet` 为空）；直接运行 `app\PowerToys.FancyZonesEditor.exe`，或启动隔离配置的 `app\FancyZonesCore.exe` 后用原生探针/`keybd_event` 发送 `Win+Shift+反引号`（VK_LWIN=0x5B / VK_LSHIFT=0xA0 / VK_OEM_3=0xC0）验证热键拉起编辑器并写配置目录下的 `editor-parameters.json`。
+- **Rust 本体已知实现细节**：`FancyZonesCore.exe` 日志写配置目录 `Logs\FancyZonesCore.log`；单实例互斥量 `Local\FancyZonesCore_InstanceMutex`（`CreateMutexW` 后需用 `GetLastError()==ERROR_ALREADY_EXISTS` 判断）；`windows 0.62` 的 `IsWindow` 参数是 `Option<HWND>`；`HHOOK`/`HWND` 非 `Send`，静态表存 `isize` 原始值；`RECT` 无 `width/height`，用 `fzcore::rect::RectExt`；`WINEVENT_OUTOFCONTEXT`/`WINEVENT_SKIPOWNPROCESS` 在 `UI::WindowsAndMessaging`（不在 `Accessibility`）；`editor-parameters.json` 的 `monitor-serial-number` 从 `applied-layouts.json` 设备记录补齐。
+- **工具沙箱限制**：PowerShell 工具里 `Add-Type`、`New-Object -ComObject WScript.Shell` 可能被拦截；需要 Win32/COM 验收时改用 `.tmp` 下 `rustc` 编译的原生 Rust 探针或 `py -3` ctypes 发键，查快捷方式目标改为读 `.lnk` 原始字节。
+- **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`FANCYZONES_CONFIG_DIR=.tmp\...` 启动 `app\FancyZonesTray.exe --settings` 会按正常逻辑拉起 `app\FancyZonesCore.exe`（继承配置目录环境变量）；先记进程快照，测完结束新增 PID 与托盘/本体进程。面板控件查找：顶层类 `FancyZonesSettingsWnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；冲突提示是面板进程的 `#32770` 窗口。
 - **本机网络**：直连 GitHub 常超时，推拉需代理 `http://192.168.10.100:20172`（`git -c http.proxy=... -c https.proxy=...`）；cargo 一律加 `--offline`，禁止引入新 crate。
 
 ## 下一步
 
-本机可完成项均已完成，`docs\TASKS.md` 未完成区为空。剩余任务全部受阻：
+本机可完成项均已完成，`docs\TASKS.md` 未完成区为空。剩余任务全部受阻 / 待人工确认：
 
+- **T-13 人工真机验收**：启动 `app\FancyZonesTray.exe` 后拖拽普通窗口确认覆盖层显示、高亮随光标切换、松手吸附；开启 `overrideSnapHotkeys` 后用 `Win+方向键` 确认键盘吸附；确认切换窗口热键、拖拽透明与 `restoreSize`。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，缺 macOS 真机验收或 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-1（布局切换）**：自动化部分完成，剩人工真机复测（拖窗吸附、换分辨率/接口后再套）。
 - **T-11（Linux 原生界面与吸附后端）**：缺 Linux 桌面环境（X11/Wayland）与工具链。
@@ -114,6 +127,7 @@
 
 ## 待用户决策
 
+- 是否提交并推送本地 v2.0.33 改动（`git push origin main`）以及是否打 `v2.0.33` tag 触发 Release（含手动上传新的 `fancyzones-standalone.zip`）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
 - macOS CI：hosted runner 持续容量不足且已改为非阻塞作业，是继续等待 runner 还是改 macOS 真机验收，待用户决定。
 - 剩余受阻项是否/如何推进（T-10 / T-1 / T-11），以及是否采纳上述可选本地改进，待用户决定。

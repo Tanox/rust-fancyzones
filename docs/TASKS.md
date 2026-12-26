@@ -5,26 +5,13 @@
 
 ## 未完成
 
-### T-13 FancyZones 主程序（本体）Rust 完全重构并放入发行包
-
-目标：用 Rust 重写 C++ 的 `PowerToys.FancyZones.exe` 本体，作为独立二进制 `FancyZonesCore.exe` 进入 `app\` 与 `fancyzones-standalone.zip`；沿用现有配置文件格式（`settings.json` / `applied-layouts.json` / `custom-layouts.json` / `default-layouts.json` / `editor-parameters.json` / `layout-hotkeys.json`），托盘改为拉起/结束/重启新本体，发行包不再包含 C++ 本体。按最小功能模块拆分：
-
-- [ ] **T-13.1 本体二进制骨架与生命周期**：新增 `fancyzones-core` 二进制目标（`src/bin/fancyzones_core.rs` + `src/fzcore/`），单实例互斥量 `Local\FancyZonesCore_InstanceMutex`，可选父进程 PID 参数监控（父进程退出即退出），隐藏消息窗口与消息循环；诊断命令行 `--version` / `--dump-zones` / `--zone-at x,y`（读取配置输出显示器、匹配布局、分区像素矩形与命中分区）。验收：`cargo build` 生成 `fancyzones-core.exe`，诊断命令对真实配置副本输出正确。
-- [ ] **T-13.2 设置模型**：`fzcore::settings` 通过 `store::Store` 读取本体所需设置项与默认值（`shiftDrag` / `overrideSnapHotkeys` / `moveWindowAcrossMonitors` / `showZonesOnAllMonitors` / `spanZonesAcrossMonitors` / `makeDraggedWindowTransparent` / `restoreSize` / `showZoneNumber` / 四种颜色 / `highlight_opacity` / `editor_hotkey` / `excluded_apps` / `windowSwitching` / `nextTab/prevTab` / `appLastZone_moveWindows` / `zoneSetChange_moveWindows` / `displayOrWorkAreaChange_moveWindows` / `layoutNameLabel*` 等），十六进制颜色解析，排除应用按 `\r` 拆分并忽略大小写。验收：单测覆盖默认值、颜色解析、排除列表。
-- [ ] **T-13.3 显示器与工作区**：`fzcore::monitor` 枚举 `HMONITOR`、设备身份（`monitor`/`monitor-instance`/`monitor-number`）、显示器矩形与工作区矩形（`rcWork`）、DPI，扩展 `monitors.rs` 复用设备解析。验收：诊断输出与 `--monitors` 一致、工作区坐标正确。
-- [ ] **T-13.4 布局解析与分区像素几何**：`fzcore::layout` 按设备匹配 `applied-layouts.json`（`DeviceId` 规则，未匹配回落默认 `priority-grid` 3 区），解析 custom grid/canvas 与内置 rows/columns/grid/priority-grid/focus（补齐 priority-grid 1–11 预定义形状），按 `show-spacing`/`spacing` 应用本体同款间距（外缘 `spacing`、相邻 `spacing/2`）输出屏幕像素分区；实现分区命中（默认最小面积 + 最近中心）。验收：单测与 C++ 公式对齐。
-- [ ] **T-13.5 配置热加载**：`fzcore::watch` 轮询 `settings.json`/`applied-layouts.json`/`custom-layouts.json`/`default-layouts.json`/`layout-hotkeys.json` 的修改时间与长度，变化时重载并刷新缓存。验收：运行中修改配置副本后诊断/日志体现新值。
-- [ ] **T-13.6 分区高亮覆盖层**：`fzcore::overlay` 创建置顶、点击穿透、不抢焦点的分层窗口（每显示器一个，按工作区定位），GDI 双缓冲绘制分区底色/边框/高亮分区/编号，透明度与颜色取设置。验收：真实桌面拖拽时覆盖层可见并随光标切换高亮（人工确认）。
-- [ ] **T-13.7 拖拽吸附**：`fzcore::drag` 用 `SetWinEventHook` 监听 `EVENT_SYSTEM_MOVESIZESTART`/`EVENT_OBJECT_LOCATIONCHANGE`/`EVENT_SYSTEM_MOVESIZEEND`；窗口可处理判定（可见、顶层、非工具窗、排除应用、当前桌面等）；按 `shiftDrag` 决定 Shift 触发或始终吸附；拖动中显示覆盖层并高亮分区（支持 `showZonesOnAllMonitors`）；结束时按 DWM 边框修正后吸附到分区，处理最大化中止、`makeDraggedWindowTransparent`、`restoreSize`。验收：单测（命中/吸附矩形计算）+ 真实桌面拖窗吸附（人工确认）。
-- [ ] **T-13.8 键盘钩子与热键**：`fzcore::keyboard` 低层键盘钩子（`WH_KEYBOARD_LL`）处理编辑器热键（与设置实时同步）、`overrideSnapHotkeys` 下的 `Win+方向键` 键盘吸附（含 `moveWindowAcrossMonitors` 跨屏选择）、`layout-hotkeys.json` 布局热键、`windowSwitching` 同分区窗口切换；命中时吞掉按键避免与系统贴靠冲突。验收：单测（热键匹配、方向选择）+ 真实桌面编辑器热键可拉起编辑器、开启 overrideSnapHotkeys 后 Win+方向键吸附。
-- [ ] **T-13.9 编辑器拉起与参数文件**：`fzcore::editor` 生成 `editor-parameters.json`（`process-id`、`span-zones-across-monitors`、`monitors` 数组含设备身份/DPI/工作区与显示器坐标、`is-selected` 按 `use_cursorpos_editor_startupscreen`），以程序目录为工作目录 `ShellExecute` 拉起 `PowerToys.FancyZonesEditor.exe`；编辑器已在运行时先结束旧实例再拉起。验收：真实运行按编辑器热键成功拉起编辑器且参数文件被编辑器读取。
-- [ ] **T-13.10 发行包集成**：`src/tray.rs` 改为拉起/结束/重启 `FancyZonesCore.exe`；`src/update/install_win.rs` 与 `src/update/mod.rs` 的独立版校验改认 `FancyZonesCore.exe`；`build.ps1` 构建并复制 `FancyZonesCore.exe` 到 `app\`、移除旧 `app\PowerToys.FancyZones.exe`、构建前同时结束 `FancyZonesCore` 进程、`-RuntimeSource` 只补编辑器运行时。验收：`build.ps1 -NoRestart` 产物中 `app\` 含 `FancyZonesCore.exe` 且无 `PowerToys.FancyZones.exe`，托盘能拉起新本体。
-- [ ] **T-13.11 文档与许可同步**：更新 `README.md`、`docs/architecture.md`、`docs/roadmap.md`、`AGENTS.md`、`PROMPT.md`、`THIRD-PARTY-NOTICES.md`、`docs/STATE.md`、`CHANGELOG.md`，版本 bump 与 `Cargo.toml`/`Cargo.lock` 一致。
-- [ ] **T-13.12 验证与收尾**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（含新增本体测试）、`.tmp` 配置副本诊断/热加载/热键/吸附端到端验证、真实配置哈希未被测试改动、`build.ps1 -NoRestart` 产物与 zip 清单核对；完成后移入已完成区并更新 STATE。
+无。本机可完成的 T-13 已收入已完成区；拖拽覆盖层与键盘吸附的人工桌面交互验收待用户在真机确认。受阻项见下。
 
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
+
+- **T-13 FancyZones 主程序（本体）Rust 完全重构并纳入发行包**（2026-12-26，v2.0.33）：新增 `fancyzones-core` 第二二进制（`src\bin\fancyzones_core.rs` + `src\fzcore\` 18 个 `.rs` 文件，产物 `FancyZonesCore.exe`），实现单实例/父进程监控/消息循环、设置模型、显示器与工作区、分区像素几何（含 priority-grid 1–11 预定义与 spacing）、400ms 配置热加载、GDI 覆盖层、拖拽吸附、低层键盘钩子与热键、`editor-parameters.json` 与编辑器拉起、诊断 `--version`/`--dump-zones`/`--zone-at`；托盘/更新/`build.ps1` 切换到 `FancyZonesCore.exe` 并移除发行包内 `PowerToys.FancyZones.exe`；文档与许可同步。验证：fmt / clippy `-D warnings` / test（23+32 passed）、`.tmp` 隔离副本诊断/单实例/热加载/托盘拉起/模拟编辑器热键、真实配置哈希未变、`app\` 214.7 MB / 646 文件与 zip 清单核对通过；拖拽覆盖层与键盘吸附的人工桌面交互待用户确认。
 
 - **应用内检查更新与在线安装**（2026-12-26，v2.0.26–v2.0.28）：`src\update\` 共享核心（版本比较、GitHub Release 解析与平台资产选择、强制 SHA256 校验、WinHTTP/curl 下载、安全解压、`--check-update` / `--update` / `--apply-update`、Windows 更新助手目录替换与回滚、macOS/Linux 原子替换可执行文件）、Windows 更新确认与进度窗口、托盘「检查更新…」、启动 3 秒后静默检查（气泡）与设置面板「检查更新」按钮、四语言词条。Windows 只认完整独立版 `fancyzones-standalone.zip`；校验值缺失即中止。验证：`cargo fmt --check`、`clippy --locked --all-targets -- -D warnings`、`cargo test --locked`（32 passed）、本地 HTTP 模拟源端到端（302 重定向、校验失败/缺失、恶意路径拒绝、临时目录清理）；`v2.0.28` Release 已发布。
 - **CI 放宽 macOS 阻塞**（2026-12-26，v2.0.25）：`.github\workflows\build.yml` 把 macOS 拆为独立 `check-macos` / `build-macos` 作业并设 `continue-on-error: true`，`release` 仅依赖 `version / check / build`；v2.0.28 CI 中 Windows/Linux 检查、4 个构建与 `Release` 全部成功。
