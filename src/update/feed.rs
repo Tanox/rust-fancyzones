@@ -196,9 +196,8 @@ mod tests {
     #[test]
     fn parses_checksums_and_prefers_sums_over_digest() {
         let hash = "a".repeat(64);
-        let text = format!(
-            "{hash}  FancyZonesTray-v2.0.24-windows-x64-standalone.zip\nnot-a-hash  x\n"
-        );
+        let text =
+            format!("{hash}  FancyZonesTray-v2.0.24-windows-x64-standalone.zip\nnot-a-hash  x\n");
         let sums = parse_checksums(&text);
         let asset = Asset {
             name: "FancyZonesTray-v2.0.24-windows-x64-standalone.zip".into(),

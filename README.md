@@ -13,7 +13,7 @@
 
 ## 下载
 
-[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 `fancyzones-standalone.zip`，解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；布局编辑器（本体拉起的那一个）自带 .NET 11 运行时（self-contained），整包解压即可用，无需另装运行时。
+[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 Windows 完整独立版归档（自 v2.0.37 起命名为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`，更早的 Release 仍为 `fancyzones-standalone.zip`），解压后双击 `FancyZonesTray.exe`。托盘自身不需要 .NET；布局编辑器（本体拉起的那一个）自带 .NET 11 运行时（self-contained），整包解压即可用，无需另装运行时。
 
 不想下二进制就克隆源码自己编，见下面的「构建」。
 
@@ -61,7 +61,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   cross_platform.rs       非 Windows 入口（macOS 启动原生面板，Linux 共享 CLI + 占位提示）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
 docs\                     架构、设置项对照、路线图、界面截图
-dist\fancyzones-standalone.zip   打包好的发版包，构建产物，不进版本库
+dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名），构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
@@ -77,7 +77,7 @@ scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 | 设置… | 打开设置面板（见下） |
 | 重启 FancyZones | 改完配置或主程序卡住时用 |
 | 打开配置目录 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
-| 检查更新… | 检查 GitHub 最新 Release；发现新版本时弹窗确认，随后应用内下载 `fancyzones-standalone.zip`、校验 SHA256、解压并备份替换完整独立版目录，托盘自动重启；也可在设置面板点「检查更新」触发 |
+| 检查更新… | 检查 GitHub 最新 Release；发现新版本时弹窗确认，随后应用内下载与当前版本匹配的完整独立版归档、校验 SHA256、解压并备份替换完整独立版目录，托盘自动重启；也可在设置面板点「检查更新」触发 |
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
@@ -85,7 +85,7 @@ scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 
 界面文案支持简体中文（默认）/ 繁体中文 / 英文 / 日文：托盘菜单、设置面板与弹窗按系统 UI 语言自动选择（启动时确定，改系统语言后重启托盘生效），缺失回退简中；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖。
 
-应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受完整独立版资产 `fancyzones-standalone.zip`；下载后按 Release 的 `SHA256SUMS.txt`（或资产 `digest`）强制校验 SHA256，解压前用 `tar` 列目录拒绝绝对路径与 `..`，更新助手等旧进程退出后备份替换整个程序目录并重启托盘，失败自动回滚。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像或本地测试）。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件）。
+应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受与发布版本号、架构匹配的完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（旧的无版本号资产不会被选中）；下载后按 Release 的 `SHA256SUMS.txt`（或资产 `digest`）强制校验 SHA256 并核对大小、解压前用 `tar` 检查路径/条目类型/数量、解压后遍历限制总大小并拒绝符号链接，更新助手校验参数、等旧进程退出后备份替换整个程序目录并重启托盘，失败自动回滚。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像）；发布构建只允许 HTTPS 地址，本地端到端测试使用 `http://` 时需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，限制响应与下载体积，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件）。
 
 ## 命令行
 
@@ -217,7 +217,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
 - **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 452,096 字节（约 441 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（335,872 字节）。
-- **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`），限流/断网时仅提示失败；Windows 更新只认完整独立版 `fancyzones-standalone.zip`，不会选择 CI 的外壳小包，且要求发布资产提供 SHA256 校验值（`SHA256SUMS.txt` 或 `digest`），缺失时中止更新；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`。
+- **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产，且要求发布资产提供 SHA256 校验值（`SHA256SUMS.txt` 或 `digest`），缺失时中止更新；**目前校验值来自同一更新源、尚无发布签名校验**（待决定签名密钥管理）；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 - **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。
 

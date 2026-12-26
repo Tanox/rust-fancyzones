@@ -5,12 +5,7 @@
 
 ## 未完成
 
-以下为 2026-12-26 全面审查后登记的改进项（v2.0.37 起逐项实施）：
-
-- **T-15 更新与写入可靠性加固**（高）：`Store` 损坏回退/拒绝覆盖、`settings.json`/`applied-layouts.json` 写入校验与失败回滚；`json_util`/`store` 整数收窄溢出防护；更新包解压条目类型/数量/体积限制与解压后遍历校验、下载大小上限、curl 响应大小限制；`--apply-update` 助手参数校验。
-- **T-16 错误处理与日志可观测性**（中）：替换 `update_ui` 锁 `.unwrap()` 为毒锁恢复；`FancyZonesCore.log` 轮转与 panic 钩子；补充 store/applied/update 单测。
-- **T-17 发布与依赖治理**（中）：Windows 完整独立版资产改为带版本号文件名（消除旧 `fancyzones-standalone.zip` 被误选）；补充 `rust-version` MSRV 与 Dependabot 配置；评估 Actions 固定 SHA 与依赖审计。
-- **T-18 安全与结构遗留**（中/高）：更新信任链（发布签名密钥/验签）为受阻项（需用户决策密钥管理）；拆分超 200 行源码文件（M5）与双二进制共享模块（M9）单列后续任务。
+- **T-19 源码模块拆分与双二进制共享模块收敛**（中，2026-12-26 审查 M5/M9）：当前 20 个源码文件超过 200 行（`ui.rs` 1927 行含 `build()` 约 500 行，`tray.rs` 465、`update\mod.rs` 397、`store.rs` 370、`window.rs` 320、`http_win.rs` 312、`fzcore\app.rs` 282、`overlay.rs` 278、`install_win.rs` 254、`update_progress.rs` 246、`update_ui.rs` 244、`drag.rs` 243、`platform\windows.rs` 242、`cli.rs` 241、`settings.rs` 229、`fzcore\zones.rs` 226、`update\feed.rs` 215、`applied.rs` 208 等），`fancyzones-core` 通过 `#[path]` 重复声明共享模块。需按职责拆分（UI 构建/事件/布局子模块、测试移出、共享 lib）并保持外部行为与四语言词条不变。
 
 T-14 已收入已完成区；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认。受阻项见下。
 
@@ -18,6 +13,9 @@ T-14 已收入已完成区；T-13 的拖拽覆盖层与键盘吸附人工桌面�
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **T-15 更新与写入可靠性加固**（2026-12-26，v2.0.37）：`Store::load` 主文件损坏时从 `.bak` 自动恢复、双损坏记录 `load_error` 且 `save` 拒绝覆盖；`settings.json` 与 `applied-layouts.json` 写入增加备份、临时文件回读校验与失败还原；`store::get_int` / `json_util::number` / 热键 `code` 用 `i32::try_from` 与范围判断防截断；更新包下载大小核对、WinHTTP/curl 体积上限（1.5 GB / 16 MB）、`tar -tvf` 条目类型检查 + 解压后遍历拒绝符号链接并限制条目数/总字节、工作目录时间戳与清理跳过自身、`--apply-update` 助手参数校验。验证见 v2.0.37 CHANGELOG（fmt/clippy/test 69 passed）。
+- **T-16 错误处理与日志可观测性**（2026-12-26，v2.0.37）：`update_ui` 改用毒锁恢复；`FancyZonesCore.log` 1 MiB 轮转 `.old` 并安装 panic 钩子；新增 store/update/助手参数/HTTP 约束 12 个测试。验证见 v2.0.37 CHANGELOG。
+- **T-17 发布与依赖治理**（2026-12-26，v2.0.37）：Windows 完整独立版资产改名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（`feed`/`build.ps1`/文档同步）；发布构建强制 HTTPS 更新地址（本地测试 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`）；`rust-version = "1.88"`；新增 `.github\dependabot.yml`；Actions 固定 commit SHA 并新增 RustSec `audit` 作业。验证见 v2.0.37 CHANGELOG。
 - **T-14 命令行 `--sethotkey` 接入热键冲突预检**（2026-12-26，v2.0.34，T-2 遗留）：`src\cli.rs` 的 `--sethotkey` 在写入 `settings.json` 前调用 `hotkey_probe::check_change` 试注册（与当前配置相同放行），被占用时输出 `hotkey_conflict` 提示且不保存（`#[cfg(windows)]`）；`cli.rs` 新增 2 个单元测试。验证：fmt / clippy `-D warnings` / test（23+34=57 passed）；`.tmp` 配置副本端到端——外部进程占用 `Win+Ctrl+Alt+Shift+F9` 时被拒绝且 `settings.json` 哈希未变，同当前组合 `Win+Shift+反引号` 与空闲组合 `Win+Ctrl+Alt+F10` 正常保存。
 - **T-13 FancyZones 主程序（本体）Rust 完全重构并纳入发行包**（2026-12-26，v2.0.33）：新增 `fancyzones-core` 第二二进制（`src\bin\fancyzones_core.rs` + `src\fzcore\` 18 个 `.rs` 文件，产物 `FancyZonesCore.exe`），实现单实例/父进程监控/消息循环、设置模型、显示器与工作区、分区像素几何（含 priority-grid 1–11 预定义与 spacing）、400ms 配置热加载、GDI 覆盖层、拖拽吸附、低层键盘钩子与热键、`editor-parameters.json` 与编辑器拉起、诊断 `--version`/`--dump-zones`/`--zone-at`；托盘/更新/`build.ps1` 切换到 `FancyZonesCore.exe` 并移除发行包内 `PowerToys.FancyZones.exe`；文档与许可同步。验证：fmt / clippy `-D warnings` / test（23+32 passed）、`.tmp` 隔离副本诊断/单实例/热加载/托盘拉起/模拟编辑器热键、真实配置哈希未变、`app\` 214.7 MB / 646 文件与 zip 清单核对通过；拖拽覆盖层与键盘吸附的人工桌面交互待用户确认。
 
@@ -38,6 +36,12 @@ T-14 已收入已完成区；T-13 的拖拽覆盖层与键盘吸附人工桌面�
 - **基础能力**：从 PowerToys 源码单独构建 FancyZones 本体（静态 CRT + LTCG，1.11 MB）；托盘宿主（图标/编辑器/重启/配置目录/开机自启/退出）；设置面板（开关/高亮色/不透明度/排除应用）；设置热加载；`--get` / `--set` / `--sethotkey` / `--layouts` / `--path`；自启快捷方式自动重建；只读布局列表；布局套用与回滚（`--monitors` / `--apply-layout` / `--restore-applied`）；滚轮误改与焦点滚到底部修复。
 
 ## 受阻
+
+### T-18 更新信任链签名校验（需用户决策）
+
+- **阻塞原因**：自更新目前以 HTTPS 传输 + 同源 `SHA256SUMS.txt`/资产 `digest` 校验完整性，尚无发布签名校验（签名密钥管理、签名资产格式与发布流程需用户拍板，且不引入新 crate 前提下需评估复用 Windows 加密 API 或带外验签工具）。
+- **现状**（v2.0.37）：发布构建只允许 HTTPS 更新地址（本地测试需显式 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`）；Windows 资产名带版本号防止误选旧包；下载大小、SHA256、解压条目/体积与助手参数均已校验。
+- **验收**：发布流程产出可用公钥验证的签名（如在 `SHA256SUMS.txt` 附带签名或独立签名资产），更新端在安装前验签失败即中止；覆盖 Windows 与 macOS/Linux CLI 更新。
 
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 

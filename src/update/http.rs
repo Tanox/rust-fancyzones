@@ -24,10 +24,52 @@ pub fn download(
     imp::download(url, dest, progress)
 }
 
+/// 发布构建默认只允许 HTTPS；本地端到端测试（`FANCYZONES_UPDATE_URL=http://...`）
+/// 需显式设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`。调试构建放行 HTTP。
+fn insecure_http_allowed() -> bool {
+    #[cfg(debug_assertions)]
+    {
+        true
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        std::env::var("FANCYZONES_UPDATE_ALLOW_INSECURE")
+            .ok()
+            .as_deref()
+            == Some("1")
+    }
+}
+
 fn validate_url(url: &str) -> Result<(), String> {
-    if url.starts_with("https://") || url.starts_with("http://") {
-        Ok(())
-    } else {
-        Err(format!("不支持的更新地址：{url}"))
+    validate_url_with(url, insecure_http_allowed())
+}
+
+fn validate_url_with(url: &str, allow_http: bool) -> Result<(), String> {
+    if url.starts_with("https://") {
+        return Ok(());
+    }
+    if url.starts_with("http://") {
+        return if allow_http {
+            Ok(())
+        } else {
+            Err(
+                "更新地址必须使用 HTTPS（本地测试需设置 FANCYZONES_UPDATE_ALLOW_INSECURE=1）"
+                    .into(),
+            )
+        };
+    }
+    Err(format!("不支持的更新地址：{url}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enforces_https_unless_explicitly_allowed() {
+        assert!(validate_url_with("https://example.invalid/a", false).is_ok());
+        assert!(validate_url_with("http://127.0.0.1:8080/a", false).is_err());
+        assert!(validate_url_with("http://127.0.0.1:8080/a", true).is_ok());
+        assert!(validate_url_with("ftp://example.invalid/a", true).is_err());
     }
 }

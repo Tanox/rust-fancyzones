@@ -75,7 +75,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `hotkey.rs` / `keycode.rs` | 热键对象序列化与虚拟键码/修饰键解析（Win 键靠 `GetAsyncKeyState` 补查） |
 | `hotkey_probe.rs` | 面板保存前热键冲突预检：`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册，占用时提示且不写配置（与当前配置相同的热键放行） |
 | `i18n\` | 界面多语言（Windows 专用）：`GetUserDefaultUILanguage` 的 LANGID（低 10 位主语言 + 高 6 位子语言）选简中/繁中/英文/日文，缺失回退简中；`FANCYZONES_LANG` 可覆盖；`t`/`tf` 提供词条与 `{0}` 占位符格式化，托盘/面板/弹窗统一走词条表 |
-| `update\` | 应用内更新（跨平台）：`version` 版本解析比较、`feed` GitHub Release 解析与平台资产选择（Windows 固定 `fancyzones-standalone.zip`）/`SHA256SUMS.txt`、`sha256` 纯 Rust 校验、`http` 下载抽象（Windows WinHTTP 支持系统代理、TLS 与重定向；macOS/Linux 用系统 `curl`）、`mod` 下载/校验/解压编排（`tar -tf` 校验路径安全后解压）与临时目录清理、`cli` 提供 `--check-update` / `--update` / `--apply-update`、`install_win` 更新助手目录替换、`install_unix` 原子替换可执行文件 |
+| `update\` | 应用内更新（跨平台）：`version` 版本解析比较、`feed` GitHub Release 解析与平台资产选择（Windows 固定 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）/`SHA256SUMS.txt`、`sha256` 纯 Rust 校验、`http` 下载抽象（Windows WinHTTP 支持系统代理、TLS 与重定向；macOS/Linux 用系统 `curl`；发布构建仅允许 HTTPS，本地测试 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 放行 HTTP）、`mod` 下载/校验/解压编排（大小核对；`tar -tf`/`-tvf` 校验路径与条目类型，解压后遍历拒绝符号链接并限制条目数/总大小；临时目录唯一化并跳过自身进程）与旧目录清理、`cli` 提供 `--check-update` / `--update` / `--apply-update`、`install_win` 更新助手参数校验与目录替换、`install_unix` 原子替换可执行文件 |
 | `update_ui.rs` | Windows 更新交互（仅 Windows）：后台线程检查更新，手动时弹窗确认，自动时返回气泡内容；确认后开进度窗口并在线程里下载、校验、解压、启动更新助手，结果经 `WM_UPDATE_CHECKED` / `WM_UPDATE_APPLIED` 投递回托盘窗口 |
 | `update_progress.rs` | Windows 更新进度窗口（仅 Windows）：状态标签 + `msctls_progress32` + 取消按钮，100ms 定时轮询共享原子进度，结束后销毁并通知托盘 |
 | `json_util.rs` | 容错 JSON 字段读取 |

@@ -6,6 +6,23 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.37] - 2026-12-26
+
+### 修复 / 安全与可靠性（审查建议 T-15、T-16、T-17）
+
+- **配置写入与损坏恢复**（T-15）：`Store::load` 主文件损坏时自动从 `.bak` 恢复并写回；主文件与备份均不可用时记录 `load_error`，`Store::save` 拒绝覆盖（避免静默清空配置）。保存与 `applied-layouts.json` 写入均做 `.bak` 备份、临时文件回读校验、覆盖失败/回读失败自动还原；CLI 读取异常时输出提示。
+- **整数收窄防截断**（T-15）：`store::get_int`、`json_util::number`、热键 `code` 解析改用 `i32::try_from`/范围判断，超出范围或非法浮点回退默认值。
+- **更新包与下载加固**（T-15）：校验下载文件大小与 Release 声明一致；WinHTTP/curl 下载限制 1.5 GB、正文响应限制 16 MB；`tar -tvf` 拒绝符号链接/硬链接/设备等非文件目录条目，解压后遍历再次校验并限制条目数（20,000）与总字节数（1.5 GB）；解压/校验失败清理已解压目录；更新工作目录加入时间戳且启动清理跳过当前进程目录；`--apply-update` 助手校验参数（PID、绝对路径、目录结构、新目录同级、工作目录位于更新临时根下）。
+- **更新源 HTTPS 约束**（T-17 部分）：发布构建仅允许 `https://` 更新地址，本地 `http://` 端到端测试需显式设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`。
+- **发布资产版本化**（T-17）：Windows 完整独立版资产改名为 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（`build.ps1` 同步按 `Cargo.toml` 版本命名），不再按旧的无版本号 `fancyzones-standalone.zip` 选择，避免误选陈旧的 Release 手工上传资产。
+- **错误处理与日志**（T-16）：`update_ui` 互斥量获取在中毒时取回内部数据（替换 `.lock().unwrap()`）；`FancyZonesCore.log` 超过 1 MiB 轮转为 `.old`，并安装 panic 钩子记录 panic 现场。
+- **依赖与 CI 治理**（T-17）：`Cargo.toml` 声明 `rust-version = "1.88"`；新增 `.github/dependabot.yml`（cargo + github-actions 周更）；`.github/workflows/build.yml` 所有第三方 Actions 固定到 commit SHA，并新增 RustSec 依赖审计作业（`audit`，非阻塞发布）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过：本体 27 passed + 托盘 42 passed（合计 69，新增 12 个测试覆盖 store 备份恢复/拒绝覆盖/写校验/整数越界、解压列表与符号链接、HTTP(S) 约束、更新助手参数校验等）。
+- 未完成遗留：更新包签名校验（需发布签名密钥与密钥管理决策，T-18 受阻）；超 200 行源码拆分与双二进制共享模块收敛（T-19 待做）。
+
 ## [2.0.36] - 2026-12-26
 
 ### 变更

@@ -1,6 +1,6 @@
 # 第三方组件与许可声明
 
-本文件随 `app\` 运行目录和发版包 `fancyzones-standalone.zip` 一同分发。
+本文件随 `app\` 运行目录和发版包（Windows 完整独立版归档，自 v2.0.37 起文件名为 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）一同分发。
 `app\` 里的可执行文件不全是本仓库编译的：FancyZones 本体与编辑器由 Microsoft PowerToys 源码构建，界面依赖若干第三方库。下列条款要求随二进制副本一并提供版权与许可声明，故此文件必须保留在包内。
 
 ## 仓库许可结构
