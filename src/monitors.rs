@@ -148,7 +148,7 @@ pub fn monitors() -> Vec<Monitor> {
 }
 
 /// `\\?\DISPLAY#GSM1388#4&125707d6&0&UID8388688#{guid}` -> (monitor, instance)。
-fn split_device_id(raw: &str) -> Option<(String, String)> {
+pub(crate) fn split_device_id(raw: &str) -> Option<(String, String)> {
     let mut parts = raw.split('#');
     let _prefix = parts.next()?;
     let name = parts.next()?;
@@ -160,7 +160,7 @@ fn split_device_id(raw: &str) -> Option<(String, String)> {
 }
 
 /// `\\.\DISPLAY1\Monitor0` -> 1（取最后一段之前的数字，与本体 remove_non_digits 一致）。
-fn monitor_number(device_name: &str) -> Option<i32> {
+pub(crate) fn monitor_number(device_name: &str) -> Option<i32> {
     let prefix = device_name
         .rsplit_once('\\')
         .map(|(head, _)| head)
@@ -169,7 +169,7 @@ fn monitor_number(device_name: &str) -> Option<i32> {
     digits.parse::<i32>().ok()
 }
 
-fn digits_number(text: &str) -> i32 {
+pub(crate) fn digits_number(text: &str) -> i32 {
     let digits: String = text.chars().filter(|c| c.is_ascii_digit()).collect();
     digits.parse::<i32>().unwrap_or(0)
 }
