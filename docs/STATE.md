@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 26 轮（2026-12-26）**：全面审查后同步文档与版本事实（v2.0.36，纯文档 + manifest 版本）。要点：
+
+- 审查基线：`cargo fmt --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（本体 23 + 托盘 34 = 57 passed）；确认 `src\` 87 个 `.rs`（合计 12,820 行，15 个文件超 200 行）、两个二进制共 57 个单元测试（13 个文件含 `#[cfg(test)]`）。
+- 修复文档事实漂移：README 删除过时「命令行热键无冲突提示」并注明非 Windows 无预检，修正许可段（本体为 Rust 构建），统一二进制体积（托盘 452,096 / 本体 335,872 字节、`app\` 646 文件 / 214.7 MB）；`app.manifest` 版本改为 `2.0.36.0`；`docs\architecture.md` 托盘体积对齐。
+- 审查发现但本轮未修复（仅记录）：自更新仅靠同源 SHA256、无签名校验且 `FANCYZONES_UPDATE_URL` 可改源；CI Release 不自动产出完整独立版且 `fancyzones-standalone.zip` 资产名不带版本号；`fs::copy` 覆盖非原子、`Store::load` 解析失败回退空配置；`ui.rs` 1927 行（`build()` 500 行）等超 200 行文件与单测覆盖缺口（无 UI/托盘/`fzcore` 拖拽覆盖层测试、CI 无覆盖率/依赖审计）；`update_ui` 用 `.lock().unwrap()`（poison 时 release abort）。
+- 版本 2.0.35 → 2.0.36；改动未提交（待用户决定）。
+
 **第 25 轮（2026-12-26）**：完成 T-14 命令行 `--sethotkey` 接入热键冲突预检（v2.0.34）。要点：
 
 - `src\cli.rs` 的 `--sethotkey` 分支在写配置前调用 `check_editor_hotkey`（内部走 `hotkey_probe::check_change`，与当前配置相同放行），被占用时输出 `hotkey_conflict` 提示并返回、不保存；新增 `same_as_current_passes` / `occupied_combo_is_rejected` 两个单元测试。
@@ -45,11 +52,12 @@
 | v2.0.29–v2.0.32 | 发布记录、体积口径同步、STATE 与 TASKS 文档清洁（纯文档） |
 | v2.0.33 | FancyZones 本体 Rust 重构（`FancyZonesCore.exe`，T-13）并纳入发行包；托盘/更新/`build.ps1` 切换，移除旧 C++ 本体；文档与许可同步 |
 | v2.0.34 | 命令行 `--sethotkey` 接入热键冲突预检（T-14，T-2 遗留） |
+| v2.0.35–v2.0.36 | 补记 v2.0.34 提交状态；全面审查后同步文档与版本事实（纯文档） |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.35`。
-- 远端：`origin/main` = `c7980a4`（v2.0.30）；本地新增 `e57a6cc`、`12b407c`、`ab5b9c3`、`0f09916`、`fc69468`、`a625c42`（v2.0.33）与 `1ebdc75`（v2.0.34）均尚未推送；最新 tag / GitHub Release = `v2.0.28`（id `498129013`），含 Windows/Linux 四平台归档、`SHA256SUMS.txt`（518 字节）与手动上传的旧 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.36`。
+- 远端：`origin/main` = `78bec96`（v2.0.35，已与本地同步）；v2.0.33 / v2.0.34 提交均已推送。最新 tag / GitHub Release = `v2.0.28`（id `498129013`），含 Windows/Linux 四平台归档、`SHA256SUMS.txt`（518 字节）与手动上传的旧 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`）。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空；受阻项为 T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 已编码完成并进入发行包，拖拽覆盖层/高亮/吸附与键盘吸附的人工桌面交互待用户确认。
 
@@ -134,7 +142,8 @@
 
 ## 待用户决策
 
-- 是否提交并推送本地 v2.0.34 改动（以及此前的 v2.0.33 提交 `e57a6cc`…`a625c42`，`git push origin main`），以及是否打 `v2.0.34` tag 触发 Release（含手动上传新的 `fancyzones-standalone.zip`）。
+- 是否提交并推送本轮 v2.0.36 文档同步改动，以及是否打 `v2.0.35` / `v2.0.36` tag 触发 Release（含手动上传新的 `fancyzones-standalone.zip`）。
+- 审查报告中的其余改进建议（更新信任链与发布流程加固、测试与 CI 门禁增强）是否采纳并登记到 `docs\TASKS.md`。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
 - macOS CI：hosted runner 持续容量不足且已改为非阻塞作业，是继续等待 runner 还是改 macOS 真机验收，待用户决定。
 - 剩余受阻项是否/如何推进（T-10 / T-1 / T-11），以及是否采纳上述可选本地改进，待用户决定。

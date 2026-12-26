@@ -215,8 +215,8 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 ## 已知限制
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
-- **命令行热键无冲突提示**：面板内录制保存前会试注册检测占用并提示，但 `--sethotkey` 命令行仍是直接写配置；若组合键已被别的程序占用，本体会在日志里报 error。
-- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身仍是约 441 KB（451,584 字节，含自动更新功能）的 Rust 单文件。
+- **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
+- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 452,096 字节（约 441 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（335,872 字节）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`），限流/断网时仅提示失败；Windows 更新只认完整独立版 `fancyzones-standalone.zip`，不会选择 CI 的外壳小包，且要求发布资产提供 SHA256 校验值（`SHA256SUMS.txt` 或 `digest`），缺失时中止更新；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 - **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。
@@ -228,6 +228,6 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 ## 许可
 
 - **本仓库原创部分**（`src\`、`build.ps1`、`docs\`）：MIT，Copyright (c) 2026 Sutchan，见 [`LICENSE`](LICENSE)。
-- **`app\` 与发版 zip 里的 FancyZones 本体**：由 Microsoft PowerToys 源码构建，MIT，Copyright (c) Microsoft Corporation，许可全文附在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
-- **第三方组件**：外壳用到的 `windows` / `serde_json` crate 为 MIT 或 Apache-2.0；`app\` 里随本体分发的 ModernWpfUI、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.*、CsWinRT、System.Management 均为 MIT；`Microsoft.Windows.SDK.NET.dll` 按 Windows SDK 许可随应用分发。版本与条款逐项列在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
+- **`app\` 与发版 zip 里的布局编辑器及第三方库**：布局编辑器由 Microsoft PowerToys 源码构建，MIT，Copyright (c) Microsoft Corporation；`FancyZonesCore.exe` 为本仓库原创 Rust 代码编译产物。PowerToys 的 MIT 许可全文附在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
+- **第三方组件**：外壳与本体用到的 `windows` / `serde_json` crate 为 MIT 或 Apache-2.0；`app\` 里随布局编辑器分发的 ModernWpfUI、System.IO.Abstractions、TraceEvent、Microsoft.Extensions.*、CsWinRT、System.Management 均为 MIT；`Microsoft.Windows.SDK.NET.dll` 按 Windows SDK 许可随应用分发。版本与条款逐项列在 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
 - **商标**：PowerToys、FancyZones、Microsoft 为 Microsoft Corporation 商标，本项目与其无关联、未获背书。

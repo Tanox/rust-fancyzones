@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.36] - 2026-12-26
+
+### 变更
+
+- 审查后同步文档与版本事实（纯文档）：移除 README 过时的「命令行热键无冲突提示」限制（v2.0.34 起 Windows `--sethotkey` 保存前已试注册预检，改为注明非 Windows 无预检）；修正 README 许可段（`app\` 内本体已是本仓库 Rust 构建，只有布局编辑器与第三方库来自 PowerToys）；对齐体积口径（`FancyZonesTray.exe` 452,096 字节、`FancyZonesCore.exe` 335,872 字节、`app\` 646 文件 / 214.7 MB、`dist\fancyzones-standalone.zip` 90,429,795 字节）；`app.manifest` 组件版本同步为 `2.0.36.0`；`docs\STATE.md` 补第 26 轮记录并更新当前状态（`origin/main` = `78bec96`，`src\` 87 个 `.rs`）；版本 2.0.35 → 2.0.36（`Cargo.toml` / `Cargo.lock`）。
+
 ## [2.0.35] - 2026-12-26
 
 ### 变更

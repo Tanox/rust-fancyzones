@@ -6,7 +6,7 @@ PowerToys 的 FancyZones 分成三块：
 
 - **模块本体**：拖拽吸附、键盘吸附、注册热键、分区覆盖层（原 `PowerToys.FancyZones.exe` C++，本仓库已按 T-13 全面用 Rust 重写为 `FancyZonesCore.exe`）
 - **布局编辑器**：`PowerToys.FancyZonesEditor.exe`（C# WPF，仍来自 PowerToys 源码构建，自带 .NET 运行时）
-- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 441 KB 单文件 Rust 托盘 + 设置面板实现）
+- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用 452,096 字节（约 441 KB）单文件 Rust 托盘 + 设置面板实现）
 
 本仓库包含外壳与本体的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有布局编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
 
