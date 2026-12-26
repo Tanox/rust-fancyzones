@@ -1,7 +1,7 @@
-﻿# 组装 Windows 完整独立版归档：FancyZonesTray-v<版本>-windows-<x64|arm64>-standalone.zip
+﻿# 组装 Windows CI 归档（托盘 + Rust 本体，不含布局编辑器运行时）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
 # 归档内容：FancyZonesTray.exe + FancyZonesCore.exe + LICENSE + THIRD-PARTY-NOTICES.md，
-# 中转目录用 .tmp\package\；两枚二进制是 update::validate_payload 的必需文件。
+# 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，避免被默认更新源选中后删掉本机编辑器。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
     [string]$Version = ''
@@ -36,7 +36,7 @@ foreach ($item in @($bin, $core)) {
     }
 }
 
-$name = "FancyZonesTray-v$Version-windows-$arch-standalone"
+$name = "FancyZonesTray-v$Version-windows-$arch"
 $stage = Join-Path $root ".tmp\package\$Target"
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null

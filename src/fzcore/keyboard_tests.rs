@@ -1,8 +1,17 @@
+use std::sync::Mutex;
+
+use crate::fzcore::settings::Settings;
 use crate::hotkey::Hotkey;
 
 use super::state;
 use super::{classify, MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
-use crate::fzcore::settings::Settings;
+
+// 这些测试共享全局 CoreState，必须串行避免相互覆盖设置
+static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock() -> std::sync::MutexGuard<'static, ()> {
+    TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 fn reset_state(edit: impl FnOnce(&mut Settings, &mut Vec<(i32, String)>)) {
     state::with(|s| {
@@ -14,6 +23,7 @@ fn reset_state(edit: impl FnOnce(&mut Settings, &mut Vec<(i32, String)>)) {
 
 #[test]
 fn classify_ignores_unrelated_keys() {
+    let _guard = lock();
     reset_state(|s, _| s.override_snap_hotkeys = true);
     assert_eq!(classify(0x41, MOD_WIN), None);
     assert_eq!(classify(0x25, 0), None);
@@ -21,6 +31,7 @@ fn classify_ignores_unrelated_keys() {
 
 #[test]
 fn classify_swallows_snap_chord_only() {
+    let _guard = lock();
     reset_state(|s, _| s.override_snap_hotkeys = true);
     assert_eq!(classify(0x25, MOD_WIN), Some(true));
     assert_eq!(classify(0x25, MOD_WIN | MOD_CTRL | MOD_ALT), Some(true));
@@ -30,6 +41,7 @@ fn classify_swallows_snap_chord_only() {
 
 #[test]
 fn classify_editor_hotkey_passes_through() {
+    let _guard = lock();
     reset_state(|s, _| {
         s.editor_hotkey = Hotkey {
             win: true,
@@ -44,6 +56,7 @@ fn classify_editor_hotkey_passes_through() {
 
 #[test]
 fn classify_quick_layout_requires_registered_digit() {
+    let _guard = lock();
     reset_state(|_, hotkeys| hotkeys.push((1, "layout-uuid".into())));
     assert_eq!(classify(0x31, MOD_WIN | MOD_CTRL | MOD_ALT), Some(true));
     assert_eq!(classify(0x32, MOD_WIN | MOD_CTRL | MOD_ALT), None);

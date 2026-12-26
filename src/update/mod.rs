@@ -148,8 +148,13 @@ pub fn prepare(
 }
 
 fn validate_payload(extracted: &Path) -> Result<(), String> {
+    // 更新助手会整体替换程序目录，必须要求编辑器也存在，避免只含外壳/本体的包删掉本机编辑器运行时
     #[cfg(windows)]
-    let required = ["FancyZonesTray.exe", "FancyZonesCore.exe"];
+    let required = [
+        "FancyZonesTray.exe",
+        "FancyZonesCore.exe",
+        "PowerToys.FancyZonesEditor.exe",
+    ];
     #[cfg(not(windows))]
     let required = ["fancyzones-tray"];
     let missing: Vec<&str> = required

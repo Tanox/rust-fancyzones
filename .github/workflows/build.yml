@@ -4,7 +4,7 @@ name: CI
 #   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
 #   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）+ RustSec 依赖审计；macOS 检查与构建独立为非阻塞作业
 #   3. build：Windows / Linux 4 目标 release 构建并打包
-#      （Windows 为含托盘+本体的 -standalone.zip，Linux 为共享 CLI 归档）
+#      （Windows 为含托盘+本体的 CI 归档，Linux 为共享 CLI 归档；完整独立版 -standalone.zip 由本机 build.ps1 产出）
 #   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
 # 所有第三方 Actions 固定到 commit SHA（Dependabot 周更）。
 # Windows CI 归档含 Rust 托盘与本体两枚二进制，满足 update::validate_payload；
