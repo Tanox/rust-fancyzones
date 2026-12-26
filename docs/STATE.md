@@ -9,7 +9,7 @@
 - 任务登记：`docs\TASKS.md` 新增 T-15（写入/更新可靠性）、T-16（错误处理/日志/单测）、T-17（发布/依赖治理）、T-18（更新信任链签名，受阻）、T-19（超 200 行拆分与双二进制共享模块，待做）。
 - 代码：`store` 损坏自动从 `.bak` 恢复、双损坏拒绝覆盖、校验写盘；`applied-layouts.json` 临时文件回读+失败恢复；整数/try_from 防截断；更新包大小核对、HTTP 1.5 GB/16 MB 上限、`tar -tvf` 类型检查、解压后遍历拒绝符号链接并限条目/体积、工作目录时间戳与清理跳过自身、`--apply-update` 参数校验；`update_ui` 毒锁恢复；核心日志 1 MiB 轮转 + panic 钩子；发布构建仅 HTTPS 更新源；Windows 完整独立版资产改为 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（`build.ps1` 同步）；`rust-version = "1.88"`；Dependabot、Actions 固定 SHA、RustSec audit 作业。
 - 验证：`cargo fmt --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（本体 27 + 托盘 42 = 69 passed，新增 12 个测试）；`cargo build --release --offline --locked` 成功（target release 托盘 464,384 / 本体 340,480 字节；未重跑 `build.ps1`，`app\` 未更新）。`src\` 87 个 `.rs` / 13,363 行 / 18 个文件超 200 行。
-- 同时被并行会话提交为 `49c888c`（写入/更新可靠性）与 `5c933ec`（CI/发布治理与版本 2.0.37），本地 `main` 领先 `origin/main` 2 个提交（未推送）；本轮 STATE 补记随后落盘。
+- 同时被并行会话提交为 `49c888c`（写入/更新可靠性）、`5c933ec`（CI/发布治理与版本 2.0.37）与 `0344d9b`（STATE/任务盘点补记），本地 `main` 领先 `origin/main` 3 个提交（未推送）。
 - 遗留：T-18 更新验签需发布签名密钥/密钥管理决策；T-19 文件拆分待做。
 
 **第 26 轮（2026-12-26）**：全面审查后同步文档与版本事实（v2.0.36，纯文档 + manifest 版本）。要点：
@@ -66,7 +66,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.37`（`app.manifest` = `2.0.37.0`）。
-- 远端：`origin/main` = `675ee5c`（v2.0.36）；本地 `main` 领先 2 个提交（`49c888c`、`5c933ec`，v2.0.37）且 STATE/文档补记改动未提交/未推送。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v2.0.37-windows-x64-standalone.zip` 上传。
+- 远端：`origin/main` = `675ee5c`（v2.0.36）；本地 `main` 领先 3 个提交（`49c888c`、`5c933ec`、`0344d9b`，v2.0.37）未推送。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v2.0.37-windows-x64-standalone.zip` 上传。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为 T-19（源码拆分与共享模块收敛）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
 
@@ -153,7 +153,7 @@
 
 ## 待用户决策
 
-- v2.0.37 的本地提交（`49c888c`、`5c933ec` 及 STATE 补记）是否推送到 `origin/main`；是否打 `v2.0.37` tag 触发 Release（触发前需确认完整独立版按新名 `FancyZonesTray-v2.0.37-windows-x64-standalone.zip` 上传并进入校验文件/资产 digest）。
+- v2.0.37 的本地提交（`49c888c`、`5c933ec`、`0344d9b` 及 STATE 补记）是否推送到 `origin/main`；是否打 `v2.0.37` tag 触发 Release（触发前需确认完整独立版按新名 `FancyZonesTray-v2.0.37-windows-x64-standalone.zip` 上传并进入校验文件/资产 digest）。
 - T-18 更新信任链签名方案（是否引入发布签名密钥、密钥托管与签名资产格式；或接受现状 HTTPS + 同源 SHA256）。
 - T-19 是否启动大规模源码拆分（`ui.rs` 等 18 个文件）以及拆分节奏。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
