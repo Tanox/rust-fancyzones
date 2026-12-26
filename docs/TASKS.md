@@ -9,7 +9,7 @@
 
 ## 已完成
 
-- **T-5 补齐剩余设置项**（2026-12-25，v2.0.16）：`docs/settings-reference.md` 中 14 个 ⬜ 项全部接入设置面板——窗口行为组加「按窗口位置而非鼠标判定」、布局切换组加「显示器旋转热键」（`WINDOW_BEHAVIOR` 9 项 / `SWITCH` 5 项，面板开关 21 → 25）；外观组新增分区底色/边框色/编号色 3 个取色器；新增「布局名标签」组（启用开关、位置 0–6 / 字号 8–128 / 内边距 0–64 / 时长 300–10000 整数输入，文字色/背景色 2 个取色器）与「其它」组（编辑器开在鼠标所在屏开关、重叠判定算法 0–3 整数输入）；`ui.rs` 新增 `ColorField`/`IntField`、`add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`，保存时写回新键并对整数按范围 clamp，四语言词条各补 18 个（每语言 88 键）；`w32.rs` 补 `ES_NUMBER`/`ES_AUTOHSCROLL`，无新依赖、无新模块（`src\` 55 个 `.rs`）。同时修复 `scroll_proc` 未把子控件 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体的问题（此前取色按钮、套用布局按钮、列表双击/灰显、编辑框脏标记等通知被滚动容器吞掉）。验证：Windows `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过；`.tmp` 配置副本端到端（原生 Rust 探针启动 `--settings`，`FANCYZONES_LANG=zh-CN`）读到 77 个控件与全部新增标签，翻转 4 个开关、写入 5 个整数（越界 99→64、100→300 按范围收敛）、点开取色对话框（标题「颜色」）取消、保存提示「已写入 settings.json，FancyZones 会立即重载，无需重启。」均正常；保存后副本保持 43 键、仅预期 9 项值变化、取色器颜色保留、`.bak` 生成；真实 `settings.json` SHA-256 始终 `47C48BF7…`；CLI `--get`/`--layouts`(6)/`--monitors`(3)/`--path`/`--set`（含新整数与颜色键）冒烟通过。
+- **T-5 补齐剩余设置项**（2026-12-25，v2.0.16）：`docs/settings-reference.md` 中 14 个 ⬜ 项全部接入设置面板——窗口行为组加「按窗口位置而非鼠标判定」、布局切换组加「显示器旋转热键」（`WINDOW_BEHAVIOR` 9 项 / `SWITCH` 5 项，面板开关 21 → 25）；外观组新增分区底色/边框色/编号色 3 个取色器；新增「布局名标签」组（启用开关、位置 0–6 / 字号 8–128 / 内边距 0–64 / 时长 300–10000 整数输入，文字色/背景色 2 个取色器）与「其它」组（编辑器开在鼠标所在屏开关、重叠判定算法 0–3 整数输入）；`ui.rs` 新增 `ColorField`/`IntField`、`add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`，保存时写回新键并对整数按范围 clamp，四语言词条各补 18 个（每语言 88 键）；`w32.rs` 补 `ES_NUMBER`/`ES_AUTOHSCROLL`，无新依赖、无新模块（`src\` 55 个 `.rs`）。同时修复 `scroll_proc` 未把子控件 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体的问题（此前取色按钮、套用布局按钮、列表双击/灰显、编辑框脏标记等通知被滚动容器吞掉）。验证：Windows `cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）通过；`.tmp` 配置副本端到端（原生 Rust 探针启动 `--settings`，`FANCYZONES_LANG=zh-CN`）读到 77 个控件与全部新增标签，翻转 4 个开关、写入 5 个整数（越界 99→64、100→300 按范围收敛）、点开取色对话框（标题「颜色」）取消、保存提示「已写入 settings.json，FancyZones 会立即重载，无需重启。」均正常；保存后副本保持 43 键、仅预期 9 项值变化、取色器颜色保留、`.bak` 生成；真实 `settings.json` SHA-256 始终 `47C48BF7…`；CLI `--get`/`--layouts`(6)/`--monitors`(3)/`--path`/`--set`（含新整数与颜色键）冒烟通过。发布：代码 `c6c7281` + 文档 `f37a085` 已推送 `origin/main`，tag `v2.0.16`，GitHub Release `497472566` 资产 `fancyzones-standalone.zip`（9,915,729 字节 / 39 文件，内含 `FancyZonesTray.exe` 300,032 字节）；推送触发的 CI run `51809616533` 中 Windows 双架构 release 构建与 Windows/Ubuntu Check 通过，`macos-latest` 因 GitHub hosted runner 容量不足排队 15 分钟未被分配而取消（非代码失败）。
 - **T-4 托盘与设置面板多语言**（2026-12-25，v2.0.15）：新增 `src\i18n\`（`mod.rs` 语言检测/回退/占位符格式化 + `zh_cn.rs` / `zh_tw.rs` / `en.rs` / `ja.rs` 四语言词条 + `tests.rs`），按 `GetUserDefaultUILanguage` 的 LANGID（低 10 位主语言 + 高 6 位子语言）选简中（默认）/繁中/英文/日文，缺失回退简中，支持 `FANCYZONES_LANG` 覆盖；托盘菜单/气球/面板分组与开关/表头/按钮/弹窗/布局套用与热键冲突提示全部走词条表。验证：单测 22 passed（5 个 i18n 测试含四语言键集一致）、`build.ps1 -NoZip -NoRestart` 34.8 MB / 39 文件；`.tmp` 配置副本原生探针分别以 zh-CN/zh-TW/en-US/ja-JP 启动 `--settings`，四语言均读到 38 条控件文案（标题与按钮逐语言核对）；真实 `settings.json` 哈希未变。
 - **修复进程名匹配缺陷**（2026-12-25，v2.0.14）：`PROCESSENTRY32W.szExeFile` 含 `.exe`，原 `pids_by_name("PowerToys.FancyZones")` 直接比较永远为空，导致「本体是否已运行」判断、重启/退出结束本体失效。新增 `src\platform\win_process.rs::exe_name_matches`（兼容带/不带 `.exe`、大小写不敏感、空名不匹配）并让 `pids_by_name`（及共用它的 `kill_by_name`）改用它；补 4 个单元测试含当前进程真实快照命中。验证：fmt/clippy/test（17 passed）/`build.ps1 -NoZip -NoRestart` 与 CLI 冒烟通过，真实配置 43 键未变。
 - **T-2 编辑器热键冲突预检**（2026-12-25，v2.0.13）：新增 `src\hotkey_probe.rs`（`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册；`check_change` 对与当前配置相同/空热键放行，因为本体自己持有当前热键），面板 `Form::save` 在写 `fancyzones_editor_hotkey` 与 `settings.json` 之前调用，冲突时弹窗提示并提前返回，不改旧热键与配置。验证：单测 13 passed；`.tmp` 配置副本原生 Rust 探针端到端验证——探针占 F9 → 托盘 `--settings` 打开面板 → 录制 F9 点保存 → 提示「编辑器热键 F9 已被系统或其他程序占用，设置未保存。请换一个组合键后再保存。」，保存前后副本 `settings.json` SHA-256 一致、热键仍为 `Win + Shift + \``，真实配置未变。
@@ -35,7 +35,7 @@
 
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 
-**阻塞原因**：本机无 macOS 工具链与真机，无法本地编译链接与验收；需用户确认推送触发 `macos-latest` CI，或在 macOS 真机上验收（含辅助功能授权）。
+**阻塞原因**：本机无 macOS 工具链与真机，无法本地编译链接与验收；需用户确认推送触发 `macos-latest` CI，或在 macOS 真机上验收（含辅助功能授权）。已推送 v2.0.16（`f37a085`）触发的 CI run `51809616533` 中 `Check (macos-latest)`（job `160171319341`）因 GitHub hosted runner 容量不足排队 15 分钟未被分配而 `cancelled`（`runner_name` 为空、0 步骤，注解「The job was not acquired by Runner of type hosted even after multiple attempts」），macOS 编译链接尚未获 CI 验证（最近一次成功 CI 为 `dfefb61`）；需重跑 CI（GitHub 写操作，待用户确认）或到 macOS 真机验收。
 
 按用户选定方向（各平台原生 UI 分开实现、macOS/Linux 需完整窗口布局/吸附后端）：macOS 用 AppKit/Cocoa 原生托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端（枚举窗口/显示器、移动缩放窗口、监听拖拽），不依赖 FancyZones 本体；复用配置格式（`settings.json` / `custom-layouts.json` / `applied-layouts.json`），配置目录 `~/Library/Application Support/FancyZones/`。
 
@@ -70,7 +70,7 @@
 
 来源：`docs/roadmap.md` 待做 3。
 
-托盘已与 .NET 解耦（Rust 单文件，约 285 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
+托盘已与 .NET 解耦（Rust 单文件，约 293 KB），只剩本体拉起的布局编辑器仍是框架依赖发布，裸机要另装 .NET 11 桌面运行时。这一项需要在 PowerToys 源码树里重走 `FancyZonesEditor` 的 `-p:SelfContained=true` 发布流程，体积 +约 100 MB。
 
 验收：在没装 .NET 11 桌面运行时的机器（或临时清空 PATH 的干净环境）上解压即用，热键能拉起编辑器。
 

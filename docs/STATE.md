@@ -4,6 +4,14 @@
 
 ## 上轮停在哪
 
+**第 12 轮（2026-12-26）**：收尾整体检查与状态同步（v2.0.17，纯文档，无代码变更）。要点：
+
+- 仓库状态：工作区干净，`main` = `origin/main` = `f37a085`，tag `v2.0.16`（已推送到 `origin`），v2.0.16 GitHub Release（id `497472566`）资产 `fancyzones-standalone.zip`（9,915,729 字节、39 文件、内嵌 `FancyZonesTray.exe` 300,032 字节）。
+- 整体基线复跑全绿：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoZip -NoRestart`（34.8 MB / 39 文件）、CLI 冒烟 `--get`（8 项）/`--layouts`（6 条）/`--monitors`（3 条）/`--path` 正常；真实 `settings.json` SHA-256 `47C48BF7…`、43 键未变，无残留 `FancyZonesTray` / `PowerToys.FancyZones` 进程。
+- CI（push `f37a085` 触发 run `51809616533`）：`Build (x86_64-pc-windows-msvc)`、`Build (aarch64-pc-windows-msvc)`、`Check (windows-latest)`、`Check (ubuntu-latest)` 全 success；`Check (macos-latest)` 为 **cancelled**——job `160171319341` 的 `runner_name` 为空、0 个步骤执行，注解为「The job was not acquired by Runner of type hosted even after multiple attempts / Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」，即 GitHub hosted runner 容量不足排队 15 分钟未分配，非代码失败。macOS 编译链接自最近一次成功 CI（`dfefb61` 2026-12-25 08:20）后尚未获 CI 验证，需重跑 CI 或 macOS 真机验收。
+- 口径修正：外壳二进制实为 300,032 字节（约 293 KB，与 Release 包内一致），README / architecture / roadmap / TASKS / STATE 中旧的 285 KB / 291,840 字节已改；`docs/STATE.md` 中「本地 main 领先 origin/main、暂不推送」已过时，按实际推送与发布结果改写。
+- 任务盘点：`docs/TASKS.md`「未完成」区为空；剩余 T-10（macOS 真机验收 / CI 重跑）、T-1（人工真机复测）、T-3（授权改 PowerToys 源码树）、T-11（Linux 桌面环境）均仍受阻。
+
 **第 11 轮（2026-12-25）**：T-5 补齐剩余设置项（v2.0.16）。按用户选定「先做本机可完成项」推进，接在 T-4 多语言之后。要点：
 
 - `src\ui.rs`：新增 `ColorField`/`IntField` 与 `add_color_row`/`add_int_row`/`choose_color`/`pick_color_at`；`Form` 增 `colors`/`ints` 集合，保存时逐一 `set_string`/`set_int`（整数 `parse().clamp(min,max)` 后回写编辑框）。`defs` 扩为 8 组（drag / window / switch / appearance 300 / layout / excluded / label_name `42+7*30` / misc `42+2*30`）；`WINDOW_BEHAVIOR` 加 `fancyzones_moveWindowsBasedOnPosition`（9 项）、`SWITCH` 加 `fancyzones_monitorRotation`（5 项）、`LABEL_TOGGLE`/`MISC_TOGGLE` 各 1 个开关；外观组新增 3 个取色器（`fancyzones_zoneColor` `#AACDFF`、`fancyzones_zoneBorderColor` `#FFFFFF`、`fancyzones_zoneNumberColor` `#000000`）；布局名标签组含 `layoutNameLabelEnabled` 开关、位置 0–6 / 字号 8–128 / 内边距 0–64 / 时长 300–10000 整数输入、文字色 `#FFFFFF` / 背景色 `#262626` 取色器；其它组含 `use_cursorpos_editor_startupscreen` 开关与 `fancyzones_overlappingZonesAlgorithm` 0–3 整数。控件 id 区间 `ID_COLOR_BASE=160`、`ID_INT_BASE=170`、`ID_TOGGLE_BASE=200`；`w32.rs` 加 `ES_NUMBER`/`ES_AUTOHSCROLL`；四语言词条各追加 18 键（共 88 键）。
@@ -109,7 +117,7 @@
 | 项 | 值 |
 |---|---|
 | 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 34.8 MB / 39 个文件（含 LICENSE、THIRD-PARTY-NOTICES.md） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 约 285 KB（291,840 字节），单文件，不需要 .NET 运行时 |
+| 外壳二进制 | `app\FancyZonesTray.exe` 约 293 KB（300,032 字节），单文件，不需要 .NET 运行时 |
 | 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（已包含 T-5 的 14 个键；写回保持 43 不变，少于 43 说明写坏了） |
@@ -152,12 +160,14 @@
 
 ## 下一步
 
-本机可完成项已全部完成：T-4 多语言（v2.0.15）与 T-5 剩余设置项（v2.0.16）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（本机无 macOS 工具链；或经用户确认推送触发 `macos-latest` CI）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-3 需授权改 `E:\Github\PowerToys` 源码树、T-11 需 Linux 桌面环境（X11/Wayland）。本地 main 领先 origin/main，用户确认暂不推送；发布动作每次单独确认。
+本机可完成项已全部完成：T-4 多语言（v2.0.15）与 T-5 剩余设置项（v2.0.16）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（本机无 macOS 工具链；推送触发的 `macos-latest` CI 因 hosted runner 容量不足被取消，需重跑 CI 或换 macOS 真机）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-3 需授权改 `E:\Github\PowerToys` 源码树、T-11 需 Linux 桌面环境（X11/Wayland）。v2.0.16 已推送 `origin/main`（`f37a085`）、打 tag 并发布 Release；v2.0.17 仅为文档收尾的本地提交，尚未推送。发布与推送动作每次单独确认。
 
 ## 待用户决策
 
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
-- `legacy\csharp\`：已按用户确认删除（v2.0.12）。
-- 是否推送本地提交到 origin/main（可触发 macos-latest CI 做 macOS 编译链接验证）：此前确认暂不推送，后续需要时再确认。
-- 发布动作（打 zip、发 Release）仍需每次单独确认。
-- 剩余受阻项如何推进：T-10 需推送/提供 macOS 真机环境验收；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-3 需授权改 `E:\Github\PowerToys` 源码树并做无 .NET 运行时验收；T-11 需 Linux 桌面环境。
+- 旧 `legacy\csharp\`：已按用户确认删除（v2.0.12）。
+- v2.0.17 文档收尾提交是否推送到 `origin/main`（推送会再次触发 CI；可顺带验证 `macos-latest` 是否获得 runner）。
+- 是否重跑失败的 `macos-latest` job（GitHub 写操作：`POST /actions/jobs/160171319341/rerun` 或 `workflow_dispatch`）。
+- `README.md` 下载链接仍指向 `sutchan/powertoys-fancyzones/releases/latest`，是否改为 `Tanox/rust-fancyzones/releases/latest`。
+- 发布动作（打 zip、发 Release）仍需每次单独确认；v2.0.17 为纯文档版本，无需重新发布。
+- 剩余受阻项如何推进：T-10 需重跑 CI/提供 macOS 真机（含辅助功能授权）；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-3 需授权改 `E:\Github\PowerToys` 源码树并做无 .NET 运行时验收；T-11 需 Linux 桌面环境。

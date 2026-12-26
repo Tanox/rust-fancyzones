@@ -6,6 +6,14 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.17] - 2026-12-26
+
+### 变更
+
+- 收尾同步：记录 v2.0.16 已推送 `origin/main`（`f37a085`）、tag `v2.0.16` 与 GitHub Release（资产 `fancyzones-standalone.zip`，9,915,729 字节 / 39 文件）；记录推送触发的 CI 结果——Windows x86_64/aarch64 release 构建与 Windows/Ubuntu Check 通过，`macos-latest` 因 GitHub hosted runner 容量不足排队 15 分钟未被分配而取消（非代码失败）。
+- 修正外壳二进制体积口径为 300,032 字节（约 293 KB，与 Release 包内 `FancyZonesTray.exe` 一致），替换文档中旧的 285 KB / 291,840 字节。
+- `docs/STATE.md` 更新「下一步」「待用户决策」（去除「暂不推送」过时表述）并新增第 12 轮记录；`docs/TASKS.md` 补 T-5 发布记录与 T-10 的 CI 证据。纯文档改动，无代码变更。
+
 ## [2.0.16] - 2026-12-25
 
 ### 新增
