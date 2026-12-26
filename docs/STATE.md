@@ -4,6 +4,11 @@
 
 ## 上轮停在哪
 
+**第 17 轮（2026-12-26）**：重跑 tag `v2.0.22` 工作流失败/取消作业（v2.0.24，纯文档）。要点：
+
+- 按用户选择对 run `51904112490` 调用 `rerun-failed-jobs`（HTTP 201，attempt 2）：`Version`、`Check (ubuntu-latest)`、`Check (windows-latest)`、Windows 双架构、Linux 双架构继续成功；3 个 macOS 作业（`Check (macos-latest)` job `160487371818`、`Build (x86_64-apple-darwin)` job `160487371935`、`Build (aarch64-apple-darwin)` job `160487372037`）自 06:18:54Z 排队 15 分钟后于 06:33:56Z 再次 `cancelled`（hosted runner 容量不足，`runner_name` 空），`Release`（job `160492388427`）再次 `skipped`，未生成 v2.0.22 Release。
+- 结论：macOS 链接修复仍未获 CI 验证；v2.0.22 Release 与 `dist\fancyzones-standalone.zip`（87,848,125 字节）上传待用户重新决策。版本 2.0.23 → 2.0.24（纯文档）。
+
 **第 16 轮（2026-12-26）**：记录 tag `v2.0.22` CI 结果并收尾（v2.0.23，纯文档）。要点：
 
 - 提交 `0093cb1`（v2.0.22）已推送 `origin/main`，tag `v2.0.22` 已推。tag 工作流 run `51904112490`：`Version`、`Check (ubuntu-latest)`、`Check (windows-latest)`、`Build (x86_64-pc-windows-msvc)`、`Build (aarch64-pc-windows-msvc)`、`Build (x86_64-unknown-linux-gnu)`、`Build (aarch64-unknown-linux-gnu)` 全部成功（Linux ARM64 补 `libc6-dev-arm64-cross` 的修复经 CI 验证）；`Build (aarch64-apple-darwin)`、`Build (x86_64-apple-darwin)`、`Check (macos-latest)` 自 05:39Z 排队约 20 分钟后于 05:59Z 被 `cancelled`（`runner_name` 空，注解「The job was not acquired by Runner of type hosted even after multiple attempts / Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」）；`Release` 作业 `skipped`、无 v2.0.22 Release；macOS 链接修复仍待真机或 runner。
@@ -194,12 +199,12 @@
 
 ## 下一步
 
-本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）、跨平台构建缺陷修复（v2.0.22）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（tag `v2.0.22` 的 CI 中 Windows/Linux 全过、Linux ARM64 修复已验证；3 个 macOS job 因 GitHub hosted runner 容量不足排队 20 分钟后被 `cancelled`，macOS arm64 链接修复尚未经 CI 或真机验证）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `0093cb1`（v2.0.22，tag `v2.0.22` 已推，CI 因 macOS runner 被取消未产出 Release）；本地 v2.0.23 为纯文档收尾。
+本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）、跨平台构建缺陷修复（v2.0.22）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（tag `v2.0.22` 的 CI 中 Windows/Linux 全过、Linux ARM64 修复已验证；3 个 macOS job 因 GitHub hosted runner 容量不足排队 20 分钟后被 `cancelled`，macOS arm64 链接修复尚未经 CI 或真机验证）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `3a0db97`（v2.0.23，tag `v2.0.22` 指向 `0093cb1`，已推送但 CI 因 macOS runner 被取消未产出 Release）；本地 v2.0.24 为纯文档收尾。
 
 ## 待用户决策
 
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
 - 旧 `legacy\csharp\`：已按用户确认删除（v2.0.12）。
-- v2.0.22 的 `dist\fancyzones-standalone.zip`（87,848,125 字节）尚未上传：tag `v2.0.22` 的 CI 因 macOS runner 被取消导致 `Release` skipped、未生成 Release。可选：重跑 tag 工作流等待 macOS runner / 手工创建 Release 并先上传完整包 / 暂缓待 macOS 真机或 runner 恢复后再发。
-- macOS CI 多次因 hosted runner 容量被取消，需继续重试或改用 macOS 真机验收。
+- v2.0.22 的 `dist\fancyzones-standalone.zip`（87,848,125 字节）尚未上传：tag `v2.0.22` 工作流两次尝试均因 macOS hosted runner 容量不足被取消（第二次为用户选择的 `rerun-failed-jobs`，排队 15 分钟后取消），`Release` 始终 `skipped`、无 Release。可选：手工创建 Release `v2.0.22` 并上传完整包 / 调整工作流让 Release 不被 macOS 阻塞后再发布 / 暂缓发布。
+- macOS CI 两次重试均因 hosted runner 容量被取消，是否继续重试或改用 macOS 真机验收待用户决定。
 - 剩余受阻项如何推进：T-10 需 macOS 真机（含辅助功能授权）或 CI 获得 runner；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-11 需 Linux 桌面环境。

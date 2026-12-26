@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.24] - 2026-12-26
+
+### 变更
+
+- tag `v2.0.22` 工作流 run `51904112490` 重跑失败/取消作业（attempt 2，用户确认）：3 个 macOS 作业（`Check (macos-latest)`、`Build (x86_64-apple-darwin)`、`Build (aarch64-apple-darwin)`）自 06:18Z 排队 15 分钟后于 06:33Z 再次被 `cancelled`（hosted runner 容量不足），`Release` 作业 `skipped`、仍未生成 v2.0.22 Release 与平台归档；Windows/Linux 作业保持成功。纯文档改动，无代码变更。
+
 ## [2.0.23] - 2026-12-26
 
 ### 变更

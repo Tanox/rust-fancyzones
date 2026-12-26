@@ -1,6 +1,6 @@
 [package]
 name = "fancyzones-tray"
-version = "2.0.23"
+version = "2.0.24"
 edition = "2021"
 description = "FancyZones 托盘宿主与设置面板（Rust 重构版）"
 license = "MIT"
@@ -22,6 +22,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Console",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_LibraryLoader",
+    "Win32_Networking_WinHttp",
     "Win32_System_Threading",
     "Win32_UI_Controls",
     "Win32_UI_Controls_Dialogs",
