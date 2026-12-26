@@ -170,7 +170,7 @@ impl Tray {
     }
 
     fn fz_path(&self) -> String {
-        format!("{}\\PowerToys.FancyZones.exe", self.exe_dir())
+        format!("{}\\FancyZonesCore.exe", self.exe_dir())
     }
 
     fn editor_path(&self) -> String {
@@ -185,11 +185,11 @@ impl Tray {
             return;
         }
 
-        if !p::pids_by_name("PowerToys.FancyZones").is_empty() {
+        if !p::pids_by_name("FancyZonesCore").is_empty() {
             return;
         }
 
-        // 工作目录必须是程序目录：本体按文件名 ShellExecuteEx 拉起编辑器
+        // 工作目录必须是程序目录：本体按相对路径拉起编辑器
         if p::shell_open(&exe, Some(&self.exe_dir())) {
             self.last_start = Some(Instant::now());
         } else {
@@ -201,12 +201,12 @@ impl Tray {
     }
 
     fn stop_fz(&mut self) {
-        p::kill_by_name("PowerToys.FancyZones");
+        p::kill_by_name("FancyZonesCore");
         std::thread::sleep(std::time::Duration::from_millis(300));
     }
 
     fn open_editor(&mut self) {
-        if p::pids_by_name("PowerToys.FancyZones").is_empty() {
+        if p::pids_by_name("FancyZonesCore").is_empty() {
             self.start_fz();
         }
         if let Some(start) = self.last_start {

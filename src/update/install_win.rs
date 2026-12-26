@@ -17,7 +17,7 @@ pub fn apply(_info: &UpdateInfo, extracted: &Path, workdir: &Path) -> Result<(),
     let app_dir = current
         .parent()
         .ok_or_else(|| "无法获取程序目录".to_string())?;
-    if !app_dir.join("PowerToys.FancyZones.exe").is_file() {
+    if !app_dir.join("FancyZonesCore.exe").is_file() {
         return Err("当前目录不是 FancyZones 独立版运行目录，无法应用完整更新包。".into());
     }
     let parent = app_dir

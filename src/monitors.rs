@@ -20,7 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::ids::NULL_GUID;
 use crate::platform::{from_wide, wide};
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Monitor {
     pub monitor: String,
     pub instance: String,

@@ -104,6 +104,16 @@ fn color_of(store: &Store, key: &str, fallback: (u8, u8, u8)) -> (u8, u8, u8) {
     parse_color(&store.get_string(key, ""), fallback)
 }
 
+/// 读热键；配置里没有该键（或 code 为 0）时回落默认热键。
+fn hotkey_or(store: &Store, key: &str, fallback: Hotkey) -> Hotkey {
+    let hk = store.get_hotkey(key);
+    if hk.code == 0 {
+        fallback
+    } else {
+        hk
+    }
+}
+
 impl Settings {
     pub fn load() -> Self {
         Self::from_store(&Store::load())
@@ -119,58 +129,86 @@ impl Settings {
             .collect();
         Self {
             shift_drag: s.get_bool("fancyzones_shiftDrag", d.shift_drag),
-            override_snap_hotkeys: s.get_bool("fancyzones_overrideSnapHotkeys", d.override_snap_hotkeys),
-            move_window_across_monitors: s
-                .get_bool("fancyzones_moveWindowAcrossMonitors", d.move_window_across_monitors),
-            move_windows_based_on_position: s
-                .get_bool("fancyzones_moveWindowsBasedOnPosition", d.move_windows_based_on_position),
+            override_snap_hotkeys: s
+                .get_bool("fancyzones_overrideSnapHotkeys", d.override_snap_hotkeys),
+            move_window_across_monitors: s.get_bool(
+                "fancyzones_moveWindowAcrossMonitors",
+                d.move_window_across_monitors,
+            ),
+            move_windows_based_on_position: s.get_bool(
+                "fancyzones_moveWindowsBasedOnPosition",
+                d.move_windows_based_on_position,
+            ),
             overlapping_algorithm: s
-                .get_int("fancyzones_overlappingZonesAlgorithm", d.overlapping_algorithm)
+                .get_int(
+                    "fancyzones_overlappingZonesAlgorithm",
+                    d.overlapping_algorithm,
+                )
                 .clamp(0, 3),
             display_or_work_area_change_move_windows: s.get_bool(
                 "fancyzones_displayOrWorkAreaChange_moveWindows",
                 d.display_or_work_area_change_move_windows,
             ),
-            zone_set_change_move_windows: s
-                .get_bool("fancyzones_zoneSetChange_moveWindows", d.zone_set_change_move_windows),
-            app_last_zone_move_windows: s
-                .get_bool("fancyzones_appLastZone_moveWindows", d.app_last_zone_move_windows),
-            open_window_on_active_monitor: s
-                .get_bool("fancyzones_openWindowOnActiveMonitor", d.open_window_on_active_monitor),
+            zone_set_change_move_windows: s.get_bool(
+                "fancyzones_zoneSetChange_moveWindows",
+                d.zone_set_change_move_windows,
+            ),
+            app_last_zone_move_windows: s.get_bool(
+                "fancyzones_appLastZone_moveWindows",
+                d.app_last_zone_move_windows,
+            ),
+            open_window_on_active_monitor: s.get_bool(
+                "fancyzones_openWindowOnActiveMonitor",
+                d.open_window_on_active_monitor,
+            ),
             restore_size: s.get_bool("fancyzones_restoreSize", d.restore_size),
             quick_layout_switch: s.get_bool("fancyzones_quickLayoutSwitch", d.quick_layout_switch),
-            flash_zones_on_quick_switch: s
-                .get_bool("fancyzones_flashZonesOnQuickSwitch", d.flash_zones_on_quick_switch),
+            flash_zones_on_quick_switch: s.get_bool(
+                "fancyzones_flashZonesOnQuickSwitch",
+                d.flash_zones_on_quick_switch,
+            ),
             use_cursorpos_editor_startupscreen: s.get_bool(
                 "use_cursorpos_editor_startupscreen",
                 d.use_cursorpos_editor_startupscreen,
             ),
-            show_zones_on_all_monitors: s
-                .get_bool("fancyzones_show_on_all_monitors", d.show_zones_on_all_monitors),
-            span_zones_across_monitors: s
-                .get_bool("fancyzones_span_zones_across_monitors", d.span_zones_across_monitors),
+            show_zones_on_all_monitors: s.get_bool(
+                "fancyzones_show_on_all_monitors",
+                d.show_zones_on_all_monitors,
+            ),
+            span_zones_across_monitors: s.get_bool(
+                "fancyzones_span_zones_across_monitors",
+                d.span_zones_across_monitors,
+            ),
             make_dragged_window_transparent: s.get_bool(
                 "fancyzones_makeDraggedWindowTransparent",
                 d.make_dragged_window_transparent,
             ),
             allow_child_window_snap: s
                 .get_bool("fancyzones_allowChildWindowSnap", d.allow_child_window_snap),
-            disable_round_corners: s
-                .get_bool("fancyzones_disableRoundCornersOnSnap", d.disable_round_corners),
+            disable_round_corners: s.get_bool(
+                "fancyzones_disableRoundCornersOnSnap",
+                d.disable_round_corners,
+            ),
             zone_color: color_of(s, "fancyzones_zoneColor", d.zone_color),
             zone_border_color: color_of(s, "fancyzones_zoneBorderColor", d.zone_border_color),
-            zone_highlight_color: color_of(s, "fancyzones_zoneHighlightColor", d.zone_highlight_color),
+            zone_highlight_color: color_of(
+                s,
+                "fancyzones_zoneHighlightColor",
+                d.zone_highlight_color,
+            ),
             zone_number_color: color_of(s, "fancyzones_zoneNumberColor", d.zone_number_color),
             highlight_opacity: s
                 .get_int("fancyzones_highlight_opacity", d.highlight_opacity)
                 .clamp(0, 100),
             show_zone_number: s.get_bool("fancyzones_showZoneNumber", d.show_zone_number),
-            layout_name_label_enabled: s
-                .get_bool("fancyzones_layoutNameLabelEnabled", d.layout_name_label_enabled),
-            editor_hotkey: s.get_hotkey("fancyzones_editor_hotkey"),
+            layout_name_label_enabled: s.get_bool(
+                "fancyzones_layoutNameLabelEnabled",
+                d.layout_name_label_enabled,
+            ),
+            editor_hotkey: hotkey_or(s, "fancyzones_editor_hotkey", d.editor_hotkey),
             window_switching: s.get_bool("fancyzones_windowSwitching", d.window_switching),
-            next_tab_hotkey: s.get_hotkey("fancyzones_nextTab_hotkey"),
-            prev_tab_hotkey: s.get_hotkey("fancyzones_prevTab_hotkey"),
+            next_tab_hotkey: hotkey_or(s, "fancyzones_nextTab_hotkey", d.next_tab_hotkey),
+            prev_tab_hotkey: hotkey_or(s, "fancyzones_prevTab_hotkey", d.prev_tab_hotkey),
             excluded_apps,
         }
     }

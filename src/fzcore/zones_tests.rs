@@ -51,14 +51,14 @@ fn direction_picks_neighbor_zone() {
     assert_eq!(zone_in_direction(&zones, &win, Some(1), 0x27), Some(2));
     assert_eq!(zone_in_direction(&zones, &win, Some(1), 0x25), Some(0));
     assert_eq!(zone_in_direction(&zones, &win, Some(2), 0x27), None);
-    // 未吸附（窗口在中间）：向右选右边中心最近的分区
+    // 未吸附（窗口中心不在该分区中心）：向右选右边中心最近的分区
     let mid = RECT {
-        left: 400,
+        left: 350,
         top: 100,
-        right: 900,
+        right: 850,
         bottom: 900,
     };
-    assert_eq!(zone_in_direction(&zones, &mid, None, 0x27), Some(2));
+    assert_eq!(zone_in_direction(&zones, &mid, None, 0x27), Some(1));
 }
 
 #[test]

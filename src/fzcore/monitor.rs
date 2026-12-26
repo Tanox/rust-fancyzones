@@ -5,12 +5,15 @@ use std::mem::size_of;
 use windows::core::{BOOL, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayDevicesW, EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW, MonitorFromPoint,
-    MonitorFromWindow, DEVMODEW, DISPLAY_DEVICEW, DISPLAY_DEVICE_ACTIVE, DISPLAY_DEVICE_MIRRORING_DRIVER,
-    ENUM_CURRENT_SETTINGS, HDC, HMONITOR, MONITORINFOEXW, MONITOR_DEFAULTTONEAREST,
+    EnumDisplayDevicesW, EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW,
+    MonitorFromPoint, MonitorFromWindow, DEVMODEW, DISPLAY_DEVICEW, DISPLAY_DEVICE_ACTIVE,
+    DISPLAY_DEVICE_MIRRORING_DRIVER, ENUM_CURRENT_SETTINGS, HDC, HMONITOR, MONITORINFOEXW,
+    MONITOR_DEFAULTTONEAREST,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows::Win32::UI::WindowsAndMessaging::{EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY,
+};
 
 use crate::ids::NULL_GUID;
 use crate::monitors::Monitor;
@@ -25,7 +28,12 @@ pub struct MonitorGeom {
     pub dpi: u32,
 }
 
-unsafe extern "system" fn collect(hmon: HMONITOR, _hdc: HDC, _rect: *mut RECT, data: LPARAM) -> BOOL {
+unsafe extern "system" fn collect(
+    hmon: HMONITOR,
+    _hdc: HDC,
+    _rect: *mut RECT,
+    data: LPARAM,
+) -> BOOL {
     let list = &mut *(data.0 as *mut Vec<HMONITOR>);
     list.push(hmon);
     BOOL(1)
@@ -68,8 +76,12 @@ fn describe(hmon: HMONITOR) -> Option<MonitorGeom> {
                 break;
             }
             let flags = dd.StateFlags.0;
-            if flags & DISPLAY_DEVICE_ACTIVE.0 != 0 && flags & DISPLAY_DEVICE_MIRRORING_DRIVER.0 == 0 {
-                if let Some((name, instance)) = crate::monitors::split_device_id(&from_wide(&dd.DeviceID)) {
+            if flags & DISPLAY_DEVICE_ACTIVE.0 != 0
+                && flags & DISPLAY_DEVICE_MIRRORING_DRIVER.0 == 0
+            {
+                if let Some((name, instance)) =
+                    crate::monitors::split_device_id(&from_wide(&dd.DeviceID))
+                {
                     monitor.monitor = name;
                     monitor.instance = instance;
                 }
@@ -82,7 +94,8 @@ fn describe(hmon: HMONITOR) -> Option<MonitorGeom> {
         }
         let mut dm: DEVMODEW = std::mem::zeroed();
         dm.dmSize = size_of::<DEVMODEW>() as u16;
-        if EnumDisplaySettingsW(PCWSTR(device_w.as_ptr()), ENUM_CURRENT_SETTINGS, &mut dm).as_bool() {
+        if EnumDisplaySettingsW(PCWSTR(device_w.as_ptr()), ENUM_CURRENT_SETTINGS, &mut dm).as_bool()
+        {
             monitor.width = dm.dmPelsWidth as i32;
             monitor.height = dm.dmPelsHeight as i32;
         }
@@ -124,14 +137,15 @@ pub fn of_point(pt: POINT) -> Option<MonitorGeom> {
 
 /// 按 `HMONITOR` 句柄查（键盘吸附等场景）。
 pub fn by_handle(handle: isize) -> Option<MonitorGeom> {
-    unsafe {
-        let hmon = HMONITOR(handle as *mut std::ffi::c_void);
-        describe(hmon)
-    }
+    let hmon = HMONITOR(handle as *mut std::ffi::c_void);
+    describe(hmon)
 }
 
 impl MonitorGeom {
     pub fn work_contains(&self, pt: POINT) -> bool {
-        pt.x >= self.work.left && pt.x < self.work.right && pt.y >= self.work.top && pt.y < self.work.bottom
+        pt.x >= self.work.left
+            && pt.x < self.work.right
+            && pt.y >= self.work.top
+            && pt.y < self.work.bottom
     }
 }

@@ -10,6 +10,7 @@ use crate::zone_geometry;
 
 use super::applied::AppliedLayout;
 use super::monitor::MonitorGeom;
+use super::rect::RectExt;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PixelZone {
@@ -180,10 +181,13 @@ pub fn zone_in_direction(
     let ax = (anchor.left + anchor.right) / 2;
     let ay = (anchor.top + anchor.bottom) / 2;
     let horizontal = vk == 0x25 || vk == 0x27; // LEFT / RIGHT
-    // 若当前分区与窗口中心重合，则用分区中心连线找相邻分区，避免原地打转
+                                               // 若当前分区与窗口中心重合，则用分区中心连线找相邻分区，避免原地打转
     let current = current_zone.and_then(|id| zones.iter().find(|z| z.id == id));
     let (ox, oy) = match current {
-        Some(z) => ((z.rect.left + z.rect.right) / 2, (z.rect.top + z.rect.bottom) / 2),
+        Some(z) => (
+            (z.rect.left + z.rect.right) / 2,
+            (z.rect.top + z.rect.bottom) / 2,
+        ),
         None => (ax, ay),
     };
     let mut best: Option<(usize, i64, i64)> = None;
@@ -193,7 +197,11 @@ pub fn zone_in_direction(
         }
         let cx = (zone.rect.left + zone.rect.right) / 2;
         let cy = (zone.rect.top + zone.rect.bottom) / 2;
-        let (primary, secondary) = if horizontal { (cx - ox, (cy - oy).abs()) } else { (cy - oy, (cx - ox).abs()) };
+        let (primary, secondary) = if horizontal {
+            (cx - ox, (cy - oy).abs())
+        } else {
+            (cy - oy, (cx - ox).abs())
+        };
         let in_dir = match vk {
             0x25 | 0x26 => primary < 0, // LEFT / UP
             0x27 | 0x28 => primary > 0, // RIGHT / DOWN
@@ -203,7 +211,10 @@ pub fn zone_in_direction(
             continue;
         }
         let key = (primary.abs() as i64, secondary as i64);
-        if best.map(|(_, p, s)| (key.0, key.1) < (p, s)).unwrap_or(true) {
+        if best
+            .map(|(_, p, s)| (key.0, key.1) < (p, s))
+            .unwrap_or(true)
+        {
             best = Some((zone.id, key.0, key.1));
         }
     }
