@@ -8,7 +8,8 @@
 
 - 新增 `src\ui_tooltip.rs`：`tooltips_class32`（`TTS_ALWAYSTIP | TTS_NOPREFIX`，`TTM_SETMAXTIPWIDTH` 按 DPI 折行），25 个开关逐一 `TTM_ADDTOOLW`（`TTF_IDISHWND | TTF_SUBCLASS`，`TOOLINFO.hwnd` = 控件父窗口 `FZScroll`，`uId` = 控件 HWND）；`Form` 新增 `tip` 字段，`build()` 末尾 `setup_tooltips()`，`WM_DESTROY` 显式销毁。
 - 四语言各补 25 条 `tip_*` 词条；为控制行数（zh_cn 173 / zh_tw 182 / en 140 / ja 140）给 `PAIRS` 加 `#[rustfmt::skip]`，词条一行一条。
-- 验证：fmt / clippy `-D warnings` / test（66 passed，新增 `ui_tooltip` 覆盖测试 1）；`.tmp` 隔离配置 UI 探针：提示窗口创建、`TTM_GETTOOLCOUNT`=25、`SetCursorPos` 悬停首个开关后提示框可见（382×39）。未重跑 `release` 构建 / `build.ps1`。
+- 验证：fmt / clippy `-D warnings` / test（66 passed，新增 `ui_tooltip` 覆盖测试 1）；`.tmp` 隔离配置 UI 探针：提示窗口创建、`TTM_GETTOOLCOUNT`=25、`SetCursorPos` 悬停首个开关后提示框可见（382×39）。
+- 打包冒烟（v2.0.42）：`build.ps1 -NoRestart` 成功（`app\` 214.8 MB / 646 文件，含自包含编辑器；`dist\FancyZonesTray-v2.0.42-windows-x64-standalone.zip` 87,615,049 字节）；`cargo build --release --offline --locked --target x86_64-pc-windows-msvc` + `scripts\package.ps1` 产出 `dist\FancyZonesTray-v2.0.42-windows-x64.zip`（419,848 字节，4 条目 `FancyZonesCore.exe`/`FancyZonesTray.exe`/`LICENSE`/`THIRD-PARTY-NOTICES.md`，无编辑器）；`.tmp` 隔离配置冒烟 `FancyZonesCore.exe --version` = `FancyZonesCore 2.0.42`、`FancyZonesTray.exe --get` 正常读副本配置；`.tmp\smoke`/`.tmp\package` 已清理。
 - 探针坑：`TTM_ADDTOOLW` 在 `Window` 显示前异步完成前不要立刻读 `TTM_GETTOOLCOUNT`（需稍等）；`TOOLINFO.hwnd` 必须是控件父窗口才能让 `TTF_SUBCLASS` 生效；`GetWindowText` 读不到提示文本（正常），用窗口尺寸验证折行。
 
 **第 31 轮（2026-12-26）**：P1 可靠性修复批次（T-22，v2.0.41）。要点：
@@ -124,9 +125,9 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | 最近成功：`cargo build --release --offline --locked`（v2.0.38，target release 托盘 `fancyzones-tray.exe` 464,896 / 本体 `fancyzones-core.exe` 340,480 字节）；`app\` 仍为 v2.0.34 产物未重跑 `build.ps1`：214.7 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；旧 `dist\fancyzones-standalone.zip` 90,429,795 字节（v2.0.37 起改为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 452,096 字节（约 441 KB，v2.0.34 产物；含自动更新功能），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 335,872 字节（Rust 本体，T-13，v2.0.34 产物） |
+| 构建 | v2.0.42 已重跑：`build.ps1 -NoRestart`（release 默认 target）产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`dist\FancyZonesTray-v2.0.42-windows-x64-standalone.zip` 87,615,049 字节；`cargo build --release --offline --locked --target x86_64-pc-windows-msvc` + `scripts\package.ps1` 产出 `dist\FancyZonesTray-v2.0.42-windows-x64.zip` 419,848 字节（4 条目，不含编辑器） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 482,816 字节（约 471 KB，v2.0.42 产物；含自动更新与悬浮提示），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.42 产物） |
 | 源码规模 | `src\` v2.0.42 为 139 个 `.rs` / 14,972 行（新增 `ui_tooltip.rs`）；**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 

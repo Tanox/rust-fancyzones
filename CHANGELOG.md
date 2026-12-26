@@ -17,6 +17,7 @@
 
 - `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（66 passed，新增 `ui_tooltip::tests::every_toggle_has_a_translated_tip`）。
 - `.tmp` 隔离配置 UI 探针（空配置目录 + 中文界面）：设置窗体与 `tooltips_class32` 窗口创建成功，`TTM_GETTOOLCOUNT` = 25；鼠标移到首个可见开关上后提示框可见，尺寸 382×39（已折行）。
+- 打包冒烟：`build.ps1 -NoRestart` 重打包 `app\`（214.8 MB / 646 文件，`FancyZonesTray.exe` 482,816 字节、`FancyZonesCore.exe` 355,840 字节）并产出 `dist\FancyZonesTray-v2.0.42-windows-x64-standalone.zip`（87,615,049 字节）；`scripts\package.ps1 -Target x86_64-pc-windows-msvc` 产出 `dist\FancyZonesTray-v2.0.42-windows-x64.zip`（419,848 字节，4 条目无编辑器）；隔离配置下 `FancyZonesCore.exe --version` 输出 `FancyZonesCore 2.0.42`、`FancyZonesTray.exe --get` 正常读副本配置。
 
 ## [2.0.41] - 2026-12-26
 
