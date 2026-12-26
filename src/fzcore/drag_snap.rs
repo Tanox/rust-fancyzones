@@ -1,0 +1,85 @@
+//! 拖拽吸附会话状态与覆盖层显示辅助。
+
+use windows::Win32::Foundation::HWND;
+
+use crate::fzcore::applied::find_for_monitor;
+use crate::fzcore::monitor::{self, MonitorGeom};
+use crate::fzcore::overlay;
+use crate::fzcore::settings::Settings;
+use crate::fzcore::state;
+use crate::fzcore::window;
+use crate::fzcore::zones::{self, PixelZone};
+
+pub(super) struct DragSession {
+    pub(super) hwnd: isize,
+    pub(super) settings: Settings,
+    pub(super) monitor: isize,
+    pub(super) zones: Vec<PixelZone>,
+    pub(super) sensitivity: i32,
+    pub(super) algorithm: i32,
+    pub(super) snapping: bool,
+    pub(super) highlighted: Vec<usize>,
+    pub(super) had_saved: bool,
+}
+
+pub(super) fn hwnd_of(raw: isize) -> HWND {
+    HWND(raw as *mut std::ffi::c_void)
+}
+
+pub(super) fn zones_for(monitor: &MonitorGeom) -> (Vec<PixelZone>, i32) {
+    let layout = state::with(|s| find_for_monitor(&s.applied, monitor));
+    let zones = zones::zones_for(monitor, &layout);
+    (zones, layout.sensitivity_radius)
+}
+
+/// 设置快照字段：`(show_zones_on_all_monitors, make_transparent, restore_size, shift_drag)`。
+pub(super) fn flags(settings: &Settings) -> (bool, bool, bool, bool) {
+    (
+        settings.show_zones_on_all_monitors,
+        settings.make_dragged_window_transparent,
+        settings.restore_size,
+        settings.shift_drag,
+    )
+}
+
+pub(super) fn overlay_algorithm() -> i32 {
+    state::with(|s| s.settings.overlapping_algorithm)
+}
+
+pub(super) fn show_overlays(session: &DragSession, monitor: &MonitorGeom) {
+    let (all, _, _, _) = flags(&session.settings);
+    if all {
+        for m in monitor::all() {
+            if m.handle == monitor.handle {
+                overlay::show_for(&m, &session.zones, &session.highlighted, &session.settings);
+            } else {
+                let (z, _) = zones_for(&m);
+                overlay::show_for(&m, &z, &[], &session.settings);
+            }
+        }
+    } else {
+        overlay::show_for(
+            monitor,
+            &session.zones,
+            &session.highlighted,
+            &session.settings,
+        );
+    }
+}
+
+pub(super) fn enter_snapping(session: &mut DragSession, hwnd: HWND, monitor: &MonitorGeom) {
+    session.snapping = true;
+    session.highlighted.clear();
+    let (_, transparent, _, _) = flags(&session.settings);
+    if transparent {
+        window::set_drag_transparency(hwnd, true);
+    }
+    show_overlays(session, monitor);
+}
+
+pub(super) fn leave_snapping(session: &mut DragSession, hwnd: HWND) {
+    session.snapping = false;
+    session.highlighted.clear();
+    window::set_drag_transparency(hwnd, false);
+    overlay::hide_all();
+}

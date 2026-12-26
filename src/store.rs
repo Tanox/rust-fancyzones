@@ -9,7 +9,9 @@ use crate::hotkey::Hotkey;
 
 #[path = "store_io.rs"]
 mod store_io;
-use store_io::{backup_path, value_to_int, write_verified};
+use store_io::{backup_path, write_verified};
+#[path = "store_read.rs"]
+mod store_read;
 
 /// 配置目录（按平台分流：Windows `%LOCALAPPDATA%\...\FancyZones`，macOS/Linux 见 `platform\`）。
 pub fn config_dir() -> std::path::PathBuf {
@@ -91,67 +93,6 @@ impl Store {
         }
 
         Self { root, load_error }
-    }
-
-    /// 本体要求 `properties.<id>.value` 包装；老格式直接是值也认。
-    fn value_node(&self, id: &str) -> Option<&Value> {
-        let props = self.root.get("properties")?.as_object()?;
-        match props.get(id) {
-            Some(Value::Object(wrapper)) => wrapper.get("value"),
-            Some(other) => Some(other),
-            None => None,
-        }
-    }
-
-    pub fn get_bool(&self, id: &str, fallback: bool) -> bool {
-        match self.value_node(id) {
-            Some(Value::Bool(b)) => *b,
-            Some(Value::String(s)) => match s.trim().to_ascii_lowercase().as_str() {
-                "true" => true,
-                "false" => false,
-                _ => fallback,
-            },
-            _ => fallback,
-        }
-    }
-
-    pub fn get_int(&self, id: &str, fallback: i32) -> i32 {
-        self.value_node(id)
-            .and_then(value_to_int)
-            .unwrap_or(fallback)
-    }
-
-    pub fn get_string(&self, id: &str, fallback: &str) -> String {
-        match self.value_node(id) {
-            Some(Value::String(s)) => s.clone(),
-            Some(other) => match other {
-                Value::Number(n) => n.to_string(),
-                Value::Bool(b) => b.to_string(),
-                _ => fallback.to_string(),
-            },
-            None => fallback.to_string(),
-        }
-    }
-
-    pub fn get_hotkey(&self, id: &str) -> Hotkey {
-        let Some(Value::Object(obj)) = self.value_node(id) else {
-            return Hotkey::default();
-        };
-        let flag = |name: &str| obj.get(name).and_then(|v| v.as_bool()).unwrap_or(false);
-        Hotkey {
-            win: flag("win"),
-            ctrl: flag("ctrl"),
-            alt: flag("alt"),
-            shift: flag("shift"),
-            code: obj.get("code").and_then(value_to_int).unwrap_or(0),
-        }
-    }
-
-    pub fn describe_hotkey(&self, id: &str) -> String {
-        match self.value_node(id) {
-            Some(Value::Object(_)) => self.get_hotkey(id).describe(),
-            _ => "未设置".to_string(),
-        }
     }
 
     fn set_value(&mut self, id: &str, value: Value) {

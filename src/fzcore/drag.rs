@@ -3,95 +3,24 @@
 
 use std::sync::{Mutex, OnceLock};
 
-use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
 
-use super::applied::find_for_monitor;
-use super::monitor::{self, MonitorGeom};
+use super::monitor;
 use super::overlay;
-use super::settings::Settings;
 use super::state::{self, Assignment};
 use super::window;
-use super::zones::{self, PixelZone};
 
-struct DragSession {
-    hwnd: isize,
-    settings: Settings,
-    monitor: isize,
-    zones: Vec<PixelZone>,
-    sensitivity: i32,
-    algorithm: i32,
-    snapping: bool,
-    highlighted: Vec<usize>,
-    had_saved: bool,
-}
+#[path = "drag_snap.rs"]
+mod drag_snap;
+use drag_snap::{
+    enter_snapping, flags, hwnd_of, leave_snapping, overlay_algorithm, show_overlays, zones_for,
+    DragSession,
+};
 
 static DRAG: OnceLock<Mutex<Option<DragSession>>> = OnceLock::new();
 
 fn drag() -> &'static Mutex<Option<DragSession>> {
     DRAG.get_or_init(|| Mutex::new(None))
-}
-
-fn hwnd_of(raw: isize) -> HWND {
-    HWND(raw as *mut std::ffi::c_void)
-}
-
-fn zones_for(monitor: &MonitorGeom) -> (Vec<PixelZone>, i32) {
-    let layout = state::with(|s| find_for_monitor(&s.applied, monitor));
-    let zones = zones::zones_for(monitor, &layout);
-    (zones, layout.sensitivity_radius)
-}
-
-/// 设置快照字段：`(show_zones_on_all_monitors, make_transparent, restore_size, shift_drag)`。
-fn flags(settings: &Settings) -> (bool, bool, bool, bool) {
-    (
-        settings.show_zones_on_all_monitors,
-        settings.make_dragged_window_transparent,
-        settings.restore_size,
-        settings.shift_drag,
-    )
-}
-
-fn overlay_algorithm() -> i32 {
-    state::with(|s| s.settings.overlapping_algorithm)
-}
-
-fn show_overlays(session: &DragSession, monitor: &MonitorGeom) {
-    let (all, _, _, _) = flags(&session.settings);
-    if all {
-        for m in monitor::all() {
-            if m.handle == monitor.handle {
-                overlay::show_for(&m, &session.zones, &session.highlighted, &session.settings);
-            } else {
-                let (z, _) = zones_for(&m);
-                overlay::show_for(&m, &z, &[], &session.settings);
-            }
-        }
-    } else {
-        overlay::show_for(
-            monitor,
-            &session.zones,
-            &session.highlighted,
-            &session.settings,
-        );
-    }
-}
-
-fn enter_snapping(session: &mut DragSession, hwnd: HWND, monitor: &MonitorGeom) {
-    session.snapping = true;
-    session.highlighted.clear();
-    let (_, transparent, _, _) = flags(&session.settings);
-    if transparent {
-        window::set_drag_transparency(hwnd, true);
-    }
-    show_overlays(session, monitor);
-}
-
-fn leave_snapping(session: &mut DragSession, hwnd: HWND) {
-    session.snapping = false;
-    session.highlighted.clear();
-    window::set_drag_transparency(hwnd, false);
-    overlay::hide_all();
 }
 
 /// `EVENT_SYSTEM_MOVESIZESTART`：开始拖拽 / 缩放窗口。
@@ -166,7 +95,7 @@ pub fn on_location_change(hwnd_raw: isize) {
             overlay::hide_for(old_monitor);
         }
     }
-    let highlight = zones::zone_at(
+    let highlight = super::zones::zone_at(
         &session.zones,
         cursor,
         session.sensitivity,
