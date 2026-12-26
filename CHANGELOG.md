@@ -6,6 +6,21 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.19] - 2026-12-26
+
+### 新增
+
+- 完善 Windows / macOS / Linux 应用构建工作流（`.github/workflows/build.yml`）：
+  - `version` 作业从 `Cargo.toml` 读取版本号（单一来源），校验 `Cargo.lock` 版本一致，推送 tag 时校验 `v<版本>` 与之一致；
+  - `check` 作业在三平台跑 `cargo fmt --all -- --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、`cargo build --locked`，非 Windows 追加 `--version` 输出冒烟；
+  - `build` 作业扩为 6 个目标矩阵：Windows `x86_64` / `aarch64`、macOS `x86_64` / `aarch64`、Linux `x86_64` / `aarch64`（Linux ARM64 安装 `gcc-aarch64-linux-gnu` 交叉链接），release 构建后打包为 `FancyZonesTray-v<版本>-<windows|macos|linux>-<x64|arm64>.zip|tar.gz` 并上传 Artifacts；
+  - `release` 作业仅在推送 `v*` tag 时运行：汇总 6 个归档、生成 `SHA256SUMS.txt`，由 `softprops/action-gh-release` 发布 GitHub Release（归档含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`，不改变现有手动上传的 `fancyzones-standalone.zip`）。
+- 新增本地打包脚本 `scripts/package.ps1`（Windows，UTF-8 BOM、兼容 PowerShell 5.1/7）与 `scripts/package.sh`（macOS/Linux，zip/tar.gz），版本号缺省时从 `Cargo.toml` 读取，中转目录用 `.tmp/package/`，归档输出 `dist/`。
+
+### 变更
+
+- 版本升至 2.0.19；README「构建」增补跨平台工作流说明、归档命名表与本地打包命令，`docs/architecture.md` CI 段同步，目录结构补 `scripts/`。
+
 ## [2.0.18] - 2026-12-26
 
 ### 变更

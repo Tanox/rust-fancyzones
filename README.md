@@ -57,7 +57,9 @@ src\                      托盘 + 设置面板源码（Rust）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
 docs\                     架构、设置项对照、路线图、界面截图
 dist\fancyzones-standalone.zip   打包好的发版包，构建产物，不进版本库
-build.ps1                 cargo 构建并组装 app\
+build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
+scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
+scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 ```
 
 ## 功能
@@ -123,7 +125,7 @@ app\FancyZonesTray.exe --path
 
 ## 构建
 
-需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。Windows 完整构建走下面的脚本；macOS/Linux 无 Win32 依赖，CI 在 `windows-latest` / `macos-latest` / `ubuntu-latest` 上运行 `cargo fmt`、`clippy -D warnings`、`test` 与 `build`，可直接 `cargo check --locked`。macOS 原生界面（AppKit）与吸附后端（Accessibility/Quartz）已用直接 FFI 实现、零新增依赖，但尚未在真机验证。
+需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell 7。Windows 完整独立版走下面的脚本；macOS/Linux 无 Win32 依赖，直接 `cargo build --release --locked` 即可（macOS 原生界面 AppKit 与吸附后端 Accessibility/Quartz 为直接 FFI、零新增依赖，尚未真机验证）。
 
 ```powershell
 .\build.ps1                      # cargo build --release，产物到 app\，并打 dist\zip
@@ -133,6 +135,32 @@ app\FancyZonesTray.exe --path
 ```
 
 单独调试也可以直接 `cargo build --release`，产物在 `target\release\fancyzones-tray.exe`。
+
+### 跨平台工作流（GitHub Actions + 本地打包）
+
+`.github\workflows\build.yml` 分四个作业：
+
+- `version`：从 `Cargo.toml` 读取版本号（唯一来源），校验 `Cargo.lock` 一致、推送 tag 时 `v<版本>` 与之一致；
+- `check`：`windows-latest` / `macos-latest` / `ubuntu-latest` 跑 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、`cargo build --locked`（非 Windows 追加 `--version` 冒烟）；
+- `build`：6 个目标的 release 构建与打包，上传 Actions Artifacts；
+- `release`：仅在推送 `v*` tag 时汇总产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release（归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装）。
+
+| 平台 | Rust 目标 | release 归档 |
+|---|---|---|
+| Windows x64 / ARM64 | `x86_64-pc-windows-msvc` / `aarch64-pc-windows-msvc` | `FancyZonesTray-v<版本>-windows-x64.zip` / `...-windows-arm64.zip` |
+| macOS x64 / Apple Silicon | `x86_64-apple-darwin` / `aarch64-apple-darwin` | `FancyZonesTray-v<版本>-macos-x64.zip` / `...-macos-arm64.zip` |
+| Linux x64 / ARM64 | `x86_64-unknown-linux-gnu` / `aarch64-unknown-linux-gnu` | `FancyZonesTray-v<版本>-linux-x64.tar.gz` / `...-linux-arm64.tar.gz` |
+
+本地复用同一套打包脚本（归档写到 `dist\`，中转目录 `.tmp\package\`）。Linux ARM64 交叉编译需安装 `gcc-aarch64-linux-gnu` 并设 `CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc`（CI 已自动配置）：
+
+```bash
+cargo build --release --locked --target aarch64-apple-darwin
+bash scripts/package.sh aarch64-apple-darwin
+```
+
+```powershell
+.\scripts\package.ps1 -Target x86_64-pc-windows-msvc
+```
 
 开发时如果不想动真实配置，用环境变量把配置目录指到仓库的 `.tmp\` 临时目录（规范见 `docs\temp-files.md`）：
 

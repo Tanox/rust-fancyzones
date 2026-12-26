@@ -19,6 +19,7 @@
 - [x] 编辑器热键冲突预检（v2.0.13，T-2）：新增 `hotkey_probe.rs`，面板保存前用 `RegisterHotKey` + `UnregisterHotKey` 试注册，占用时提示且不写入 `settings.json`（与当前配置相同放行）
 - [x] 多语言（v2.0.15，T-4）：新增 `src\i18n\`，托盘菜单、面板与弹窗按系统 UI 语言在简中（默认）/繁中/英文/日文间切换（词条缺失回退简中），`FANCYZONES_LANG` 可覆盖；四语言键集一致性有单元测试守卫
 - [x] 补齐剩余设置项（v2.0.16，T-5）：`settings-reference.md` 中 14 个未接入项全部进面板——按窗口位置判定与显示器旋转热键开关、5 个新增取色器、5 个整数输入（按范围 clamp），保存写回 `settings.json` 并保持键数/未知键；修复滚动容器吞掉子控件通知导致取色/套用/列表/编辑通知不生效的问题
+- [x] 完善多平台构建工作流（v2.0.19）：GitHub Actions `version`/`check`/`build`/`release` 四作业，三平台检查 + 六目标 release 归档（Windows/macOS/Linux × x64/ARM64，`FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`）+ `v*` tag 自动生成 `SHA256SUMS.txt` 发布 Release；本地复用 `scripts\package.ps1` / `scripts\package.sh`
 - [ ] 多平台第二阶段（v2.0.11，T-10 阶段 2，macOS 原生界面与吸附后端）：代码已完成——`src\macos\`（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端，直接 FFI 零新依赖）、`zone_geometry\`（布局分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定写入）、`backend\macos.rs`、`--monitors`/`--apply-layout` macOS 分支；Windows 门禁通过，macOS 源码仅经本机 feature 模拟 clippy + 10 个单元测试。**剩余真机验收**（见下方待做 1）：macOS 编译链接、辅助功能授权、面板读写与拖窗吸附
 
 ## 待做

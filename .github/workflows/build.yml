@@ -1,12 +1,17 @@
 name: CI
 
-# 平台分层：Windows 是完整功能（Win32 外壳 + FancyZones 本体），并构建 x86_64 / aarch64；
-# macOS 与 Linux 目前只有平台分层骨架（不依赖 Win32），在此矩阵里保证可编译，后续任务再补原生 UI 与窗口后端。
-# 完整的可分发目录（app\，含 PowerToys 本体二进制）不在本仓库，CI 只构建外壳 exe。
+# 跨平台构建工作流（Windows / macOS / Linux）：
+#   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
+#   2. check：三平台跑 fmt / clippy -D warnings / test / debug build（非 Windows 加 --version 冒烟）
+#   3. build：6 个目标 release 构建并打包 FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz
+#   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release
+# Windows 完整独立版的 app\ 运行时（PowerToys 本体二进制）不在本仓库，CI 归档只含外壳，
+# 完整版仍需本机 build.ps1 组装；macOS 原生面板与 Linux 共享 CLI 随各平台二进制发布。
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -15,13 +20,50 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# 默认只读；发布作业单独申请 contents: write。
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version from Cargo.toml
+        id: read
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk '/^\[package\]/{f=1;next} /^\[/{f=0} f && $1=="version"{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)"
+          lock_version="$(awk '/^name = "fancyzones-tray"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' Cargo.lock)"
+          if [[ -z "$version" ]]; then
+            echo "::error::无法从 Cargo.toml 读取版本号"
+            exit 1
+          fi
+          if [[ "$version" != "$lock_version" ]]; then
+            echo "::error::Cargo.toml 版本 ($version) 与 Cargo.lock ($lock_version) 不一致"
+            exit 1
+          fi
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME}" != "v$version" ]]; then
+            echo "::error::tag ${GITHUB_REF_NAME} 与 Cargo.toml 版本 v$version 不一致"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "版本：$version"
+
   check:
     name: Check (${{ matrix.os }})
+    needs: version
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +82,8 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          key: check-${{ matrix.os }}
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -48,21 +92,66 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Test
-        # 目前没有单元测试，此步保证 test 配置能编译，未来加测试后自动生效。
         run: cargo test --locked
 
-      - name: Build
+      - name: Build (debug)
         run: cargo build --locked
+
+      - name: Version smoke test (non-Windows)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(./target/debug/fancyzones-tray --version)"
+          echo "$out"
+          expected="fancyzones-tray ${{ needs.version.outputs.version }}"
+          if [[ "$out" != "$expected" ]]; then
+            echo "::error::--version 输出不符：期望 '$expected'，实际 '$out'"
+            exit 1
+          fi
 
   build:
     name: Build (${{ matrix.target }})
-    runs-on: windows-latest
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - x86_64-pc-windows-msvc
-          - aarch64-pc-windows-msvc
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows
+            arch: x64
+            archive: zip
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+            platform: windows
+            arch: arm64
+            archive: zip
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            platform: macos
+            arch: arm64
+            archive: zip
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            platform: macos
+            arch: x64
+            archive: zip
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            platform: linux
+            arch: x64
+            archive: tar.gz
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            platform: linux
+            arch: arm64
+            archive: tar.gz
+    env:
+      # Linux ARM64 交叉链接器（仅 aarch64-unknown-linux-gnu 构建使用）
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,12 +166,66 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
-      - name: Build
+      - name: Install ARM64 cross linker
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+
+      - name: Build release
         run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '& ./scripts/package.ps1 -Target ''${{ matrix.target }}'' -Version ''${{ needs.version.outputs.version }}'''
+
+      - name: Package (macOS / Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: bash scripts/package.sh '${{ matrix.target }}' '${{ needs.version.outputs.version }}'
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fancyzones-tray-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/fancyzones-tray.exe
+          name: FancyZonesTray-${{ matrix.target }}
+          path: dist/FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
           if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          name: v${{ needs.version.outputs.version }}
+          files: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          prerelease: ${{ contains(needs.version.outputs.version, '-') }}

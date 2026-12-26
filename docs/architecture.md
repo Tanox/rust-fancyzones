@@ -113,7 +113,7 @@ main.rs
 - **当前平台能力**：Windows 完整；macOS 共享 CLI + 原生 AppKit 托盘/设置面板 + Accessibility/Quartz 吸附后端与 `macos-layouts.json`（代码完成，本机仅特性模拟检查，待真机验收）；Linux 共享 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），`--monitors` / `--apply-layout` 返回未实现提示，无托盘/面板/吸附。
 - **macOS 实现要点**：直接通过 `objc_msgSend` / `extern "C"` 调 AppKit、CoreFoundation、CoreGraphics、ApplicationServices，不引入 crate；托盘为 `NSStatusItem` 菜单栏图标，面板为 `NSWindow`；`CGEventTapCreate` 监听左键抬起，`AXUIElementCopyElementAtPosition` + 父链找 `AXWindow`，按 `zone_at`/`zone_pixel_rect` 写 `AXPosition`/`AXSize`；未获辅助功能权限（`AXIsProcessTrusted` 为假）时打开系统设置对应页面。
 - **后续阶段**：Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
-- **CI**：`check` 任务在 `windows-latest`、`macos-latest`、`ubuntu-latest` 跑 fmt/clippy/test/build；Windows 另有两个架构的 release 构建。
+- **CI**（`.github\workflows\build.yml`）：`version` 作业从 `Cargo.toml` 读取版本号并校验 `Cargo.lock` 一致、tag `v<版本>` 一致；`check` 在 `windows-latest` / `macos-latest` / `ubuntu-latest` 跑 fmt、clippy `-D warnings`、test、debug build（非 Windows 追加 `--version` 冒烟）；`build` 矩阵构建 6 个目标（Windows x64/ARM64、macOS x64/ARM64、Linux x64/ARM64，Linux ARM64 用 `gcc-aarch64-linux-gnu` 交叉链接）并调用 `scripts\package.ps1` / `scripts\package.sh` 打包 `FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`（外壳二进制 + `LICENSE` + `THIRD-PARTY-NOTICES.md`），上传 Artifacts；推送 `v*` tag 时 `release` 作业汇总产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release。
 
 ## 为什么启动时要指定工作目录
 

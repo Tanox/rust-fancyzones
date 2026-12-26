@@ -1,0 +1,52 @@
+﻿# 组装 Windows 发布归档（仅外壳）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
+# 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
+# 归档内容：FancyZonesTray.exe + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp\package\。
+param(
+    [Parameter(Mandatory = $true)][string]$Target,
+    [string]$Version = ''
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$archMap = @{
+    'x86_64-pc-windows-msvc'  = 'x64'
+    'aarch64-pc-windows-msvc' = 'arm64'
+}
+if (-not $archMap.ContainsKey($Target)) {
+    throw "不支持的 Windows 目标：$Target"
+}
+$arch = $archMap[$Target]
+
+if (-not $Version) {
+    # 版本号单一来源：Cargo.toml 的 [package] version
+    $inPackage = $false
+    foreach ($line in Get-Content -LiteralPath (Join-Path $root 'Cargo.toml')) {
+        if ($line -match '^\s*\[(.+)\]\s*$') { $inPackage = ($Matches[1] -eq 'package'); continue }
+        if ($inPackage -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+    }
+    if (-not $Version) { throw '无法从 Cargo.toml 读取版本号' }
+}
+
+$bin = Join-Path $root "target\$Target\release\fancyzones-tray.exe"
+if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) {
+    throw "缺少编译产物：$bin（先运行 cargo build --release --locked --target $Target）"
+}
+
+$name = "FancyZonesTray-v$Version-windows-$arch"
+$stage = Join-Path $root ".tmp\package\$Target"
+if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+# crate 名是 fancyzones-tray，对外仍叫 FancyZonesTray.exe（与 build.ps1 / 自启快捷方式一致）
+Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'FancyZonesTray.exe') -Force
+foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    $src = Join-Path $root $doc
+    if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "缺少合规文件：$src" }
+    Copy-Item -LiteralPath $src -Destination (Join-Path $stage $doc) -Force
+}
+
+$dist = Join-Path $root 'dist'
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
+$zip = Join-Path $dist "$name.zip"
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+Write-Host ("已打包：{0}（{1} 字节）" -f $zip, (Get-Item -LiteralPath $zip).Length)

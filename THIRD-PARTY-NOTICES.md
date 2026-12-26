@@ -7,7 +7,7 @@
 
 - **本仓库原创部分**（`src\`（Rust）、`build.ps1`、`docs\`）：MIT，`Copyright (c) 2026 Sutchan`，全文见 [`LICENSE`](LICENSE)。该文件保持标准 MIT 正文，不加附注，以便 GitHub 正确识别许可类型 —— 说明性内容都放在本文件。
 - **`app\` 与 zip 里的 FancyZones 本体**：Microsoft PowerToys，MIT，`Copyright (c) Microsoft Corporation. All rights reserved.`，全文见下。
-- **第三方库**：外壳只静态链接两个 crate（见下）；`app\` 里的 .NET 组件随本体二进制分发，清单见下。
+- **第三方库**：外壳只静态链接两个 crate（见下）；`app\` 里的 .NET 组件与随编辑器自包含分发的 .NET 11 运行时随本体二进制分发，清单见下。
 
 版本号取自本机 NuGet 缓存里对应包的 `.nuspec`（`%USERPROFILE%\.nuget\packages\<包名>\<版本>\`）与 `Cargo.lock`，不是估计值。
 
@@ -26,6 +26,7 @@
 | 组件 | 产物中的文件 | 版本 | 许可 | 来源 |
 |---|---|---|---|---|
 | Microsoft PowerToys（FancyZones 本体与编辑器） | `PowerToys.FancyZones.exe`、`PowerToys.FancyZonesEditor.exe/.dll`、`PowerToys.FancyZonesEditorCommon.dll`、`PowerToys.Common.UI.dll`、`PowerToys.ManagedCommon.dll`、`PowerToys.ManagedTelemetry.dll`、`PowerToys.Interop.dll`、`PowerToys.GPOWrapper*.dll`，以及 zh-CN / en-US / zh-TW / ja-JP 资源目录 | 构建自本机源码树 | MIT（Microsoft） | https://github.com/microsoft/PowerToys |
+| Microsoft .NET Runtime 11.0.0 + Windows Desktop Runtime 11.0.0（随布局编辑器以 self-contained 方式自带） | `coreclr.dll`、`hostfxr.dll`、`hostpolicy.dll`、`System.*.dll`、`Microsoft.*.dll`、`Presentation*.dll`、`WindowsBase.dll`、`D3DCompiler_47_cor3.dll`、`amd64\` 目录及各语言资源目录 | 11.0.0 | MIT（Microsoft）；`D3DCompiler_47_cor3.dll` 为随 Windows Desktop 运行时分发的 DirectX 可再分发组件 | https://github.com/dotnet/runtime |
 | ModernWpfUI | `ModernWpf.dll`、`ModernWpf.Controls.dll` 及各语言 `*.resources.dll` | 0.9.4 | MIT | https://github.com/Kinnara/ModernWpf |
 | System.IO.Abstractions（TestableIO） | `System.IO.Abstractions.dll`、`TestableIO.System.IO.Abstractions.dll`、`TestableIO.System.IO.Abstractions.Wrappers.dll`、`Testably.Abstractions.FileSystem.Interface.dll` | 23.1.1 / 11.1.0 | MIT | https://github.com/TestableIO/System.IO.Abstractions |
 | Microsoft.Diagnostics.Tracing.TraceEvent | `Microsoft.Diagnostics.Tracing.TraceEvent.dll`、`Microsoft.Diagnostics.FastSerialization.dll`、`Microsoft.Diagnostics.NETCore.Client.dll`、`Dia2Lib.dll`、`TraceReloggerLib.dll` | 4.0.2 / 0.2.661903 | MIT | https://github.com/microsoft/perfview |
@@ -34,7 +35,7 @@
 | System.Management | `System.Management.dll` | 11.0.1 | MIT | https://github.com/dotnet/runtime |
 | Windows SDK 投影 | `Microsoft.Windows.SDK.NET.dll`、`Microsoft.Windows.SDK.NET.xml` | 10.0.26100.87 | Microsoft Windows SDK 许可（`https://aka.ms/WinSDKLicenseURL`），该投影程序集随应用分发 | https://aka.ms/WinSDKProjectURL |
 
-`Microsoft.Windows.SDK.NET.dll` 是唯一不属于 MIT 的组件，它按 Windows SDK 的许可条款分发，官方允许随应用一起再分发。上游 PowerToys 同样分发这个文件。
+`Microsoft.Windows.SDK.NET.dll` 按 Windows SDK 的许可条款分发，官方允许随应用一起再分发，上游 PowerToys 同样分发这个文件；`D3DCompiler_47_cor3.dll` 随 .NET Windows Desktop 运行时一并分发，按 Microsoft 可再分发条款使用。
 
 ## Microsoft PowerToys 的 MIT 许可全文
 

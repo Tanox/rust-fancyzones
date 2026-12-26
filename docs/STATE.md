@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 13 轮（2026-12-26）**：完善 Windows / macOS / Linux 应用构建工作流（v2.0.19）。要点：
+
+- `.github/workflows/build.yml` 重写为四作业：`version`（从 `Cargo.toml` 读版本、校验 `Cargo.lock` 一致、tag `v<版本>` 一致）、`check`（三平台 fmt/clippy `--locked` / test / debug build，非 Windows 加 `--version` 冒烟）、`build`（6 目标 release：Windows x64/ARM64、macOS x64/ARM64、Linux x64/ARM64，Linux ARM64 装 `gcc-aarch64-linux-gnu` 交叉链接）、`release`（仅 `v*` tag：下载产物、`sha256sum` 生成 `SHA256SUMS.txt`、`softprops/action-gh-release@v2` 发布；job 级 `contents: write`，顶层默认 `contents: read`）。
+- 归档命名统一 `FancyZonesTray-v<版本>-<windows|macos|linux>-<x64|arm64>.zip|tar.gz`，内容为外壳二进制 + `LICENSE` + `THIRD-PARTY-NOTICES.md`；新增 `scripts/package.ps1`（BOM，Windows 把产物改名 `FancyZonesTray.exe`）与 `scripts/package.sh`（macOS zip / Linux tar.gz），缺省版本读取 `Cargo.toml`，中转 `.tmp/package/`，输出 `dist/`。Windows 完整独立版（含 `app/` 运行时）仍走本机 `build.ps1` 与 `fancyzones-standalone.zip`。
+- 验证：workflow YAML 解析通过（4 作业、6 目标矩阵、包脚本命令引用已核对）；Windows 本机 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（22 passed）、`cargo build --release --offline --locked --target x86_64-pc-windows-msvc` 通过；`scripts/package.ps1 -Target x86_64-pc-windows-msvc` 产出 `dist/FancyZonesTray-v2.0.19-windows-x64.zip`（3 文件，`FancyZonesTray.exe` 300,032 字节，`LICENSE`，`THIRD-PARTY-NOTICES.md`）；`scripts/package.sh` 用临时占位文件模拟 `x86_64-unknown-linux-gnu` 验证自动读版本与 tar.gz 条目（3 文件）后已清理临时目录、占位目录与测试归档。三平台 CI（含 macos-latest 排队与 Linux ARM64 交叉链接）待推送后实跑验证。
+- 文档：README「构建」增补跨平台工作流/归档表/本地打包命令，`docs/architecture.md` CI 段同步，CHANGELOG `[2.0.19]`，TASKS 增 T-12（已完成），版本 `Cargo.toml`/`Cargo.lock` 2.0.18 → 2.0.19。未提交、未推送、未打 tag。
+
 **第 12 轮（2026-12-26）**：收尾整体检查与状态同步（v2.0.17，纯文档，无代码变更）。要点：
 
 - 仓库状态：工作区干净，`main` = `origin/main` = `f37a085`，tag `v2.0.16`（已推送到 `origin`），v2.0.16 GitHub Release（id `497472566`）资产 `fancyzones-standalone.zip`（9,915,729 字节、39 文件、内嵌 `FancyZonesTray.exe` 300,032 字节）。
@@ -167,6 +174,7 @@
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
 - 旧 `legacy\csharp\`：已按用户确认删除（v2.0.12）。
 - v2.0.17 文档收尾提交是否推送到 `origin/main`（推送会再次触发 CI；可顺带验证 `macos-latest` 是否获得 runner）。
+- 本轮新增（v2.0.19）：v2.0.19 构建工作流改动是否提交、推送、打 `v2.0.19` tag 并触发首次自动化多平台 Release（推送/发布动作需单独确认）。
 - 是否重跑失败的 `macos-latest` job（GitHub 写操作：`POST /actions/jobs/160171319341/rerun` 或 `workflow_dispatch`）。
 - `README.md` 下载链接仍指向 `sutchan/powertoys-fancyzones/releases/latest`，是否改为 `Tanox/rust-fancyzones/releases/latest`。
 - 发布动作（打 zip、发 Release）仍需每次单独确认；v2.0.17 为纯文档版本，无需重新发布。
