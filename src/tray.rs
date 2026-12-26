@@ -16,6 +16,7 @@ use crate::{i18n, icon, shortcut, ui};
 
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_OPEN_SETTINGS: usize = 2;
+const TIMER_AUTO_UPDATE: usize = 3;
 
 const ID_EDITOR: usize = 1;
 const ID_SETTINGS: usize = 2;
@@ -23,6 +24,7 @@ const ID_RESTART: usize = 3;
 const ID_CONFIG: usize = 4;
 const ID_AUTOSTART: usize = 5;
 const ID_EXIT: usize = 6;
+const ID_UPDATE: usize = 7;
 
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 
@@ -65,6 +67,15 @@ impl Tray {
     }
 
     fn balloon(&self, title: &str, text: &str) {
+        self.balloon_with(title, text, false);
+    }
+
+    /// 普通信息气泡（自动更新提示等），区别于默认的错误图标。
+    fn balloon_info(&self, title: &str, text: &str) {
+        self.balloon_with(title, text, true);
+    }
+
+    fn balloon_with(&self, title: &str, text: &str, info: bool) {
         if !self.added {
             return;
         }
@@ -74,7 +85,7 @@ impl Tray {
                 hWnd: self.hwnd,
                 uID: 1,
                 uFlags: NIF_INFO,
-                dwInfoFlags: NIIF_ERROR,
+                dwInfoFlags: if info { NIIF_INFO } else { NIIF_ERROR },
                 ..Default::default()
             };
             copy_wide(&mut nid.szInfoTitle, title);
@@ -98,6 +109,7 @@ impl Tray {
                 (MF_STRING, ID_SETTINGS, "tray_menu_settings"),
                 (MF_STRING, ID_RESTART, "tray_menu_restart"),
                 (MF_STRING, ID_CONFIG, "tray_menu_config"),
+                (MF_STRING, ID_UPDATE, "tray_menu_update"),
                 (MF_SEPARATOR, 0, ""),
                 (auto, ID_AUTOSTART, "tray_menu_autostart"),
                 (MF_SEPARATOR, 0, ""),
@@ -146,6 +158,7 @@ impl Tray {
                 self.start_fz();
             }
             ID_CONFIG => open_config_folder(),
+            ID_UPDATE => crate::update_ui::request_check(false),
             ID_AUTOSTART => self.toggle_autostart(),
             ID_EXIT => self.exit(),
             _ => {}
@@ -245,6 +258,18 @@ impl Tray {
         self.autostart = shortcut::create(&exe, &self.exe_dir());
     }
 
+    /// 更新助手已接管替换：移除托盘图标并退出宿主，由助手拉起新版本。
+    fn quit_for_update(&mut self) {
+        unsafe {
+            if self.added {
+                let nid = self.nid();
+                let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
+                self.added = false;
+            }
+            PostQuitMessage(0);
+        }
+    }
+
     fn exit(&mut self) {
         let answer = p::msg(
             Some(self.hwnd),
@@ -308,6 +333,35 @@ unsafe extern "system" fn tray_proc(
         WM_TIMER if wparam.0 == TIMER_OPEN_SETTINGS => {
             let _ = KillTimer(Some(hwnd), TIMER_OPEN_SETTINGS);
             ui::open();
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == TIMER_AUTO_UPDATE => {
+            let _ = KillTimer(Some(hwnd), TIMER_AUTO_UPDATE);
+            crate::update_ui::request_check(true);
+            LRESULT(0)
+        }
+        m if m == crate::update_ui::WM_UPDATE_CHECKED => {
+            if let crate::update_ui::CheckUiAction::Balloon { title, body } =
+                crate::update_ui::handle_checked()
+            {
+                tray.balloon_info(&title, &body);
+            }
+            LRESULT(0)
+        }
+        m if m == crate::update_ui::WM_UPDATE_APPLIED => {
+            match crate::update_ui::handle_applied() {
+                crate::update_ui::ApplyOutcome::Restart => tray.quit_for_update(),
+                crate::update_ui::ApplyOutcome::Cancelled => {}
+                crate::update_ui::ApplyOutcome::Failed(err) => {
+                    let text = i18n::tf("update_failed", &[&err]);
+                    p::msg(
+                        Some(tray.hwnd),
+                        &text,
+                        i18n::t("update_title"),
+                        MB_OK | MB_ICONWARNING,
+                    );
+                }
+            }
             LRESULT(0)
         }
         m if m == TASKBAR_CREATED.load(Ordering::SeqCst) && m != 0 => {
@@ -388,6 +442,12 @@ pub fn run(open_settings: bool) {
         state.add_icon();
         state.ensure_autostart();
         state.start_fz();
+
+        // 更新交互通过隐藏的托盘窗口收发消息；启动后清理上次更新残留的临时目录
+        crate::update_ui::set_host(hwnd);
+        crate::update::cleanup_temp_later();
+        // 延迟后台检查更新（不打扰用户，仅气泡提示）
+        SetTimer(Some(hwnd), TIMER_AUTO_UPDATE, 3000, None);
 
         if open_settings {
             // 消息循环起来之后再开面板，避免窗口创建了却看不见

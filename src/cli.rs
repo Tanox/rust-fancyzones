@@ -20,6 +20,9 @@ pub const GET_KEYS: [&str; 8] = [
 /// 返回 true 表示这条命令已经在 CLI 里处理完，不用进 GUI。
 pub fn run(args: &[String]) -> bool {
     let has = |flag: &str| args.iter().any(|a| a == flag);
+    if crate::update::cli::run(args) {
+        return true;
+    }
     let mut store = Store::load();
 
     if has("--get") {

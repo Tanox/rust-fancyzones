@@ -24,7 +24,8 @@ pub fn run(args: &[String]) {
         platform::out(&format!(
             "用法：fancyzones-tray [--version] [--help] [--settings] [--get] [--set key=value]\n\
              \x20                    [--sethotkey combo] [--layouts] [--path] [--monitors]\n\
-             \x20                    [--apply-layout 布局 显示器] [--restore-applied]\n{note}"
+             \x20                    [--apply-layout 布局 显示器] [--restore-applied]\n\
+             \x20                    [--check-update] [--update]\n{note}"
         ));
         return;
     }

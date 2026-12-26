@@ -24,6 +24,11 @@ mod layout_assignments;
 mod layout_parse;
 mod layouts;
 mod store;
+mod update;
+#[cfg(windows)]
+mod update_progress;
+#[cfg(windows)]
+mod update_ui;
 mod zone_geometry;
 
 // macOS 原生实现（AppKit 托盘/面板、Accessibility/Quartz 显示与吸附）
@@ -72,9 +77,15 @@ fn windows_entry(args: &[String]) {
     use windows::Win32::Foundation::*;
     use windows::Win32::System::Threading::CreateMutexW;
     use windows::Win32::UI::Controls::{
-        InitCommonControlsEx, ICC_LISTVIEW_CLASSES, ICC_STANDARD_CLASSES, ICC_WIN95_CLASSES,
-        INITCOMMONCONTROLSEX,
+        InitCommonControlsEx, ICC_LISTVIEW_CLASSES, ICC_PROGRESS_CLASS, ICC_STANDARD_CLASSES,
+        ICC_WIN95_CLASSES, INITCOMMONCONTROLSEX,
     };
+
+    // 更新助手必须在单实例互斥量之前处理：旧托盘此时还活着，不能因互斥量直接退出
+    if args.iter().any(|a| a == "--apply-update") {
+        platform::setup_console();
+        std::process::exit(update::install_win::helper_main(args));
+    }
 
     if args.iter().any(|a| a.starts_with("--")) {
         // GUI 子系统进程从命令行调用时要挂到父进程控制台才看得见输出
@@ -98,7 +109,10 @@ fn windows_entry(args: &[String]) {
 
         let icc = INITCOMMONCONTROLSEX {
             dwSize: std::mem::size_of::<INITCOMMONCONTROLSEX>() as u32,
-            dwICC: ICC_STANDARD_CLASSES | ICC_WIN95_CLASSES | ICC_LISTVIEW_CLASSES,
+            dwICC: ICC_STANDARD_CLASSES
+                | ICC_WIN95_CLASSES
+                | ICC_LISTVIEW_CLASSES
+                | ICC_PROGRESS_CLASS,
         };
         let _ = InitCommonControlsEx(&icc);
     }

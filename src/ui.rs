@@ -29,6 +29,7 @@ const ID_CLOSE: usize = 101;
 const ID_OPEN_CFG: usize = 102;
 const ID_COLOR: usize = 103;
 const ID_APPLY_LAYOUT: usize = 104;
+const ID_CHECK_UPDATE: usize = 105;
 const ID_TRACK: usize = 110;
 const ID_MONITOR: usize = 111;
 const ID_LIST: usize = 120;
@@ -96,6 +97,7 @@ struct Form {
     btn_save: HWND,
     btn_close: HWND,
     btn_open: HWND,
+    btn_update: HWND,
 }
 
 // 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应
@@ -615,6 +617,16 @@ impl Form {
         for button in [self.btn_save, self.btn_close, self.btn_open] {
             p::set_font(button, self.font);
         }
+        self.btn_update = child(
+            self.hwnd,
+            w!("BUTTON"),
+            i18n::t("btn_check_update"),
+            WS_TABSTOP_BIT,
+            0,
+            ID_CHECK_UPDATE,
+            inst,
+        );
+        p::set_font(self.btn_update, self.font);
 
         // Win32 新建子窗口会压在同级下层，分组框必须先建也仍要显式压到底，
         // 否则会把后来创建的复选框盖住（面板看起来一片空白）。
@@ -860,6 +872,15 @@ impl Form {
                 bh,
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
+            let _ = SetWindowPos(
+                self.btn_update,
+                None,
+                pad + bw + self.px(8),
+                by,
+                self.px(130),
+                bh,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            );
         }
 
         let padx = self.px(14);
@@ -1099,6 +1120,7 @@ impl Form {
             (self.btn_save, false),
             (self.btn_close, false),
             (self.btn_open, false),
+            (self.btn_update, false),
         ]);
         for (hwnd, mono) in targets {
             p::set_font(hwnd, if mono { self.mono } else { self.font });
@@ -1625,6 +1647,8 @@ unsafe extern "system" fn form_proc(
                 form.save();
             } else if id == ID_CLOSE {
                 SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0)));
+            } else if id == ID_CHECK_UPDATE {
+                crate::update_ui::request_check(false);
             } else if id == ID_OPEN_CFG {
                 let file = store::settings_file();
                 if !file.exists() {
@@ -1838,6 +1862,7 @@ pub fn open() -> bool {
         btn_save: HWND::default(),
         btn_close: HWND::default(),
         btn_open: HWND::default(),
+        btn_update: HWND::default(),
     });
 
     unsafe {
