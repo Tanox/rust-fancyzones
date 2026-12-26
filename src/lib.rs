@@ -8,6 +8,8 @@
 mod backend;
 mod entry;
 mod platform;
+#[cfg(windows)]
+mod reentry;
 
 #[cfg(not(windows))]
 mod cross_platform;

@@ -20,7 +20,12 @@ impl Form {
             ),
             ..Default::default()
         };
-        if !unsafe { ChooseColorW(&mut dialog) }.as_bool() {
+        let answer = {
+            // 颜色对话框是模态循环：进入前标记重入保护，退出后立即释放
+            let _guard = crate::reentry::ModalGuard::enter();
+            unsafe { ChooseColorW(&mut dialog) }
+        };
+        if !answer.as_bool() {
             return None;
         }
         let rgb = dialog.rgbResult.0;

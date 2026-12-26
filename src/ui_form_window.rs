@@ -30,8 +30,9 @@ pub(super) unsafe extern "system" fn form_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    // 模态对话框期间会重入派发消息：此时不得再构造 &mut Form（别名 UB）
     let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Form;
-    if ptr.is_null() {
+    if crate::reentry::modal_active() || ptr.is_null() {
         return DefWindowProcW(hwnd, msg, wparam, lparam);
     }
     let form = &mut *ptr;
@@ -85,6 +86,7 @@ pub(super) unsafe extern "system" fn form_proc(
             } else if id == ID_OPEN_CFG {
                 let file = store::settings_file();
                 if !file.exists() {
+                    let _guard = crate::reentry::ModalGuard::enter();
                     p::msg(
                         Some(hwnd),
                         i18n::t("no_settings_yet"),
@@ -146,19 +148,23 @@ pub(super) unsafe extern "system" fn form_proc(
             LRESULT(0)
         }
         WM_CLOSE => {
-            if form.dirty {
-                let answer = p::msg(
+            // 模态询问期间释放 &mut Form：重入消息不得再解引用同一指针
+            let answer = if form.dirty {
+                let _guard = crate::reentry::ModalGuard::enter();
+                p::msg(
                     Some(hwnd),
                     i18n::t("unsaved_ask"),
                     i18n::t("app_title"),
                     MB_YESNOCANCEL | MB_ICONQUESTION,
-                );
-                if answer == IDCANCEL {
-                    return LRESULT(0);
-                }
-                if answer == IDYES {
-                    form.save();
-                }
+                )
+            } else {
+                IDNO
+            };
+            if answer == IDCANCEL {
+                return LRESULT(0);
+            }
+            if answer == IDYES {
+                form.save();
             }
             let _ = DestroyWindow(hwnd);
             LRESULT(0)

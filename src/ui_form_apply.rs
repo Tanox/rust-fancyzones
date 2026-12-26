@@ -19,6 +19,7 @@ impl Form {
             w32::LVNI_SELECTED,
         );
         if selected < 0 {
+            let _guard = crate::reentry::ModalGuard::enter();
             p::msg(
                 Some(self.hwnd),
                 i18n::t("select_layout_first"),
@@ -38,6 +39,7 @@ impl Form {
             None
         };
         let Some(monitor) = monitor else {
+            let _guard = crate::reentry::ModalGuard::enter();
             p::msg(
                 Some(self.hwnd),
                 i18n::t("select_monitor_first"),
@@ -51,6 +53,7 @@ impl Form {
             Ok(message) => {
                 self.layout_list = layouts::list_views();
                 self.refresh_layout_rows();
+                let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     Some(self.hwnd),
                     &i18n::tf("apply_hint", &[message.as_str()]),
@@ -59,6 +62,7 @@ impl Form {
                 );
             }
             Err(err) => {
+                let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     Some(self.hwnd),
                     &i18n::tf("apply_failed", &[&err]),

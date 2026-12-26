@@ -20,7 +20,7 @@ pub(super) unsafe extern "system" fn scroll_proc(
 ) -> LRESULT {
     let parent = GetParent(hwnd).unwrap_or_default();
     let form_ptr = GetWindowLongPtrW(parent, GWLP_USERDATA) as *mut Form;
-    if form_ptr.is_null() {
+    if crate::reentry::modal_active() || form_ptr.is_null() {
         return DefWindowProcW(hwnd, msg, wparam, lparam);
     }
     let form = &mut *form_ptr;

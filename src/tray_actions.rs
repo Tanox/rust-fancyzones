@@ -117,12 +117,16 @@ impl Tray {
     }
 
     pub(super) fn exit(&mut self) {
-        let answer = p::msg(
-            Some(self.hwnd),
-            i18n::t("tray_exit_ask"),
-            i18n::t("tray_exit_title"),
-            MB_YESNOCANCEL | MB_ICONQUESTION,
-        );
+        // 模态确认期间托盘窗口过程不得重入持有 &mut Tray
+        let answer = {
+            let _guard = crate::reentry::ModalGuard::enter();
+            p::msg(
+                Some(self.hwnd),
+                i18n::t("tray_exit_ask"),
+                i18n::t("tray_exit_title"),
+                MB_YESNOCANCEL | MB_ICONQUESTION,
+            )
+        };
         if answer == IDCANCEL {
             return;
         }

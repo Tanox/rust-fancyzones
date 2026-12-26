@@ -41,7 +41,7 @@ pub(super) unsafe extern "system" fn hotkey_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut HotkeyState;
-    if ptr.is_null() {
+    if crate::reentry::modal_active() || ptr.is_null() {
         return DefWindowProcW(hwnd, msg, wparam, lparam);
     }
     let state = &mut *ptr;

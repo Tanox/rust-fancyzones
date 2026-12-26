@@ -43,6 +43,7 @@ impl Form {
         let hotkey = hotkey_get(self.hotkey_box);
         let current_hotkey = self.store.get_hotkey("fancyzones_editor_hotkey");
         if let Err(conflict) = crate::hotkey_probe::check_change(&current_hotkey, &hotkey) {
+            let _guard = crate::reentry::ModalGuard::enter();
             p::msg(
                 Some(self.hwnd),
                 &conflict,
@@ -66,6 +67,7 @@ impl Form {
         match self.store.save() {
             Ok(()) => {
                 self.dirty = false;
+                let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     Some(self.hwnd),
                     i18n::t("save_ok"),
@@ -74,6 +76,7 @@ impl Form {
                 );
             }
             Err(err) => {
+                let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     Some(self.hwnd),
                     &i18n::tf("save_failed", &[&err.to_string()]),

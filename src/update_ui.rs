@@ -104,6 +104,7 @@ pub fn handle_checked() -> CheckUiAction {
         CheckOutcome::UpToDate { current } => {
             if !auto {
                 let text = i18n::tf("update_up_to_date", &[&current]);
+                let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     owner(),
                     &text,
@@ -116,6 +117,7 @@ pub fn handle_checked() -> CheckUiAction {
         CheckOutcome::Failed(err) => {
             if !auto {
                 let text = i18n::tf("update_check_failed", &[&err]);
+                let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     owner(),
                     &text,
@@ -135,12 +137,15 @@ pub fn handle_checked() -> CheckUiAction {
                 let current = Version::current().to_string();
                 let version = info.release.version.to_string();
                 let text = i18n::tf("update_found_ask", &[&version, &current]);
-                let answer = p::msg(
-                    owner(),
-                    &text,
-                    i18n::t("update_found_title"),
-                    MB_YESNO | MB_ICONQUESTION,
-                );
+                let answer = {
+                    let _guard = crate::reentry::ModalGuard::enter();
+                    p::msg(
+                        owner(),
+                        &text,
+                        i18n::t("update_found_title"),
+                        MB_YESNO | MB_ICONQUESTION,
+                    )
+                };
                 if answer == IDYES {
                     start_apply(*info);
                 }

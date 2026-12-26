@@ -18,7 +18,8 @@ pub(super) unsafe extern "system" fn tray_proc(
 ) -> LRESULT {
     let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Tray;
 
-    if ptr.is_null() {
+    // 模态弹窗/菜单期间会重入派发消息，不得再构造 &mut Tray
+    if crate::reentry::modal_active() || ptr.is_null() {
         return DefWindowProcW(hwnd, msg, wparam, lparam);
     }
     let tray = &mut *ptr;
@@ -56,6 +57,7 @@ pub(super) unsafe extern "system" fn tray_proc(
                 crate::update_ui::ApplyOutcome::Cancelled => {}
                 crate::update_ui::ApplyOutcome::Failed(err) => {
                     let text = i18n::tf("update_failed", &[&err]);
+                    let _guard = crate::reentry::ModalGuard::enter();
                     p::msg(
                         Some(tray.hwnd),
                         &text,

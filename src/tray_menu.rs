@@ -53,18 +53,23 @@ impl Tray {
 
             // 不先 SetForegroundWindow，菜单会点一下就消失
             let _ = SetForegroundWindow(self.hwnd);
-            let cmd = TrackPopupMenu(
-                menu,
-                TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
-                pt.x,
-                pt.y,
-                Some(0),
-                self.hwnd,
-                None,
-            )
-            .0 as usize;
-            let _ = PostMessageW(Some(self.hwnd), WM_NULL, WPARAM(0), LPARAM(0));
-            let _ = DestroyMenu(menu);
+            // 跟踪菜单是模态循环：期间托盘窗口过程可能重入，禁止再构造 &mut Tray
+            let cmd = {
+                let _guard = crate::reentry::ModalGuard::enter();
+                let cmd = TrackPopupMenu(
+                    menu,
+                    TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN,
+                    pt.x,
+                    pt.y,
+                    Some(0),
+                    self.hwnd,
+                    None,
+                )
+                .0 as usize;
+                let _ = PostMessageW(Some(self.hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+                let _ = DestroyMenu(menu);
+                cmd
+            };
 
             if cmd != 0 {
                 self.on_command(cmd);

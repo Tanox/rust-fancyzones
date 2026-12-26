@@ -33,6 +33,9 @@ pub(super) unsafe extern "system" fn swatch_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut SwatchState;
+    if crate::reentry::modal_active() {
+        return DefWindowProcW(hwnd, msg, wparam, lparam);
+    }
     match msg {
         WM_ERASEBKGND => LRESULT(1),
         WM_PAINT if !ptr.is_null() => {
