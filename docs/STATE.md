@@ -10,7 +10,7 @@
 - 拆分：`ui.rs` 1927 行 → 16 个文件（`ui.rs` 174 行 + 15 个 `ui_*.rs`：`ui_form_build`/`appearance`/`hotkey_field`/`panes`/`rows`/`layout`/`color`/`save`/`apply`/`window`、`ui_widgets`、`ui_hotkey`、`ui_swatch`、`ui_scroll`、`ui_open`）；`tray.rs` 465 → 195 行（`tray_menu`/`tray_actions`/`tray_wnd`）；`fzcore` 拆出 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint`；`platform\windows_shell`、`update_apply`、`update_progress_ui`；`store_io`/`store_read`、`applied_entry`、`cli_tests`、`update\archive`/`workdir`/`http_win_io`/`http_win_net` 等与测试外置（`*_tests.rs`）。
 - 验证：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（单一库测试目标 49 passed；测试函数 49 个，此前 69 含双二进制重复编译共享模块的重复执行）；`cargo build --release --offline --locked` 成功（托盘 464,896 / 本体 340,480 字节；未重跑 `build.ps1`，`app\` 未更新）。`src\` 130 个 `.rs` / 13,857 行，**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）。
 - 并行会话已提交其中间结果 `a553bbd`、`e5adf0a`、`7c295cf`；本轮收尾提交 `0547e1b`（`lib.rs`/`entry.rs`/`main.rs`/`bin\fancyzones_core.rs`/`tray*`/`ui*`/`Cargo.toml`/文档）；连同 v2.0.37 提交与上述并行中间提交均未推送成功。
-- 推送：经本机代理 `127.0.0.1:43060` 推送 `origin main` 两次均失败（`CONNECT tunnel failed, response 504`），备用代理 `192.168.10.100:20172` 不可达；未改任何 git 配置，未打 tag、未发布 Release。`origin/main` 仍为 `675ee5c`。
+- 推送：经平台本地代理 `127.0.0.1:57478` 推送成功（`675ee5c..449f6c8 main -> main`，含 v2.0.37、v2.0.38 与并行会话提交 `2252362` 设置面板标签分页 / `449f6c8` 清理标签页常量）；此前 `127.0.0.1:43060`（504）与 `192.168.10.100:20172`（不可达）均失败；未改任何 git 配置，未打 tag、未发布 Release。
 - 遗留：T-18 更新验签待签名密钥/密钥管理决策；T-13 拖拽覆盖层与键盘吸附人工桌面验收待用户确认；`build.ps1` 未重跑，`app\`/`dist\` 仍为 v2.0.34 产物。
 
 **第 27 轮（2026-12-26）**：按审查建议登记 TASKS 并完成 v2.0.37 加固（T-15/T-16/T-17）。要点：
@@ -76,7 +76,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.38`（`app.manifest` = `2.0.38.0`）。
-- 远端：`origin/main` = `675ee5c`（v2.0.36）；本地 `main` 未推送提交共 9 个：v2.0.37 相关四个（`49c888c`、`5c933ec`、`0344d9b`、`d66935a`）+ T-19 并行中间提交三个（`a553bbd`、`e5adf0a`、`7c295cf`）+ v2.0.38 收尾 `0547e1b` + 本补记提交。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37/v2.0.38 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传。
+- 远端：`origin/main` = `449f6c8`（已推送 `675ee5c..449f6c8`：v2.0.37 四个 + T-19 中间三个 + v2.0.38 收尾 `0547e1b` + 补记 `f642593` + 并行会话 `2252362` 设置面板标签分页及 `449f6c8` 清理），本地与远端同步。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37/v2.0.38 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-19 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
 
@@ -87,7 +87,7 @@
 | 构建 | 最近成功：`cargo build --release --offline --locked`（v2.0.38，target release 托盘 `fancyzones-tray.exe` 464,896 / 本体 `fancyzones-core.exe` 340,480 字节）；`app\` 仍为 v2.0.34 产物未重跑 `build.ps1`：214.7 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；旧 `dist\fancyzones-standalone.zip` 90,429,795 字节（v2.0.37 起改为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 452,096 字节（约 441 KB，v2.0.34 产物；含自动更新功能），单文件，不需要 .NET 运行时 |
 | 本体二进制 | `app\FancyZonesCore.exe` 335,872 字节（Rust 本体，T-13，v2.0.34 产物） |
-| 源码规模 | `src\` 130 个 `.rs` 文件 / 13,857 行，**无文件超过 200 行**（最大 `update\install_win.rs` 200 行；`fzcore\` 子模块、`tray.rs` + `tray_menu`/`tray_actions`/`tray_wnd`、`ui.rs` + 15 个 `ui_*.rs`）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 源码规模 | `src\` T-19 收尾时 130 个 `.rs` / 13,857 行、无文件超 200 行；并行提交 `2252362` 后为 131 个 `.rs` / 14,046 行，`ui_form_layout.rs` 212 行（新增超 200 行，待后续拆分）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（已包含 T-5 的 14 个键；写回保持 43 不变，少于 43 说明写坏了） |
 | 面板控件 | 25 个开关 + 6 个颜色取色器 + 5 个整数输入 + 滑块/排除应用/热键录制/布局列表/目标显示器下拉/检查更新按钮 |
@@ -165,7 +165,7 @@
 
 ## 待用户决策
 
-- v2.0.37 与 v2.0.38 的本地提交（`origin/main` 仍为 `675ee5c`）是否已成功推送到 `origin/main`；是否打 `v2.0.37` / `v2.0.38` tag 触发 Release（触发前需确认完整独立版按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传并进入校验文件/资产 digest）。
+- `origin/main` 已推送至 `449f6c8`；后续是否打 `v2.0.37` / `v2.0.38` tag 触发 Release（触发前需确认完整独立版按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传并进入校验文件/资产 digest）。
 - T-18 更新信任链签名方案（是否引入发布签名密钥、密钥托管与签名资产格式；或接受现状 HTTPS + 同源 SHA256）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
 - macOS CI：hosted runner 持续容量不足且已改为非阻塞作业，是继续等待 runner 还是改 macOS 真机验收，待用户决定。
