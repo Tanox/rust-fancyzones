@@ -9,7 +9,8 @@
 - 共享库：`Cargo.toml` 新增 `[lib] name = "fancyzones_tray" path = "src\lib.rs"`，全部模块只在库目标声明；`src\main.rs` 仅调用 `fancyzones_tray::run_tray()`，`src\bin\fancyzones_core.rs` 仅调用 `fancyzones_tray::fzcore::app::run(&args)`；原 `main.rs` 入口逻辑（`--apply-update` 提前分流、CLI 分流、单实例互斥量、`Comctl32` 初始化、托盘启动）迁入 `src\entry.rs`；删除 `fancyzones-core` 对共享模块的 `#[path]` 重复声明。
 - 拆分：`ui.rs` 1927 行 → 16 个文件（`ui.rs` 174 行 + 15 个 `ui_*.rs`：`ui_form_build`/`appearance`/`hotkey_field`/`panes`/`rows`/`layout`/`color`/`save`/`apply`/`window`、`ui_widgets`、`ui_hotkey`、`ui_swatch`、`ui_scroll`、`ui_open`）；`tray.rs` 465 → 195 行（`tray_menu`/`tray_actions`/`tray_wnd`）；`fzcore` 拆出 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint`；`platform\windows_shell`、`update_apply`、`update_progress_ui`；`store_io`/`store_read`、`applied_entry`、`cli_tests`、`update\archive`/`workdir`/`http_win_io`/`http_win_net` 等与测试外置（`*_tests.rs`）。
 - 验证：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（单一库测试目标 49 passed；测试函数 49 个，此前 69 含双二进制重复编译共享模块的重复执行）；`cargo build --release --offline --locked` 成功（托盘 464,896 / 本体 340,480 字节；未重跑 `build.ps1`，`app\` 未更新）。`src\` 130 个 `.rs` / 13,857 行，**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）。
-- 并行会话已提交其中间结果 `a553bbd`、`e5adf0a`、`7c295cf`；本轮收尾（`lib.rs`/`entry.rs`/`main.rs`/`bin\fancyzones_core.rs`/`tray*`/`ui*`/`Cargo.toml`/文档）在本地提交，连同 v2.0.37 的 5 个提交均未推送（见「当前状态」）。
+- 并行会话已提交其中间结果 `a553bbd`、`e5adf0a`、`7c295cf`；本轮收尾提交 `0547e1b`（`lib.rs`/`entry.rs`/`main.rs`/`bin\fancyzones_core.rs`/`tray*`/`ui*`/`Cargo.toml`/文档）；连同 v2.0.37 提交与上述并行中间提交均未推送成功。
+- 推送：经本机代理 `127.0.0.1:43060` 推送 `origin main` 两次均失败（`CONNECT tunnel failed, response 504`），备用代理 `192.168.10.100:20172` 不可达；未改任何 git 配置，未打 tag、未发布 Release。`origin/main` 仍为 `675ee5c`。
 - 遗留：T-18 更新验签待签名密钥/密钥管理决策；T-13 拖拽覆盖层与键盘吸附人工桌面验收待用户确认；`build.ps1` 未重跑，`app\`/`dist\` 仍为 v2.0.34 产物。
 
 **第 27 轮（2026-12-26）**：按审查建议登记 TASKS 并完成 v2.0.37 加固（T-15/T-16/T-17）。要点：
@@ -75,7 +76,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.38`（`app.manifest` = `2.0.38.0`）。
-- 远端：`origin/main` = `675ee5c`（v2.0.36）；本地 `main` 未推送提交含 v2.0.37 五个提交（`49c888c`、`5c933ec`、`0344d9b`、`d66935a` 及并行会话的 `a553bbd`/`e5adf0a`/`7c295cf`）与 v2.0.38 收尾提交（见下方「待用户决策」与最新一轮补记）。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37/v2.0.38 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传。
+- 远端：`origin/main` = `675ee5c`（v2.0.36）；本地 `main` 未推送提交共 9 个：v2.0.37 相关四个（`49c888c`、`5c933ec`、`0344d9b`、`d66935a`）+ T-19 并行中间提交三个（`a553bbd`、`e5adf0a`、`7c295cf`）+ v2.0.38 收尾 `0547e1b` + 本补记提交。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37/v2.0.38 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-19 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
 
