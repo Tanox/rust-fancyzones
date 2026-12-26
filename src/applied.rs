@@ -66,23 +66,18 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
     obj.insert("applied-layouts".into(), Value::Array(next));
 
     let json = serde_json::to_string_pretty(&root).map_err(|e| format!("序列化失败：{e}"))?;
-    let tmp = PathBuf::from(format!("{}.tmp", file.display()));
-    fs::write(&tmp, &json).map_err(|e| format!("写入临时文件失败：{e}"))?;
-    let staged = fs::read_to_string(&tmp).map_err(|e| format!("回读临时文件失败：{e}"))?;
-    if staged != json || parse_root(&staged).is_err() {
-        let _ = fs::remove_file(&tmp);
-        return Err("临时文件回读校验失败".into());
-    }
-    if let Err(err) = fs::copy(&tmp, &file) {
-        let _ = fs::remove_file(&tmp);
+    let stage_check = store::replace_verified(&file, &json);
+    if stage_check.is_err() {
         if had_old {
-            let _ = fs::copy(&bak, &file);
+            if let Ok(text) = fs::read_to_string(&bak) {
+                let _ = store::replace_verified(&file, &text);
+            }
         }
         return Err(format!(
-            "覆盖 applied-layouts.json 失败（已尝试从备份恢复）：{err}"
+            "覆盖 applied-layouts.json 失败（已尝试从备份恢复）：{}",
+            stage_check.err().map(|e| e.to_string()).unwrap_or_default()
         ));
     }
-    let _ = fs::remove_file(&tmp);
 
     match verify(&file, layout, monitor) {
         Ok(()) => Ok(crate::i18n::tf(
@@ -96,7 +91,9 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
         )),
         Err(err) => {
             if bak.exists() {
-                let _ = fs::copy(&bak, &file);
+                if let Ok(text) = fs::read_to_string(&bak) {
+                    let _ = store::replace_verified(&file, &text);
+                }
             } else {
                 let _ = fs::remove_file(&file);
             }

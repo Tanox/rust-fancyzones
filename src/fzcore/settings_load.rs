@@ -23,6 +23,15 @@ impl Settings {
         Self::from_store(&Store::load())
     }
 
+    /// 热加载用：配置主文件与备份都读不出来时返回 `None`，保留现有设置不被默认值覆盖。
+    pub fn try_load() -> Option<Self> {
+        let store = Store::load();
+        if store.load_error().is_some() {
+            return None;
+        }
+        Some(Self::from_store(&store))
+    }
+
     pub fn from_store(s: &Store) -> Self {
         let d = Self::default();
         let excluded = s.get_string("fancyzones_excluded_apps", "");

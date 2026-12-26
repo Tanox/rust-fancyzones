@@ -23,7 +23,7 @@ pub fn restore_backup() -> Result<String, String> {
     }
     let bak_text = fs::read_to_string(&bak).map_err(|e| format!("读取备份失败：{e}"))?;
     parse_root(&bak_text).map_err(|e| format!("备份文件也解析不了：{e}"))?;
-    fs::copy(&bak, &file).map_err(|e| format!("恢复备份失败：{e}"))?;
+    store::replace_verified(&file, &bak_text).map_err(|e| format!("恢复备份失败：{e}"))?;
     Ok(format!("已从备份恢复 {}", file.display()))
 }
 
@@ -63,7 +63,8 @@ pub fn load_or_restore() -> Result<Value, String> {
             let bak_text = fs::read_to_string(&bak).map_err(|e| format!("读取备份失败：{e}"))?;
             let root = parse_root(&bak_text)
                 .map_err(|e| format!("备份也解析失败（{e}），当前文件（{err}）保持原样"))?;
-            fs::copy(&bak, &file).map_err(|e| format!("从备份恢复失败：{e}"))?;
+            store::replace_verified(&file, &bak_text)
+                .map_err(|e| format!("从备份恢复失败：{e}"))?;
             Ok(root)
         }
     }

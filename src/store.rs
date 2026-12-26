@@ -9,9 +9,12 @@ use crate::hotkey::Hotkey;
 
 #[path = "store_io.rs"]
 mod store_io;
-use store_io::{backup_path, write_verified};
+use store_io::write_verified;
+pub(crate) use store_io::replace_verified;
 #[path = "store_read.rs"]
 mod store_read;
+#[cfg(test)]
+use store_io::backup_path;
 
 /// 配置目录（按平台分流：Windows `%LOCALAPPDATA%\...\FancyZones`，macOS/Linux 见 `platform\`）。
 pub fn config_dir() -> std::path::PathBuf {
@@ -55,7 +58,7 @@ impl Store {
         let bak = backup_path(file);
         if let Ok(text) = fs::read_to_string(&bak) {
             if let Some(store) = Self::from_text(&text) {
-                if fs::copy(&bak, file).is_ok() {
+                if replace_verified(file, &text).is_ok() {
                     return store;
                 }
                 return Self::with_error(format!("{reason}，从备份恢复写回失败"));

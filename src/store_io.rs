@@ -1,4 +1,4 @@
-//! settings.json 的底层读写辅助：备份路径、整数解析与校验写盘。
+//! settings.json / applied-layouts.json 的底层读写辅助：备份路径、整数解析与校验写盘。
 
 use serde_json::Value;
 use std::fs;
@@ -28,51 +28,61 @@ pub fn value_to_int(value: &Value) -> Option<i32> {
     }
 }
 
-/// 备份 → 写临时文件并校验 → 覆盖主文件并校验；失败时尽量从 `.bak` 还原。
-pub fn write_verified(file: &Path, json: &str) -> io::Result<()> {
-    let bak = backup_path(file);
-    let had_old = file.exists();
-    if had_old {
-        fs::copy(file, &bak)?;
-    }
+/// 写临时文件并回读校验 → 覆盖目标并回读校验（不触碰 `.bak`）。
+/// 覆盖同一路径才会触发本体 FileWatcher，因此必须复制覆盖而非 rename。
+pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
     let tmp = PathBuf::from(format!("{}.tmp", file.display()));
-    let cleanup = |restore: bool| {
+    let cleanup = || {
         let _ = fs::remove_file(&tmp);
-        if restore && had_old {
-            let _ = fs::copy(&bak, file);
-        }
     };
-    if let Err(err) = fs::write(&tmp, json) {
-        cleanup(false);
+    if let Err(err) = fs::write(&tmp, text) {
+        cleanup();
         return Err(err);
     }
     match fs::read_to_string(&tmp) {
-        Ok(staged) if staged == json => {}
+        Ok(staged) if staged == text => {}
         Ok(_) => {
-            cleanup(false);
+            cleanup();
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "临时文件回读内容不一致",
             ));
         }
         Err(err) => {
-            cleanup(false);
+            cleanup();
             return Err(err);
         }
     }
     if let Err(err) = fs::copy(&tmp, file) {
-        cleanup(true);
+        cleanup();
         return Err(err);
     }
     let _ = fs::remove_file(&tmp);
     match fs::read_to_string(file) {
-        Ok(written) if written == json => Ok(()),
-        _ => {
-            cleanup(true);
-            Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "写入后回读校验失败，已从备份恢复",
-            ))
+        Ok(written) if written == text => Ok(()),
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "写入后回读校验失败",
+        )),
+    }
+}
+
+/// 备份 → `replace_verified` 覆盖；失败时尽量从 `.bak` 还原（还原也走校验覆盖）。
+pub fn write_verified(file: &Path, json: &str) -> io::Result<()> {
+    let bak = backup_path(file);
+    let had_old = file.exists();
+    if had_old {
+        fs::copy(file, &bak)?;
+    }
+    match replace_verified(file, json) {
+        Ok(()) => Ok(()),
+        Err(err) => {
+            if had_old {
+                if let Ok(text) = fs::read_to_string(&bak) {
+                    let _ = replace_verified(file, &text);
+                }
+            }
+            Err(err)
         }
     }
 }

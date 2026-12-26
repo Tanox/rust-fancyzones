@@ -2,21 +2,41 @@
 
 use serde_json::Value;
 use std::fs;
+use std::io;
+use std::path::Path;
 
 use crate::store;
 
-pub fn read_array(file_name: &str, array_name: &str) -> Vec<Value> {
-    let path = store::config_dir().join(file_name);
-    let Ok(text) = fs::read_to_string(&path) else {
-        return Vec::new();
+/// 严格读取：文件缺失/缺数组键视为空数组；读失败或解析失败返回 `None`
+/// （热加载据此跳过本轮，避免把半截文件当成空配置）。
+pub fn read_array_checked(file_name: &str, array_name: &str) -> Option<Vec<Value>> {
+    read_array_in(&store::config_dir(), file_name, array_name)
+}
+
+pub(crate) fn read_array_in(dir: &Path, file_name: &str, array_name: &str) -> Option<Vec<Value>> {
+    let path = dir.join(file_name);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(_) => return None,
     };
-    let Ok(root) = serde_json::from_str::<Value>(&text) else {
-        return Vec::new();
-    };
-    match root.get(array_name).and_then(|v| v.as_array()) {
-        Some(items) => items.iter().filter(|v| !v.is_null()).cloned().collect(),
-        None => Vec::new(),
+    if text.is_empty() {
+        return Some(Vec::new());
     }
+    let root = serde_json::from_str::<Value>(&text).ok()?;
+    if !root.is_object() {
+        return None;
+    }
+    match root.get(array_name) {
+        Some(Value::Array(items)) => Some(items.iter().filter(|v| !v.is_null()).cloned().collect()),
+        None => Some(Vec::new()),
+        Some(_) => None,
+    }
+}
+
+/// 宽容读取：解析失败按空数组处理（仅用于展示类读取，热加载须用 `read_array_checked`）。
+pub fn read_array(file_name: &str, array_name: &str) -> Vec<Value> {
+    read_array_checked(file_name, array_name).unwrap_or_default()
 }
 
 pub fn text(value: Option<&Value>) -> String {
@@ -58,3 +78,7 @@ pub fn flag(value: Option<&Value>, fallback: bool) -> bool {
         _ => fallback,
     }
 }
+
+#[cfg(test)]
+#[path = "json_util_tests.rs"]
+mod tests;

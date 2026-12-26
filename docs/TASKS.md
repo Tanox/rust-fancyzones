@@ -5,7 +5,9 @@
 
 ## 未完成
 
-（当前无未完成项；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认，受阻项见下。）
+- **T-22 P1 可靠性修复批次**（2026-12-26）：审查识别的六项 P1 可靠性/交互缺陷——① 热加载指纹与写盘竞态（`watch.rs` 只比 `(mtime,len)` 且解析失败替换基线、`store_io.rs`/`applied.rs`/`store.rs` 用 `fs::copy` 非原子覆盖、`json_util.rs` 解析失败返回空数组）；② 窗口销毁未清 `state.snapped`/`RESTORE_SIZES`/`TRANSPARENCY`（`drag.rs::on_destroy`）；③ 滑块子类化写入 `GWLP_USERDATA` 而非 `GWLP_WNDPROC`，滚轮误改不透明度；④ 热键冲突保存先改内存后预检导致丢改动、`WM_CLOSE` 无条件销毁窗口；⑤ 标签切换 `scroll_y` 未按内容高度钳制（`ui_tabs.rs`/`ui_form_layout.rs`/`WM_DPICHANGED`）；⑥ `WM_VSCROLL` 未检查 `lparam` 截获子控件滚动条（`ui_scroll.rs`）。验收：fmt/clippy `-D warnings`/test 全绿，新增单测覆盖各修复点，版本 2.0.41。
+
+（T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认，受阻项见下。）
 
 ## 已完成
 

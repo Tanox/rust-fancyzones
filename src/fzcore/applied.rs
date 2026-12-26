@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-use crate::json_util::{flag, number, read_array, text};
+use crate::json_util::{flag, number, read_array_checked, text};
 
 use super::monitor::MonitorGeom;
 
@@ -42,10 +42,17 @@ pub struct AppliedEntry {
 }
 
 pub fn load_entries() -> Vec<AppliedEntry> {
-    read_array("applied-layouts.json", "applied-layouts")
-        .iter()
-        .filter_map(parse_entry)
-        .collect()
+    try_load_entries().unwrap_or_default()
+}
+
+/// 严格版本：解析失败返回 `None`（供热加载跳过半截文件）。
+pub fn try_load_entries() -> Option<Vec<AppliedEntry>> {
+    Some(
+        read_array_checked("applied-layouts.json", "applied-layouts")?
+            .iter()
+            .filter_map(parse_entry)
+            .collect(),
+    )
 }
 
 fn parse_entry(node: &Value) -> Option<AppliedEntry> {
