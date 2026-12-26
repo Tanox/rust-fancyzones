@@ -8,7 +8,8 @@
 
 - tag `v2.0.27`（`5e643dd`）CI：`Version`、`Check (windows-latest)`、Windows 双架构、Linux 双架构全部成功，`Check (ubuntu-latest)`（job `160495819213`）在 `cargo test` 阶段失败——`update::feed::tests::parses_release_and_selects_asset` 硬编码断言选中 `fancyzones-standalone.zip`，Linux 上按平台期望 `FancyZonesTray-v9.9.9-linux-x64.tar.gz`；`Release` skipped、无 v2.0.27 Release；macOS 作业仍排队（非阻塞设计生效：未拖住 Release 判定，但 Linux 测试失败阻断了）。
 - 修复：`src\update\feed.rs` 测试 fixture 补齐 macOS/Linux/Windows 资产，改为断言 `select_asset(&release).name == expected_asset_name(&release.version)`。
-- 版本 2.0.27 → 2.0.28；本机 `cargo fmt --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（32 passed）通过；下一步提交推送并打 tag `v2.0.28`，成功后重建并上传 `dist\fancyzones-standalone.zip`。
+- 版本 2.0.27 → 2.0.28；本机 `cargo fmt --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（32 passed）通过；提交 `384ccd2` 已推送并打 tag `v2.0.28`。
+- **发布成功**：tag 工作流 run `51911221166` 中 `Version`、`Check (windows-latest)`、`Check (ubuntu-latest)`、4 个 Windows/Linux 构建与 `Release` 全部 success（macOS 3 个作业仍 queued，非阻塞设计生效）；GitHub Release `v2.0.28`（id `498129013`）产出 4 个平台归档 + workflow 生成的 `SHA256SUMS.txt`（426 字节）。本地 `build.ps1 -NoRestart` 重建 `app\` 215.5 MB / 646 文件（`FancyZonesTray.exe` 451,584 字节）、`dist\fancyzones-standalone.zip` 87,918,421 字节（sha256 `c85985b1…`），已上传为 Release 资产并将该行追加进 `SHA256SUMS.txt`（重传后 518 字节）。版本 2.0.28 → 2.0.29（纯文档）。
 
 **第 19 轮（2026-12-26）**：应用内更新功能收尾、加固与文档同步（v2.0.27，含并行提交 `93ef0c2` 的后续修复）。要点：
 
@@ -219,12 +220,12 @@
 
 ## 下一步
 
-本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）、跨平台构建缺陷修复（v2.0.22）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（tag `v2.0.22` 的 CI 中 Windows/Linux 全过、Linux ARM64 修复已验证；3 个 macOS job 因 GitHub hosted runner 容量不足排队 20 分钟后被 `cancelled`，macOS arm64 链接修复尚未经 CI 或真机验证）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `3a0db97`（v2.0.23，tag `v2.0.22` 指向 `0093cb1`，已推送但 CI 因 macOS runner 被取消未产出 Release）；本地 v2.0.24 为纯文档收尾。
+本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）、跨平台构建缺陷修复（v2.0.22）、CI 放宽 macOS 阻塞（v2.0.25）、应用内更新与加固（v2.0.26–v2.0.28）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（macOS 链接修复仍未获 CI 验证，hosted runner 持续容量不足，非阻塞作业设计使 Windows/Linux 发布不再受影响）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `384ccd2`（v2.0.28），tag `v2.0.28` 的 GitHub Release（id `498129013`）已发布并含 `fancyzones-standalone.zip`；本地 v2.0.29 为纯文档收尾。
 
 ## 待用户决策
 
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
 - 旧 `legacy\csharp\`：已按用户确认删除（v2.0.12）。
-- v2.0.22 的 `dist\fancyzones-standalone.zip`（87,848,125 字节）尚未上传：tag `v2.0.22` 工作流两次尝试均因 macOS hosted runner 容量不足被取消（第二次为用户选择的 `rerun-failed-jobs`，排队 15 分钟后取消），`Release` 始终 `skipped`、无 Release。可选：手工创建 Release `v2.0.22` 并上传完整包 / 调整工作流让 Release 不被 macOS 阻塞后再发布 / 暂缓发布。
-- macOS CI 两次重试均因 hosted runner 容量被取消，是否继续重试或改用 macOS 真机验收待用户决定。
+- v2.0.28 发布已完成：`tag v2.0.22` / `v2.0.26` / `v2.0.27` 因 macOS runner 或 Linux 测试失败未产出 Release，最终以 `v2.0.28` 发布（Windows/Linux 4 归档 + `SHA256SUMS.txt` + `fancyzones-standalone.zip` 87,918,421 字节）；macOS 归档仍缺（runner 容量问题）。
+- macOS CI：hosted runner 持续容量不足且已改为非阻塞作业，是否继续等待 runner / 改 macOS 真机验收待用户决定。
 - 剩余受阻项如何推进：T-10 需 macOS 真机（含辅助功能授权）或 CI 获得 runner；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-11 需 Linux 桌面环境。

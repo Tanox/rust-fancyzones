@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.29] - 2026-12-26
+
+### 变更
+
+- 记录 tag `v2.0.28` 发布结果（run `51911221166`）：`Version`、`Check (windows-latest)`、`Check (ubuntu-latest)`、4 个 Windows/Linux 构建与 `Release` 全部成功，GitHub Release `v2.0.28`（id `498129013`）已生成，含 `FancyZonesTray-v2.0.28-windows-x64.zip`（233,618 字节）、`...-windows-arm64.zip`（221,675）、`...-linux-x64.tar.gz`（238,765）、`...-linux-arm64.tar.gz`（224,521）、`SHA256SUMS.txt`（518 字节）与手动上传的 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`，含自包含编辑器、v2.0.28 自动更新功能）；`SHA256SUMS.txt` 已追加完整独立包校验行。macOS 作业仍因 hosted runner 容量排队（非阻塞，不影响发布）。纯文档改动，无代码变更。
+
 ## [2.0.28] - 2026-12-26
 
 ### 修复
