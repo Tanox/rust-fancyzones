@@ -8,8 +8,8 @@
 
 - `.github\workflows\build.yml`：`check` 矩阵缩为 `windows-latest` / `ubuntu-latest`；新增独立 `check-macos`（单作业，`continue-on-error: true`，含 `--version` 冒烟）；`build` 矩阵只留 Windows x64/ARM64 + Linux x64/ARM64；新增独立 `build-macos`（matrix 含 `aarch64-apple-darwin` / `x86_64-apple-darwin`，`continue-on-error: true`，同样上传 `FancyZonesTray-<target>` artifact）；`release` 的 `needs` 仍为 `[version, check, build]`，不被 macOS 作业阻塞。
 - 验证：`py -3` + PyYAML 解析通过——jobs 为 `version/check/check-macos/build/build-macos/release`，`check` OS 为 windows/ubuntu，`build` 目标为 Windows/Linux 4 个，`build-macos` 目标为 macOS 2 个且 `continue-on-error: true`，`release needs` 为 `version/check/build`。
-- 版本 2.0.24 → 2.0.25；文档同步 README「跨平台工作流」、`docs\architecture.md` CI 段、CHANGELOG、TASKS、STATE。并行会话正在同一工作区开发 `src\update\*` 与 `update_ui.rs` 等（未提交、未纳入本轮提交）。
-- 下一步：提交并推送 `v2.0.25`、打 tag `v2.0.25`、观察 CI（Windows/Linux 成功且 Release 产出；macOS 若被取消不应再阻塞 Release），成功后上传 `dist\fancyzones-standalone.zip`（87,848,125 字节）到 Release `v2.0.25`。
+- 版本 2.0.24 → 2.0.25；文档同步 README「跨平台工作流」、`docs\architecture.md` CI 段、CHANGELOG、TASKS、STATE。提交 `1558c26`（v2.0.25）时发现并行会话已提交 `93ef0c2`（feat(update) 自动检查更新与在线安装，提交信息标 v2.0.25 但未写 CHANGELOG、未改 Cargo 版本）；本轮补记 CHANGELOG 并 bump 至 2.0.26（纯文档），tag 用 `v2.0.26`。
+- 下一步：提交并推送 `v2.0.26`、打 tag `v2.0.26`、运行 `build.ps1 -NoRestart` 重建含自动更新的独立包、观察 CI（Windows/Linux 成功且 Release 产出；macOS 若被取消不应再阻塞 Release），成功后上传 `dist\fancyzones-standalone.zip` 到 Release `v2.0.26`。
 
 **第 17 轮（2026-12-26）**：重跑 tag `v2.0.22` 工作流失败/取消作业（v2.0.24，纯文档）。要点：
 
