@@ -93,6 +93,11 @@ extern "C" {
 #[cfg_attr(target_os = "macos", link(name = "CoreFoundation", kind = "framework"))]
 extern "C" {
     pub fn CFRelease(cf: CFTypeRef);
+    pub fn CFStringCreateWithCString(
+        alloc: *const c_void,
+        c_str: *const c_char,
+        encoding: u32,
+    ) -> CFStringRef;
     pub fn CFStringGetLength(s: CFStringRef) -> CFIndex;
     pub fn CFStringGetMaximumSizeForEncoding(length: CFIndex, encoding: u32) -> CFIndex;
     pub fn CFStringGetCString(
@@ -165,9 +170,15 @@ extern "C" {
     ) -> AXError;
     pub fn AXValueCreate(value_type: u32, value: *const c_void) -> CFTypeRef;
     pub fn AXValueGetValue(value: CFTypeRef, value_type: u32, out: *mut c_void) -> Boolean;
+}
 
-    pub static kAXPositionAttribute: CFStringRef;
-    pub static kAXSizeAttribute: CFStringRef;
-    pub static kAXRoleAttribute: CFStringRef;
-    pub static kAXParentAttribute: CFStringRef;
+/// 创建 AX 属性名字符串（如 `b"AXRole\0"` 等价于 `kAXRoleAttribute`）。
+/// 不用 `extern static kAX*Attribute`：那些数据符号在 arm64 链接时无法从 ApplicationServices 解析，
+/// 改为通过 CoreFoundation 运行时构造同值 CFString，避免依赖它们的数据符号导出。
+pub unsafe fn ax_attribute(name: &'static [u8]) -> CFStringRef {
+    CFStringCreateWithCString(
+        std::ptr::null(),
+        name.as_ptr() as *const c_char,
+        K_CF_STRING_ENCODING_UTF8,
+    )
 }

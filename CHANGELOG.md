@@ -6,6 +6,14 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.22] - 2026-12-26
+
+### 修复
+
+- **macOS 链接失败（arm64）**：`tag v2.0.21` 触发的 CI 中 `Build (aarch64-apple-darwin)` 报 `Undefined symbols for architecture arm64: _kAXParentAttribute / _kAXPositionAttribute / _kAXRoleAttribute / _kAXSizeAttribute`。`src\macos\ffi.rs` 不再用 `extern static kAX*Attribute`，改为声明 `CFStringCreateWithCString` 并用 `ax_attribute` 在运行时构造同值 CFString；`src\macos\ax.rs` 用 `OnceLock` 缓存 `AXRole` / `AXParent` / `AXPosition` / `AXSize` 属性名。本机以 cfg 模拟 `cargo check` 通过。
+- **Linux ARM64 交叉链接失败**：`Build (aarch64-unknown-linux-gnu)` 报 `cannot find Scrt1.o / crti.o`，因 `.github\workflows\build.yml` 用 `--no-install-recommends` 只装 `gcc-aarch64-linux-gnu` 未带目标 libc；补装 `libc6-dev-arm64-cross`。
+- 说明：`tag v2.0.21` 指向修复前提交、其 Release 工作流因上述构建失败未产出 Release；本版本重新打 tag 走发布流程。
+
 ## [2.0.21] - 2026-12-26
 
 ### 变更

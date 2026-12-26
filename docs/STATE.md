@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 15 轮（2026-12-26）**：修复 v2.0.21 首次跨平台 CI 暴露的两处构建缺陷（v2.0.22）。要点：
+
+- v2.0.21 已推送 `origin/main`（`7039dbe`）并打 tag `v2.0.21`；tag 工作流 run `51902537645` 结果：`Version`、`Check (windows-latest)`、`Check (ubuntu-latest)`、`Build (x86_64-pc-windows-msvc)`、`Build (aarch64-pc-windows-msvc)`、`Build (x86_64-unknown-linux-gnu)` 成功；`Build (aarch64-apple-darwin)` 失败（链接 `Undefined symbols for architecture arm64: _kAXParentAttribute/_kAXPositionAttribute/_kAXRoleAttribute/_kAXSizeAttribute`）；`Build (aarch64-unknown-linux-gnu)` 失败（`cannot find Scrt1.o / crti.o`）；macOS 其它 job 当时排队；因 build 失败 `release` 作业未运行、未产生 Release。
+- macOS 修复：`src\macos\ffi.rs` 删除 4 个 `extern static kAX*Attribute`，新增 `CFStringCreateWithCString` 声明与 `ax_attribute(name)`；`src\macos\ax.rs` 新增 `attr_role/attr_parent/attr_position/attr_size`（`OnceLock` 缓存），替换全部常量引用。本机 Windows 上无法链接 macOS，改用 `.tmp\maccheck`（复制 crate，把 `main.rs` 的 `#[cfg(target_os = "macos")] mod macos;` 改成 `#[cfg(all())] mod macos;` 后 `cargo check --offline`）确认 macOS 模块类型检查通过（仅 dead_code 警告），临时目录已删。
+- Linux ARM64 修复：`.github\workflows\build.yml` 的 ARM64 交叉依赖补 `libc6-dev-arm64-cross`。
+- 版本 2.0.21 → 2.0.22；Windows 本地重新 `build.ps1 -NoRestart`：`app\` 215.4 MB / 646 文件，`dist\fancyzones-standalone.zip` 87,848,125 字节（83.8 MB；zip 头时间戳随重建略有差异，前次为 87,848,117）。
+
 **第 14 轮（2026-12-26）**：T-3 编辑器 self-contained 发布（v2.0.20，用户授权修改 `E:\Github\PowerToys` 源码树）。要点：
 
 - `E:\Github\PowerToys\build-fancyzones.ps1`：`[3/4]` C# 组件列表补 `ManagedTelemetry.csproj` 并把 `csCommon` 改为 `/p:SelfContained=true /p:RuntimeIdentifier=win-x64`（引用项目的输出才会落到 `win-x64\` 子目录，供发布命中）；修正 `FancyZonesEditorCommon.csproj` 路径为 `src\modules\fancyzones\FancyZonesEditorCommon\`；`[4/4]` 编辑器发布改为 self-contained；文件补 UTF-8 BOM（PowerShell 5.1 解析中文必需）。脚本本身为 PowerToys 树内的未跟踪辅助文件，不进本仓库。
@@ -133,7 +140,7 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.4 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 87,848,117 字节（83.8 MB） |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.4 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 约 87,848,117–87,848,125 字节（83.8 MB，随重建时间戳略有差异） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 293 KB（300,032 字节），单文件，不需要 .NET 运行时 |
 | 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -180,12 +187,12 @@
 
 ## 下一步
 
-本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（推送触发的 `macos-latest` CI 因 hosted runner 容量不足被取消，已按要求重跑 job `160459792700`，待查看结果）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `f012668`（v2.0.18），本地领先 `c19eeb7`（v2.0.19）与本轮 v2.0.20；发布与推送每次单独确认。
+本机可完成项已全部完成：T-4 多语言（v2.0.15）、T-5 剩余设置项（v2.0.16）、T-12 构建工作流（v2.0.19）、T-3 编辑器 self-contained（v2.0.20）、跨平台构建缺陷修复（v2.0.22）之后，`docs\TASKS.md` 的「未完成」区为空；剩余任务都在「受阻」区——T-10 阶段 2 待 **macOS 真机验收**（`tag v2.0.21` 的 CI 已暴露并修复两处构建缺陷，需新 tag `v2.0.22` 触发 CI 复验）、T-1 剩人工真机复测（拖窗吸附、换分辨率/接口后重套）、T-11 需 Linux 桌面环境（X11/Wayland）。远端：`origin/main` = `7039dbe`（v2.0.21），tag `v2.0.21` 已推但因其 CI 构建失败未产出 Release；v2.0.22 待提交、推送并打 tag `v2.0.22`，发布与推送每次单独确认。
 
 ## 待用户决策
 
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动。
 - 旧 `legacy\csharp\`：已按用户确认删除（v2.0.12）。
-- 是否推送本地提交（`c19eeb7` v2.0.19 + 本轮 v2.0.20 T-3）到 `origin/main`；v2.0.20 的 `dist\fancyzones-standalone.zip` 已按新自包含内容重建（83.8 MB），是否上传替换 `v2.0.16` Release 资产或另发新 Release 需单独确认。
-- macOS CI job `160459792700` 已按用户选择重跑，若仍因 runner 容量被取消，需等待或改 macOS 真机验收。
+- v2.0.22（修复 `tag v2.0.21` 的 macOS arm64 链接与 Linux ARM64 交叉依赖失败）：已获授权推送并打 tag 触发 CI、CI 成功后把 `dist\fancyzones-standalone.zip`（83.8 MB 完整独立包）上传到 Release；`tag v2.0.21` 的 Release 因构建失败不存在，保持不动。
+- macOS CI `Check (macos-latest)` 屡次因 hosted runner 容量被取消/长排队，需继续关注或改用 macOS 真机验收。
 - 剩余受阻项如何推进：T-10 需 macOS 真机（含辅助功能授权）或 CI 获得 runner；T-1 需用户本机手工复测拖窗吸附与换分辨率/接口；T-11 需 Linux 桌面环境。
