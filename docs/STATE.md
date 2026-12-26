@@ -7,7 +7,7 @@
 **第 14 轮（2026-12-26）**：T-3 编辑器 self-contained 发布（v2.0.20，用户授权修改 `E:\Github\PowerToys` 源码树）。要点：
 
 - `E:\Github\PowerToys\build-fancyzones.ps1`：`[3/4]` C# 组件列表补 `ManagedTelemetry.csproj` 并把 `csCommon` 改为 `/p:SelfContained=true /p:RuntimeIdentifier=win-x64`（引用项目的输出才会落到 `win-x64\` 子目录，供发布命中）；修正 `FancyZonesEditorCommon.csproj` 路径为 `src\modules\fancyzones\FancyZonesEditorCommon\`；`[4/4]` 编辑器发布改为 self-contained；文件补 UTF-8 BOM（PowerShell 5.1 解析中文必需）。脚本本身为 PowerToys 树内的未跟踪辅助文件，不进本仓库。
-- 产物：编辑器 `PowerToys.FancyZonesEditor.runtimeconfig.json` 由 `frameworks`（框架依赖）变为 `includedFrameworks`（Microsoft.NETCore.App 11.0.0 + Microsoft.WindowsDesktop.App 11.0.0），发布目录 643 文件 / 215.1 MB；合并进 `app\`（+ `FancyZonesTray.exe` + 2 个许可文件）= **646 文件 / 215.4 MB**；`dist\fancyzones-standalone.zip` 87,847,976 字节（83.8 MB）；`E:\Github\PowerToys\FancyZones-Standalone` 已同步覆盖（645 文件 / 215.2 MB）。
+- 产物：编辑器 `PowerToys.FancyZonesEditor.runtimeconfig.json` 由 `frameworks`（框架依赖）变为 `includedFrameworks`（Microsoft.NETCore.App 11.0.0 + Microsoft.WindowsDesktop.App 11.0.0），发布目录 643 文件 / 215.1 MB；合并进 `app\`（+ `FancyZonesTray.exe` + 2 个许可文件）= **646 文件 / 215.4 MB**；`dist\fancyzones-standalone.zip` 87,848,117 字节（83.8 MB）；`E:\Github\PowerToys\FancyZones-Standalone` 已同步覆盖（645 文件 / 215.2 MB）。
 - 许可：`THIRD-PARTY-NOTICES.md` 增 `Microsoft .NET Runtime 11.0.0 + Windows Desktop Runtime 11.0.0（self-contained）` 行与 `D3DCompiler_47_cor3.dll` 说明（已在并行提交 `c19eeb7` 中）。
 - 验收（剥离 dotnet 环境：`PATH=C:\Windows\System32;C:\Windows`、清除 `DOTNET_ROOT`）：直接启动自包含编辑器，进程存活/响应，`FancyZones\Editor\Logs\0.0.1.0\Log_2026-12-26.log` 记录解析参数、`Overlay.ShowLayout`、读取模板与自定义布局、无异常（首行 `Could not open process 0` 是独立启动无父进程 PID 的正常提示）；启动 `app\PowerToys.FancyZones.exe` 后用原生 Rust 探针 `.tmp\hotkey_send.exe`（`keybd_event` 发送 Win+Shift+反引号）触发热键，成功拉起 `app\PowerToys.FancyZonesEditor.exe`（PID 30644，响应正常）；结束进程后真实 `settings.json` SHA-256 仍 `47C48BF7…`、43 键未变，无残留进程。
 - 门禁：`cargo fmt --all -- --check`、`cargo clippy --offline --all-targets -- -D warnings`、`cargo test --offline`（22 passed）、`build.ps1 -NoRestart`（215.4 MB / 646 文件、zip 83.8 MB）通过。版本 2.0.19 → 2.0.20；文档同步 README / architecture / roadmap / TASKS（T-3 移入已完成）/ STATE；`app\`、`dist\` 为忽略的构建产物。
@@ -133,7 +133,7 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.4 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 87,847,976 字节（83.8 MB） |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.4 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 87,848,117 字节（83.8 MB） |
 | 外壳二进制 | `app\FancyZonesTray.exe` 约 293 KB（300,032 字节），单文件，不需要 .NET 运行时 |
 | 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |

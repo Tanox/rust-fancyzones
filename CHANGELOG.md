@@ -6,13 +6,19 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.21] - 2026-12-26
+
+### 变更
+
+- 校准 T-3 自包含发版包体积口径：版本号升到 2.0.20 后重建的 `dist\fancyzones-standalone.zip` 为 87,848,117 字节（83.8 MB），文档统一改为该实测值（此前 87,847,976 字节为首次自包含构建数值）。纯文档改动，无代码变更。
+
 ## [2.0.20] - 2026-12-26
 
 ### 变更
 
 - **T-3 编辑器 self-contained 发布**（`E:\Github\PowerToys` 源码树，不涉及本仓库 Rust 代码）：
   - `build-fancyzones.ps1`：`[3/4]` C# 组件改用 `SelfContained=true` + `RuntimeIdentifier=win-x64` 构建（输出落在 `win-x64` 子目录），`[4/4]` 编辑器发布改为 self-contained；顺带修正 `FancyZonesEditorCommon.csproj` 的旧路径（`src\modules\fancyzones\FancyZonesEditorCommon\`）与脚本文件编码（补 UTF-8 BOM，PowerShell 5.1 才能解析中文）。
-  - 编辑器改为自带 .NET 11.0.0 运行时（`runtimeconfig.json` 由 `frameworks` 变为 `includedFrameworks`），`app\` 运行目录由 39 个文件 / 34.8 MB 增至 646 个文件 / 215.4 MB，发版包 `dist\fancyzones-standalone.zip` 由 9,915,729 字节 / 9.5 MB 增至 87,847,976 字节 / 83.8 MB；`FancyZonesEditor`、`FancyZonesEditorCommon` 等 dll 与 `THIRD-PARTY-NOTICES.md` 已同步。
+  - 编辑器改为自带 .NET 11.0.0 运行时（`runtimeconfig.json` 由 `frameworks` 变为 `includedFrameworks`），`app\` 运行目录由 39 个文件 / 34.8 MB 增至 646 个文件 / 215.4 MB，发版包 `dist\fancyzones-standalone.zip` 由 9,915,729 字节 / 9.5 MB 增至 87,848,117 字节 / 83.8 MB；`FancyZonesEditor`、`FancyZonesEditorCommon` 等 dll 与 `THIRD-PARTY-NOTICES.md` 已同步。
   - 许可：`THIRD-PARTY-NOTICES.md` 补「Microsoft .NET Runtime 11.0.0 + Windows Desktop Runtime 11.0.0（self-contained）」条目与 `D3DCompiler_47_cor3.dll` 可再分发说明。
   - 文档：README / `docs\architecture.md` / `docs\roadmap.md` / `docs\TASKS.md`（T-3 移入已完成）/ `docs\STATE.md`（第 14 轮）同步，删除「编辑器依赖 .NET 11 桌面运行时」的旧表述。
 
