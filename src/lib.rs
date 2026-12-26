@@ -1,0 +1,67 @@
+//! FancyZones 独立版共享库：托盘外壳、设置面板、更新与本体（Rust 重构版）。
+//!
+//! 平台分层：`platform` 提供各平台基础能力，`backend` 定义窗口布局后端接口。
+//! 配置读写、热键、布局解析与 CLI 跨平台共享；Windows 走 Win32 外壳 + FancyZones 本体，
+//! macOS/Linux 只有共享核心与平台骨架（原生 UI 与窗口后端待实现）。
+//! 两个二进制入口（`fancyzones-tray` 与 `fancyzones-core`）均通过本库复用同一份模块。
+
+mod backend;
+mod entry;
+mod platform;
+
+#[cfg(not(windows))]
+mod cross_platform;
+
+// 跨平台共享核心
+mod applied_io;
+mod cli;
+mod cli_layout;
+mod hotkey;
+mod ids;
+mod json_util;
+mod keycode;
+mod layout_assignments;
+mod layout_parse;
+mod layouts;
+mod store;
+mod update;
+#[cfg(windows)]
+mod update_progress;
+#[cfg(windows)]
+mod update_ui;
+mod zone_geometry;
+
+// macOS 原生实现（AppKit 托盘/面板、Accessibility/Quartz 显示与吸附）
+#[cfg(target_os = "macos")]
+mod macos;
+
+// Windows 专属实现
+#[cfg(windows)]
+mod applied;
+#[cfg(windows)]
+pub mod fzcore;
+#[cfg(windows)]
+mod hotkey_probe;
+#[cfg(windows)]
+mod i18n;
+#[cfg(windows)]
+mod icon;
+#[cfg(windows)]
+mod layout_apply;
+#[cfg(windows)]
+mod monitors;
+#[cfg(windows)]
+mod shortcut;
+#[cfg(windows)]
+mod tray;
+#[cfg(windows)]
+mod ui;
+#[cfg(windows)]
+mod w32;
+#[cfg(windows)]
+mod w32_types;
+
+/// 托盘二进制入口（Windows 走 Win32 外壳；其他平台走跨平台骨架）。
+pub fn run_tray() {
+    entry::run_tray();
+}

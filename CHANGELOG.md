@@ -6,6 +6,23 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.38] - 2026-12-26
+
+### 重构（审查建议 T-19：源码模块拆分与双二进制共享模块收敛）
+
+- **共享库收敛**：`Cargo.toml` 新增 `[lib] name = "fancyzones_tray" path = "src\lib.rs"`，全部模块（`fzcore` 公开、其余私有）只在库目标声明一次；两个二进制改为薄入口——`src\main.rs` 仅调用 `fancyzones_tray::run_tray()`，`src\bin\fancyzones_core.rs` 仅调用 `fancyzones_tray::fzcore::app::run(&args)`；原 `main.rs` 的 CLI 分流、`--apply-update` 提前分流、单实例互斥量与 `Comctl32` 初始化迁入 `src\entry.rs`。删除 `fancyzones-core` 通过 `#[path]` 重复声明 15 个共享模块的旧做法。
+- **设置面板拆分**（`src\ui.rs` 1927 行 → 16 个文件，主文件 174 行）：表单构建（`ui_form_build` / `appearance` / `hotkey_field` / `panes`）、行控件助手（`ui_form_rows` / `ui_widgets`）、布局与取色/保存/套用（`ui_form_layout` / `ui_form_color` / `ui_form_save` / `ui_form_apply`）、热键与色块子类（`ui_hotkey` / `ui_swatch`）、滚动容器与窗口过程（`ui_scroll` / `ui_form_window`）、窗口打开与通知分发（`ui_open`）。控件 ID、分组顺序与四语言词条保持不变。
+- **托盘拆分**（`src\tray.rs` 465 行 → 195 行）：菜单与命令分发（`tray_menu.rs`）、本体与编辑器进程操作及开机自启（`tray_actions.rs`）、窗口过程（`tray_wnd.rs`）。
+- **本体与平台拆分**：`fzcore\window.rs` 拆为 `window_info.rs`（窗口判定与光标/修饰键）+ `window_move.rs`（矩形修正/移动吸附/尺寸记录/拖拽透明）；`fzcore\drag.rs` 的覆盖层与吸附会话移入 `drag_snap.rs`；`fzcore\app.rs` 的窗口过程与消息循环移入 `app_runtime.rs`；`fzcore\overlay.rs` 的绘制过程移入 `overlay_paint.rs`；`platform\windows.rs` 的进程/快捷方式/路径操作移入 `windows_shell.rs`。
+- **更新与存储拆分**：`update_ui.rs` 的套用线程与结果分发移入 `update_apply.rs`、`update_progress.rs` 的窗口绘制刷新移入 `update_progress_ui.rs`；其余超 200 行文件（`store.rs` / `store_io.rs` / `store_read.rs`、`applied.rs` / `applied_entry.rs`、`cli.rs`、`fzcore\settings.rs` / `settings_load.rs`、`fzcore\zones.rs` / `zones_hit.rs`、`update\mod.rs` / `archive.rs` / `workdir.rs` / `http_win_io.rs` / `http_win_net.rs`、`update_ui.rs` 等）按读写、纯函数与测试外置拆分。
+- **测试外置**：`cli_tests.rs`、`store_tests.rs`、`fzcore\settings_tests.rs`、`fzcore\zones_tests.rs`、`update\tests.rs`、`update\feed_tests.rs`、`update\http_win_tests.rs`、`update\install_win_tests.rs`；测试逻辑与断言未改。
+- 拆分后 `src\` 共 130 个 `.rs` 文件 / 13,857 行，**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（单一库测试目标 49 passed；此前 69 passed 含两个二进制重复编译共享模块测试的重复计数，用例集合未减少）。
+- `cargo build --release --offline --locked` 成功：`fancyzones-tray.exe` 464,896 字节、`fancyzones-core.exe` 340,480 字节（较 v2.0.37 各自 +512 / +0 字节）；未重跑 `build.ps1`，`app\` 与 `dist\` 未更新。
+
 ## [2.0.37] - 2026-12-26
 
 ### 修复 / 安全与可靠性（审查建议 T-15、T-16、T-17）

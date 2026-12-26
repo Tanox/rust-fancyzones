@@ -22,11 +22,13 @@
 ```
 app\                      可直接运行的独立版（双击 FancyZonesTray.exe），构建产物，不进版本库
 src\                      托盘 + 设置面板 + 本体源码（Rust）
-  main.rs                 入口：CLI 分流、单实例、comctl32 初始化
-  bin\fancyzones_core.rs  FancyZones 本体入口（第二二进制 fancyzones-core → FancyZonesCore.exe）
-  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断
-  tray.rs                 托盘图标、右键菜单、拉起/结束本体
-  ui.rs                   设置面板（Win32 控件手工布局）
+  lib.rs                  共享库入口：统一声明全部模块，两个二进制复用同一份实现
+  entry.rs                托盘入口逻辑：更新助手提前分流、CLI 分流、单实例、comctl32 初始化
+  main.rs                 托盘二进制薄入口（调用 fancyzones_tray::run_tray）
+  bin\fancyzones_core.rs  FancyZones 本体二进制薄入口（调用 fzcore::app::run → FancyZonesCore.exe）
+  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断（含 window_info/window_move/drag_snap/app_runtime/overlay_paint 子模块）
+  tray.rs                 托盘图标与消息循环（菜单/动作/窗口过程拆到 tray_menu.rs / tray_actions.rs / tray_wnd.rs）
+  ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 15 个 ui_*.rs 子模块）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
   hotkey.rs / keycode.rs  热键对象与按键解析
   hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）

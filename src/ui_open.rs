@@ -1,0 +1,180 @@
+//! 设置面板打开入口与对话框键盘消息分发。
+
+use std::ffi::c_void;
+use std::sync::atomic::Ordering;
+
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::i18n;
+use crate::platform as p;
+use crate::store::Store;
+use crate::w32;
+
+use super::form_window::register_classes;
+use super::scroll::track_proc;
+use super::widgets::hinst;
+use super::{Form, SETTINGS_HWND, WS_TABSTOP_BIT};
+
+pub fn open() -> bool {
+    let existing = SETTINGS_HWND.load(Ordering::SeqCst);
+    if existing != 0 {
+        let hwnd = HWND(existing as *mut c_void);
+        unsafe {
+            if IsWindow(Some(hwnd)).as_bool() {
+                let _ = ShowWindow(hwnd, SW_SHOW);
+                let _ = SetForegroundWindow(hwnd);
+                return true;
+            }
+        }
+    }
+
+    let inst = hinst();
+    register_classes(inst);
+
+    let class_name = p::wide("FancyZonesSettingsWnd");
+    let title = p::wide(i18n::t("app_title"));
+    let hwnd = unsafe {
+        match CreateWindowExW(
+            WS_EX_CONTROLPARENT,
+            PCWSTR(class_name.as_ptr()),
+            PCWSTR(title.as_ptr()),
+            w32::style(0x00CE_0000), // WS_OVERLAPPEDWINDOW 去掉 WS_MAXIMIZEBOX
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            560,
+            680,
+            None,
+            None,
+            Some(inst),
+            None,
+        ) {
+            Ok(h) => h,
+            Err(_) => return false,
+        }
+    };
+
+    let dpi = p::dpi_of(hwnd);
+
+    let scroll_name = p::wide("FZScroll");
+    let scroll = unsafe {
+        CreateWindowExW(
+            WS_EX_CONTROLPARENT,
+            PCWSTR(scroll_name.as_ptr()),
+            PCWSTR::null(),
+            // 注意：这里不能加 WS_CLIPCHILDREN。分组框是 BS_GROUPBOX（自身不画内部底色），
+            // 控件搬走后那块区域只能靠容器自己补底色；一旦裁剪掉子窗口区域就会留下残影。
+            w32::style(w32::WS_CHILD | w32::WS_VISIBLE | w32::WS_VSCROLL | WS_TABSTOP_BIT),
+            0,
+            0,
+            100,
+            100,
+            Some(hwnd),
+            Some(HMENU(std::ptr::dangling_mut::<c_void>())),
+            Some(inst),
+            None,
+        )
+        .unwrap_or_default()
+    };
+
+    let store = Store::load();
+    let color = store.get_string("fancyzones_zoneHighlightColor", "#008CFF");
+
+    let form = Box::new(Form {
+        hwnd,
+        colors: Vec::new(),
+        ints: Vec::new(),
+        dpi,
+        scale: dpi as f32 / 96.0,
+        store,
+        scroll,
+        groups: Vec::new(),
+        group_defs: Vec::new(),
+        placements: Vec::new(),
+        scroll_y: 0,
+        content_h: 0,
+        view_h: 0,
+        dirty: false,
+        toggles: Vec::new(),
+        edit: HWND::default(),
+        track: HWND::default(),
+        track_value: HWND::default(),
+        swatch: HWND::default(),
+        hotkey_box: HWND::default(),
+        color,
+        list: HWND::default(),
+        gray: Vec::new(),
+        layout_list: Vec::new(),
+        monitors: Vec::new(),
+        monitor_list: HWND::default(),
+        btn_apply: HWND::default(),
+        font: p::font("Microsoft YaHei UI", 9.0, dpi, false),
+        mono: p::font("Consolas", 9.0, dpi, false),
+        btn_save: HWND::default(),
+        btn_close: HWND::default(),
+        btn_open: HWND::default(),
+        btn_update: HWND::default(),
+    });
+
+    unsafe {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(form) as isize);
+    }
+    let form = unsafe { &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Form) };
+    form.build();
+
+    // 滑块拦下滚轮，否则滚动面板时会误改不透明度
+    unsafe {
+        let old = GetWindowLongPtrW(form.track, GWLP_USERDATA);
+        let _ = old;
+        SetWindowLongPtrW(
+            form.track,
+            GWLP_USERDATA,
+            track_proc as *const () as usize as isize,
+        );
+    }
+
+    SETTINGS_HWND.store(hwnd.0 as isize, Ordering::SeqCst);
+
+    unsafe {
+        let width = (560.0 * dpi as f32 / 96.0) as i32;
+        let height = (680.0 * dpi as f32 / 96.0) as i32;
+        let screen_w = GetSystemMetrics(SM_CXSCREEN);
+        let screen_h = GetSystemMetrics(SM_CYSCREEN);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            (screen_w - width) / 2,
+            (screen_h - height) / 2,
+            width,
+            height,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+
+        form.layout();
+        form.scroll_y = 0;
+        let _ = ShowWindow(hwnd, SW_SHOW);
+        let _ = SetForegroundWindow(hwnd);
+        // 焦点交给滚动容器，避免第一个复选框抢焦点把页面拽下去
+        let _ = SetFocus(Some(form.scroll));
+        form.layout();
+    }
+
+    true
+}
+
+/// 让 Tab / Enter 在面板里按对话框规则走。返回 true 表示消息已被消费。
+pub fn dispatch_dialog_message(msg: &mut MSG) -> bool {
+    let value = SETTINGS_HWND.load(Ordering::SeqCst);
+    if value == 0 {
+        return false;
+    }
+    let hwnd = HWND(value as *mut c_void);
+    unsafe {
+        if !IsWindow(Some(hwnd)).as_bool() {
+            return false;
+        }
+        IsDialogMessageW(hwnd, msg).as_bool()
+    }
+}

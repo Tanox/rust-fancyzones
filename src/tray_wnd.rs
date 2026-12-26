@@ -1,0 +1,76 @@
+//! 托盘隐藏窗口消息过程：图标事件、定时器、更新结果与任务栏重建。
+
+use std::sync::atomic::Ordering;
+
+use windows::Win32::Foundation::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::platform as p;
+use crate::{i18n, ui};
+
+use super::{Tray, TASKBAR_CREATED, TIMER_AUTO_UPDATE, TIMER_OPEN_SETTINGS, WM_TRAY};
+
+pub(super) unsafe extern "system" fn tray_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Tray;
+
+    if ptr.is_null() {
+        return DefWindowProcW(hwnd, msg, wparam, lparam);
+    }
+    let tray = &mut *ptr;
+
+    match msg {
+        WM_TRAY => {
+            match lparam.0 as u32 {
+                WM_LBUTTONDBLCLK => tray.open_editor(),
+                WM_RBUTTONUP | WM_CONTEXTMENU => tray.show_menu(),
+                _ => {}
+            }
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == TIMER_OPEN_SETTINGS => {
+            let _ = KillTimer(Some(hwnd), TIMER_OPEN_SETTINGS);
+            ui::open();
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == TIMER_AUTO_UPDATE => {
+            let _ = KillTimer(Some(hwnd), TIMER_AUTO_UPDATE);
+            crate::update_ui::request_check(true);
+            LRESULT(0)
+        }
+        m if m == crate::update_ui::WM_UPDATE_CHECKED => {
+            if let crate::update_ui::CheckUiAction::Balloon { title, body } =
+                crate::update_ui::handle_checked()
+            {
+                tray.balloon_info(&title, &body);
+            }
+            LRESULT(0)
+        }
+        m if m == crate::update_ui::WM_UPDATE_APPLIED => {
+            match crate::update_ui::handle_applied() {
+                crate::update_ui::ApplyOutcome::Restart => tray.quit_for_update(),
+                crate::update_ui::ApplyOutcome::Cancelled => {}
+                crate::update_ui::ApplyOutcome::Failed(err) => {
+                    let text = i18n::tf("update_failed", &[&err]);
+                    p::msg(
+                        Some(tray.hwnd),
+                        &text,
+                        i18n::t("update_title"),
+                        MB_OK | MB_ICONWARNING,
+                    );
+                }
+            }
+            LRESULT(0)
+        }
+        m if m == TASKBAR_CREATED.load(Ordering::SeqCst) && m != 0 => {
+            tray.re_add_icon();
+            LRESULT(0)
+        }
+        WM_ENDSESSION => LRESULT(0),
+        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}

@@ -5,13 +5,13 @@
 
 ## 未完成
 
-- **T-19 源码模块拆分与双二进制共享模块收敛**（中，2026-12-26 审查 M5/M9）：当前 18 个源码文件超过 200 行（`ui.rs` 1927 行含 `build()` 约 500 行，`tray.rs` 465、`update\mod.rs` 397、`store.rs` 370、`window.rs` 320、`http_win.rs` 312、`fzcore\app.rs` 282、`overlay.rs` 278、`install_win.rs` 254、`update_progress.rs` 246、`update_ui.rs` 244、`drag.rs` 243、`platform\windows.rs` 242、`cli.rs` 241、`settings.rs` 229、`fzcore\zones.rs` 226、`update\feed.rs` 215、`applied.rs` 208），`fancyzones-core` 通过 `#[path]` 重复声明共享模块。需按职责拆分（UI 构建/事件/布局子模块、测试移出、共享 lib）并保持外部行为与四语言词条不变。
-
-T-14 已收入已完成区；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认。受阻项见下。
+（当前无未完成项；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认，受阻项见下。）
 
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
+
+- **T-19 源码模块拆分与双二进制共享模块收敛**（2026-12-26，v2.0.38，审查 M5/M9）：新增 `[lib] fancyzones_tray`（`src\lib.rs`）统一声明全部模块，`main.rs` / `bin\fancyzones_core.rs` 改为薄入口（原 `main.rs` 入口逻辑迁入 `src\entry.rs`），移除 `fancyzones-core` 的 `#[path]` 重复模块声明；`ui.rs` 1927 行拆为 16 个文件（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发），`tray.rs` 465 行拆为 `tray_menu`/`tray_actions`/`tray_wnd`，`fzcore` 拆出 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint`，`platform\windows_shell`、`update_apply`、`update_progress_ui`，其余超 200 行文件按读写/纯函数拆分并外置 `*_tests.rs`；行为、控件 ID 与四语言词条不变。验证：fmt / clippy `-D warnings` / test（单一库目标 49 passed，测试函数 49 个）/ `cargo build --release --offline --locked`（托盘 464,896 / 本体 340,480 字节）；`src\` 130 个 `.rs` / 13,857 行，无文件超 200 行。
 
 - **T-15 更新与写入可靠性加固**（2026-12-26，v2.0.37）：`Store::load` 主文件损坏时从 `.bak` 自动恢复、双损坏记录 `load_error` 且 `save` 拒绝覆盖；`settings.json` 与 `applied-layouts.json` 写入增加备份、临时文件回读校验与失败还原；`store::get_int` / `json_util::number` / 热键 `code` 用 `i32::try_from` 与范围判断防截断；更新包下载大小核对、WinHTTP/curl 体积上限（1.5 GB / 16 MB）、`tar -tvf` 条目类型检查 + 解压后遍历拒绝符号链接并限制条目数/总字节、工作目录时间戳与清理跳过自身、`--apply-update` 助手参数校验。验证见 v2.0.37 CHANGELOG（fmt/clippy/test 69 passed）。
 - **T-16 错误处理与日志可观测性**（2026-12-26，v2.0.37）：`update_ui` 改用毒锁恢复；`FancyZonesCore.log` 1 MiB 轮转 `.old` 并安装 panic 钩子；新增 store/update/助手参数/HTTP 约束 12 个测试。验证见 v2.0.37 CHANGELOG。

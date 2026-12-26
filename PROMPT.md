@@ -107,9 +107,9 @@ git status --porcelain
 ## 项目地图
 
 ```
-src\                    外壳与本体源码（Rust）：main.rs 入口+CLI 分流 / bin\fancyzones_core.rs 本体入口 /
+src\                    外壳与本体源码（Rust）：lib.rs 共享库模块声明 / entry.rs 托盘入口逻辑 / main.rs 与 bin\fancyzones_core.rs 薄入口 /
                         fzcore\ 本体（生命周期、设置、显示器、分区几何、覆盖层、拖拽、键盘热键、编辑器拉起、热加载、诊断）/
-                        tray.rs 托盘 / ui.rs 面板 / i18n\ 界面多语言 /
+                        tray.rs 托盘（+ tray_menu/tray_actions/tray_wnd）/ ui.rs 面板（+ 15 个 ui_*.rs）/ i18n\ 界面多语言 /
                         store.rs 配置读写 / cli.rs + cli_layout.rs 命令 / layouts.rs + layout_parse.rs 布局解析 /
                         layout_apply.rs + applied.rs + applied_io.rs 写入与恢复 / hotkey.rs + keycode.rs 热键 /
                         hotkey_probe.rs 保存前热键冲突预检 / json_util.rs JSON 读取 / ids.rs 共享常量 / icon.rs 图标 / shortcut.rs 自启 /

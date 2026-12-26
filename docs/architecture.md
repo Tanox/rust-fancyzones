@@ -62,11 +62,11 @@ Rust 版没有 GUI 框架，全部是 Win32：
 
 | 模块 | 职责 |
 |---|---|
-| `main.rs` | 单实例互斥量、更新助手 `--apply-update` 提前分流、`--xxx` 分流到 `cli`、`Comctl32` 初始化（含进度条控件类）、启动托盘消息循环 |
-| `bin\fancyzones_core.rs` | Rust 本体入口（第二二进制 `fancyzones-core` → `FancyZonesCore.exe`）：挂载共享核心与 `fzcore`，诊断参数直接处理，否则进本体消息循环 |
-| `fzcore\` | Rust 本体：`app`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`、`monitor`、`applied`/`zones`（像素几何与命中）、`overlay`（GDI 高亮覆盖层）、`drag`/`window`（拖拽吸附与 DWM 边框修正）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI） |
-| `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理 |
-| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮 |
+| `lib.rs` / `main.rs` / `entry.rs` | 共享库 `fancyzones_tray`（`lib.rs`）统一声明全部模块；`main.rs` 仅调用 `run_tray()`；`entry.rs` 承载单实例互斥量、更新助手 `--apply-update` 提前分流、`--xxx` 分流到 `cli`、`Comctl32` 初始化（含进度条控件类）、启动托盘消息循环（非 Windows 走 `cross_platform`） |
+| `bin\fancyzones_core.rs` | Rust 本体二进制薄入口（`fancyzones-core` → `FancyZonesCore.exe`）：加载共享库后调用 `fzcore::app::run(&args)`（诊断参数与本体消息循环在 `fzcore`）；不再 `#[path]` 重复声明共享模块 |
+| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI） |
+| `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理；拆分出 `tray_menu.rs`（菜单/命令分发）、`tray_actions.rs`（进程操作与开机自启）、`tray_wnd.rs`（窗口过程） |
+| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 15 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发） |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
 | `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
 | `monitors.rs` | `EnumDisplayDevices` / `EnumDisplaySettings` 枚举显示器，拼 `monitor` / `monitor-instance` / `monitor-number` / 序列号（对齐本体 `DeviceId::operator==`） |
@@ -100,7 +100,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 当前 Windows 版全部走 Win32；macOS 已完成原生 AppKit 界面与 Accessibility/Quartz 吸附后端（v2.0.11，待真机验收）；Linux 仍为共享核心 + 后端占位。用户已选定：**各平台原生 UI 分开实现**，且 macOS/Linux 需要**完整窗口布局/吸附后端**。
 
 ```
-main.rs
+lib.rs（共享库 fancyzones_tray，统一声明并编译全部模块）
 ├─ shared/ 共享核心（所有平台编译，不依赖 Win32）
 │   ids · json_util · store · hotkey · keycode · layout_parse · layouts · applied_io
 │   cli · cli_layout（窗口后端命令走 backend） · zone_geometry · layout_assignments
@@ -110,12 +110,12 @@ main.rs
 │   ├─ windows.rs：复用 monitors
 │   ├─ macos.rs：CoreGraphics displays + layout_assignments（macos-layouts.json）
 │   └─ linux.rs：骨架（计划 X11 + Wayland）
-├─ cfg(windows) ──> windows_entry() ──> tray/ui/applied/monitors/layout_apply + FancyZones 本体
+├─ entry.rs ──> cfg(windows) windows_entry() ──> tray/ui/applied/monitors/layout_apply + FancyZones 本体
 ├─ cfg(target_os="macos") ──> macos\（AppKit 托盘/面板 + AX/Quartz 吸附）
 └─ cfg(not(windows)) ──> cross_platform.rs（macOS 启动原生面板；Linux 共享 CLI，后端命令返回未实现提示）
 ```
 
-- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`main.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `w32` / `w32_types`），`#[cfg(target_os = "macos")]` 门控 `macos\`，共享模块无条件编译。
+- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出清单链接参数；`lib.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `fzcore` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `update_ui` / `update_progress` / `w32` / `w32_types` 等），`#[cfg(target_os = "macos")]` 门控 `macos\`，共享模块无条件编译；两个二进制入口仅依赖共享库。
 - **共享核心**：`store`（`config_dir()` 委托 `platform::config_dir()`）、`hotkey` / `keycode`、`json_util`、`layout_parse`、`layouts::list_views()`、`applied_io`（`.bak` 恢复）、`cli` / `cli_layout`、`zone_geometry`、`layout_assignments` 不依赖 Win32；仅 Windows 专用字段/函数在非 Windows 用 `#[cfg_attr(not(windows), allow(dead_code))]` 保持 `clippy -D warnings` 通过。`layout_apply`（Windows 显示器匹配与 `--apply-layout` 写入）留在 Windows 侧，macOS 由 `backend\macos.rs` 实现，Linux 占位。
 - **接口契约**：`backend::WindowBackend` 定义 `platform()`、`displays()`、`apply_layout(display_id, layout)`；各平台实现同名导出 `PlatformBackend`，由 `backend::platform_backend()` 返回。
 - **配置目录**：Windows `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`；macOS `~/Library/Application Support/FancyZones/`；Linux `$XDG_CONFIG_HOME/fancyzones`（缺省 `~/.config/fancyzones/`）；三者都优先读 `FANCYZONES_CONFIG_DIR` 用于测试隔离。

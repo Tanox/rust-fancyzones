@@ -1,0 +1,144 @@
+//! 热键输入框：捕获按键组合、绘制与焦点处理。
+
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, SetFocus};
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::hotkey::Hotkey;
+use crate::i18n;
+use crate::w32;
+
+use super::WM_DIRTY;
+
+// ------------------------------------------------------------ 热键框
+
+pub(super) struct HotkeyState {
+    pub(super) hotkey: Hotkey,
+    pub(super) capturing: bool,
+    pub(super) font: HFONT,
+}
+
+pub(super) fn hotkey_state(hwnd: HWND) -> &'static mut HotkeyState {
+    unsafe { &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut HotkeyState) }
+}
+
+pub(super) fn hotkey_get(hwnd: HWND) -> Hotkey {
+    if hwnd.0.is_null() {
+        return Hotkey::default();
+    }
+    hotkey_state(hwnd).hotkey
+}
+
+fn modifier_down(vk: i32) -> bool {
+    unsafe { GetAsyncKeyState(vk) as u16 & 0x8000 != 0 }
+}
+
+pub(super) unsafe extern "system" fn hotkey_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut HotkeyState;
+    if ptr.is_null() {
+        return DefWindowProcW(hwnd, msg, wparam, lparam);
+    }
+    let state = &mut *ptr;
+
+    match msg {
+        WM_LBUTTONDOWN => {
+            state.capturing = true;
+            let _ = SetFocus(Some(hwnd));
+            w32::invalidate(hwnd);
+            LRESULT(0)
+        }
+        WM_SETFOCUS => {
+            w32::invalidate(hwnd);
+            LRESULT(0)
+        }
+        WM_KILLFOCUS => {
+            state.capturing = false;
+            w32::invalidate(hwnd);
+            LRESULT(0)
+        }
+        WM_KEYDOWN | WM_SYSKEYDOWN if state.capturing => {
+            let vk = wparam.0 as i32;
+            if vk == 0 || (0x10..=0x12).contains(&vk) || vk == 0x5B || vk == 0x5C {
+                w32::invalidate(hwnd);
+                return LRESULT(0);
+            }
+            // Win 键不在按键消息的修饰位里，只能查实时键盘状态
+            state.hotkey = Hotkey {
+                win: modifier_down(0x5B) || modifier_down(0x5C),
+                ctrl: modifier_down(0x11),
+                alt: modifier_down(0x12),
+                shift: modifier_down(0x10),
+                code: vk,
+            };
+            state.capturing = false;
+            w32::invalidate(hwnd);
+            w32::post(GetParent(hwnd).unwrap_or_default(), WM_DIRTY, 0, 0);
+            LRESULT(0)
+        }
+        WM_GETDLGCODE => LRESULT(4), // DLGC_WANTALLKEYS
+        WM_ERASEBKGND => LRESULT(1),
+        WM_PAINT => {
+            let mut ps = PAINTSTRUCT::default();
+            let hdc = BeginPaint(hwnd, &mut ps);
+            let mut rect = RECT::default();
+            let _ = GetClientRect(hwnd, &mut rect);
+
+            let background = CreateSolidBrush(COLORREF(0x00FF_FFFF));
+            FillRect(hdc, &rect, background);
+            let _ = DeleteObject(background.into());
+
+            let border_color = if state.capturing {
+                COLORREF(0x00D7_7800)
+            } else {
+                COLORREF(0x00AA_AAAA)
+            };
+            let border = CreateSolidBrush(border_color);
+            FrameRect(hdc, &rect, border);
+            let _ = DeleteObject(border.into());
+
+            let text = if state.capturing {
+                i18n::t("hotkey_capturing").to_string()
+            } else {
+                state.hotkey.describe()
+            };
+            let mut inner = rect;
+            inner.left += 6;
+            inner.right -= 6;
+            let mut buf: Vec<u16> = text.encode_utf16().collect();
+
+            let _ = SetBkMode(hdc, TRANSPARENT);
+            let gray = state.hotkey.code == 0 && !state.capturing;
+            let _ = SetTextColor(
+                hdc,
+                if gray {
+                    COLORREF(0x0060_6060)
+                } else {
+                    COLORREF(0)
+                },
+            );
+            let old = SelectObject(hdc, state.font.into());
+            DrawTextW(
+                hdc,
+                &mut buf,
+                &mut inner,
+                w32::draw_text_format(
+                    w32::DT_LEFT | w32::DT_VCENTER | w32::DT_SINGLELINE | w32::DT_END_ELLIPSIS,
+                ),
+            );
+            SelectObject(hdc, old);
+            let _ = EndPaint(hwnd, &ps);
+            LRESULT(0)
+        }
+        WM_DESTROY => {
+            let _ = Box::from_raw(ptr);
+            LRESULT(0)
+        }
+        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}

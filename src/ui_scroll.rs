@@ -1,0 +1,116 @@
+//! 滚动容器与滑块滚轮转发：处理滚动条、滚轮、通知转交与子控件配色。
+
+use std::ffi::c_void;
+
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::w32::{self, ScrollInfo};
+
+use super::{Form, WM_DIRTY};
+
+// ------------------------------------------------------------ 滚动容器
+
+pub(super) unsafe extern "system" fn scroll_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    let parent = GetParent(hwnd).unwrap_or_default();
+    let form_ptr = GetWindowLongPtrW(parent, GWLP_USERDATA) as *mut Form;
+    if form_ptr.is_null() {
+        return DefWindowProcW(hwnd, msg, wparam, lparam);
+    }
+    let form = &mut *form_ptr;
+
+    match msg {
+        WM_VSCROLL => {
+            let code = (wparam.0 & 0xFFFF) as i32;
+            let line = form.px(28);
+            let page = form.view_h;
+            if code == SB_LINEUP.0 {
+                form.scroll_by(-line);
+            } else if code == SB_LINEDOWN.0 {
+                form.scroll_by(line);
+            } else if code == SB_PAGEUP.0 {
+                form.scroll_by(-page);
+            } else if code == SB_PAGEDOWN.0 {
+                form.scroll_by(page);
+            } else if code == SB_THUMBTRACK.0 || code == SB_THUMBPOSITION.0 {
+                let mut info = ScrollInfo {
+                    cb_size: std::mem::size_of::<ScrollInfo>() as u32,
+                    f_mask: w32::SIF_TRACKPOS,
+                    ..Default::default()
+                };
+                let _ = GetScrollInfo(
+                    hwnd,
+                    SB_VERT,
+                    &mut info as *mut ScrollInfo as *mut SCROLLINFO,
+                );
+                let target = info.n_track_pos;
+                form.scroll_by(target - form.scroll_y);
+            } else if code == SB_TOP.0 {
+                form.scroll_by(-form.content_h);
+            } else if code == SB_BOTTOM.0 {
+                form.scroll_by(form.content_h);
+            }
+            LRESULT(0)
+        }
+        WM_MOUSEWHEEL => {
+            let delta = ((wparam.0 >> 16) & 0xFFFF) as u16 as i16 as i32;
+            let notches = delta / 120;
+            let step = -notches * form.px(60);
+            form.scroll_by(step);
+            LRESULT(0)
+        }
+        // 子控件都挂在滚动容器下，按钮/编辑框/列表的通知先到容器，必须转交窗体处理
+        WM_COMMAND | WM_NOTIFY | WM_HSCROLL | WM_DIRTY => {
+            SendMessageW(parent, msg, Some(wparam), Some(lparam))
+        }
+        WM_CTLCOLORSTATIC => {
+            // 用不透明底色：列表表头也是走这个消息，透明模式会把下面一行的文字透出来。
+            let hdc = HDC(wparam.0 as *mut c_void);
+            let _ = SetBkMode(hdc, OPAQUE);
+            LRESULT(GetSysColorBrush(COLOR_BTNFACE).0 as isize)
+        }
+        WM_CTLCOLOREDIT => {
+            let hdc = HDC(wparam.0 as *mut c_void);
+            let _ = SetBkMode(hdc, OPAQUE);
+            LRESULT(GetSysColorBrush(COLOR_WINDOW).0 as isize)
+        }
+        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
+pub(super) unsafe extern "system" fn track_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if msg == WM_MOUSEWHEEL {
+        // 原生 TrackBar 会把滚轮当成改值，转交给滚动容器
+        let parent = GetParent(hwnd).unwrap_or_default();
+        SendMessageW(parent, WM_MOUSEWHEEL, Some(wparam), Some(lparam));
+        return LRESULT(0);
+    }
+    let old = GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    if old != 0 {
+        let proc: WNDPROC = std::mem::transmute(old);
+        return CallWindowProcW(proc, hwnd, msg, wparam, lparam);
+    }
+    DefWindowProcW(hwnd, msg, wparam, lparam)
+}
+
+impl Form {
+    pub(super) fn scroll_by(&mut self, delta: i32) {
+        let max = (self.content_h - self.view_h).max(0);
+        let next = (self.scroll_y + delta).clamp(0, max);
+        if next != self.scroll_y {
+            self.scroll_y = next;
+            self.layout();
+        }
+    }
+}

@@ -1,11 +1,15 @@
 [package]
 name = "fancyzones-tray"
-version = "2.0.37"
+version = "2.0.38"
 edition = "2021"
 rust-version = "1.88"
 description = "FancyZones 独立版：托盘宿主、设置面板与本体（Rust 重构版）"
 license = "MIT"
 build = "build.rs"
+
+[lib]
+name = "fancyzones_tray"
+path = "src/lib.rs"
 
 [[bin]]
 name = "fancyzones-tray"

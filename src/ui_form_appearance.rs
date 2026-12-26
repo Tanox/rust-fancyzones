@@ -1,0 +1,163 @@
+//! 设置面板外观分区：高亮颜色、不透明度、热键外其余外观行与布局名标签等数值项。
+
+use windows::core::w;
+use windows::Win32::Foundation::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::i18n;
+use crate::platform as p;
+use crate::w32;
+
+use super::swatch::SwatchState;
+use super::widgets::{child, parse_color};
+use super::{Form, Placement, ID_COLOR, ID_SWATCH, ID_TRACK, WS_TABSTOP_BIT};
+
+impl Form {
+    pub(super) fn build_appearance(&mut self, inst: HINSTANCE) {
+        let scroll = self.scroll;
+
+        let color_label = child(
+            scroll,
+            w!("STATIC"),
+            i18n::t("label_highlight_color"),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
+        p::set_font(color_label, self.font);
+        self.placements.push(Placement {
+            hwnd: color_label,
+            group: 3,
+            x: 14,
+            y: 82,
+            w: 84,
+            h: 20,
+            stretch: false,
+        });
+
+        let swatch = child(scroll, w!("FZSwatch"), "", 0, 0, ID_SWATCH, inst);
+        let swatch_state = Box::new(SwatchState {
+            color: parse_color(&self.color),
+        });
+        unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
+        self.swatch = swatch;
+        self.placements.push(Placement {
+            hwnd: swatch,
+            group: 3,
+            x: 100,
+            y: 79,
+            w: 28,
+            h: 22,
+            stretch: false,
+        });
+
+        let color_button = child(
+            scroll,
+            w!("BUTTON"),
+            i18n::t("btn_color"),
+            w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
+            0,
+            ID_COLOR,
+            inst,
+        );
+        p::set_font(color_button, self.font);
+        self.placements.push(Placement {
+            hwnd: color_button,
+            group: 3,
+            x: 136,
+            y: 77,
+            w: 100,
+            h: 26,
+            stretch: false,
+        });
+
+        let opacity_label = child(
+            scroll,
+            w!("STATIC"),
+            i18n::t("label_opacity"),
+            w32::SS_LEFT,
+            0,
+            0,
+            inst,
+        );
+        p::set_font(opacity_label, self.font);
+        self.placements.push(Placement {
+            hwnd: opacity_label,
+            group: 3,
+            x: 14,
+            y: 118,
+            w: 90,
+            h: 20,
+            stretch: false,
+        });
+
+        let track = child(
+            scroll,
+            w!("msctls_trackbar32"),
+            "",
+            w32::TBS_AUTOTICKS | w32::TBS_HORZ | WS_TABSTOP_BIT,
+            0,
+            ID_TRACK,
+            inst,
+        );
+        w32::send(track, w32::TBM_SETRANGE, 1, (100i32 << 16) as isize);
+        w32::send(track, w32::TBM_SETTICFREQ, 10, 0);
+        let opacity = self
+            .store
+            .get_int("fancyzones_highlight_opacity", 50)
+            .clamp(0, 100);
+        w32::send(track, w32::TBM_SETPOS, 1, opacity as isize);
+        self.track = track;
+        self.placements.push(Placement {
+            hwnd: track,
+            group: 3,
+            x: 110,
+            y: 112,
+            w: 230,
+            h: 30,
+            stretch: false,
+        });
+
+        let track_value = child(scroll, w!("STATIC"), "50%", w32::SS_LEFT, 0, 0, inst);
+        p::set_font(track_value, self.font);
+        self.track_value = track_value;
+        self.placements.push(Placement {
+            hwnd: track_value,
+            group: 3,
+            x: 348,
+            y: 118,
+            w: 50,
+            h: 20,
+            stretch: false,
+        });
+    }
+
+    pub(super) fn build_extra_rows(&mut self) {
+        // 补齐外观颜色、布局名标签与其它设置（T-5 剩余项）
+        self.add_color_row(3, 190, "fancyzones_zoneColor", "#AACDFF");
+        self.add_color_row(3, 220, "fancyzones_zoneBorderColor", "#FFFFFF");
+        self.add_color_row(3, 250, "fancyzones_zoneNumberColor", "#000000");
+
+        self.add_int_row(6, 50, "fancyzones_layoutNameLabelPlacement", 1, 0, 6);
+        self.add_color_row(6, 80, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
+        self.add_color_row(
+            6,
+            110,
+            "fancyzones_layoutNameLabelBackgroundColor",
+            "#262626",
+        );
+        self.add_int_row(6, 140, "fancyzones_layoutNameLabelFontSize", 36, 8, 128);
+        self.add_int_row(6, 170, "fancyzones_layoutNameLabelPadding", 12, 0, 64);
+        self.add_int_row(
+            6,
+            200,
+            "fancyzones_layoutNameLabelDuration",
+            1500,
+            300,
+            10000,
+        );
+
+        self.add_int_row(7, 50, "fancyzones_overlappingZonesAlgorithm", 0, 0, 3);
+    }
+}
