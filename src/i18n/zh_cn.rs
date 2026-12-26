@@ -1,5 +1,6 @@
 //! 简体中文词条（默认语言，其它语言缺失时回退到此表）。
 
+#[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_shiftDrag", "按住 Shift 才吸附"),
     ("fancyzones_mouseSwitch", "鼠标悬停切换窗口"),
@@ -144,4 +145,29 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tab_appearance", "外观"),
     ("tab_advanced", "高级"),
     ("group_hotkey", "编辑器热键"),
+    ("tip_shift_drag", "开启后拖动窗口时按住 Shift 才显示分区并吸附；关闭则直接拖动即可吸附。"),
+    ("tip_mouse_switch", "拖动窗口时按鼠标悬停位置即时切换目标显示器的布局，无需等待松开鼠标。"),
+    ("tip_mouse_middle_click", "按住鼠标中键或拖动窗口到多个相邻分区，可让窗口一次跨越这些分区。"),
+    ("tip_override_snap_hotkeys", "接管 Win+方向键：把当前窗口移到鼠标所在显示器的对应分区，而不是系统默认贴边。"),
+    ("tip_drag_transparent", "拖动窗口时把它变成半透明，方便看清下方分区与其他窗口。"),
+    ("tip_child_window_snap", "允许吸附子窗口；仅极少数嵌套窗口场景需要开启。"),
+    ("tip_disable_round_corners", "窗口吸附到分区后取消 Windows 11 圆角，让窗口与分区边缘贴合。"),
+    ("tip_zone_set_move", "切换或套用布局后，把已打开的窗口重新移动到新布局对应的分区。"),
+    ("tip_display_change_move", "显示器分辨率、缩放或工作区变化时，自动把窗口移回分区内。"),
+    ("tip_app_last_zone", "打开新窗口时，把它移动到该应用上次吸附的分区。"),
+    ("tip_open_on_active_monitor", "新窗口优先打开在鼠标光标所在的显示器。"),
+    ("tip_restore_size", "按 Shift 把窗口拖离分区时，恢复吸附前的原始窗口大小。"),
+    ("tip_move_across_monitors", "允许通过快捷键或拖拽把已吸附窗口移到其他显示器的分区。"),
+    ("tip_span_zones", "允许创建横跨多个显示器的分区组合。"),
+    ("tip_show_all_monitors", "在所有显示器上同步显示相同的分区布局与高亮。"),
+    ("tip_quick_layout_switch", "启用 Win+Ctrl+Alt+数字键等快速布局切换热键。"),
+    ("tip_flash_zones", "快速切换布局时短暂闪现全部分区，便于确认已切换到目标布局。"),
+    ("tip_wheel_layout_switch", "按住 Win 并滚动鼠标滚轮可快速切换布局。"),
+    ("tip_window_switching", "用 Win+数字键在对应分区内的多个窗口之间切换。"),
+    ("tip_show_zone_number", "显示分区时在每个分区上标注编号，便于配合键盘选择分区。"),
+    ("tip_system_theme", "自动跟随系统浅色/深色主题调整分区配色。"),
+    ("tip_move_based_on_position", "判定窗口属于哪个分区时以窗口位置为准，而不是鼠标光标位置。"),
+    ("tip_monitor_rotation", "启用显示器旋转热键（默认 Alt+X）旋转当前显示器方向。"),
+    ("tip_cursorpos_editor", "打开布局编辑器时把它放到鼠标光标所在的显示器。"),
+    ("tip_layout_name_label", "切换布局时在屏幕上短暂显示当前布局名称。"),
 ];

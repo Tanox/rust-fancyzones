@@ -1,5 +1,6 @@
 //! 日文词条。
 
+#[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_shiftDrag", "Shift を押しながらスナップ"),
     ("fancyzones_mouseSwitch", "ホバーでウィンドウを切り替え"),
@@ -111,4 +112,29 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tab_appearance", "外観"),
     ("tab_advanced", "詳細"),
     ("group_hotkey", "エディターのホットキー"),
+    ("tip_shift_drag", "有効にすると、ウィンドウをドラッグ中に Shift を押したときだけゾーンを表示してスナップします。無効ならそのままドラッグでスナップします。"),
+    ("tip_mouse_switch", "ウィンドウをドラッグ中、マウスのホバー位置に応じて対象モニターのレイアウトを即時に切り替えます。"),
+    ("tip_mouse_middle_click", "マウスの中ボタンを押すか、隣接する複数ゾーンへウィンドウをドラッグすると、一度に複数ゾーンへまたがります。"),
+    ("tip_override_snap_hotkeys", "Win+矢印キーを引き継ぎ、カーソルのあるモニター上のゾーン間でウィンドウを移動します（Windows 標準のスナップの代わり）。"),
+    ("tip_drag_transparent", "ドラッグ中のウィンドウを半透明にし、下のゾーンや他のウィンドウを見やすくします。"),
+    ("tip_child_window_snap", "子ウィンドウのスナップを許可します。特殊なネスト ウィンドウでのみ必要です。"),
+    ("tip_disable_round_corners", "スナップ後に Windows 11 の角丸を無効にし、ウィンドウをゾーンの端にぴったり合わせます。"),
+    ("tip_zone_set_move", "レイアウト切替・適用後、開いているウィンドウを新しいレイアウトの対応ゾーンへ移動します。"),
+    ("tip_display_change_move", "モニターの解像度・スケール・作業領域が変わったとき、ウィンドウをゾーン内へ戻します。"),
+    ("tip_app_last_zone", "新しいウィンドウを開くとき、そのアプリが前回使ったゾーンへ移動します。"),
+    ("tip_open_on_active_monitor", "新しいウィンドウをマウス カーソルのあるモニターで開きます。"),
+    ("tip_restore_size", "Shift でウィンドウをゾーン外へドラッグしたとき、スナップ前のサイズへ戻します。"),
+    ("tip_move_across_monitors", "ホットキーやドラッグで、スナップ済みウィンドウを他のモニターのゾーンへ移動できるようにします。"),
+    ("tip_span_zones", "複数モニターにまたがるゾーン レイアウトの作成・使用を許可します。"),
+    ("tip_show_all_monitors", "すべてのモニターに同じゾーン レイアウトとハイライトを表示します。"),
+    ("tip_quick_layout_switch", "Win+Ctrl+Alt+数字キーなどのクイック レイアウト切替ホットキーを有効にします。"),
+    ("tip_flash_zones", "クイック切替時に全ゾーンを一瞬点滅させ、対象レイアウトを確認しやすくします。"),
+    ("tip_wheel_layout_switch", "Win を押しながらマウス ホイールを回すとレイアウトを素早く切り替えます。"),
+    ("tip_window_switching", "Win+数字キーで、対応する番号のゾーン内の複数ウィンドウを切り替えます。"),
+    ("tip_show_zone_number", "ゾーン表示時に番号を表示し、キーボードでゾーンを選びやすくします。"),
+    ("tip_system_theme", "システムのライト/ダーク テーマに追従してゾーンの配色を調整します。"),
+    ("tip_move_based_on_position", "ウィンドウが属するゾーンを、マウス カーソル位置ではなくウィンドウ位置で判定します。"),
+    ("tip_monitor_rotation", "モニター回転ホットキー（既定 Alt+X）を有効にし、現在のモニターを回転します。"),
+    ("tip_cursorpos_editor", "レイアウト エディターをマウス カーソルのあるモニターで開きます。"),
+    ("tip_layout_name_label", "レイアウト切替時に現在のレイアウト名を画面へ短時間表示します。"),
 ];

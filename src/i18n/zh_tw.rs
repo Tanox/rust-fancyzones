@@ -1,5 +1,6 @@
 //! 繁体中文词条（台湾用语习惯）。
 
+#[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_shiftDrag", "按住 Shift 才吸附"),
     ("fancyzones_mouseSwitch", "滑鼠懸停切換視窗"),
@@ -153,4 +154,29 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tab_appearance", "外觀"),
     ("tab_advanced", "進階"),
     ("group_hotkey", "編輯器快速鍵"),
+    ("tip_shift_drag", "開啟後拖曳視窗時需按住 Shift 才顯示分區並吸附；關閉則直接拖曳即可吸附。"),
+    ("tip_mouse_switch", "拖曳視窗時依滑鼠懸停位置即時切換目標顯示器的配置，不需等待放開滑鼠。"),
+    ("tip_mouse_middle_click", "按住滑鼠中鍵或拖曳視窗到多個相鄰分區，可讓視窗一次跨越這些分區。"),
+    ("tip_override_snap_hotkeys", "接管 Win+方向鍵：把目前視窗移到滑鼠所在顯示器的對應分區，而不是系統預設貼邊。"),
+    ("tip_drag_transparent", "拖曳視窗時將其變為半透明，方便看清下方分區與其他視窗。"),
+    ("tip_child_window_snap", "允許吸附子視窗；僅極少數巢狀視窗情境需要開啟。"),
+    ("tip_disable_round_corners", "視窗吸附到分區後取消 Windows 11 圓角，讓視窗與分區邊緣貼合。"),
+    ("tip_zone_set_move", "切換或套用配置後，把已開啟的視窗重新移動到新配置對應的分區。"),
+    ("tip_display_change_move", "顯示器解析度、縮放或工作區變化時，自動將視窗移回分區內。"),
+    ("tip_app_last_zone", "開啟新視窗時，將其移動到此應用程式上次吸附的分區。"),
+    ("tip_open_on_active_monitor", "新視窗優先開啟在滑鼠游標所在的顯示器。"),
+    ("tip_restore_size", "按 Shift 將視窗拖離分區時，還原吸附前的原始視窗大小。"),
+    ("tip_move_across_monitors", "允許透過快捷鍵或拖曳將已吸附視窗移到其他顯示器的分區。"),
+    ("tip_span_zones", "允許建立橫跨多個顯示器的分區組合。"),
+    ("tip_show_all_monitors", "在所有顯示器上同步顯示相同的分區配置與醒目標示。"),
+    ("tip_quick_layout_switch", "啟用 Win+Ctrl+Alt+數字鍵等快速配置切換快捷鍵。"),
+    ("tip_flash_zones", "快速切換配置時短暫閃現全部分區，便於確認已切換到目標配置。"),
+    ("tip_wheel_layout_switch", "按住 Win 並滾動滑鼠滾輪可快速切換配置。"),
+    ("tip_window_switching", "用 Win+數字鍵在對應分區內的多個視窗之間切換。"),
+    ("tip_show_zone_number", "顯示分區時在每個分區上標註編號，便於搭配鍵盤選擇分區。"),
+    ("tip_system_theme", "自動跟隨系統淺色/深色主題調整分區配色。"),
+    ("tip_move_based_on_position", "判定視窗屬於哪個分區時以視窗位置為準，而不是滑鼠游標位置。"),
+    ("tip_monitor_rotation", "啟用顯示器旋轉快捷鍵（預設 Alt+X）旋轉目前顯示器方向。"),
+    ("tip_cursorpos_editor", "開啟配置編輯器時將其放到滑鼠游標所在的顯示器。"),
+    ("tip_layout_name_label", "切換配置時在螢幕上短暫顯示目前配置名稱。"),
 ];

@@ -57,6 +57,7 @@ struct IntField {
 
 struct Form {
     hwnd: HWND,
+    tip: HWND,
     colors: Vec<ColorField>,
     ints: Vec<IntField>,
     dpi: u32,
@@ -177,6 +178,8 @@ mod scroll;
 mod swatch;
 #[path = "ui_tabs.rs"]
 mod tabs;
+#[path = "ui_tooltip.rs"]
+mod tooltip;
 #[path = "ui_widgets.rs"]
 mod widgets;
 

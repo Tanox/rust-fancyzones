@@ -1,5 +1,6 @@
 //! 英文词条。
 
+#[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_shiftDrag", "Hold Shift to snap"),
     ("fancyzones_mouseSwitch", "Switch window on hover"),
@@ -111,4 +112,29 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tab_appearance", "Appearance"),
     ("tab_advanced", "Advanced"),
     ("group_hotkey", "Editor Hotkey"),
+    ("tip_shift_drag", "When enabled, hold Shift while dragging to show zones and snap; when off, dragging snaps directly."),
+    ("tip_mouse_switch", "While dragging a window, switch the target monitor's layout based on mouse hover position without releasing the mouse."),
+    ("tip_mouse_middle_click", "Use the middle mouse button or drag a window across adjacent zones to make it span multiple zones at once."),
+    ("tip_override_snap_hotkeys", "Take over Win+Arrow keys to move the active window between zones on the monitor under the cursor instead of Windows snap."),
+    ("tip_drag_transparent", "Make a dragged window semi-transparent so zones and windows underneath stay visible."),
+    ("tip_child_window_snap", "Allow child windows to snap; only needed in rare nested-window scenarios."),
+    ("tip_disable_round_corners", "Remove Windows 11 rounded corners after snapping so windows fit zone edges exactly."),
+    ("tip_zone_set_move", "After switching or applying a layout, move open windows into the matching zones of the new layout."),
+    ("tip_display_change_move", "When display resolution, scaling, or work area changes, move windows back into their zones."),
+    ("tip_app_last_zone", "When a new window opens, move it to the last zone that app used."),
+    ("tip_open_on_active_monitor", "Open new windows on the monitor under the mouse cursor first."),
+    ("tip_restore_size", "When dragging a window out of a zone with Shift, restore its pre-snap size."),
+    ("tip_move_across_monitors", "Allow moving snapped windows to zones on other monitors via hotkeys or dragging."),
+    ("tip_span_zones", "Allow creating and using zone layouts that span multiple monitors."),
+    ("tip_show_all_monitors", "Show the same zone layout and highlights on all monitors."),
+    ("tip_quick_layout_switch", "Enable quick layout switching hotkeys such as Win+Ctrl+Alt+number."),
+    ("tip_flash_zones", "Briefly flash all zones during a quick layout switch to confirm the target layout."),
+    ("tip_wheel_layout_switch", "Hold Win and scroll the mouse wheel to switch layouts quickly."),
+    ("tip_window_switching", "Use Win+number keys to switch between windows in the matching numbered zone."),
+    ("tip_show_zone_number", "Show zone numbers while zones are displayed to help pick zones via keyboard."),
+    ("tip_system_theme", "Automatically follow the system light/dark theme for zone colors."),
+    ("tip_move_based_on_position", "Decide which zone a window belongs to by window position instead of mouse cursor."),
+    ("tip_monitor_rotation", "Enable the monitor rotation hotkey (Alt+X by default) to rotate the current display."),
+    ("tip_cursorpos_editor", "Open the layout editor on the monitor under the mouse cursor."),
+    ("tip_layout_name_label", "Briefly show the current layout name on screen when switching layouts."),
 ];

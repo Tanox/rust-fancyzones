@@ -84,6 +84,7 @@ pub fn open() -> bool {
 
     let form = Box::new(Form {
         hwnd,
+        tip: HWND::default(),
         colors: Vec::new(),
         ints: Vec::new(),
         dpi,

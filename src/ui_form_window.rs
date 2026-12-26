@@ -170,6 +170,9 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_DESTROY => {
             SETTINGS_HWND.store(0, Ordering::SeqCst);
+            if !form.tip.0.is_null() {
+                let _ = DestroyWindow(form.tip);
+            }
             let _ = DeleteObject(form.font.into());
             let _ = DeleteObject(form.mono.into());
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);

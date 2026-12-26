@@ -108,6 +108,7 @@ impl Form {
 
         self.create_tab_control(inst);
         self.sync_track_label();
+        self.setup_tooltips();
     }
 
     pub(super) fn build_buttons(&mut self, inst: HINSTANCE) {
