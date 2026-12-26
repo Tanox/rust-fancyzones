@@ -4,6 +4,12 @@
 
 ## 上轮停在哪
 
+**第 20 轮（2026-12-26）**：修复非 Windows 平台更新测试并重新发布（v2.0.28）。要点：
+
+- tag `v2.0.27`（`5e643dd`）CI：`Version`、`Check (windows-latest)`、Windows 双架构、Linux 双架构全部成功，`Check (ubuntu-latest)`（job `160495819213`）在 `cargo test` 阶段失败——`update::feed::tests::parses_release_and_selects_asset` 硬编码断言选中 `fancyzones-standalone.zip`，Linux 上按平台期望 `FancyZonesTray-v9.9.9-linux-x64.tar.gz`；`Release` skipped、无 v2.0.27 Release；macOS 作业仍排队（非阻塞设计生效：未拖住 Release 判定，但 Linux 测试失败阻断了）。
+- 修复：`src\update\feed.rs` 测试 fixture 补齐 macOS/Linux/Windows 资产，改为断言 `select_asset(&release).name == expected_asset_name(&release.version)`。
+- 版本 2.0.27 → 2.0.28；本机 `cargo fmt --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（32 passed）通过；下一步提交推送并打 tag `v2.0.28`，成功后重建并上传 `dist\fancyzones-standalone.zip`。
+
 **第 19 轮（2026-12-26）**：应用内更新功能收尾、加固与文档同步（v2.0.27，含并行提交 `93ef0c2` 的后续修复）。要点：
 
 - 代码加固（在 `93ef0c2` 之上）：`src\update\http_win.rs` 的宽字符串补 NUL 终止符，并显式设置 `WINHTTP_OPTION_REDIRECT_POLICY_DEFAULT` 跟随 302 重定向（GitHub 资产直链会跳转对象存储）；`src\update\mod.rs` 的 SHA256 校验改为强制，发布缺少 `SHA256SUMS.txt` 与 `digest` 时直接中止更新；`cleanup_temp_later` 加 `#[cfg_attr(not(windows), allow(dead_code))]` 修复 Linux `clippy -D warnings` 失败（tag `v2.0.26` 的 CI：Windows 双架构、Linux 双架构、Check (windows-latest)、Version 均成功，但 `Check (ubuntu-latest)` job `160494790050` 因该 dead_code 失败，`Release` skipped、无 v2.0.26 Release）。

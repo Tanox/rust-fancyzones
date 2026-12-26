@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.28] - 2026-12-26
+
+### 修复
+
+- **非 Windows 平台更新测试失败**：`src\update\feed.rs` 的 `parses_release_and_selects_asset` 硬编码断言选中 Windows 资产 `fancyzones-standalone.zip`，在 Linux 上会按平台选择 `FancyZonesTray-v<版本>-linux-<arch>.tar.gz` 导致测试失败（tag `v2.0.27` 的 CI 中 `Version`、Windows Check、4 个 Windows/Linux 构建成功，但 `Check (ubuntu-latest)` 因该测试失败导致 `Release` skipped、未产出 v2.0.27 Release）。测试改为提供各平台资产并按 `expected_asset_name()` 断言当前平台选择结果；本机 `fmt` / `clippy -D warnings` / `test`（32 passed）通过，改以 tag `v2.0.28` 重新发布。
+
 ## [2.0.27] - 2026-12-26
 
 ### 修复

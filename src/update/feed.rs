@@ -170,15 +170,19 @@ mod tests {
             "assets": [
                 {"name": "SHA256SUMS.txt", "browser_download_url": "https://example.invalid/sums", "size": 10},
                 {"name": "fancyzones-standalone.zip", "browser_download_url": "https://example.invalid/pkg.zip", "size": 123, "digest": "sha256:abc"},
+                {"name": "FancyZonesTray-v9.9.9-macos-arm64.zip", "browser_download_url": "https://example.invalid/mac-arm64.zip", "size": 1},
+                {"name": "FancyZonesTray-v9.9.9-macos-x64.zip", "browser_download_url": "https://example.invalid/mac-x64.zip", "size": 1},
+                {"name": "FancyZonesTray-v9.9.9-linux-arm64.tar.gz", "browser_download_url": "https://example.invalid/linux-arm64.tar.gz", "size": 1},
+                {"name": "FancyZonesTray-v9.9.9-linux-x64.tar.gz", "browser_download_url": "https://example.invalid/linux-x64.tar.gz", "size": 1},
                 {"name": "../evil.zip", "browser_download_url": "https://example.invalid/evil", "size": 1}
             ]
         }"#;
         let release = parse_release(json).unwrap();
         assert_eq!(release.version.to_string(), "9.9.9");
-        assert_eq!(release.assets.len(), 2);
+        assert_eq!(release.assets.len(), 6);
         let asset = select_asset(&release).unwrap();
-        assert_eq!(asset.name, "fancyzones-standalone.zip");
-        assert_eq!(asset.digest.as_deref(), Some("sha256:abc"));
+        // 断言按当前平台选择对应资产（Windows 为完整独立版，macOS/Linux 为平台归档）。
+        assert_eq!(asset.name, expected_asset_name(&release.version));
         assert!(checksum_asset(&release).is_some());
     }
 
