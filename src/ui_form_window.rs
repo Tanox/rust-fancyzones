@@ -1,9 +1,8 @@
-//! 设置面板窗口过程与窗口类注册。
+//! 设置面板窗口过程（窗口类注册见 `ui_classes.rs`）。
 
 use std::ffi::c_void;
 use std::sync::atomic::Ordering;
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::Controls::NMHDR;
@@ -14,9 +13,6 @@ use crate::platform as p;
 use crate::store;
 use crate::w32::{self, NmLvCustomDraw};
 
-use super::hotkey::hotkey_proc;
-use super::scroll::scroll_proc;
-use super::swatch::swatch_proc;
 use super::{
     Form, ID_APPLY_LAYOUT, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR, ID_COLOR_BASE, ID_EDIT,
     ID_INT_BASE, ID_OPEN_CFG, ID_SAVE, ID_TOGGLE_BASE, SETTINGS_HWND, WM_DIRTY,
@@ -185,30 +181,5 @@ pub(super) unsafe extern "system" fn form_proc(
             LRESULT(1)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
-    }
-}
-
-pub(super) fn register_classes(inst: HINSTANCE) {
-    unsafe {
-        let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
-        let classes: [(&str, WNDPROC); 4] = [
-            ("FancyZonesSettingsWnd", Some(form_proc)),
-            ("FZScroll", Some(scroll_proc)),
-            ("FZHotkey", Some(hotkey_proc)),
-            ("FZSwatch", Some(swatch_proc)),
-        ];
-        for (name, proc) in classes {
-            let class_name = p::wide(name);
-            let wc = WNDCLASSW {
-                style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
-                lpfnWndProc: proc,
-                hInstance: inst,
-                hCursor: cursor,
-                hbrBackground: HBRUSH((COLOR_BTNFACE.0 as isize + 1) as *mut c_void),
-                lpszClassName: PCWSTR(class_name.as_ptr()),
-                ..Default::default()
-            };
-            RegisterClassW(&wc);
-        }
     }
 }

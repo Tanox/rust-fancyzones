@@ -1,0 +1,40 @@
+//! 窗口类注册：设置面板、滚动容器、热键框与色块四个窗口类。
+
+use std::ffi::c_void;
+
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+use crate::platform as p;
+
+use super::form_window::form_proc;
+use super::hotkey::hotkey_proc;
+use super::scroll::scroll_proc;
+use super::swatch::swatch_proc;
+
+pub(super) fn register_classes(inst: HINSTANCE) {
+    unsafe {
+        let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
+        let classes: [(&str, WNDPROC); 4] = [
+            ("FancyZonesSettingsWnd", Some(form_proc)),
+            ("FZScroll", Some(scroll_proc)),
+            ("FZHotkey", Some(hotkey_proc)),
+            ("FZSwatch", Some(swatch_proc)),
+        ];
+        for (name, proc) in classes {
+            let class_name = p::wide(name);
+            let wc = WNDCLASSW {
+                style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
+                lpfnWndProc: proc,
+                hInstance: inst,
+                hCursor: cursor,
+                hbrBackground: HBRUSH((COLOR_BTNFACE.0 as isize + 1) as *mut c_void),
+                lpszClassName: PCWSTR(class_name.as_ptr()),
+                ..Default::default()
+            };
+            RegisterClassW(&wc);
+        }
+    }
+}

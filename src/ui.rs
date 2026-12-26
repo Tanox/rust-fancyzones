@@ -143,6 +143,8 @@ impl Form {
     }
 }
 
+#[path = "ui_classes.rs"]
+mod classes;
 #[path = "ui_form_appearance.rs"]
 mod form_appearance;
 #[path = "ui_form_apply.rs"]

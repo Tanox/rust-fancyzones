@@ -13,7 +13,7 @@ use crate::platform as p;
 use crate::store::Store;
 use crate::w32;
 
-use super::form_window::register_classes;
+use super::classes::register_classes;
 use super::scroll::track_proc;
 use super::widgets::hinst;
 use super::{Form, SETTINGS_HWND, WS_TABSTOP_BIT};

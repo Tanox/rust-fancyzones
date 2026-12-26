@@ -13,6 +13,7 @@
 - **窗口过程模态重入 UB**：新增线程局部 `ModalGuard`（`src\reentry.rs`），所有 `MessageBoxW` / `ChooseColorW` / `TrackPopupMenu` 模态调用进入前标记，UI 与托盘窗口过程在构造 `&mut Form` / `&mut Tray` 之前检查 `modal_active()`，重入消息交 `DefWindowProcW`；正常 `SendMessageW` 子控件通知转发不受影响。
 - **低层键盘钩子同步重 I/O 导致被系统静默摘钩**：`WH_KEYBOARD_LL` 回调（`src\fzcore\keyboard.rs`）只做纯内存热键判定并 `PostMessageW` 到本体隐藏窗口（`WM_APP_KB_KEY`，携带按键瞬间修饰键位掩码），配置读盘、布局应用与窗口操作移至主消息循环异步执行；保持原有吞键语义。
 - **CI Windows 归档与自更新包安全性**：`scripts\package.ps1` 补打包 `FancyZonesCore.exe`，CI 归档改名为不带 `-standalone` 的 `FancyZonesTray-v<版本>-windows-<arch>.zip`，避免默认更新源选中不含编辑器运行时的包并整体替换掉本机 `app\`；`update::validate_payload` 同步要求 Windows 完整独立版包含 `PowerToys.FancyZonesEditor.exe`。
+- **窗口类注册拆分**：新增 `src\ui_classes.rs`，`src\ui_form_window.rs` 由 208 行降至 185 行回到 200 行约束内（`src\ui_form_layout.rs` 212 行仍超限，下轮拆分）。
 
 ### 验证
 
