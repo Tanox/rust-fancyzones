@@ -8,7 +8,7 @@
 
 - `src\cli.rs` 的 `--sethotkey` 分支在写配置前调用 `check_editor_hotkey`（内部走 `hotkey_probe::check_change`，与当前配置相同放行），被占用时输出 `hotkey_conflict` 提示并返回、不保存；新增 `same_as_current_passes` / `occupied_combo_is_rejected` 两个单元测试。
 - 验证：`cargo fmt --check` / `clippy -D warnings` / `test`（本体 23 + 托盘 34 = 57 passed）；`.tmp` 配置副本 + `py -3` 占位进程端到端——占用 `Win+Ctrl+Alt+Shift+F9` 被拒绝且 `settings.json` 哈希未变，同当前组合与空闲组合 `Win+Ctrl+Alt+F10` 正常保存；`cargo build --release --offline --locked` 成功并更新 `app\`（托盘 452,096 字节）。本次 `build.ps1` 因工具沙箱禁止从 Bash 调用 PowerShell 未直接执行，按同步骤手工复制产物与重建 zip（90,429,795 字节）。真实 `settings.json` 哈希仍为 `47c48bf7…`。
-- CHANGELOG `[2.0.34]`、TASKS（T-14 移入已完成、T-2 注记更新）、roadmap 第 3 项已同步；改动在工作区待提交，未推送、未发布。
+- CHANGELOG `[2.0.34]`、TASKS（T-14 移入已完成、T-2 注记更新）、roadmap 第 3 项已同步；改动已本地提交为 `1ebdc75`（未推送、未发布）；随后纯文档补记本状态并为 v2.0.35。
 
 **第 24 轮（2026-12-26）**：完成 T-13 FancyZones 本体 Rust 重写并纳入发行包（v2.0.33）。要点：
 
@@ -48,8 +48,8 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.34`。
-- 远端：`origin/main` = `c7980a4`（v2.0.30）；本地新增 `e57a6cc`、`12b407c`、`ab5b9c3`、`0f09916`、`fc69468`、`a625c42`（v2.0.33）与 v2.0.34 工作区改动尚未推送；最新 tag / GitHub Release = `v2.0.28`（id `498129013`），含 Windows/Linux 四平台归档、`SHA256SUMS.txt`（518 字节）与手动上传的旧 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.35`。
+- 远端：`origin/main` = `c7980a4`（v2.0.30）；本地新增 `e57a6cc`、`12b407c`、`ab5b9c3`、`0f09916`、`fc69468`、`a625c42`（v2.0.33）与 `1ebdc75`（v2.0.34）均尚未推送；最新 tag / GitHub Release = `v2.0.28`（id `498129013`），含 Windows/Linux 四平台归档、`SHA256SUMS.txt`（518 字节）与手动上传的旧 `fancyzones-standalone.zip`（87,918,421 字节，sha256 `c85985b1…`）。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空；受阻项为 T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 已编码完成并进入发行包，拖拽覆盖层/高亮/吸附与键盘吸附的人工桌面交互待用户确认。
 
