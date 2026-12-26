@@ -27,6 +27,10 @@ pub(super) unsafe extern "system" fn scroll_proc(
 
     match msg {
         WM_VSCROLL => {
+            // lparam 非空表示来自子控件（列表/多行编辑）的滚动条，不是容器自身，不能替它滚页面
+            if lparam.0 != 0 {
+                return DefWindowProcW(hwnd, msg, wparam, lparam);
+            }
             let code = (wparam.0 & 0xFFFF) as i32;
             let line = form.px(28);
             let page = form.view_h;

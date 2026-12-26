@@ -75,3 +75,25 @@ fn parse_color_handles_formats() {
     assert_eq!(parse_color("aabbcc", (0, 0, 0)), (0xaa, 0xbb, 0xcc));
     assert_eq!(parse_color("#12", (1, 2, 3)), (1, 2, 3));
 }
+
+#[test]
+fn try_load_rejects_corrupt_settings() {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("fz-settings-test-{}-{nanos}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("settings.json");
+    std::fs::write(
+        &file,
+        r#"{"properties":{"fancyzones_shiftDrag":{"value":false}}}"#,
+    )
+    .unwrap();
+    let loaded = Settings::try_load_from(&file).expect("valid settings should load");
+    assert!(!loaded.shift_drag);
+    // 主文件截断且无可用备份：热加载必须拒收，而不是把默认设置套进来
+    std::fs::write(&file, r#"{"properties":{"fancyzones_sh"#).unwrap();
+    assert!(Settings::try_load_from(&file).is_none());
+    let _ = std::fs::remove_dir_all(dir);
+}

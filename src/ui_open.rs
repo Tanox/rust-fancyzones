@@ -127,13 +127,14 @@ pub fn open() -> bool {
     let form = unsafe { &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Form) };
     form.build();
 
-    // 滑块拦下滚轮，否则滚动面板时会误改不透明度
+    // 子类化滑块拦下滚轮，否则滚动面板时会误改不透明度：
+    // 旧窗口过程存进 GWLP_USERDATA，真正的替换写入 GWLP_WNDPROC
     unsafe {
-        let old = GetWindowLongPtrW(form.track, GWLP_USERDATA);
-        let _ = old;
+        let old = GetWindowLongPtrW(form.track, GWLP_WNDPROC);
+        SetWindowLongPtrW(form.track, GWLP_USERDATA, old);
         SetWindowLongPtrW(
             form.track,
-            GWLP_USERDATA,
+            GWLP_WNDPROC,
             track_proc as *const () as usize as isize,
         );
     }

@@ -14,7 +14,22 @@ use super::widgets::{insert_row, window_text};
 use super::Form;
 
 impl Form {
-    pub(super) fn save(&mut self) {
+    /// 保存面板设置；返回 `false` 表示未落盘（热键冲突或写盘失败），关闭窗口时据此保留窗口。
+    pub(super) fn save(&mut self) -> bool {
+        // 先做热键冲突预检，通过后才改内存 Store，避免拒绝保存时内存与磁盘分叉
+        let hotkey = hotkey_get(self.hotkey_box);
+        let current_hotkey = self.store.get_hotkey("fancyzones_editor_hotkey");
+        if let Err(conflict) = crate::hotkey_probe::check_change(&current_hotkey, &hotkey) {
+            let _guard = crate::reentry::ModalGuard::enter();
+            p::msg(
+                Some(self.hwnd),
+                &conflict,
+                i18n::t("app_title"),
+                MB_OK | MB_ICONWARNING,
+            );
+            return false;
+        }
+
         for (id, hwnd) in &self.toggles {
             let checked = w32::send(*hwnd, BM_GETCHECK, 0, 0) == w32::BST_CHECKED_VALUE;
             self.store.set_bool(id, checked);
@@ -40,18 +55,6 @@ impl Form {
         let pos = w32::send(self.track, w32::TBM_GETPOS, 0, 0) as i32;
         self.store.set_int("fancyzones_highlight_opacity", pos);
 
-        let hotkey = hotkey_get(self.hotkey_box);
-        let current_hotkey = self.store.get_hotkey("fancyzones_editor_hotkey");
-        if let Err(conflict) = crate::hotkey_probe::check_change(&current_hotkey, &hotkey) {
-            let _guard = crate::reentry::ModalGuard::enter();
-            p::msg(
-                Some(self.hwnd),
-                &conflict,
-                i18n::t("app_title"),
-                MB_OK | MB_ICONWARNING,
-            );
-            return;
-        }
         if hotkey.code != 0 {
             self.store.set_hotkey("fancyzones_editor_hotkey", &hotkey);
         }
@@ -74,6 +77,7 @@ impl Form {
                     i18n::t("app_title"),
                     MB_OK | MB_ICONINFORMATION,
                 );
+                true
             }
             Err(err) => {
                 let _guard = crate::reentry::ModalGuard::enter();
@@ -83,6 +87,7 @@ impl Form {
                     i18n::t("app_title"),
                     MB_OK | MB_ICONERROR,
                 );
+                false
             }
         }
     }

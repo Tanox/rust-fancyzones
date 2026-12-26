@@ -50,6 +50,20 @@ fn corrupt_main_recovers_from_backup() {
     assert!(store.load_error().is_none());
     assert_eq!(store.get_int("fancyzones_highlight_opacity", 50), 30);
     assert_eq!(fs::read_to_string(&file).unwrap(), good);
+    // 恢复写回走校验覆盖：不改动备份、不残留临时文件
+    assert_eq!(fs::read_to_string(&bak).unwrap(), good);
+    assert!(!PathBuf::from(format!("{}.tmp", file.display())).exists());
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn replace_verified_writes_and_cleans_tmp() {
+    let dir = temp_dir("replace");
+    let file = dir.join("settings.json");
+    replace_verified(&file, "first").unwrap();
+    replace_verified(&file, "second").unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), "second");
+    assert!(!PathBuf::from(format!("{}.tmp", file.display())).exists());
     let _ = fs::remove_dir_all(dir);
 }
 

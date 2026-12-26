@@ -173,3 +173,19 @@ static TRANSPARENCY: OnceLock<Mutex<HashMap<isize, isize>>> = OnceLock::new();
 fn transparency_map() -> &'static Mutex<HashMap<isize, isize>> {
     TRANSPARENCY.get_or_init(|| Mutex::new(HashMap::new()))
 }
+
+/// 窗口销毁时清除它的尺寸与透明记录（句柄可能被系统复用，留着会污染新窗口）。
+pub fn forget_window(hwnd_raw: isize) {
+    restore_map()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&hwnd_raw);
+    transparency_map()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&hwnd_raw);
+}
+
+#[cfg(test)]
+#[path = "window_move_tests.rs"]
+mod tests;

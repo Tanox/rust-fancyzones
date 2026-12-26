@@ -25,7 +25,11 @@ impl Settings {
 
     /// 热加载用：配置主文件与备份都读不出来时返回 `None`，保留现有设置不被默认值覆盖。
     pub fn try_load() -> Option<Self> {
-        let store = Store::load();
+        Self::try_load_from(&crate::store::settings_file())
+    }
+
+    pub(crate) fn try_load_from(file: &std::path::Path) -> Option<Self> {
+        let store = Store::load_from(file);
         if store.load_error().is_some() {
             return None;
         }

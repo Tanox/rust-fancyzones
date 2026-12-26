@@ -9,8 +9,8 @@ use crate::hotkey::Hotkey;
 
 #[path = "store_io.rs"]
 mod store_io;
-use store_io::write_verified;
 pub(crate) use store_io::replace_verified;
+use store_io::write_verified;
 #[path = "store_read.rs"]
 mod store_read;
 #[cfg(test)]
@@ -40,7 +40,7 @@ impl Store {
         self.load_error.as_deref()
     }
 
-    fn load_from(file: &Path) -> Self {
+    pub(crate) fn load_from(file: &Path) -> Self {
         match fs::read_to_string(file) {
             Ok(text) => match Self::from_text(&text) {
                 Some(store) => store,

@@ -45,6 +45,20 @@ pub(super) fn page_groups(page: usize) -> &'static [usize] {
     PAGES.get(page).map(|def| def.groups).unwrap_or(&[])
 }
 
+/// 把滚动偏移钳制在当前页可用范围内。
+pub(super) fn clamp_scroll(scroll: i32, content_h: i32, view_h: i32) -> i32 {
+    scroll.clamp(0, (content_h - view_h).max(0))
+}
+
+/// 按 DPI 比例换算滚动偏移。
+fn scale_scroll(value: i32, old_dpi: u32, new_dpi: u32) -> i32 {
+    if old_dpi == 0 || old_dpi == new_dpi {
+        return value.max(0);
+    }
+    let scaled = i64::from(value) * i64::from(new_dpi) / i64::from(old_dpi);
+    scaled.clamp(0, i64::from(i32::MAX)) as i32
+}
+
 impl Form {
     /// 创建页签控件并插入各页标题。
     pub(super) fn create_tab_control(&mut self, inst: HINSTANCE) {
@@ -72,7 +86,7 @@ impl Form {
         self.tab = tab;
     }
 
-    /// 切换到指定标签页：记住旧页滚动位置，按新页内容重排。
+    /// 切换到指定标签页：记住旧页滚动位置，按新页内容重排（`layout` 内会按新页高度钳制）。
     pub(super) fn select_tab(&mut self, index: usize) {
         if index >= PAGES.len() || index == self.tab_index {
             return;
@@ -84,5 +98,39 @@ impl Form {
         unsafe {
             let _ = SetFocus(Some(self.tab));
         }
+    }
+
+    /// DPI 变化时按比例换算滚动位置（`layout` 随后会再钳制一次）。
+    pub(super) fn rescale_scroll(&mut self, old_dpi: u32, new_dpi: u32) {
+        self.scroll_y = scale_scroll(self.scroll_y, old_dpi, new_dpi);
+        for slot in &mut self.tab_scroll {
+            *slot = scale_scroll(*slot, old_dpi, new_dpi);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clamp_scroll_bounds_short_and_long_pages() {
+        // 内容比视口短：只能停在顶部
+        assert_eq!(clamp_scroll(112, 300, 500), 0);
+        // 切换页后旧滚动值超过新页最大偏移：钳到最大
+        assert_eq!(clamp_scroll(400, 562, 462), 100);
+        // 非法负值归零
+        assert_eq!(clamp_scroll(-20, 900, 400), 0);
+        // 范围内保持
+        assert_eq!(clamp_scroll(56, 900, 400), 56);
+    }
+
+    #[test]
+    fn scale_scroll_follows_dpi_change() {
+        assert_eq!(scale_scroll(100, 96, 144), 150);
+        assert_eq!(scale_scroll(150, 144, 96), 100);
+        assert_eq!(scale_scroll(77, 96, 96), 77);
+        assert_eq!(scale_scroll(-5, 96, 144), 0);
+        assert_eq!(scale_scroll(50, 0, 144), 50);
     }
 }

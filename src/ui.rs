@@ -157,6 +157,8 @@ mod form_color;
 mod form_hotkey_field;
 #[path = "ui_form_layout.rs"]
 mod form_layout;
+#[path = "ui_form_layout_paint.rs"]
+mod form_layout_paint;
 #[path = "ui_form_panes.rs"]
 mod form_panes;
 #[path = "ui_form_rows.rs"]

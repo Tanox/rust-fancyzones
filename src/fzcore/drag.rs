@@ -157,6 +157,11 @@ pub fn on_movesize_end(hwnd_raw: isize) {
 
 /// 被拖窗口在拖拽中被销毁（`EVENT_OBJECT_DESTROY`）：中止吸附并清理。
 pub fn on_destroy(hwnd_raw: isize) {
+    // 无条件清理该句柄的全局记录：系统会复用 HWND，残留记录会污染新窗口
+    window::forget_window(hwnd_raw);
+    state::with(|s| {
+        s.snapped.remove(&hwnd_raw);
+    });
     let mut guard = drag().lock().unwrap_or_else(|e| e.into_inner());
     let matches = matches!(guard.as_ref(), Some(s) if s.hwnd == hwnd_raw);
     if matches {

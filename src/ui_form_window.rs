@@ -45,8 +45,10 @@ pub(super) unsafe extern "system" fn form_proc(
             LRESULT(0)
         }
         WM_DPICHANGED => {
+            let old_dpi = form.dpi;
             form.dpi = (wparam.0 & 0xFFFF) as u32;
             form.scale = form.dpi as f32 / 96.0;
+            form.rescale_scroll(old_dpi, form.dpi);
             form.restyle();
             let rect = &*(lparam.0 as *const RECT);
             let _ = SetWindowPos(
@@ -74,7 +76,7 @@ pub(super) unsafe extern "system" fn form_proc(
             let id = wparam.0 & 0xFFFF;
             let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
             if id == ID_SAVE {
-                form.save();
+                let _ = form.save();
             } else if id == ID_CLOSE {
                 SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0)));
             } else if id == ID_CHECK_UPDATE {
@@ -159,8 +161,9 @@ pub(super) unsafe extern "system" fn form_proc(
             if answer == IDCANCEL {
                 return LRESULT(0);
             }
-            if answer == IDYES {
-                form.save();
+            if answer == IDYES && !form.save() {
+                // 保存失败（热键冲突/写盘失败）不销毁窗口，保留未保存内容供用户处理
+                return LRESULT(0);
             }
             let _ = DestroyWindow(hwnd);
             LRESULT(0)

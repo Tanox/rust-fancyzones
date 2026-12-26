@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-use crate::json_util::{number, read_array, text};
+use crate::json_util::{number, read_array_checked, text};
 
 use super::applied::{load_entries, AppliedEntry};
 use super::settings::Settings;
@@ -27,18 +27,24 @@ pub struct CoreState {
 static STATE: OnceLock<Mutex<CoreState>> = OnceLock::new();
 
 pub fn load_layout_hotkeys() -> Vec<(i32, String)> {
-    read_array("layout-hotkeys.json", "layout-hotkeys")
-        .iter()
-        .filter_map(|node| {
-            let key = number(node.get("key"), 0);
-            let uuid = text(node.get("layout-id"));
-            if key == 0 || uuid.is_empty() {
-                None
-            } else {
-                Some((key, uuid))
-            }
-        })
-        .collect()
+    try_load_layout_hotkeys().unwrap_or_default()
+}
+
+fn try_load_layout_hotkeys() -> Option<Vec<(i32, String)>> {
+    Some(
+        read_array_checked("layout-hotkeys.json", "layout-hotkeys")?
+            .iter()
+            .filter_map(|node| {
+                let key = number(node.get("key"), 0);
+                let uuid = text(node.get("layout-id"));
+                if key == 0 || uuid.is_empty() {
+                    None
+                } else {
+                    Some((key, uuid))
+                }
+            })
+            .collect(),
+    )
 }
 
 fn init() -> CoreState {
@@ -57,15 +63,25 @@ pub fn with<T>(f: impl FnOnce(&mut CoreState) -> T) -> T {
 }
 
 pub fn reload_settings() {
-    let settings = Settings::load();
-    with(|s| s.settings = settings);
+    // 主文件与备份都解析失败（如读到写盘半截内容）时保留旧设置，等下一次轮询重试
+    if let Some(settings) = Settings::try_load() {
+        with(|s| s.settings = settings);
+    }
 }
 
 pub fn reload_applied() {
-    let applied = load_entries();
-    let hotkeys = load_layout_hotkeys();
+    // 各文件独立判断：解析失败的跳过更新，其余照常刷新
+    let applied = super::applied::try_load_entries();
+    let hotkeys = try_load_layout_hotkeys();
+    if applied.is_none() && hotkeys.is_none() {
+        return;
+    }
     with(|s| {
-        s.applied = applied;
-        s.layout_hotkeys = hotkeys;
+        if let Some(applied) = applied {
+            s.applied = applied;
+        }
+        if let Some(hotkeys) = hotkeys {
+            s.layout_hotkeys = hotkeys;
+        }
     });
 }
