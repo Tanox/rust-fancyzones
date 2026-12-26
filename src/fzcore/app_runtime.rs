@@ -131,6 +131,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
     }
     let data = &mut *ptr;
     match msg {
+        // 低层键盘钩子只投递消息，重 I/O 与窗口操作在此异步执行
+        m if m == keyboard::WM_APP_KB_KEY => {
+            keyboard::on_key_message(wparam.0 as u32, lparam.0 as u32);
+            LRESULT(0)
+        }
         WM_TIMER if wparam.0 == TIMER_WATCH => {
             if data.watcher.poll() {
                 log("配置已重载");

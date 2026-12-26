@@ -1,6 +1,7 @@
-﻿# 组装 Windows 发布归档（仅外壳）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
+﻿# 组装 Windows 完整独立版归档：FancyZonesTray-v<版本>-windows-<x64|arm64>-standalone.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
-# 归档内容：FancyZonesTray.exe + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp\package\。
+# 归档内容：FancyZonesTray.exe + FancyZonesCore.exe + LICENSE + THIRD-PARTY-NOTICES.md，
+# 中转目录用 .tmp\package\；两枚二进制是 update::validate_payload 的必需文件。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
     [string]$Version = ''
@@ -28,16 +29,20 @@ if (-not $Version) {
 }
 
 $bin = Join-Path $root "target\$Target\release\fancyzones-tray.exe"
-if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) {
-    throw "缺少编译产物：$bin（先运行 cargo build --release --locked --target $Target）"
+$core = Join-Path $root "target\$Target\release\fancyzones-core.exe"
+foreach ($item in @($bin, $core)) {
+    if (-not (Test-Path -LiteralPath $item -PathType Leaf)) {
+        throw "缺少编译产物：$item（先运行 cargo build --release --locked --target $Target）"
+    }
 }
 
-$name = "FancyZonesTray-v$Version-windows-$arch"
+$name = "FancyZonesTray-v$Version-windows-$arch-standalone"
 $stage = Join-Path $root ".tmp\package\$Target"
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-# crate 名是 fancyzones-tray，对外仍叫 FancyZonesTray.exe（与 build.ps1 / 自启快捷方式一致）
+# crate 名是 fancyzones-tray / fancyzones-core，对外仍叫 FancyZonesTray.exe / FancyZonesCore.exe
 Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'FancyZonesTray.exe') -Force
+Copy-Item -LiteralPath $core -Destination (Join-Path $stage 'FancyZonesCore.exe') -Force
 foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     $src = Join-Path $root $doc
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "缺少合规文件：$src" }

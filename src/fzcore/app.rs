@@ -116,7 +116,7 @@ pub fn run(args: &[String]) -> i32 {
             0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         );
-        let keyboard_ok = keyboard::install();
+        let keyboard_ok = keyboard::install(hwnd);
         log(&format!(
             "启动 version={} keyboard_hook={} move_hook={}",
             env!("CARGO_PKG_VERSION"),
