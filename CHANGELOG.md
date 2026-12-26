@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.23] - 2026-12-26
+
+### 变更
+
+- 记录 tag `v2.0.22` 工作流结果（run `51904112490`）：`Version`、`Check (ubuntu-latest)`、`Check (windows-latest)`、`Build (x86_64-pc-windows-msvc)`、`Build (aarch64-pc-windows-msvc)`、`Build (x86_64-unknown-linux-gnu)`、**`Build (aarch64-unknown-linux-gnu)` 成功**（Linux ARM64 交叉依赖修复已验证）；`Build (aarch64-apple-darwin)`、`Build (x86_64-apple-darwin)`、`Check (macos-latest)` 排队约 20 分钟后因 GitHub hosted runner 容量不足被 `cancelled`（注解「The job was not acquired by Runner of type hosted even after multiple attempts / Due to capacity constraints…」），故 `Release` 作业 `skipped`、未生成 v2.0.22 Release；macOS 链接修复仍待 macOS 真机或 CI 获得 runner 验证。纯文档改动，无代码变更。
+
 ## [2.0.22] - 2026-12-26
 
 ### 修复
