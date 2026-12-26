@@ -5,12 +5,13 @@
 
 ## 未完成
 
-无。本机可完成的 T-13 已收入已完成区；拖拽覆盖层与键盘吸附的人工桌面交互验收待用户在真机确认。受阻项见下。
+无。T-14 已收入已完成区；T-13 的拖拽覆盖层与键盘吸附人工桌面交互验收待用户在真机确认。受阻项见下。
 
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **T-14 命令行 `--sethotkey` 接入热键冲突预检**（2026-12-26，v2.0.34，T-2 遗留）：`src\cli.rs` 的 `--sethotkey` 在写入 `settings.json` 前调用 `hotkey_probe::check_change` 试注册（与当前配置相同放行），被占用时输出 `hotkey_conflict` 提示且不保存（`#[cfg(windows)]`）；`cli.rs` 新增 2 个单元测试。验证：fmt / clippy `-D warnings` / test（23+34=57 passed）；`.tmp` 配置副本端到端——外部进程占用 `Win+Ctrl+Alt+Shift+F9` 时被拒绝且 `settings.json` 哈希未变，同当前组合 `Win+Shift+反引号` 与空闲组合 `Win+Ctrl+Alt+F10` 正常保存。
 - **T-13 FancyZones 主程序（本体）Rust 完全重构并纳入发行包**（2026-12-26，v2.0.33）：新增 `fancyzones-core` 第二二进制（`src\bin\fancyzones_core.rs` + `src\fzcore\` 18 个 `.rs` 文件，产物 `FancyZonesCore.exe`），实现单实例/父进程监控/消息循环、设置模型、显示器与工作区、分区像素几何（含 priority-grid 1–11 预定义与 spacing）、400ms 配置热加载、GDI 覆盖层、拖拽吸附、低层键盘钩子与热键、`editor-parameters.json` 与编辑器拉起、诊断 `--version`/`--dump-zones`/`--zone-at`；托盘/更新/`build.ps1` 切换到 `FancyZonesCore.exe` 并移除发行包内 `PowerToys.FancyZones.exe`；文档与许可同步。验证：fmt / clippy `-D warnings` / test（23+32 passed）、`.tmp` 隔离副本诊断/单实例/热加载/托盘拉起/模拟编辑器热键、真实配置哈希未变、`app\` 214.7 MB / 646 文件与 zip 清单核对通过；拖拽覆盖层与键盘吸附的人工桌面交互待用户确认。
 
 - **应用内检查更新与在线安装**（2026-12-26，v2.0.26–v2.0.28）：`src\update\` 共享核心（版本比较、GitHub Release 解析与平台资产选择、强制 SHA256 校验、WinHTTP/curl 下载、安全解压、`--check-update` / `--update` / `--apply-update`、Windows 更新助手目录替换与回滚、macOS/Linux 原子替换可执行文件）、Windows 更新确认与进度窗口、托盘「检查更新…」、启动 3 秒后静默检查（气泡）与设置面板「检查更新」按钮、四语言词条。Windows 只认完整独立版 `fancyzones-standalone.zip`；校验值缺失即中止。验证：`cargo fmt --check`、`clippy --locked --all-targets -- -D warnings`、`cargo test --locked`（32 passed）、本地 HTTP 模拟源端到端（302 重定向、校验失败/缺失、恶意路径拒绝、临时目录清理）；`v2.0.28` Release 已发布。
@@ -21,7 +22,7 @@
 - **T-5 补齐剩余设置项**（2026-12-25，v2.0.16）：接入 `docs\settings-reference.md` 中 14 个未接入项（2 开关、5 取色器、5 整数输入等），面板达 25 开关 / 6 取色器 / 5 整数输入；修复 `scroll_proc` 未转发子控件通知导致的取色、套用、列表与脏标记失效。
 - **T-4 托盘与设置面板多语言**（2026-12-25，v2.0.15）：新增 `src\i18n\`（简中/繁中/英文/日文，LANGID 检测、`FANCYZONES_LANG` 覆盖、缺失回退简中，四语言键集一致性测试）。
 - **修复进程名匹配缺陷**（2026-12-25，v2.0.14）：`exe_name_matches` 兼容带/不带 `.exe` 与大小写，进程查找与结束共用。
-- **T-2 编辑器热键冲突预检**（2026-12-25，v2.0.13）：新增 `src\hotkey_probe.rs`，面板保存前试注册检测占用并拒绝保存；命令行 `--sethotkey` 尚未接入（见 `docs\roadmap.md` 待做 3 遗留）。
+- **T-2 编辑器热键冲突预检**（2026-12-25，v2.0.13）：新增 `src\hotkey_probe.rs`，面板保存前试注册检测占用并拒绝保存；命令行 `--sethotkey` 已于 v2.0.34 补齐（T-14）。
 - **T-9 跨平台第一阶段**（2026-12-25，v2.0.8）：新增 `platform\` / `backend\` / `cross_platform.rs` 平台分层与共享 CLI，Windows 行为不变。
 - **T-8 临时文件管理规范**（2026-12-25）：统一 `.tmp\` 入口与 `docs\temp-files.md`，`build.ps1 -CleanTmp`，`.gitignore` 忽略。
 - **T-7 外壳 Rust 重写**（2026-12-25）：C#/WinForms 外壳改为 Rust + 原生 Win32，零新依赖、免 .NET 运行时；旧 C# 代码已按用户确认删除。

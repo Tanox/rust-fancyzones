@@ -6,6 +6,22 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.34] - 2026-12-26
+
+### 修复
+
+- **命令行 `--sethotkey` 接入热键冲突预检（T-14，T-2 遗留）**：`src\cli.rs` 在写入 `settings.json` 前调用 `hotkey_probe::check_change` 试注册（与当前配置相同放行）；组合键被系统或其他程序占用时输出 `hotkey_conflict` 冲突提示并直接返回，不再保存配置。仅 Windows 生效（`#[cfg(windows)]`）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`：本体二进制 23 passed + 托盘二进制 34 passed（合计 57，新增 2 个 `--sethotkey` 预检测试）。
+- `.tmp` 配置副本端到端：外部进程 `RegisterHotKey` 占用 `Win+Ctrl+Alt+Shift+F9` 时 `--sethotkey win+ctrl+alt+shift+F9` 输出冲突提示（`编辑器的热键 ... 已被系统或其他程序占用，设置未保存`），`settings.json` SHA-256 与操作前一致；`--sethotkey win+shift+192`（与当前配置相同）正常保存；`--sethotkey win+ctrl+alt+F10`（空闲组合）保存成功（写入 `code=121`）。
+- `cargo build --release --offline --locked` 成功；`app\FancyZonesTray.exe` 452,096 字节、`app\FancyZonesCore.exe` 335,872 字节，`app\` 646 个文件 / 214.7 MB（本次因工具沙箱禁止从 Bash 调用 PowerShell，未直接运行 `build.ps1`，按脚本同样步骤复制产物并重建 `dist\fancyzones-standalone.zip`，90,429,795 字节，646 条目）。
+
+### 变更
+
+- 版本号 2.0.33 → 2.0.34（`Cargo.toml` / `Cargo.lock`）。
+
 ## [2.0.33] - 2026-12-26
 
 ### 新增

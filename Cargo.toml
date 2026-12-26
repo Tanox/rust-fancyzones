@@ -1,6 +1,6 @@
 [package]
 name = "fancyzones-tray"
-version = "2.0.33"
+version = "2.0.34"
 edition = "2021"
 description = "FancyZones 独立版：托盘宿主、设置面板与本体（Rust 重构版）"
 license = "MIT"
