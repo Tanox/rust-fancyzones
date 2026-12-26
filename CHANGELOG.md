@@ -6,6 +6,12 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.30] - 2026-12-26
+
+### 变更
+
+- 同步当前体积口径（纯文档）：托盘 `FancyZonesTray.exe` 451,584 字节（约 441 KB，含自动更新功能）、`app\` 运行目录 215.5 MB / 646 文件、`dist\fancyzones-standalone.zip` 87,918,421 字节；更新 README、`docs\architecture.md`、`docs\roadmap.md`、`docs\STATE.md` 基线与现状描述（历史变更记录保留原值）。
+
 ## [2.0.29] - 2026-12-26
 
 ### 变更

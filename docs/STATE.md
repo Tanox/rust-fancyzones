@@ -4,6 +4,8 @@
 
 ## 上轮停在哪
 
+**第 21 轮（2026-12-26）**：同步文档中的当前体积口径（v2.0.30，纯文档）。按用户选择更新：托盘 `FancyZonesTray.exe` 451,584 字节（约 441 KB，含自动更新功能）、`app\` 215.5 MB / 646 文件、`dist\fancyzones-standalone.zip` 87,918,421 字节；更新 README 开头/已知限制、`docs\architecture.md` 开头、`docs\roadmap.md` 第 1 项与当前现状、`docs\STATE.md` 基线表（历史轮次记录不改）。
+
 **第 20 轮（2026-12-26）**：修复非 Windows 平台更新测试并重新发布（v2.0.28）。要点：
 
 - tag `v2.0.27`（`5e643dd`）CI：`Version`、`Check (windows-latest)`、Windows 双架构、Linux 双架构全部成功，`Check (ubuntu-latest)`（job `160495819213`）在 `cargo test` 阶段失败——`update::feed::tests::parses_release_and_selects_asset` 硬编码断言选中 `fancyzones-standalone.zip`，Linux 上按平台期望 `FancyZonesTray-v9.9.9-linux-x64.tar.gz`；`Release` skipped、无 v2.0.27 Release；macOS 作业仍排队（非阻塞设计生效：未拖住 Release 判定，但 Linux 测试失败阻断了）。
@@ -173,8 +175,8 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.4 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 约 87,848,117–87,848,125 字节（83.8 MB，随重建时间戳略有差异） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 约 293 KB（300,032 字节），单文件，不需要 .NET 运行时 |
+| 构建 | `.\build.ps1 -NoZip -NoRestart` 成功，`app\` 215.5 MB / 646 个文件（自 v2.0.20 起编辑器自带 .NET 运行时，含 LICENSE、THIRD-PARTY-NOTICES.md）；`build.ps1 -NoRestart` 打 `dist\fancyzones-standalone.zip` 约 87,918,421 字节（83.8 MB，v2.0.28 重建实测；随重建时间戳略有差异） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 约 441 KB（451,584 字节，含自动更新功能），单文件，不需要 .NET 运行时 |
 | 源码位置 | `src\` 55 个 `.rs` 模块（共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`layout_apply.rs`、`ids.rs`、`macos\`、`zone_geometry\`、`layout_assignments\`、Windows 专用 `hotkey_probe.rs` / `platform\win_process.rs` / `i18n\`）；旧 C# 实现已删除 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（已包含 T-5 的 14 个键；写回保持 43 不变，少于 43 说明写坏了） |
