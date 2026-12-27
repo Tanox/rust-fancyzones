@@ -15,7 +15,7 @@
 
 ### 验证
 
-- 本地 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（72 passed）；CI 复核结果随后补记。
+- 本地 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（72 passed）；CI 运行 `52123067003`：`Check (windows-latest)` / `Check (ubuntu-latest)` / 4 个平台 Build / `Release` 全成功，创建 Release id `499642544`；本机上传 `FancyZonesTray-v2.0.46-windows-x64-standalone.zip`（87,616,621 字节，SHA256 `b85d2910cb34dfa1501cc7dcd1cd27a5324cf6cc8400dca98d5426b3dfa4d909`）并追加进 `SHA256SUMS.txt`（542 字节）；`build.ps1 -NoRestart` 冒烟：`FancyZonesCore 2.0.46`、`--set` 白名单拒绝未知键与热键键。`v2.0.45` tag 的 CI 失败、无 Release，已由本版替代。
 
 ## [2.0.45] - 2026-12-27
 

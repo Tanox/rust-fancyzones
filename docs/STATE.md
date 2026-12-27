@@ -9,7 +9,8 @@
 - 推送 `main` = `755ccaf` 与 `v2.0.45` tag 后 CI 运行 `52122427651`：`Version` / `Check (ubuntu-latest)`（含 Unix curl 协议参数与 0700 分支）/ 4 个 Build 均成功；`Check (windows-latest)` 的 `Test` 步骤失败：`update::install_win::tests::helper_args_are_validated` 断言 `same_path(&parsed.new_dir, &f.parent.join(".FancyZonesTray-new-1234"))` 不成立，`Release` 被跳过。
 - 根因：Windows Runner 临时目录含符号链接/重解析点，`canonical_clean` 解析出真实路径，而测试期望路径未规范化（本机无该重解析点，72 passed 未复现）。生产路径校验逻辑正确，仅测试断言不稳。
 - 修复：`helper_args::canonical_clean` 改为 `pub(super)`；`install_win_tests.rs` 对期望路径同样调用 `canonical_clean` 再比较，并附 `parsed`/`expected` 诊断信息。
-- 本地验证：fmt / clippy `-D warnings` / test（72 passed）；升版 `2.0.46`（`Cargo.toml` / `Cargo.lock` / `app.manifest`）；待打包、删除失败的 `v2.0.45` tag、推送并打 `v2.0.46` tag 发布。
+- 本地验证：fmt / clippy `-D warnings` / test（72 passed）；升版 `2.0.46`（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。
+- 提交 `d329bc1` 并推送 `main` + `v2.0.46` tag；CI 运行 `52123067003` 全绿（Windows / Ubuntu Check、4 平台 Build、Release），创建 Release id `499642544`；上传 standalone `FancyZonesTray-v2.0.46-windows-x64-standalone.zip`（87,616,621 字节，SHA256 `b85d2910cb34dfa1501cc7dcd1cd27a5324cf6cc8400dca98d5426b3dfa4d909`）并追加进 `SHA256SUMS.txt`（542 字节）；`build.ps1 -NoRestart` 冒烟 `FancyZonesCore 2.0.46` 与 `--set` 白名单通过。`v2.0.45` tag 的 CI 失败、无 Release，保留在远端待清理。
 
 **第 36 轮（2026-12-27）**：P2 安全加固批次（T-25，v2.0.45）。要点：
 
@@ -159,12 +160,13 @@
 | v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见；tag 已推送但 CI Linux Clippy 失败（未发布） |
 | v2.0.43 | T-24 发布阻断修复：`update\mod.rs` 的 `cleanup_temp_later` 再导出改为 `#[cfg(windows)]`，修复 Linux CI Clippy 未使用导入失败 |
 | v2.0.44 | T-13/T-1 隔离配置桌面自动化探针：拖拽覆盖层/透明/吸附、`Win+Right` 键盘吸附、同分区切换、`restoreSize`、布局套用热加载与回滚全部通过（纯验证与文档）；已发布 GitHub Release（id `499309568`，含 standalone 独立版） |
-| v2.0.45 | T-25 P2 安全加固：`--set` 43 键白名单、`icon.rs` 掩码清零、Unix curl 协议限制、更新包校验/解压锁与哈希复核、更新助手参数绑定 + `kill_in_dir`、`WM_DISPLAYCHANGE` 重排 |
+| v2.0.45 | T-25 P2 安全加固：`--set` 43 键白名单、`icon.rs` 掩码清零、Unix curl 协议限制、更新包校验/解压锁与哈希复核、更新助手参数绑定 + `kill_in_dir`、`WM_DISPLAYCHANGE` 重排（CI Windows 测试断言失败，无 Release） |
+| v2.0.46 | 修复 Windows Runner 临时目录重解析点导致的 `helper_args_are_validated` 断言不稳；CI 全绿并发布 Release（id `499642544`，含 standalone） |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.44`（`app.manifest` = `2.0.44.0`）。
-- 远端：`origin/main` 已推送至 `72385f1`（v2.0.44 代码提交：v2.0.43 修复 + v2.0.44 探针记录；本行状态补记提交随后仅追加文档）。最新 tag / GitHub Release = `v2.0.44`（Release id `499309568`，资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.44-windows-x64-standalone.zip` 87,615,092 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42` tag 仍在 `08a4483`（CI Linux Clippy 失败、无 Release）；`v2.0.43` 标签曾误指 `72385f1`，已删除并改发 `v2.0.44`。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.46`（`app.manifest` = `2.0.46.0`）。
+- 远端：`origin/main` 已推送至 `d329bc1`（v2.0.46 代码提交；本行状态补记提交随后仅追加文档）。最新 tag / GitHub Release = `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.46-windows-x64-standalone.zip` 87,616,621 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42`、`v2.0.43` 标签已删除；`v2.0.45` tag 的 CI 失败、无 Release，保留在远端待用户决定是否清理。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-23/T-24 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 桌面环境）；T-13 自动化桌面交互已验证，剩覆盖层高亮目视确认待用户确认。
@@ -173,10 +175,10 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.44 已重跑：`build.ps1 -NoRestart` 产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）与 `dist\FancyZonesTray-v2.0.44-windows-x64-standalone.zip`（87,615,092 字节）；CI 产出并发布 Windows x64 CI zip 429,864 字节 / arm64 409,342 字节、Linux x64 tar.gz 244,604 字节 / arm64 231,097 字节（不含编辑器） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 482,816 字节（约 471 KB，v2.0.44 产物；含自动更新与悬浮提示），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.44 产物） |
-| 源码规模 | `src\` v2.0.44 为 139 个 `.rs` / 14,975 行（新增 `ui_tooltip.rs`）；**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 构建 | v2.0.46 已重跑：`build.ps1 -NoRestart` 产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）与 `dist\FancyZonesTray-v2.0.46-windows-x64-standalone.zip`（87,616,621 字节）；CI 发布 Windows x64 CI zip 432,247 字节 / arm64 411,894 字节、Linux x64 tar.gz 245,865 字节 / arm64 232,952 字节（不含编辑器） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 486,400 字节（约 475 KB，v2.0.46 产物；含自动更新、悬浮提示、CLI 键白名单），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.46 产物） |
+| 源码规模 | `src\` v2.0.46 为 141 个 `.rs` / 15,367 行（新增 `settings_keys.rs`、`update/helper_args.rs`）；**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -186,7 +188,7 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 66 passed（v2.0.42 新增 `ui_tooltip::tests` 1；二进制目标 0 个） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 72 passed（v2.0.45 新增 `settings_keys` 3、`curl_protocol_args` 1、`verify_unchanged` 1、`helper_args_bind_names_to_old_pid` 1；二进制目标 0 个） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑
