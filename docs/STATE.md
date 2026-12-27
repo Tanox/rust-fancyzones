@@ -10,7 +10,7 @@
 - 根因：Windows Runner 临时目录含符号链接/重解析点，`canonical_clean` 解析出真实路径，而测试期望路径未规范化（本机无该重解析点，72 passed 未复现）。生产路径校验逻辑正确，仅测试断言不稳。
 - 修复：`helper_args::canonical_clean` 改为 `pub(super)`；`install_win_tests.rs` 对期望路径同样调用 `canonical_clean` 再比较，并附 `parsed`/`expected` 诊断信息。
 - 本地验证：fmt / clippy `-D warnings` / test（72 passed）；升版 `2.0.46`（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。
-- 提交 `d329bc1` 并推送 `main` + `v2.0.46` tag；CI 运行 `52123067003` 全绿（Windows / Ubuntu Check、4 平台 Build、Release），创建 Release id `499642544`；上传 standalone `FancyZonesTray-v2.0.46-windows-x64-standalone.zip`（87,616,621 字节，SHA256 `b85d2910cb34dfa1501cc7dcd1cd27a5324cf6cc8400dca98d5426b3dfa4d909`）并追加进 `SHA256SUMS.txt`（542 字节）；`build.ps1 -NoRestart` 冒烟 `FancyZonesCore 2.0.46` 与 `--set` 白名单通过。`v2.0.45` tag 的 CI 失败、无 Release，保留在远端待清理。
+- 提交 `d329bc1` 并推送 `main` + `v2.0.46` tag；CI 运行 `52123067003` 全绿（Windows / Ubuntu Check、4 平台 Build、Release），创建 Release id `499642544`；上传 standalone `FancyZonesTray-v2.0.46-windows-x64-standalone.zip`（87,616,621 字节，SHA256 `b85d2910cb34dfa1501cc7dcd1cd27a5324cf6cc8400dca98d5426b3dfa4d909`）并追加进 `SHA256SUMS.txt`（542 字节）；`build.ps1 -NoRestart` 冒烟 `FancyZonesCore 2.0.46` 与 `--set` 白名单通过。提交 `f371f27` 补记发布结果并推送 `main`，随后删除失败 `v2.0.45` tag（CI 失败、无 Release）的本地与远端引用。`v2.0.42` / `v2.0.43` / `v2.0.45` 失败标签均已清理。
 
 **第 36 轮（2026-12-27）**：P2 安全加固批次（T-25，v2.0.45）。要点：
 
@@ -166,7 +166,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.46`（`app.manifest` = `2.0.46.0`）。
-- 远端：`origin/main` 已推送至 `d329bc1`（v2.0.46 代码提交；本行状态补记提交随后仅追加文档）。最新 tag / GitHub Release = `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.46-windows-x64-standalone.zip` 87,616,621 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42`、`v2.0.43` 标签已删除；`v2.0.45` tag 的 CI 失败、无 Release，保留在远端待用户决定是否清理。
+- 远端：`origin/main` 已推送至 `f371f27`（v2.0.46 发布补记；v2.0.46 代码提交为 `d329bc1`）。最新 tag / GitHub Release = `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.46-windows-x64-standalone.zip` 87,616,621 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除（本地与远端）。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-23/T-24 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 桌面环境）；T-13 自动化桌面交互已验证，剩覆盖层高亮目视确认待用户确认。
