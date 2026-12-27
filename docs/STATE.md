@@ -4,6 +4,15 @@
 
 ## 上轮停在哪
 
+**第 35 轮（2026-12-27）**：发布 `v2.0.44`（GitHub Release）。要点：
+
+- 阻断：推送 `v2.0.42` tag 后 CI 运行 `52076405197` 的 `Check (ubuntu-latest)` Clippy 报 `unused import: cleanup_temp_later` 失败、`Release` 被跳过；修复见第 33 轮（提交 `fcbdd35`，v2.0.43）。
+- 标签误指：推送 `v2.0.43` tag 时并行会话刚提交 `72385f1`（v2.0.44，仅文档+版本号），标签落在 `72385f1` 致 CI 版本校验失败（run `52077387927`）；经用户选择改为发布最新 `v2.0.44`——删除误指的 `v2.0.43` 标签（远端与本地），`build.ps1 -NoRestart` 重建 2.0.44 产物，在 `72385f1` 重打 `v2.0.44` 并推送（`origin/main` = `72385f1`）。
+- CI：`v2.0.44` 运行 `52077961098`：`Check (ubuntu-latest)` Clippy 通过，`Release` 成功，创建 Release id `499309568`（CI 资产：Windows x64/arm64 zip、Linux x64/arm64 tar.gz、`SHA256SUMS.txt`）。
+- 手动上传：`FancyZonesTray-v2.0.44-windows-x64-standalone.zip`（87,615,092 字节，SHA256 `47621e06e8a5c834c60fc3ff8b401101ac0a859b9e36505bac6cd7dac9565a15`，asset id `951041544`）；删除旧 `SHA256SUMS.txt` 并上传追加 standalone 校验行的新文件（542 字节，asset id `951042400`）。上传端点须用 `uploads.github.com/repos/<owner>/<repo>/releases/<id>/assets?name=...`（`api.github.com` 返回 404）。
+- 冒烟：隔离配置下 `FancyZonesCore.exe --version` = `FancyZonesCore 2.0.44`、`FancyZonesTray.exe --get` 正常（沙箱拦截 `cmd.exe`，改用 `Start-Process -RedirectStandardOutput` 抓输出）。
+- 产物：`app\FancyZonesTray.exe` 482,816 字节、`app\FancyZonesCore.exe` 355,840 字节、`app\` 214.8 MB / 646 文件；`src\` 139 个 `.rs` / 14,975 行。`v2.0.42` tag 保留在 `08a4483`（其 CI 失败，无 Release）。
+
 **第 34 轮（2026-12-27）**：T-13 / T-1 隔离配置桌面交互自动化探针（v2.0.43 → v2.0.44，纯验证与文档）。要点：
 
 - 在 `.tmp\accept\config` 复制真实配置副本（`FANCYZONES_CONFIG_DIR` 隔离，不改真实 `settings.json`），启动 `app\FancyZonesCore.exe`，用 `py -3` + tkinter 测试窗口 + `ctypes` 合成鼠标/键盘输入做端到端探针（脚本已清理）：
@@ -132,12 +141,12 @@
 | v2.0.41 | T-22 P1 可靠性修复：热加载内容指纹与解析失败跳过、`replace_verified` 统一覆盖/恢复、`on_destroy` 清理全局表、滑块子类化槽位修正、保存预检顺序与 `WM_CLOSE` 保留窗口、标签滚动钳制与 DPI 换算、`WM_VSCROLL` lparam 过滤；拆出 `ui_form_layout_paint.rs`，全仓库 ≤200 行 |
 | v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见；tag 已推送但 CI Linux Clippy 失败（未发布） |
 | v2.0.43 | T-24 发布阻断修复：`update\mod.rs` 的 `cleanup_temp_later` 再导出改为 `#[cfg(windows)]`，修复 Linux CI Clippy 未使用导入失败 |
-| v2.0.44 | T-13/T-1 隔离配置桌面自动化探针：拖拽覆盖层/透明/吸附、`Win+Right` 键盘吸附、同分区切换、`restoreSize`、布局套用热加载与回滚全部通过（纯验证与文档） |
+| v2.0.44 | T-13/T-1 隔离配置桌面自动化探针：拖拽覆盖层/透明/吸附、`Win+Right` 键盘吸附、同分区切换、`restoreSize`、布局套用热加载与回滚全部通过（纯验证与文档）；已发布 GitHub Release（id `499309568`，含 standalone 独立版） |
 
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.44`（`app.manifest` = `2.0.44.0`）。
-- 远端：`origin/main` 已推送至 `08a4483`（v2.0.42 文档补记）；tag `v2.0.42` 已推送（指向 `08a4483`），但 CI 运行 `52076405197` 的 `Check (ubuntu-latest)` Clippy 失败、`Release` 作业被跳过，未创建 Release；v2.0.43 修复提交待推送并打 `v2.0.43` tag 发布。最新 GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
+- 远端：`origin/main` = `72385f1`（v2.0.44，已推送）；最新 tag / GitHub Release = `v2.0.44`（Release id `499309568`，资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.44-windows-x64-standalone.zip` 87,615,092 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42` tag 仍在 `08a4483`（CI Linux Clippy 失败、无 Release）；`v2.0.43` 标签曾误指 `72385f1`，已删除并改发 `v2.0.44`。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-23/T-24 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 桌面环境）；T-13 自动化桌面交互已验证，剩覆盖层高亮目视确认待用户确认。
@@ -146,10 +155,10 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.42 已重跑：`build.ps1 -NoRestart`（release 默认 target）产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`dist\FancyZonesTray-v2.0.42-windows-x64-standalone.zip` 87,615,049 字节；`cargo build --release --offline --locked --target x86_64-pc-windows-msvc` + `scripts\package.ps1` 产出 `dist\FancyZonesTray-v2.0.42-windows-x64.zip` 419,848 字节（4 条目，不含编辑器） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 482,816 字节（约 471 KB，v2.0.42 产物；含自动更新与悬浮提示），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.42 产物） |
-| 源码规模 | `src\` v2.0.42 为 139 个 `.rs` / 14,972 行（新增 `ui_tooltip.rs`）；**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 构建 | v2.0.44 已重跑：`build.ps1 -NoRestart` 产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）与 `dist\FancyZonesTray-v2.0.44-windows-x64-standalone.zip`（87,615,092 字节）；CI 产出并发布 Windows x64 CI zip 429,864 字节 / arm64 409,342 字节、Linux x64 tar.gz 244,604 字节 / arm64 231,097 字节（不含编辑器） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 482,816 字节（约 471 KB，v2.0.44 产物；含自动更新与悬浮提示），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.44 产物） |
+| 源码规模 | `src\` v2.0.44 为 139 个 `.rs` / 14,975 行（新增 `ui_tooltip.rs`）；**无文件超过 200 行**（最大 `update\install_win.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -173,7 +182,9 @@
 - **`build.ps1` 必须带 UTF-8 BOM**：Windows PowerShell 5.1 读无 BOM 的 UTF-8 会把中文按 GBK 解析报语法错。
 - **PS 5.1 `Get-ChildItem -LiteralPath ... -Include` 会失效并匹配所有文件**：清理 `*.pdb` 必须用 `-Filter '*.pdb'`（曾因此清空 `app\` 只剩 2 个文件）。
 - **`scripts\package.ps1` 同需 UTF-8 BOM**；`scripts\package.sh` 为 zip/tar.gz 本地打包入口。
-- **纯文档改动也按仓库惯例 bump patch 版本**（`Cargo.toml` / `Cargo.lock` + CHANGELOG 小节），未推送的文档改动不单独打 tag。
+- **纯文档改动也按仓库惯例 bump patch 版本**（`Cargo.toml` / `Cargo.lock` + CHANGELOG 小节），未推送的文档改动不单独打 tag；但发布后的纯文档补记提交（如 v2.0.42 的 `937f50f`/`08a4483`、v2.0.44 补记）沿用惯例不 bump 版本，避免与已发布 tag 版本错位。
+- **打 tag 必须显式指定提交并先核对 HEAD 与版本一致**：并行会话可能在构建期间提交升版（v2.0.43 标签因未指定 commit 落在并行提交 `72385f1`=2.0.44 上，CI 版本校验失败）；用 `git tag -a vX.Y.Z <commit>` 并在推送前 `git rev-parse vX.Y.Z^{commit}` 与 `Cargo.toml` 版本核对。
+- **GitHub 上传 Release 资产用 `uploads.github.com`**：`POST https://uploads.github.com/repos/<owner>/<repo>/releases/<id>/assets?name=<文件名>`（`api.github.com` 上传返回 404）；替换同名资产需先 `DELETE /releases/assets/<id>` 再上传；上传后 API 返回的 `digest`（`sha256:...`）可用于核对本地哈希。
 
 ### CLI 与配置写入
 

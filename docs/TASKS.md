@@ -11,7 +11,7 @@
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
-- **T-24 修复非 Windows 平台 Clippy 阻断发布**（2026-12-26，v2.0.43）：`src\update\mod.rs` 中被 Linux CI 判为未使用导入的 `cleanup_temp_later` 改为 `#[cfg(windows)] pub use`（仅 Windows `tray.rs` 启动时调用）；解决 tag `v2.0.42` 触发 CI 时 `Check (ubuntu-latest)` Clippy 失败导致 `Release` 作业被跳过的问题。验证：本地 fmt / clippy `-D warnings` / test（66 passed）；Linux 由 CI 复核，发布结果随后补记。
+- **T-24 修复非 Windows 平台 Clippy 阻断发布**（2026-12-26，v2.0.43）：`src\update\mod.rs` 中被 Linux CI 判为未使用导入的 `cleanup_temp_later` 改为 `#[cfg(windows)] pub use`（仅 Windows `tray.rs` 启动时调用）；解决 tag `v2.0.42` 触发 CI 时 `Check (ubuntu-latest)` Clippy 失败导致 `Release` 作业被跳过的问题。验证：本地 fmt / clippy `-D warnings` / test（66 passed）；Linux CI 复核通过（`v2.0.44` 运行 `52077961098` 的 `Check (ubuntu-latest)` 成功、`Release` 成功，已随 v2.0.44 发布）。
 
 - **T-23 面板悬浮提示**（2026-12-26，v2.0.42，roadmap 待做 7）：新增 `src\ui_tooltip.rs`，用原生 `tooltips_class32` + `TTF_IDISHWND | TTF_SUBCLASS` 为 25 个开关各挂一条悬浮说明，`TOOLINFO.hwnd` 指向控件父窗口、`TTM_SETMAXTIPWIDTH` 折行；新增四语言 25 条 `tip_*` 词条（`#[rustfmt::skip]` 防折行超 200 行），单测校验开关与词条一一对应；`WM_DESTROY` 销毁提示窗口。验证：fmt / clippy `-D warnings` / test（66 passed）；`.tmp` 隔离配置 UI 探针 `TTM_GETTOOLCOUNT`=25、悬停首个开关提示框可见 382×39。
 

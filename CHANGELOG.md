@@ -16,6 +16,11 @@
 - **验证基线**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（66 passed）。探针仅在 `.tmp\accept\` 隔离配置副本操作合成输入与测试窗口，未触碰真实 `settings.json`；探针脚本已清理。
 - **仍待人工确认**：覆盖层高亮随光标切换的目视观感、换分辨率/显示接口后再套一次布局。
 
+### 发布
+
+- `v2.0.44` 已发布 GitHub Release（id `499309568`）：CI 产出 Windows x64/arm64 zip、Linux x64/arm64 tar.gz 与 `SHA256SUMS.txt`（Linux Clippy 门禁通过）；本机上传完整独立版 `FancyZonesTray-v2.0.44-windows-x64-standalone.zip`（87,615,092 字节，SHA256 `47621e06e8a5c834c60fc3ff8b401101ac0a859b9e36505bac6cd7dac9565a15`）并追加进 `SHA256SUMS.txt`。
+- `v2.0.42` tag 对应提交的 CI 因 Linux Clippy 未通过未产生 Release；误指 `2.0.44` 提交的 `v2.0.43` 标签已删除。v2.0.37–v2.0.43 的全部变更随本次 `v2.0.44` 发布交付。
+
 ## [2.0.43] - 2026-12-26
 
 ### 修复（发布阻断：Linux CI Clippy 失败导致 Release 跳过）
