@@ -4,6 +4,14 @@
 
 ## 上轮停在哪
 
+**第 33 轮（2026-12-26）**：发布阻断修复（T-24，v2.0.42 → v2.0.43）。要点：
+
+- 推送 `v2.0.42` tag（远端 `v2.0.42 -> v2.0.42`，指向 `08a4483`）后 CI 运行 `52076405197`：`Version` 成功，`Check (windows-latest)` 与 4 个 build（Windows x64/arm64、Linux x64/arm64）成功，`Audit dependencies` 成功；`Check (ubuntu-latest)` 在 Clippy 步骤失败（`error: unused import: cleanup_temp_later`，仅 1 个错误），`Release` 被跳过（skipped）；macOS 作业仍在排队。
+- 根因：`src\update\mod.rs` 的 `pub use workdir::{cleanup_temp_later, new_workdir};` 中 `cleanup_temp_later` 仅 Windows `tray.rs` 启动时调用，Linux 编译时 re-export 成为未使用导入（`-D warnings` 下报错）。
+- 修复：`src\update\mod.rs` 改为 `pub use workdir::new_workdir;` + `#[cfg(windows)] pub use workdir::cleanup_temp_later;`（`workdir.rs` 保留函数与非 Windows `allow(dead_code)`）。
+- 验证：本地 Windows `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（66 passed）；本机未安装 Linux target，Linux Clippy 由 CI 复核。
+- 版本升至 `2.0.43`（`Cargo.toml` / `Cargo.lock` / `app.manifest`）；待提交、推送并打 `v2.0.43` tag 后由 CI 建 Release，再上传 standalone 包。
+
 **第 32 轮（2026-12-26）**：按用户选择实现面板悬浮提示（T-23，v2.0.42）。要点：
 
 - 新增 `src\ui_tooltip.rs`：`tooltips_class32`（`TTS_ALWAYSTIP | TTS_NOPREFIX`，`TTM_SETMAXTIPWIDTH` 按 DPI 折行），25 个开关逐一 `TTM_ADDTOOLW`（`TTF_IDISHWND | TTF_SUBCLASS`，`TOOLINFO.hwnd` = 控件父窗口 `FZScroll`，`uId` = 控件 HWND）；`Form` 新增 `tip` 字段，`build()` 末尾 `setup_tooltips()`，`WM_DESTROY` 显式销毁。
@@ -111,12 +119,13 @@
 | v2.0.39 | T-20 设置窗口改为 4 个标签页（原生 `SysTabControl32`，按页分组显隐 + 按页滚动范围 + 每页滚动位置记忆）；T-21 修复 `.gitignore` 的 `bin/` 误忽略 `src\bin\` 导致第二二进制入口从未入库的严重缺陷 |
 | v2.0.40 | 全面审查 P0 三项：模态重入 UB 守卫（`reentry.rs`）、键盘钩子异步化（`WM_APP_KB_KEY`）、CI 归档补 `FancyZonesCore.exe` 并改名非 standalone + 更新包校验编辑器；拆分 `ui_classes.rs` |
 | v2.0.41 | T-22 P1 可靠性修复：热加载内容指纹与解析失败跳过、`replace_verified` 统一覆盖/恢复、`on_destroy` 清理全局表、滑块子类化槽位修正、保存预检顺序与 `WM_CLOSE` 保留窗口、标签滚动钳制与 DPI 换算、`WM_VSCROLL` lparam 过滤；拆出 `ui_form_layout_paint.rs`，全仓库 ≤200 行 |
-| v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见 |
+| v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见；tag 已推送但 CI Linux Clippy 失败（未发布） |
+| v2.0.43 | T-24 发布阻断修复：`update\mod.rs` 的 `cleanup_temp_later` 再导出改为 `#[cfg(windows)]`，修复 Linux CI Clippy 未使用导入失败 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.42`（`app.manifest` = `2.0.42.0`）。
-- 远端：`origin/main` 已推送至 `937f50f`（`fb3ae82..937f50f`，含 v2.0.41 三提交、v2.0.42 功能提交 `aad133c`/`af5f8c6` 与打包补记 `937f50f`；本行状态补记提交随后仅追加文档）。最新 tag / GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；v2.0.37–v2.0.42 尚未打 tag/发布，发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.43`（`app.manifest` = `2.0.43.0`）。
+- 远端：`origin/main` 已推送至 `08a4483`（v2.0.42 文档补记）；tag `v2.0.42` 已推送（指向 `08a4483`），但 CI 运行 `52076405197` 的 `Check (ubuntu-latest)` Clippy 失败、`Release` 作业被跳过，未创建 Release；v2.0.43 修复提交待推送并打 `v2.0.43` tag 发布。最新 GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-23 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。

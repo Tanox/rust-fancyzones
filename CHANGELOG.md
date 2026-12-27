@@ -6,6 +6,17 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.43] - 2026-12-26
+
+### 修复（发布阻断：Linux CI Clippy 失败导致 Release 跳过）
+
+- **非 Windows 平台未使用导入**：`src\update\mod.rs` 将 `pub use workdir::{cleanup_temp_later, new_workdir};` 拆为 `pub use workdir::new_workdir;` 与 `#[cfg(windows)] pub use workdir::cleanup_temp_later;`。`cleanup_temp_later` 仅 Windows 托盘启动（`src\tray.rs`）调用，Linux CI 执行 `cargo clippy --locked --all-targets -- -D warnings` 时因该再导出未使用报 `error: unused import: cleanup_temp_later`，导致 tag `v2.0.42` 触发的 `Check (ubuntu-latest)` 失败、`Release` 作业被跳过（其余 Version / Windows Check / Audit / 4 个 Build 作业均成功）。`src\update\workdir.rs` 保留函数与非 Windows 的 `allow(dead_code)`，外部行为不变。
+- **版本**：v2.0.42 tag 已推送但 CI 失败未产生 Release，本次以修复合入并升版至 2.0.43 重新打 tag 发布。
+
+### 验证
+
+- 本地 Windows：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（66 passed）；本机未安装 Linux target，Linux Clippy 由 CI 复核。
+
 ## [2.0.42] - 2026-12-26
 
 ### 新增（T-23：面板悬浮提示）

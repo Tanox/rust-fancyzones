@@ -170,7 +170,10 @@ fn validate_payload(extracted: &Path) -> Result<(), String> {
 
 #[path = "workdir.rs"]
 mod workdir;
-pub use workdir::{cleanup_temp_later, new_workdir};
+pub use workdir::new_workdir;
+// 仅 Windows 托盘启动时调用；非 Windows 不导出，避免 unused import 告警（Linux CI clippy -D warnings）
+#[cfg(windows)]
+pub use workdir::cleanup_temp_later;
 
 #[cfg(test)]
 #[path = "tests.rs"]

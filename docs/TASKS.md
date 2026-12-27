@@ -11,6 +11,8 @@
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **T-24 修复非 Windows 平台 Clippy 阻断发布**（2026-12-26，v2.0.43）：`src\update\mod.rs` 中被 Linux CI 判为未使用导入的 `cleanup_temp_later` 改为 `#[cfg(windows)] pub use`（仅 Windows `tray.rs` 启动时调用）；解决 tag `v2.0.42` 触发 CI 时 `Check (ubuntu-latest)` Clippy 失败导致 `Release` 作业被跳过的问题。验证：本地 fmt / clippy `-D warnings` / test（66 passed）；Linux 由 CI 复核，发布结果随后补记。
+
 - **T-23 面板悬浮提示**（2026-12-26，v2.0.42，roadmap 待做 7）：新增 `src\ui_tooltip.rs`，用原生 `tooltips_class32` + `TTF_IDISHWND | TTF_SUBCLASS` 为 25 个开关各挂一条悬浮说明，`TOOLINFO.hwnd` 指向控件父窗口、`TTM_SETMAXTIPWIDTH` 折行；新增四语言 25 条 `tip_*` 词条（`#[rustfmt::skip]` 防折行超 200 行），单测校验开关与词条一一对应；`WM_DESTROY` 销毁提示窗口。验证：fmt / clippy `-D warnings` / test（66 passed）；`.tmp` 隔离配置 UI 探针 `TTM_GETTOOLCOUNT`=25、悬停首个开关提示框可见 382×39。
 
 - **T-22 P1 可靠性修复批次**（2026-12-26，v2.0.41）：修复审查识别的六项 P1 缺陷——① 热加载指纹改内容哈希（长度 + FNV-1a），解析失败跳过本轮保留旧状态（`Settings::try_load` / `read_array_checked` / `try_load_entries`），`replace_verified` 统一 `settings.json` 与 `applied-layouts.json` 校验覆盖与备份恢复；② `drag::on_destroy` 无条件清理 `state.snapped` / `RESTORE_SIZES` / `TRANSPARENCY`（`window_move::forget_window`）；③ 滑块子类化写对槽位（旧过程存 `GWLP_USERDATA`、`track_proc` 写 `GWLP_WNDPROC`），滚轮转发容器不再误改不透明度；④ `ui_form_save::save` 先冲突预检后写内存并返回 `bool`，`WM_CLOSE` 失败时保留窗口；⑤ 标签页 `layout` 钳制 `scroll_y` 并回写 `tab_scroll`，`WM_DPICHANGED` 按 DPI 换算；拆出 `ui_form_layout_paint.rs`，全仓库源码 ≤200 行；⑥ `WM_VSCROLL` 仅 `lparam == 0` 处理容器自身滚动条。验证：fmt / clippy `-D warnings` / test（65 passed，新增 10）；`.tmp` 隔离配置 UI 探针 7/7 通过。
