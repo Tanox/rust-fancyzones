@@ -4,6 +4,16 @@
 
 ## 上轮停在哪
 
+**第 36 轮（2026-12-27）**：P2 安全加固批次（T-25，v2.0.45）。要点：
+
+- `--set` 白名单：新增 `src\settings_keys.rs`（43 键全集，3 个单测），`cli.rs` 对未知键与 4 个热键对象键拒绝写入；`icon.rs` 掩码 `CreateBitmap` 传全零缓冲区。
+- Unix curl：`http::curl_protocol_args(allow_http)` 提供 `--proto` / `--proto-redir`（与 `validate_url` 的 HTTPS 约束一致，单测覆盖）；`http_unix.rs` 的 `get_text` 与 `download` 均传入（Windows 下该函数 `cfg_attr(windows, allow(dead_code))` 仅测用）。
+- 更新包 TOCTOU：`mod.rs` 新增 `verify_and_extract`，`prepare` 在校验+解压期间持有 `archive::lock_archive` 句柄（Windows `FILE_SHARE_READ`），解压后 `archive::verify_unchanged` 复核哈希；`workdir::ensure_workdir` Unix 0700；`validate_payload` 迁入 `archive.rs`（mod.rs 保持 <200 行）。
+- 更新助手：`install_win.rs` 的 `parse_helper_args` 拆至 `helper_args.rs`，canonicalize 归一化 + `new_dir`/`workdir` 名绑定 `old_pid` + workdir 必须是临时根直接子目录；进程结束改用 `platform::windows_shell::kill_in_dir`（`QueryFullProcessImageNameW` 比对 exe 目录，按目录强杀，不再全局 `kill_by_name`）；`install_win_tests.rs` 重写并新增名称绑定用例。
+- 显示变更：`app_runtime.rs` 处理 `WM_DISPLAYCHANGE`（日志 + `drag::reset()` + `reapply_snapped()`）。
+- 验证：fmt / clippy `-D warnings` / test（72 passed，+6）；`src\` 141 个 `.rs` / 15,367 行，无文件超 200 行；本机无 Linux target，Linux 分支（curl/0700）由 CI 复核。
+- 另：按用户选择删除了远端与本地失败的 `v2.0.42` 标签（当前远端仅保留 `v2.0.44` 与更早 tag）。
+
 **第 35 轮（2026-12-27）**：发布 `v2.0.44`（GitHub Release）。要点：
 
 - 阻断：推送 `v2.0.42` tag 后 CI 运行 `52076405197` 的 `Check (ubuntu-latest)` Clippy 报 `unused import: cleanup_temp_later` 失败、`Release` 被跳过；修复见第 33 轮（提交 `fcbdd35`，v2.0.43）。
@@ -142,6 +152,7 @@
 | v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见；tag 已推送但 CI Linux Clippy 失败（未发布） |
 | v2.0.43 | T-24 发布阻断修复：`update\mod.rs` 的 `cleanup_temp_later` 再导出改为 `#[cfg(windows)]`，修复 Linux CI Clippy 未使用导入失败 |
 | v2.0.44 | T-13/T-1 隔离配置桌面自动化探针：拖拽覆盖层/透明/吸附、`Win+Right` 键盘吸附、同分区切换、`restoreSize`、布局套用热加载与回滚全部通过（纯验证与文档）；已发布 GitHub Release（id `499309568`，含 standalone 独立版） |
+| v2.0.45 | T-25 P2 安全加固：`--set` 43 键白名单、`icon.rs` 掩码清零、Unix curl 协议限制、更新包校验/解压锁与哈希复核、更新助手参数绑定 + `kill_in_dir`、`WM_DISPLAYCHANGE` 重排 |
 
 ## 当前状态
 

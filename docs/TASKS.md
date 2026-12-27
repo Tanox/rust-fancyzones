@@ -5,11 +5,13 @@
 
 ## 未完成
 
-（当前无未完成项；T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（见 `docs\STATE.md` 第 34 轮），仅剩覆盖层高亮目视确认与换分辨率/显示接口后复测待用户在真机确认，受阻项见下。）
+（T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（见 `docs\STATE.md` 第 34 轮），仅剩覆盖层高亮目视确认与换分辨率/显示接口后复测待用户在真机确认，受阻项见下。）
 
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
+
+- **T-25 P2 安全加固批次**（2026-12-27，v2.0.45）：① `--set` 43 键白名单（新增 `src\settings_keys.rs`，拒绝未知键与热键对象键）；② `icon.rs` 单色掩码改传全零缓冲区；③ Unix curl 增加 `--proto` / `--proto-redir` 与 HTTPS 约束一致（`http::curl_protocol_args` 单测覆盖）；④ 更新包校验/解压期间锁归档（Windows `FILE_SHARE_READ`）并在解压后复核 SHA256（`archive::verify_unchanged`），Unix 工作目录 0700；⑤ 更新助手参数 canonicalize + `new_dir`/`workdir` 名绑定旧 PID + 工作目录必须为临时根直接子目录（拆出 `src\update\helper_args.rs`），进程结束改用 `kill_in_dir` 按目录匹配不再全局强杀；⑥ 本体处理 `WM_DISPLAYCHANGE`：日志 + `drag::reset` + `reapply_snapped`。验证：本地 fmt / clippy `-D warnings` / test（72 passed，新增 6）；`src\` 141 个 `.rs` / 15,367 行无超 200 行文件；Linux 分支由 CI 复核。
 
 - **T-24 修复非 Windows 平台 Clippy 阻断发布**（2026-12-26，v2.0.43）：`src\update\mod.rs` 中被 Linux CI 判为未使用导入的 `cleanup_temp_later` 改为 `#[cfg(windows)] pub use`（仅 Windows `tray.rs` 启动时调用）；解决 tag `v2.0.42` 触发 CI 时 `Check (ubuntu-latest)` Clippy 失败导致 `Release` 作业被跳过的问题。验证：本地 fmt / clippy `-D warnings` / test（66 passed）；Linux CI 复核通过（`v2.0.44` 运行 `52077961098` 的 `Check (ubuntu-latest)` 成功、`Release` 成功，已随 v2.0.44 发布）。
 

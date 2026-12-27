@@ -14,6 +14,17 @@ pub fn new_workdir() -> PathBuf {
     dir
 }
 
+/// 创建更新工作目录；Unix 下限定为仅属主可访问（0700），避免其它本机用户读写或替换下载包。
+pub fn ensure_workdir(dir: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
 /// 启动后延迟清理旧的更新临时目录（等更新助手进程退出并释放自身文件）。
 /// 目前仅 Windows 托盘启动时调用，非 Windows 平台保留共享实现避免死代码告警。
 #[cfg_attr(not(windows), allow(dead_code))]

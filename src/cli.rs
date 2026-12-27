@@ -72,6 +72,10 @@ pub fn run(args: &[String]) -> bool {
             }
             let key = body[..idx].trim().to_string();
             let raw = body[idx + 1..].trim().to_string();
+            if let Err(msg) = crate::settings_keys::validate_set_key(&key) {
+                out(&format!("{msg}\n"));
+                continue;
+            }
 
             if key.ends_with("Color") {
                 store.set_string(&key, &raw);

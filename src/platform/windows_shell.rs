@@ -52,6 +52,67 @@ pub fn kill_by_name(name: &str) {
     }
 }
 
+/// 只结束可执行文件位于 `dir` 内的同名进程（避免全局强杀误伤其它目录的实例）。
+pub fn kill_in_dir(name: &str, dir: &std::path::Path) {
+    let target = canonical_clean(dir);
+    for pid in pids_by_name(name) {
+        let Some(image) = process_image_path(pid) else {
+            continue;
+        };
+        let Some(parent) = image.parent() else {
+            continue;
+        };
+        if !same_path(&canonical_clean(parent), &target) {
+            continue;
+        }
+        unsafe {
+            let access = PROCESS_ACCESS_RIGHTS(PROCESS_TERMINATE.0 | SYNCHRONIZE.0);
+            if let Ok(handle) = OpenProcess(access, false, pid) {
+                let _ = TerminateProcess(handle, 1);
+                let _ = WaitForSingleObject(handle, 3000);
+                let _ = CloseHandle(handle);
+            }
+        }
+    }
+}
+
+fn process_image_path(pid: u32) -> Option<std::path::PathBuf> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(
+            handle,
+            PROCESS_NAME_WIN32,
+            PWSTR(buf.as_mut_ptr()),
+            &mut len,
+        );
+        let _ = CloseHandle(handle);
+        if ok.is_ok() && len > 0 {
+            Some(std::path::PathBuf::from(String::from_utf16_lossy(
+                &buf[..len as usize],
+            )))
+        } else {
+            None
+        }
+    }
+}
+
+/// 规范化路径并去掉 Windows `\\?\` 扩展前缀，便于比较。
+fn canonical_clean(path: &std::path::Path) -> std::path::PathBuf {
+    let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let text = canon.to_string_lossy();
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) => std::path::PathBuf::from(rest),
+        None => canon,
+    }
+}
+
+fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
+    a.to_string_lossy()
+        .eq_ignore_ascii_case(&b.to_string_lossy())
+}
+
 pub fn shell_open(file: &str, work_dir: Option<&str>) -> bool {
     let file_w = super::wide(file);
     let dir_w = work_dir.map(super::wide);

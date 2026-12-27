@@ -3,7 +3,7 @@
 //! 且本体与编辑器 DLL 也需要在退出后替换）。
 
 use std::os::windows::process::CommandExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -81,52 +81,9 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-struct HelperArgs {
-    old_pid: u32,
-    app_dir: PathBuf,
-    new_dir: PathBuf,
-    workdir: PathBuf,
-}
-
-/// 校验更新助手参数：绝对路径、目录结构、新目录与旧目录同级、工作目录在更新临时根下。
-fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
-    if args.len() < 5 {
-        return Err("更新助手参数数量不足".into());
-    }
-    let old_pid = args[1]
-        .parse::<u32>()
-        .ok()
-        .filter(|pid| *pid > 0)
-        .ok_or_else(|| "更新助手进程号无效".to_string())?;
-    let app_dir = PathBuf::from(&args[2]);
-    let new_dir = PathBuf::from(&args[3]);
-    let workdir = PathBuf::from(&args[4]);
-    if !app_dir.is_absolute() || !new_dir.is_absolute() || !workdir.is_absolute() {
-        return Err("更新助手路径必须是绝对路径".into());
-    }
-    if !app_dir.is_dir() || !new_dir.is_dir() || !workdir.is_dir() {
-        return Err("更新助手目录不存在".into());
-    }
-    if app_dir.parent().is_none() || app_dir.parent() != new_dir.parent() {
-        return Err("新目录必须与程序目录位于同一父目录".into());
-    }
-    if !app_dir.join("FancyZonesCore.exe").is_file()
-        || !new_dir.join("FancyZonesTray.exe").is_file()
-        || !new_dir.join("FancyZonesCore.exe").is_file()
-    {
-        return Err("更新助手目录结构不完整".into());
-    }
-    let temp_root = std::env::temp_dir().join("FancyZonesTrayUpdate");
-    if !workdir.starts_with(&temp_root) {
-        return Err("更新助手工作目录不在更新临时目录内".into());
-    }
-    Ok(HelperArgs {
-        old_pid,
-        app_dir,
-        new_dir,
-        workdir,
-    })
-}
+#[path = "helper_args.rs"]
+mod helper_args;
+use helper_args::{parse_helper_args, HelperArgs};
 
 /// 更新助手入口（`--apply-update <旧 pid> <app 目录> <新目录> <工作目录>`）。
 pub fn helper_main(args: &[String]) -> i32 {
@@ -143,8 +100,8 @@ pub fn helper_main(args: &[String]) -> i32 {
     wait_pid_exit(old_pid, Duration::from_secs(15));
     std::thread::sleep(Duration::from_millis(200));
     for _ in 0..2 {
-        crate::platform::kill_by_name("FancyZonesCore");
-        crate::platform::kill_by_name("PowerToys.FancyZonesEditor");
+        crate::platform::kill_in_dir("FancyZonesCore", &app_dir);
+        crate::platform::kill_in_dir("PowerToys.FancyZonesEditor", &app_dir);
         std::thread::sleep(Duration::from_millis(250));
     }
 

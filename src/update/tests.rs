@@ -1,5 +1,6 @@
 use super::archive::{
-    safe_entry, validate_extracted, validate_listing, validate_types, MAX_ARCHIVE_ENTRIES,
+    safe_entry, validate_extracted, validate_listing, validate_types, verify_unchanged,
+    MAX_ARCHIVE_ENTRIES,
 };
 
 #[test]
@@ -72,9 +73,30 @@ fn payload_requires_editor_to_protect_installed_runtime() {
         std::fs::write(dir.join(name), b"stub").unwrap();
     }
     // 仅含两枚 exe 的 CI 归档不得通过校验，否则会整体替换掉本机编辑器与运行时
-    let err = super::validate_payload(&dir).unwrap_err();
+    let err = super::archive::validate_payload(&dir).unwrap_err();
     assert!(err.contains("PowerToys.FancyZonesEditor.exe"), "{err}");
     std::fs::write(dir.join("PowerToys.FancyZonesEditor.exe"), b"stub").unwrap();
-    assert!(super::validate_payload(&dir).is_ok());
+    assert!(super::archive::validate_payload(&dir).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn verify_unchanged_detects_modified_archive() {
+    let dir = std::env::temp_dir().join(format!(
+        "fz-verify-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("a.bin");
+    std::fs::write(&file, b"hello").unwrap();
+    let hash = super::sha256::file_hex(&file).unwrap();
+    assert!(verify_unchanged(&file, &hash).is_ok());
+    assert!(verify_unchanged(&file, &hash.to_uppercase()).is_ok());
+    std::fs::write(&file, b"tampered").unwrap();
+    assert!(verify_unchanged(&file, &hash).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }

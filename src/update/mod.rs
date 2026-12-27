@@ -83,7 +83,7 @@ pub fn prepare(
     workdir: &Path,
     progress: &mut dyn FnMut(Stage, u64, u64) -> bool,
 ) -> Result<PathBuf, String> {
-    std::fs::create_dir_all(workdir).map_err(|e| format!("无法创建临时目录：{e}"))?;
+    workdir::ensure_workdir(workdir).map_err(|e| format!("无法创建临时目录：{e}"))?;
     if !progress(Stage::Download, 0, info.asset.size) {
         return Err(CANCELLED.into());
     }
@@ -110,6 +110,22 @@ pub fn prepare(
         return Err("更新包体积超过上限，已中止".into());
     }
 
+    // 校验与解压期间持有归档句柄（Windows 阻止替换），解压后复核哈希；离开作用域自动释放
+    let result = {
+        let _lock = archive::lock_archive(&archive)?;
+        verify_and_extract(info, &archive, workdir, progress)
+    };
+    let _ = std::fs::remove_file(&archive);
+    result
+}
+
+/// 校验 SHA256、解压并在解压后复核归档哈希；调用方负责持有归档锁与清理文件。
+fn verify_and_extract(
+    info: &UpdateInfo,
+    archive: &Path,
+    workdir: &Path,
+    progress: &mut dyn FnMut(Stage, u64, u64) -> bool,
+) -> Result<PathBuf, String> {
     if !progress(Stage::Verify, 0, 0) {
         return Err(CANCELLED.into());
     }
@@ -121,12 +137,10 @@ pub fn prepare(
         None => HashMap::new(),
     };
     let Some(expected) = feed::expected_digest(&info.asset, &sums) else {
-        let _ = std::fs::remove_file(&archive);
         return Err("更新源未提供 SHA256 校验值，已中止更新".into());
     };
-    let actual = sha256::file_hex(&archive).map_err(|e| format!("计算 SHA256 失败：{e}"))?;
+    let actual = sha256::file_hex(archive).map_err(|e| format!("计算 SHA256 失败：{e}"))?;
     if !actual.eq_ignore_ascii_case(expected.trim()) {
-        let _ = std::fs::remove_file(&archive);
         return Err(format!("SHA256 校验失败：期望 {expected}，实际 {actual}"));
     }
 
@@ -138,34 +152,14 @@ pub fn prepare(
         let _ = std::fs::remove_dir_all(&extracted);
     }
     std::fs::create_dir_all(&extracted).map_err(|e| format!("无法创建解压目录：{e}"))?;
-    let checked = extract_archive(&archive, &extracted).and_then(|_| validate_payload(&extracted));
-    let _ = std::fs::remove_file(&archive);
+    let checked = extract_archive(archive, &extracted)
+        .and_then(|_| archive::verify_unchanged(archive, &actual))
+        .and_then(|_| archive::validate_payload(&extracted));
     if let Err(err) = checked {
         let _ = std::fs::remove_dir_all(&extracted);
         return Err(err);
     }
     Ok(extracted)
-}
-
-fn validate_payload(extracted: &Path) -> Result<(), String> {
-    // 更新助手会整体替换程序目录，必须要求编辑器也存在，避免只含外壳/本体的包删掉本机编辑器运行时
-    #[cfg(windows)]
-    let required = [
-        "FancyZonesTray.exe",
-        "FancyZonesCore.exe",
-        "PowerToys.FancyZonesEditor.exe",
-    ];
-    #[cfg(not(windows))]
-    let required = ["fancyzones-tray"];
-    let missing: Vec<&str> = required
-        .iter()
-        .copied()
-        .filter(|name| !extracted.join(name).is_file())
-        .collect();
-    if !missing.is_empty() {
-        return Err(format!("更新包缺少必要文件：{}", missing.join(", ")));
-    }
-    Ok(())
 }
 
 #[path = "workdir.rs"]

@@ -92,8 +92,16 @@ unsafe fn build_hicon(size: i32, pixels: &[u32]) -> windows::Win32::UI::WindowsA
         std::ptr::copy_nonoverlapping(pixels.as_ptr(), bits as *mut u32, pixels.len());
     }
 
-    // 单色掩码留空：alpha 通道已决定透明区域
-    let mask = CreateBitmap(size, size, 1, 1, None);
+    // 单色掩码全零：alpha 通道已决定透明区域（未初始化的位图可能残留垃圾位导致边缘杂点）
+    let stride = ((size + 31) / 32 * 4) as usize;
+    let zero_mask = vec![0u8; stride * size as usize];
+    let mask = CreateBitmap(
+        size,
+        size,
+        1,
+        1,
+        Some(zero_mask.as_ptr() as *const std::ffi::c_void),
+    );
     let info = ICONINFO {
         fIcon: BOOL(1),
         xHotspot: 0,

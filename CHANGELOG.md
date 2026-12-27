@@ -6,6 +6,21 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.45] - 2026-12-27
+
+### 安全加固（P2 批次，T-25）
+
+- **`--set` 配置键白名单**：新增 `src\settings_keys.rs`（43 个 FancyZones 设置键全集），`src\cli.rs` 的 `--set` 只允许写入白名单内非热键键；未知键输出「忽略未知设置项」、热键对象键（`fancyzones_editor_hotkey` / `nextTab_hotkey` / `prevTab_hotkey` / `monitorRotation_hotkey`）提示改用 `--sethotkey`，均不落盘（`settings_keys` 3 个单测）。
+- **托盘图标掩码清零**：`src\icon.rs` 的单色掩码位图改为传入全零缓冲区（`CreateBitmap` 原传 `None` 使用未初始化内存）。
+- **Unix curl 协议限制**：`src\update\http_unix.rs` 为 `curl` 增加 `--proto` / `--proto-redir` 参数，协议范围与 HTTPS 约束一致（发布构建仅 `https`，显式允许 HTTP 时 `http,https`），防止借 URL 或重定向切到 `file://` 等协议；`http::curl_protocol_args` 参数表由单测覆盖。
+- **更新包校验/解压 TOCTOU 加固**：`src\update\mod.rs` 将校验与解压合并为 `verify_and_extract`，期间持有归档只读句柄（Windows `FILE_SHARE_READ` 阻止改写/替换）；解压后 `archive::verify_unchanged` 复核 SHA256 才接受；`workdir::ensure_workdir` 在 Unix 下把工作目录设为 0700；`validate_payload` 移至 `src\update\archive.rs`。
+- **更新助手参数绑定与非全局强杀**：`parse_helper_args` 拆至 `src\update\helper_args.rs`，路径 canonicalize 归一化并去掉 `\\?\` 前缀；`new_dir` 名必须为 `.FancyZonesTray-new-{old_pid}`、`workdir` 必须是临时根 `FancyZonesTrayUpdate` 的直接 `work-{old_pid}-*` 子目录；助手结束进程改用 `platform::windows_shell::kill_in_dir`（按可执行文件所在目录匹配），不再全局强杀所有同名进程。
+- **处理 `WM_DISPLAYCHANGE`**：`src\fzcore\app_runtime.rs` 收到显示配置变更时记录日志、清理拖拽覆盖层（`drag::reset`）并按新显示器几何重排已吸附窗口（`reapply_snapped`）。
+
+### 验证
+
+- 本地 Windows：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（72 passed，新增 `settings_keys` 3、`http::tests::curl_protocol_args_follow_https_policy` 1、`verify_unchanged_detects_modified_archive` 1、`install_win_tests::helper_args_bind_names_to_old_pid` 1）；`src\` 141 个 `.rs` / 15,367 行，无文件超 200 行；Linux 侧由 CI 复核（含 curl 协议参数与 Unix 0700 分支编译）。
+
 ## [2.0.44] - 2026-12-27
 
 ### 验证（T-13 / T-1 隔离配置桌面交互自动化探针，纯验证与文档）

@@ -25,6 +25,7 @@ mod keycode;
 mod layout_assignments;
 mod layout_parse;
 mod layouts;
+mod settings_keys;
 mod store;
 mod update;
 #[cfg(windows)]

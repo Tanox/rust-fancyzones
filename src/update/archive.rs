@@ -1,5 +1,6 @@
 //! 更新包解压与安全校验：路径、条目类型、条目数与总体积限制。
 
+use std::fs::File;
 use std::path::Path;
 
 /// 解压目录合计允许的最大字节数。
@@ -100,6 +101,51 @@ pub(super) fn validate_extracted(root: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// 校验解压产物是否包含运行所需文件（Windows 必须含编辑器，防止整体替换时删掉编辑器运行时）。
+pub(super) fn validate_payload(extracted: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    let required = [
+        "FancyZonesTray.exe",
+        "FancyZonesCore.exe",
+        "PowerToys.FancyZonesEditor.exe",
+    ];
+    #[cfg(not(windows))]
+    let required = ["fancyzones-tray"];
+    let missing: Vec<&str> = required
+        .iter()
+        .copied()
+        .filter(|name| !extracted.join(name).is_file())
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!("更新包缺少必要文件：{}", missing.join(", ")));
+    }
+    Ok(())
+}
+
+/// 校验与解压期间持有归档的只读句柄：Windows 用 `FILE_SHARE_READ` 阻止其它进程改写或替换
+/// 已校验的更新包（关闭校验与解压之间的 TOCTOU 窗口）；Unix 由 `verify_unchanged` 复核兜底。
+pub(super) fn lock_archive(archive: &Path) -> Result<File, String> {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        opts.share_mode(0x0000_0001);
+    }
+    opts.open(archive)
+        .map_err(|e| format!("无法锁定更新包：{e}"))
+}
+
+/// 解压后复核归档哈希：与校验阶段一致才算完成，否则视为归档被替换并中止。
+pub(super) fn verify_unchanged(archive: &Path, expected_hex: &str) -> Result<(), String> {
+    let again = super::sha256::file_hex(archive).map_err(|e| format!("复核更新包哈希失败：{e}"))?;
+    if again.eq_ignore_ascii_case(expected_hex.trim()) {
+        Ok(())
+    } else {
+        Err("更新包在校验后被修改，已中止更新".into())
+    }
 }
 
 /// 解压 zip / tar.gz（Windows 10+ 自带 bsdtar；macOS/Linux 自带 tar）。

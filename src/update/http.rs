@@ -40,6 +40,17 @@ fn insecure_http_allowed() -> bool {
     }
 }
 
+/// curl 协议限制参数：与 `validate_url` 的 HTTPS 约束一致，禁止借 URL 或重定向切换到其它协议。
+/// 仅 Unix 的 curl 实现使用，Windows 下保留以备单测覆盖。
+#[cfg_attr(windows, allow(dead_code))]
+pub(super) fn curl_protocol_args(allow_http: bool) -> [&'static str; 4] {
+    if allow_http {
+        ["--proto", "=http,https", "--proto-redir", "=http,https"]
+    } else {
+        ["--proto", "=https", "--proto-redir", "=https"]
+    }
+}
+
 fn validate_url(url: &str) -> Result<(), String> {
     validate_url_with(url, insecure_http_allowed())
 }
@@ -71,5 +82,17 @@ mod tests {
         assert!(validate_url_with("http://127.0.0.1:8080/a", false).is_err());
         assert!(validate_url_with("http://127.0.0.1:8080/a", true).is_ok());
         assert!(validate_url_with("ftp://example.invalid/a", true).is_err());
+    }
+
+    #[test]
+    fn curl_protocol_args_follow_https_policy() {
+        assert_eq!(
+            curl_protocol_args(false),
+            ["--proto", "=https", "--proto-redir", "=https"]
+        );
+        assert_eq!(
+            curl_protocol_args(true),
+            ["--proto", "=http,https", "--proto-redir", "=http,https"]
+        );
     }
 }
