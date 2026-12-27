@@ -6,6 +6,17 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.48] - 2026-12-27
+
+### 测试（验签演练固化）
+
+- **验签链路本地演练固化为集成测试**：新增 `src\update\drill_tests.rs` 与 `src\update\drill_fixtures.rs`，在测试内启动本机 HTTP 镜像覆盖四种场景（正常验签、签名篡改、签名缺失、归档篡改），断言 `update::prepare` 的 fail-closed 行为与解压产物完整；仅在 Windows 运行并由 `src\update\tests.rs` 以 `#[cfg(windows)]` 挂载；夹具为 store 模式最小 zip 与固定 `SHA256SUMS.txt` / `.sig`（不含私钥）。
+- 本次改动落实 v2.0.47 未发布周期的后续建议；版本升为 `2.0.48`，后续以 `v2.0.48` 发布（`v2.0.47` 不单独发布）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 76 passed（新增 `update::tests::drill_tests::prepare_verifies_signature_before_checksum`）。
+
 ## [2.0.47] - 2026-12-27
 
 ### 安全增强（更新信任链，T-18）

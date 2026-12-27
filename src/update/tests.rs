@@ -100,3 +100,7 @@ fn verify_unchanged_detects_modified_archive() {
     assert!(verify_unchanged(&file, &hash).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[cfg(windows)]
+#[path = "drill_tests.rs"]
+mod drill_tests;

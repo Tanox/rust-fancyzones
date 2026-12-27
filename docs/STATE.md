@@ -4,13 +4,14 @@
 
 ## 上轮停在哪
 
-**第 38 轮（2026-12-27）**：T-18 更新信任链签名验签 + T-25 回归探针（v2.0.47）。要点：
+**第 38 轮（2026-12-27）**：T-18 更新信任链签名验签 + T-25 回归探针（v2.0.47 → v2.0.48）。要点：
 
 - 用户选定 Windows CryptoAPI 验签方案（不新增依赖，启用已有 `windows` crate 的 `Win32_Security_Cryptography` feature）、批准短设计，并选择 PowerShell 隔离配置回归脚本；T-10/T-11 决议为「macOS 等 CI runner、Linux 待桌面环境」，本轮不新增跨平台代码。
 - 生成 RSA-2048 密钥对：公钥 DER 嵌入 `src\update\signature_key.rs`（294 字节），私钥留在 `.tmp\signing\update-signing-key.pem` 待发布者移出并配置 GitHub Secret `UPDATE_SIGNING_KEY`（不入库）。
 - 客户端：`src\update\signature.rs`（`CryptDecodeObjectEx` → `CryptImportPublicKeyInfo` → `CryptVerifySignatureW`，注意 OpenSSL 签名字节序需反转）、`src\update\base64.rs`；`UpdateInfo` 增加 `signature_asset`，`verify_and_extract` 生产强制验签，仅 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 允许跳过。CI `release` 作业新增 `Sign checksums` 与 `dist/SHA256SUMS.txt.sig`；`scripts\sign-release.ps1` 在上传 standalone 后重算并替换两资产。
-- 验证：fmt / clippy `-D warnings` / test（75 passed，+3 含真实 RSA 验签正例与篡改拒绝）；`build.ps1 -NoRestart` 生成 v2.0.47 产物与 standalone（87,619,924 字节）；`scripts\smoke-p2.ps1` 隔离配置冒烟 8/8 通过（注意 `--set`/`--get` 走托盘 `FancyZonesTray.exe`，本体只处理诊断参数）。
-- **发布前置**：必须先在 GitHub 仓库配置 Secret `UPDATE_SIGNING_KEY`（PEM 私钥），否则 CI `Sign checksums` 失败；打 `v2.0.47` tag 后 CI 自动签名发布，再运行 `scripts\sign-release.ps1` 重签含 standalone 的 `SHA256SUMS.txt`。
+- 验证：fmt / clippy `-D warnings` / test（75 passed，+3 含真实 RSA 验签正例与篡改拒绝）；`build.ps1 -NoRestart` 生成 v2.0.47 产物与 standalone；`scripts\smoke-p2.ps1` 隔离配置冒烟 8/8 通过（注意 `--set`/`--get` 走托盘 `FancyZonesTray.exe`，本体只处理诊断参数）。
+- **验签演练固化（v2.0.48）**：先以 `.tmp` HTTP 镜像完成发布前 4 场景演练（4/4 通过），随后固化为 `src\update\drill_tests.rs` + `src\update\drill_fixtures.rs`（固定 store zip / `SHA256SUMS.txt` / `.sig`，不含私钥；仅 Windows 运行，由 `update\tests.rs` 挂载）；`cargo test` 76 passed，`build.ps1 -NoRestart` 生成 v2.0.48 产物，`smoke-p2.ps1` 8/8 通过。
+- **发布前置**：必须先在 GitHub 仓库配置 Secret `UPDATE_SIGNING_KEY`（PEM 私钥），否则 CI `Sign checksums` 失败；后续以 `v2.0.48` tag（v2.0.47 不发布）触发 CI 自动签名发布，再运行 `scripts\sign-release.ps1 -Version 2.0.48` 重签含 standalone 的 `SHA256SUMS.txt`。
 
 **第 37 轮（2026-12-27）**：修复 Windows Runner CI 测试失败（v2.0.45 → v2.0.46）。要点：
 
@@ -173,20 +174,20 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.47`（`app.manifest` = `2.0.47.0`）；本轮改动尚未提交/推送。
-- 远端：`origin/main` 停在 v2.0.46 发布补记与状态校准；最新 tag / GitHub Release = `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.46-windows-x64-standalone.zip` 87,616,621 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除（本地与远端）。
+- **版本：`Cargo.toml` / `Cargo.lock` = `2.0.48`（`app.manifest` = `2.0.48.0`）；本轮改动提交推送后 `origin/main` 指向本轮提交，最新 tag / GitHub Release 仍为 `v2.0.46`。
+- 远端：最新 tag / GitHub Release = `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.46-windows-x64-standalone.zip` 87,616,621 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除（本地与远端）。
 
-- 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）；v2.0.47 的签名 secret `UPDATE_SIGNING_KEY` 待发布者配置到 GitHub。
+- 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）；v2.0.48 的签名 secret `UPDATE_SIGNING_KEY` 待发布者配置到 GitHub。
 - 任务盘点：`docs\TASKS.md` 未完成区为空；受阻项为 T-10（macOS 等 CI runner，路线已定）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 待桌面环境，路线已定）；T-18 已完成；T-13 自动化桌面交互已验证，剩覆盖层高亮目视确认待用户确认。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.47 已重跑：`build.ps1 -NoRestart` 产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）与 `dist\FancyZonesTray-v2.0.47-windows-x64-standalone.zip`（87,619,924 字节，SHA256 `5028efe016cafd3bffcd8de0dcef97caa9675ccef45fd4aeaa3a84d2fe2503d1`）；v2.0.46 CI 发布 Windows x64 CI zip 432,247 字节 / arm64 411,894 字节、Linux x64 tar.gz 245,865 字节 / arm64 232,952 字节（不含编辑器） |
-| 外壳二进制 | `app\FancyZonesTray.exe` 493,056 字节（约 482 KB，v2.0.47 产物；含自动更新、更新验签、悬浮提示、CLI 键白名单），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.47 产物） |
-| 源码规模 | `src\` v2.0.47 为 144 个 `.rs` / 15,636 行（新增 `settings_keys.rs`、`update/helper_args.rs`、`update/signature.rs`、`update/signature_key.rs`、`update/base64.rs`）；**无文件超过 200 行**（最大 `update\mod.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
+| 构建 | v2.0.48 已重跑：`build.ps1 -NoRestart` 产出 `app\` 214.8 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）与 `dist\FancyZonesTray-v2.0.48-windows-x64-standalone.zip`（87,620,053 字节，SHA256 `3e2922dfe79b4f3dd584fdcb290b9b7c30855775f7da3e0961ef2762ccaebb2c`）；v2.0.46 CI 发布 Windows x64 CI zip 432,247 字节 / arm64 411,894 字节、Linux x64 tar.gz 245,865 字节 / arm64 232,952 字节（不含编辑器） |
+| 外壳二进制 | `app\FancyZonesTray.exe` 493,056 字节（约 482 KB，v2.0.48 产物；含自动更新、更新验签、悬浮提示、CLI 键白名单），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\FancyZonesCore.exe` 355,840 字节（Rust 本体，v2.0.48 产物） |
+| 源码规模 | `src\` v2.0.48 为 146 个 `.rs` / 15,855 行（v2.0.47 新增 `settings_keys.rs`、`update/helper_args.rs`、`update/signature.rs`、`update/signature_key.rs`、`update/base64.rs`，v2.0.48 新增 `update/drill_tests.rs`、`update/drill_fixtures.rs`）；**无文件超过 200 行**（最大 `update\mod.rs` 200 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（含 `ui_tabs.rs`、`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；旧 C# 实现已删除 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -196,7 +197,7 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 75 passed（v2.0.47 新增 `update::base64` 1、`update::signature::verification_flag_requires_explicit_opt_out` 1、`verifies_real_rsa_signature_and_rejects_tampering` 1；二进制目标 0 个） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 76 passed（v2.0.47 新增 `update::base64` 1、`update::signature::verification_flag_requires_explicit_opt_out` 1、`verifies_real_rsa_signature_and_rejects_tampering` 1；v2.0.48 新增 `update::drill_tests::prepare_verifies_signature_before_checksum` 1，覆盖四场景；二进制目标 0 个） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑
@@ -240,12 +241,12 @@
 ### 应用内更新
 
 - Windows 只认完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（v2.0.37 起；旧无版本号 `fancyzones-standalone.zip` 与 CI 外壳小归档都不会被选中）；校验值缺失即中止。
-- 发布构建仅允许 HTTPS 更新地址；本地 `FANCYZONES_UPDATE_URL=http://...` 端到端测试需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`（debug 构建自动放行）。仍无签名校验（T-18 受阻）。
+- 发布构建仅允许 HTTPS 更新地址；本地 `FANCYZONES_UPDATE_URL=http://...` 端到端测试需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`（debug 构建自动放行）。v2.0.47 起 Windows 生产强制验签 `SHA256SUMS.txt`（CryptoAPI + 内嵌公钥，见 `update\signature.rs`），验签失败或缺少 `.sig` 一律中止更新。
 - 更新包受 1.5 GB 体积上限、20,000 条目上限与解压后总大小限制；`tar -tf` 查路径、`tar -tvf` 拒绝符号链接/硬链接/设备，解压后再次遍历拒绝符号链接；下载大小需与 Release 声明一致。
 - WinHTTP 需显式允许 302 重定向（`WINHTTP_OPTION_REDIRECT_POLICY_DEFAULT`）且传给 WinHTTP 的宽字符串必须以 NUL 结尾；`WinHttpAddRequestHeaders` 的切片不能带结尾 NUL。
 - `update::feed` 的单测不能硬编码 Windows 资产名，应按 `expected_asset_name()` 断言当前平台选择结果（v2.0.28 修复的 Linux 失败原因）。
 - 更新助手 `--apply-update` 在 `main` 的单实例互斥量之前分流；助手等待旧 pid 退出、结束本体/编辑器后备份替换 `app` 目录并拉起新托盘；失败回滚。新托盘启动 4 秒后清理临时更新目录。
-- 本地端到端可用 `FANCYZONES_UPDATE_URL` 指向 `.tmp` 下的模拟 HTTP 源（需提供 `SHA256SUMS.txt` 或资产 `digest`）。
+- 本地端到端可用 `FANCYZONES_UPDATE_URL` 指向 `.tmp` 下的模拟 HTTP 源（需提供 `SHA256SUMS.txt` 及已签名的 `SHA256SUMS.txt.sig`，或 debug 构建临时用 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 跳过验签）。
 
 ### 平台与工具环境
 
@@ -260,13 +261,13 @@
 
 ## 下一步
 
-- **T-18 发布前置（代码已完成）**：把 `.tmp\signing\update-signing-key.pem` 移到安全位置并配置 GitHub Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.47` tag；CI 发布后上传 standalone 并运行 `scripts\sign-release.ps1` 重签 `SHA256SUMS.txt` 与 `.sig`。
+- **T-18 发布前置（代码已完成，v2.0.47+v2.0.48 已推送）**：把 `.tmp\signing\update-signing-key.pem` 移到安全位置并配置 GitHub Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.48` tag；CI 发布后上传 standalone 并运行 `scripts\sign-release.ps1 -Version 2.0.48` 重签 `SHA256SUMS.txt` 与 `.sig`。
 - **T-13 / T-1 人工真机验收（自动化部分已完成）**：v2.0.44 隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；剩覆盖层高亮随光标切换的目视确认与换分辨率/显示接口后复测。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，路线已定为等待 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-11（Linux 原生界面与吸附后端）**：路线已定为待提供 Linux 桌面环境（X11/Wayland）与工具链后再启动。
 
 ## 待用户决策
 
-- 是否提交本轮 v2.0.47 改动并推送 `origin/main`，以及是否在配置 `UPDATE_SIGNING_KEY` Secret 后打 `v2.0.47` tag 发布。
+- 是否在配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.48` tag 发布。
 - 私钥 `.tmp\signing\update-signing-key.pem` 的长期保存位置（`.tmp\` 会话结束即清，须移出并配置 GitHub Secret）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
