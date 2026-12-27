@@ -4,6 +4,17 @@
 
 ## 上轮停在哪
 
+**第 34 轮（2026-12-27）**：T-13 / T-1 隔离配置桌面交互自动化探针（v2.0.43 → v2.0.44，纯验证与文档）。要点：
+
+- 在 `.tmp\accept\config` 复制真实配置副本（`FANCYZONES_CONFIG_DIR` 隔离，不改真实 `settings.json`），启动 `app\FancyZonesCore.exe`，用 `py -3` + tkinter 测试窗口 + `ctypes` 合成鼠标/键盘输入做端到端探针（脚本已清理）：
+  1. 拖拽：普通窗口拖到主显示器分区，拖拽中覆盖层 `FancyZones_ZonesOverlay` 可见、窗口 `WS_EX_LAYERED` 生效；松手吸附到目标分区矩形 `[1185,1408,2070,2112]`，透明样式撤销、覆盖层隐藏（`drag_snap_ok=true`、`after_transparent=false`）。
+  2. 键盘吸附：`Win+Right` 将前台窗口吸到右侧相邻分区 `[2070,1408,2955,2112]`；同分区两窗口 `Win+PageDown` 前台切换成功。
+  3. `restoreSize`：Shift 拖入吸附保存原尺寸，不按 Shift 拖出后恢复原尺寸（502×352）；同时验证 `--set` 修改 `fancyzones_shiftDrag` 后 400ms 热加载生效。
+  4. 布局切换热加载：运行中 `--apply-layout U2720Q-2 3`（12→16 分区）再套回「主显示器」（16→12），本体 PID 不变，热加载后拖拽吸附到新布局目标分区；`--restore-applied` 恢复备份配置（12 分区）。
+- 基线：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（66 passed）全通过。
+- 探针坑：模拟标题栏拖拽时 Tk 主线程必须持续 `root.update()` 泵消息（系统移动循环阻塞在窗口过程），鼠标移动/松手放工作线程执行；窗口首次点击可能只激活不拖动，探针可先 `SetForegroundWindow` 或失败重试一次；`FancyZonesCore` 单实例互斥量是全局的，运行探针前需确保没有其他本体实例（本机当时无托盘/本体运行）。
+- 仍待人工确认：覆盖层高亮随光标切换的目视观感、换分辨率/显示接口后再套一次布局。
+
 **第 33 轮（2026-12-26）**：发布阻断修复（T-24，v2.0.42 → v2.0.43）。要点：
 
 - 推送 `v2.0.42` tag（远端 `v2.0.42 -> v2.0.42`，指向 `08a4483`）后 CI 运行 `52076405197`：`Version` 成功，`Check (windows-latest)` 与 4 个 build（Windows x64/arm64、Linux x64/arm64）成功，`Audit dependencies` 成功；`Check (ubuntu-latest)` 在 Clippy 步骤失败（`error: unused import: cleanup_temp_later`，仅 1 个错误），`Release` 被跳过（skipped）；macOS 作业仍在排队。
@@ -121,14 +132,15 @@
 | v2.0.41 | T-22 P1 可靠性修复：热加载内容指纹与解析失败跳过、`replace_verified` 统一覆盖/恢复、`on_destroy` 清理全局表、滑块子类化槽位修正、保存预检顺序与 `WM_CLOSE` 保留窗口、标签滚动钳制与 DPI 换算、`WM_VSCROLL` lparam 过滤；拆出 `ui_form_layout_paint.rs`，全仓库 ≤200 行 |
 | v2.0.42 | T-23 面板悬浮提示：`ui_tooltip.rs` 原生 tooltip 给 25 个开关挂四语言说明，单测校验覆盖，隔离配置 UI 探针验证 `TTM_GETTOOLCOUNT`=25 且悬停可见；tag 已推送但 CI Linux Clippy 失败（未发布） |
 | v2.0.43 | T-24 发布阻断修复：`update\mod.rs` 的 `cleanup_temp_later` 再导出改为 `#[cfg(windows)]`，修复 Linux CI Clippy 未使用导入失败 |
+| v2.0.44 | T-13/T-1 隔离配置桌面自动化探针：拖拽覆盖层/透明/吸附、`Win+Right` 键盘吸附、同分区切换、`restoreSize`、布局套用热加载与回滚全部通过（纯验证与文档） |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.43`（`app.manifest` = `2.0.43.0`）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.44`（`app.manifest` = `2.0.44.0`）。
 - 远端：`origin/main` 已推送至 `08a4483`（v2.0.42 文档补记）；tag `v2.0.42` 已推送（指向 `08a4483`），但 CI 运行 `52076405197` 的 `Check (ubuntu-latest)` Clippy 失败、`Release` 作业被跳过，未创建 Release；v2.0.43 修复提交待推送并打 `v2.0.43` tag 发布。最新 GitHub Release 仍 = `v2.0.28`（id `498129013`，资产为旧名 `fancyzones-standalone.zip`）；发布时完整独立版需按新名 `FancyZonesTray-v<版本>-windows-x64-standalone.zip` 上传（CI 归档已改名非 standalone，不含编辑器运行时，不可作为更新包）。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
-- 任务盘点：`docs\TASKS.md` 未完成区为空（T-23 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（人工真机复测拖窗吸附与换分辨率/接口后重套）、T-11（Linux 桌面环境）；T-13 人工桌面交互仍待用户确认。
+- 任务盘点：`docs\TASKS.md` 未完成区为空（T-23/T-24 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 桌面环境）；T-13 自动化桌面交互已验证，剩覆盖层高亮目视确认待用户确认。
 
 ## 基线数字（下一轮开工前对照）
 
@@ -209,9 +221,9 @@
 ## 下一步
 
 - **T-18（受阻，待用户决策）**：更新包发布签名与验签（签名密钥管理、签名资产格式与发布流程；MIT 无新依赖前提下评估复用 Windows 加密 API 或外置验签）。
-- **T-13 人工真机验收**：启动 `app\FancyZonesTray.exe` 后拖拽普通窗口确认覆盖层显示、高亮随光标切换、松手吸附；开启 `overrideSnapHotkeys` 后用 `Win+方向键` 确认键盘吸附；确认切换窗口热键、拖拽透明与 `restoreSize`。
+- **T-13 人工真机验收（自动化部分已完成）**：v2.0.44 隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`；剩覆盖层高亮随光标切换的目视确认（探针中最终吸附目标与光标所在分区一致，间接覆盖命中逻辑）。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，缺 macOS 真机验收或 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
-- **T-1（布局切换）**：自动化部分完成，剩人工真机复测（拖窗吸附、换分辨率/接口后再套）。
+- **T-1（布局切换，自动化部分已完成）**：v2.0.44 探针已验证运行中套用布局热加载（PID 不变）后拖拽吸附、`--restore-applied` 回滚；剩人工真机复测换分辨率/显示接口后再套一次。
 - **T-11（Linux 原生界面与吸附后端）**：缺 Linux 桌面环境（X11/Wayland）与工具链。
 - 可选本地改进（未登记任务单，采纳前先写入 `docs\TASKS.md`）：`docs\roadmap.md` 待做 7「面板悬浮提示」（`TOOLTIPS_CLASS` + `TTM_ADDTOOL`）。
 
