@@ -9,8 +9,7 @@ use crate::hotkey::Hotkey;
 
 #[path = "store_io.rs"]
 mod store_io;
-pub(crate) use store_io::replace_verified;
-use store_io::{backup_path, write_verified};
+pub(crate) use store_io::{backup_path, replace_verified, write_verified};
 #[path = "store_read.rs"]
 mod store_read;
 

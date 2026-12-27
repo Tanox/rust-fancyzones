@@ -6,6 +6,30 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.49] - 2026-12-27
+
+### 文档精简
+
+- 删除 `PROMPT.md`，其独有的验收命令与交接流程并入 `AGENTS.md`（验收与交接一节）；`docs\roadmap.md` 仅保留未完成路线（macOS 真机验收、Linux 适配）与「明确不做」；`docs\STATE.md` 压缩历史轮次为里程碑摘要，仅保留最近进展、当前状态、基线数字与已知坑。
+- 新增 `docs\SIGNING-KEY-ROTATION.md`：签名密钥生成、GitHub Secret 配置、过渡式轮换步骤与私钥泄露应急清单。
+- 修正过时描述：README 更新验签已上线（`SHA256SUMS.txt.sig` + 内嵌公钥）、删除「面板没有悬浮提示」、更新二进制体积与文档索引；`docs\architecture.md` 体积口径同步；`.github\CONTRIBUTING.md` 临时路径示例统一为 `.tmp\`。
+
+### 清理
+
+- 清空 `dist\` 历史发版包（均可由 `build.ps1` 重建）；`cargo clean` 清理 `target\`（约 7.3 GB）；`.tmp\signing\` 删除演练临时文件，仅保留待转存的私钥 `update-signing-key.pem`。
+
+### 代码去重与清理
+
+- 子控件创建统一到 `platform::child_window`（`ui_widgets`、`update_progress_ui` 共用）；WinHTTP 宽字符串改用 `platform::wide`；颜色解析统一走 `fzcore::settings::parse_color`；路径归一化/比较统一到 `platform\windows_shell`（`canonical_clean` / `strip_verbatim` / `same_path`，`update\helper_args.rs` 复用）。
+- 写盘统一：`applied.rs` 与 `layout_assignments::assign` 改用 `store::write_verified`，`applied_io` / `layout_assignments` 共用 `store::backup_path`。
+- 删除未使用函数 `fzcore::monitor::MonitorGeom::work_contains`、`fzcore::window_info::window_class`。
+- 修复 `update\drill_tests.rs` 本地 HTTP 镜像只读取一次请求导致并发测试偶发 404 的问题（循环读取到请求头结束）。
+- 版本升为 `2.0.49`，作为本轮发布目标（`v2.0.48` 不单独发布）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 连续 3 次 76 passed；`build.ps1 -NoZip -NoRestart` 产出 v2.0.49（`app\FancyZonesTray.exe` 492,544 字节、`app\FancyZonesCore.exe` 355,840 字节、`app\` 214.8 MB / 646 文件）；`scripts\smoke-p2.ps1` 8/8 通过。
+
 ## [2.0.48] - 2026-12-27
 
 ### 测试（验签演练固化）

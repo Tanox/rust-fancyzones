@@ -55,6 +55,26 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 
 临时文件（脚本中间产物、日志、测试输出、取证文件）**只放 `.tmp/`**，用完即删，不要写到仓库根目录；完整规范见 `docs/temp-files.md`（统一入口、自动创建、`build.ps1 -CleanTmp` 清理、测试副本放 `.tmp\config-test\`）。需要长期留存的证据并入 `docs/` 或测试断言。
 
+## 验收与交接
+
+- 改动后至少跑：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`；动产物时再跑 `.\build.ps1 -NoRestart`。要求零 error 零 warning。
+- 任何文件改动都按最小版本号 +1：同步 `Cargo.toml`、`Cargo.lock`、`app.manifest`，`CHANGELOG.md` 顶部加小节（发布后的纯文档补记提交除外）。
+- 每轮结束更新 `docs\TASKS.md`（完成项移入已完成区，受阻写明缺什么）与 `docs\STATE.md`（只保留最近一轮进展，历史压进里程碑摘要）。需要用户拍板的事先弹出选项。
+- 抓 CLI 输出（GUI 子系统进程，`--` 参数恒返回 0，成败看输出）：
+
+```powershell
+function FzCli {
+    param([string]$ArgLine)
+    $f = New-TemporaryFile
+    cmd /c "app\FancyZonesTray.exe $ArgLine > `"$($f.FullName)`" 2>&1" | Out-Null
+    Get-Content -LiteralPath $f.FullName -Encoding utf8
+    Remove-Item -LiteralPath $f.FullName -Force
+}
+FzCli '--get' | Select-Object -First 1   # 应输出当前配置文件路径
+```
+
+- 需要先问用户才做：改真实配置或自启、动 PowerToys 源码、`git push`、建/改 GitHub Release。
+
 ## 相关路径
 
 - Rust 本体产物：`app\FancyZonesCore.exe`（`cargo build --release` → `target\release\fancyzones-core.exe`，由 `build.ps1` 复制）；旧 C++ 本体 `PowerToys.FancyZones.exe` 已移除

@@ -70,11 +70,6 @@ impl Drop for Handle {
     }
 }
 
-/// Win32 宽字符串必须以 NUL 结尾，所有传给 WinHTTP 的指针都依赖它。
-pub(super) fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(std::iter::once(0)).collect()
-}
-
 pub(super) fn query_u32(request: *mut c_void, info: u32) -> Option<u32> {
     let mut value = 0u32;
     let mut len = std::mem::size_of::<u32>() as u32;

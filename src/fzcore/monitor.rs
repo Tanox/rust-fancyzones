@@ -140,12 +140,3 @@ pub fn by_handle(handle: isize) -> Option<MonitorGeom> {
     let hmon = HMONITOR(handle as *mut std::ffi::c_void);
     describe(hmon)
 }
-
-impl MonitorGeom {
-    pub fn work_contains(&self, pt: POINT) -> bool {
-        pt.x >= self.work.left
-            && pt.x < self.work.right
-            && pt.y >= self.work.top
-            && pt.y < self.work.bottom
-    }
-}

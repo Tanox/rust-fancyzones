@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::platform::{same_path, strip_verbatim};
+
 pub(super) struct HelperArgs {
     pub(super) old_pid: u32,
     pub(super) app_dir: PathBuf,
@@ -13,17 +15,7 @@ pub(super) struct HelperArgs {
 /// 路径归一化：解析符号链接/`..` 并去掉 Windows `\\?\` 扩展前缀。
 pub(super) fn canonical_clean(path: &Path) -> Result<PathBuf, String> {
     let canon = std::fs::canonicalize(path).map_err(|_| "更新助手路径无法解析".to_string())?;
-    let text = canon.to_string_lossy();
-    Ok(match text.strip_prefix(r"\\?\") {
-        Some(rest) => PathBuf::from(rest),
-        None => canon,
-    })
-}
-
-/// 路径比较（Windows 盘符与目录大小写不敏感）。
-pub(super) fn same_path(a: &Path, b: &Path) -> bool {
-    a.to_string_lossy()
-        .eq_ignore_ascii_case(&b.to_string_lossy())
+    Ok(strip_verbatim(canon))
 }
 
 fn file_name(path: &Path) -> String {

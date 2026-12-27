@@ -11,8 +11,9 @@ use super::super::CANCELLED;
 mod io;
 #[path = "http_win_net.rs"]
 mod net;
+use crate::platform::wide;
 pub use io::{download, get_text};
-use net::{parse_url, query_u32, wide, Handle};
+use net::{parse_url, query_u32, Handle};
 
 fn fetch(
     url: &str,

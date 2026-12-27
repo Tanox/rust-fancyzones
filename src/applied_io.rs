@@ -11,7 +11,7 @@ pub fn applied_file() -> PathBuf {
 }
 
 pub fn backup_file() -> PathBuf {
-    store::config_dir().join("applied-layouts.json.bak")
+    store::backup_path(&applied_file())
 }
 
 /// 手动把 `.bak` 恢复到 applied-layouts.json（备份本身必须先能解析）。

@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
-use super::helper_args::{canonical_clean, same_path};
+use crate::platform::{canonical_clean, same_path};
+
 use super::*;
 
 fn stamp() -> u128 {
@@ -60,7 +61,7 @@ fn helper_args_are_validated() {
     assert_eq!(parsed.old_pid, 1234);
     let expected_new = f.parent.join(".FancyZonesTray-new-1234");
     assert!(
-        same_path(&parsed.new_dir, &canonical_clean(&expected_new).unwrap()),
+        same_path(&parsed.new_dir, &canonical_clean(&expected_new)),
         "parsed={:?} expected={:?}",
         parsed.new_dir,
         expected_new

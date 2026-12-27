@@ -15,6 +15,41 @@ pub fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+/// 创建 10×10 的可见子控件（设置面板与进度窗口共用）。
+pub fn child_window(
+    parent: HWND,
+    class: PCWSTR,
+    text: &str,
+    style_bits: u32,
+    ex: u32,
+    id: usize,
+    inst: HINSTANCE,
+) -> HWND {
+    let text_w = wide(text);
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(ex),
+            class,
+            PCWSTR(text_w.as_ptr()),
+            crate::w32::style(
+                style_bits
+                    | crate::w32::WS_CHILD
+                    | crate::w32::WS_VISIBLE
+                    | crate::w32::WS_CLIPSIBLINGS,
+            ),
+            0,
+            0,
+            10,
+            10,
+            Some(parent),
+            Some(HMENU(id as *mut c_void)),
+            Some(inst),
+            None,
+        )
+        .unwrap_or_default()
+    }
+}
+
 pub fn from_wide(buf: &[u16]) -> String {
     let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
     String::from_utf16_lossy(&buf[..end])

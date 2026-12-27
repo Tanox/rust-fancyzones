@@ -29,7 +29,7 @@ pub fn file() -> PathBuf {
 }
 
 fn backup_file() -> PathBuf {
-    store::config_dir().join(format!("{FILE_NAME}.bak"))
+    store::backup_path(&file())
 }
 
 /// 读取全部绑定；文件缺失或损坏时返回空列表（损坏时尝试 `.bak`）。
@@ -60,13 +60,7 @@ pub fn assign(assignment: &Assignment) -> Result<(), String> {
     let mut list = load_all();
     upsert(&mut list, assignment.clone());
     let json = serialize_list(&list);
-    if file.exists() {
-        fs::copy(&file, &bak).map_err(|e| format!("备份 {FILE_NAME} 失败：{e}"))?;
-    }
-    let tmp = PathBuf::from(format!("{}.tmp", file.display()));
-    fs::write(&tmp, &json).map_err(|e| format!("写入临时文件失败：{e}"))?;
-    fs::copy(&tmp, &file).map_err(|e| format!("覆盖 {FILE_NAME} 失败：{e}"))?;
-    let _ = fs::remove_file(&tmp);
+    store::write_verified(&file, &json).map_err(|e| format!("写入 {FILE_NAME} 失败：{e}"))?;
 
     let verify = fs::read_to_string(&file)
         .ok()

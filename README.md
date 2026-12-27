@@ -33,7 +33,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   hotkey.rs / keycode.rs  热键对象与按键解析
   hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）
   i18n\                   界面多语言（简中/繁中/英文/日文词条，按系统 UI 语言选择，缺失回退简中）
-  update\                 应用内更新核心（版本比较、Release 资产选择、SHA256、下载/解压/安装编排、更新 CLI；跨平台）
+  update\                 应用内更新核心（版本比较、Release 资产选择、SHA256 与签名验签、下载/解压/安装编排、更新 CLI；跨平台）
   update_ui.rs            Windows 更新交互（后台检查、确认弹窗、进度窗口联动与结果分发）
   update_progress.rs      Windows 更新进度窗口（下载/校验/解压/准备阶段与取消）
   layouts.rs              布局列表（跨平台共享）
@@ -49,24 +49,25 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   shortcut.rs             开机自启快捷方式（IShellLink）
   platform\               平台抽象层
     mod.rs                按目标平台导出对应实现
-    windows.rs            Win32 小工具（宽字符串、控制台、进程、字体）
+    windows.rs / windows_shell.rs  Win32 小工具（宽字符串、子控件、控制台、进程、Shell、路径、字体）
     win_process.rs        Windows 进程名匹配（兼容带/不带 `.exe`，进程查找与结束共用）
-    macos.rs              macOS 骨架（控制台、配置目录）
-    linux.rs              Linux 骨架（控制台、配置目录）
+    macos.rs / linux.rs   非 Windows 骨架（控制台、配置目录）
   backend\                跨平台窗口布局后端接口（WindowBackend trait + 三平台实现）
     mod.rs / windows.rs / macos.rs / linux.rs
   macos\                  macOS 原生实现（AppKit 菜单栏托盘 + 设置面板、Accessibility/Quartz 吸附后端；仅 macOS 编译）
     app.rs / window.rs / panel.rs / controls.rs / state.rs / displays.rs / ax.rs / snap.rs
     ffi.rs / msg.rs / objc.rs   Objective-C/CoreFoundation/CoreGraphics/ApplicationServices 直接 FFI
   zone_geometry\          布局分区解析（自定义 grid/canvas 与内置布局 → 归一化分区、命中与像素换算）
-  layout_assignments\     macOS 布局绑定存储（macos-layouts.json，.bak/.tmp/fs::copy/回读校验）
+  layout_assignments\     macOS 布局绑定存储（macos-layouts.json，复用 store 的校验写入与 .bak）
   cross_platform.rs       非 Windows 入口（macOS 启动原生面板，Linux 共享 CLI + 占位提示）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
-docs\                     架构、设置项对照、路线图、界面截图
+docs\                     架构、设置项对照、路线图、签名密钥轮换、任务与接力状态、截图
 dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名），构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
+scripts\sign-release.ps1  上传 standalone 后重算并重签 Release 的 SHA256SUMS.txt 与 SHA256SUMS.txt.sig
+scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝等）
 ```
 
 ## 功能
@@ -87,7 +88,7 @@ scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 
 界面文案支持简体中文（默认）/ 繁体中文 / 英文 / 日文：托盘菜单、设置面板与弹窗按系统 UI 语言自动选择（启动时确定，改系统语言后重启托盘生效），缺失回退简中；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖。
 
-应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受与发布版本号、架构匹配的完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（旧的无版本号资产不会被选中）；下载后按 Release 的 `SHA256SUMS.txt`（或资产 `digest`）强制校验 SHA256 并核对大小、解压前用 `tar` 检查路径/条目类型/数量、解压后遍历限制总大小并拒绝符号链接，更新助手校验参数、等旧进程退出后备份替换整个程序目录并重启托盘，失败自动回滚。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像）；发布构建只允许 HTTPS 地址，本地端到端测试使用 `http://` 时需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，限制响应与下载体积，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件）。
+应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受与发布版本号、架构匹配的完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（旧的无版本号资产不会被选中）；下载前先取 Release 的 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`，用内嵌的 RSA-2048 公钥经 Windows CryptoAPI 验签（签名缺失、篡改或长度不符即中止），再用验签过的校验值强制核对更新包 SHA256 与大小、解压前用 `tar` 检查路径/条目类型/数量、解压后遍历限制总大小并拒绝符号链接，更新助手校验参数、等旧进程退出后备份替换整个程序目录并重启托盘，失败自动回滚。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像）；发布构建只允许 HTTPS 地址，本地端到端测试使用 `http://` 时需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`（同时跳过验签，仅供测试）。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，限制响应与下载体积，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件，维持 SHA256 校验）。
 
 ## 命令行
 
@@ -159,7 +160,7 @@ app\FancyZonesTray.exe --update
 - `check-macos`：独立的 macOS 检查作业（`continue-on-error: true`，非阻塞，含 `--version` 冒烟），runner 容量不足被取消时不影响门禁与发布；
 - `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
-- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release（不被 macOS runner 阻塞；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装）。
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|
@@ -210,18 +211,19 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 | `docs\architecture.md` | 进程结构、设置热加载链路、数据文件、多平台分层架构、为什么必须指定工作目录 |
 | `docs\settings-reference.md` | 全部设置项的键名/含义/类型/默认值，热键对象结构，命令行 |
 | `docs\temp-files.md` | 临时文件管理规范：统一放 `.tmp\`、自动创建、清理方式与例外 |
-| `docs\roadmap.md` | 已完成 / 待做（热键冲突检测、多语言、macOS/Linux 原生 UI 与后端等） |
-| `AGENTS.md` | 给 AI 代理的约定与踩坑清单 |
+| `docs\roadmap.md` | 仅保留未完成路线（macOS 真机验收、Linux 适配）与明确不做的边界 |
+| `docs\TASKS.md` / `docs\STATE.md` | 任务清单（含已完成摘要）/ 接力状态、基线数字与已知坑 |
+| `docs\SIGNING-KEY-ROTATION.md` | 更新签名密钥的生成、Secret 配置、轮换步骤与泄露应急 |
+| `AGENTS.md` | 给 AI 代理的约定、验收命令与踩坑清单 |
 | `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |
 
 ## 已知限制
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 452,096 字节（约 441 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（335,872 字节）。
-- **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产，且要求发布资产提供 SHA256 校验值（`SHA256SUMS.txt` 或 `digest`），缺失时中止更新；**目前校验值来自同一更新源、尚无发布签名校验**（待决定签名密钥管理）；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`。
+- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 492,544 字节（约 481 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（355,840 字节）。
+- **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新，签名覆盖的校验清单再核对更新包 SHA256；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
-- **面板没有悬浮提示**：C# 版的 tooltip 未移植，功能说明改由设置项文案承担。
 
 ## 与旧位置的关系
 

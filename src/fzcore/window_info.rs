@@ -140,10 +140,6 @@ pub fn shift_pressed() -> bool {
     unsafe { (GetAsyncKeyState(0x10) as u16 & 0x8000) != 0 }
 }
 
-pub fn window_class(hwnd: HWND) -> String {
-    class_name(hwnd)
-}
-
 /// 覆盖层窗口类名判断（避免把覆盖层当成被拖窗口）。
 pub fn is_overlay(hwnd: HWND) -> bool {
     class_name(hwnd) == "FancyZones_ZonesOverlay"

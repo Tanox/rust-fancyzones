@@ -1,13 +1,10 @@
 //! 控件辅助：实例句柄、子控件创建、列表行插入、窗口文字读取与颜色解析。
 
-use std::ffi::c_void;
-
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::platform as p;
 use crate::w32::{self, LvItemW};
 
 pub(super) fn hinst() -> HINSTANCE {
@@ -23,24 +20,7 @@ pub(super) fn child(
     id: usize,
     inst: HINSTANCE,
 ) -> HWND {
-    let text_w = p::wide(text);
-    unsafe {
-        CreateWindowExW(
-            WINDOW_EX_STYLE(ex),
-            class,
-            PCWSTR(text_w.as_ptr()),
-            w32::style(style_bits | w32::WS_CHILD | w32::WS_VISIBLE | w32::WS_CLIPSIBLINGS),
-            0,
-            0,
-            10,
-            10,
-            Some(parent),
-            Some(HMENU(id as *mut c_void)),
-            Some(inst),
-            None,
-        )
-        .unwrap_or_default()
-    }
+    crate::platform::child_window(parent, class, text, style_bits, ex, id, inst)
 }
 
 pub(super) fn insert_row(list: HWND, index: usize, cells: &[&str]) {
@@ -84,15 +64,7 @@ pub(super) fn window_text(hwnd: HWND) -> String {
 }
 
 pub(super) fn parse_color(text: &str) -> COLORREF {
-    let hex = text.trim().trim_start_matches('#');
-    if hex.len() == 6 {
-        if let Ok(value) = u32::from_str_radix(hex, 16) {
-            let r = (value >> 16) & 0xFF;
-            let g = (value >> 8) & 0xFF;
-            let b = value & 0xFF;
-            return COLORREF(r | (g << 8) | (b << 16));
-        }
-    }
-    // 默认 #008CFF
-    COLORREF(0x00FF_8C00)
+    // 默认 #008CFF；解析规则与本体设置共用
+    let (r, g, b) = crate::fzcore::settings::parse_color(text, (0, 140, 255));
+    COLORREF(r as u32 | ((g as u32) << 8) | ((b as u32) << 16))
 }

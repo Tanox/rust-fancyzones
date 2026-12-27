@@ -38,7 +38,18 @@ fn start_mirror() -> (u16, Arc<AtomicBool>, std::thread::JoinHandle<()>) {
             };
             let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(2)));
             let mut buf = [0u8; 1024];
-            let n = stream.read(&mut buf).unwrap_or(0);
+            let mut n = 0;
+            while n < buf.len() {
+                match stream.read(&mut buf[n..]) {
+                    Ok(0) | Err(_) => break,
+                    Ok(k) => {
+                        n += k;
+                        if buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
+                            break;
+                        }
+                    }
+                }
+            }
             let req = String::from_utf8_lossy(&buf[..n]);
             let path = req
                 .lines()

@@ -29,10 +29,6 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
     let bak = backup_file();
 
     let mut root = load_or_restore()?;
-    let had_old = file.exists();
-    if had_old {
-        fs::copy(&file, &bak).map_err(|e| format!("备份 applied-layouts.json 失败：{e}"))?;
-    }
 
     let entries = root
         .get("applied-layouts")
@@ -66,16 +62,9 @@ pub fn apply_layout(layout: &LayoutView, monitor: &Monitor) -> Result<String, St
     obj.insert("applied-layouts".into(), Value::Array(next));
 
     let json = serde_json::to_string_pretty(&root).map_err(|e| format!("序列化失败：{e}"))?;
-    let stage_check = store::replace_verified(&file, &json);
-    if stage_check.is_err() {
-        if had_old {
-            if let Ok(text) = fs::read_to_string(&bak) {
-                let _ = store::replace_verified(&file, &text);
-            }
-        }
+    if let Err(err) = store::write_verified(&file, &json) {
         return Err(format!(
-            "覆盖 applied-layouts.json 失败（已尝试从备份恢复）：{}",
-            stage_check.err().map(|e| e.to_string()).unwrap_or_default()
+            "覆盖 applied-layouts.json 失败（已尝试从备份恢复）：{err}"
         ));
     }
 

@@ -1,6 +1,5 @@
 //! 进度窗口控件辅助：子控件创建、文字更新、进度刷新与取消请求。
 
-use std::ffi::c_void;
 use std::sync::atomic::Ordering;
 
 use windows::core::PCWSTR;
@@ -23,24 +22,7 @@ pub(super) fn child(
     id: usize,
     inst: HINSTANCE,
 ) -> HWND {
-    let text_w = p::wide(text);
-    unsafe {
-        CreateWindowExW(
-            WINDOW_EX_STYLE(0),
-            class,
-            PCWSTR(text_w.as_ptr()),
-            w32::style(style_bits | w32::WS_CHILD | w32::WS_VISIBLE | w32::WS_CLIPSIBLINGS),
-            0,
-            0,
-            10,
-            10,
-            Some(parent),
-            Some(HMENU(id as *mut c_void)),
-            Some(inst),
-            None,
-        )
-        .unwrap_or_default()
-    }
+    p::child_window(parent, class, text, style_bits, 0, id, inst)
 }
 
 fn set_text(hwnd: HWND, text: &str) {

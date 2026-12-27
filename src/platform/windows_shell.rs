@@ -98,17 +98,23 @@ fn process_image_path(pid: u32) -> Option<std::path::PathBuf> {
     }
 }
 
-/// 规范化路径并去掉 Windows `\\?\` 扩展前缀，便于比较。
-fn canonical_clean(path: &std::path::Path) -> std::path::PathBuf {
-    let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let text = canon.to_string_lossy();
+/// 去掉 Windows `\\?\` 扩展前缀。
+pub fn strip_verbatim(path: std::path::PathBuf) -> std::path::PathBuf {
+    let text = path.to_string_lossy();
     match text.strip_prefix(r"\\?\") {
         Some(rest) => std::path::PathBuf::from(rest),
-        None => canon,
+        None => path,
     }
 }
 
-fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
+/// 规范化路径并去掉 Windows `\\?\` 扩展前缀，便于比较。
+pub fn canonical_clean(path: &std::path::Path) -> std::path::PathBuf {
+    let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    strip_verbatim(canon)
+}
+
+/// 路径比较（Windows 盘符与目录大小写不敏感）。
+pub fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
     a.to_string_lossy()
         .eq_ignore_ascii_case(&b.to_string_lossy())
 }
