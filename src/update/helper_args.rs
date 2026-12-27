@@ -11,7 +11,7 @@ pub(super) struct HelperArgs {
 }
 
 /// 路径归一化：解析符号链接/`..` 并去掉 Windows `\\?\` 扩展前缀。
-fn canonical_clean(path: &Path) -> Result<PathBuf, String> {
+pub(super) fn canonical_clean(path: &Path) -> Result<PathBuf, String> {
     let canon = std::fs::canonicalize(path).map_err(|_| "更新助手路径无法解析".to_string())?;
     let text = canon.to_string_lossy();
     Ok(match text.strip_prefix(r"\\?\") {

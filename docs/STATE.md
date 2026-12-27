@@ -4,6 +4,13 @@
 
 ## 上轮停在哪
 
+**第 37 轮（2026-12-27）**：修复 Windows Runner CI 测试失败（v2.0.45 → v2.0.46）。要点：
+
+- 推送 `main` = `755ccaf` 与 `v2.0.45` tag 后 CI 运行 `52122427651`：`Version` / `Check (ubuntu-latest)`（含 Unix curl 协议参数与 0700 分支）/ 4 个 Build 均成功；`Check (windows-latest)` 的 `Test` 步骤失败：`update::install_win::tests::helper_args_are_validated` 断言 `same_path(&parsed.new_dir, &f.parent.join(".FancyZonesTray-new-1234"))` 不成立，`Release` 被跳过。
+- 根因：Windows Runner 临时目录含符号链接/重解析点，`canonical_clean` 解析出真实路径，而测试期望路径未规范化（本机无该重解析点，72 passed 未复现）。生产路径校验逻辑正确，仅测试断言不稳。
+- 修复：`helper_args::canonical_clean` 改为 `pub(super)`；`install_win_tests.rs` 对期望路径同样调用 `canonical_clean` 再比较，并附 `parsed`/`expected` 诊断信息。
+- 本地验证：fmt / clippy `-D warnings` / test（72 passed）；升版 `2.0.46`（`Cargo.toml` / `Cargo.lock` / `app.manifest`）；待打包、删除失败的 `v2.0.45` tag、推送并打 `v2.0.46` tag 发布。
+
 **第 36 轮（2026-12-27）**：P2 安全加固批次（T-25，v2.0.45）。要点：
 
 - `--set` 白名单：新增 `src\settings_keys.rs`（43 键全集，3 个单测），`cli.rs` 对未知键与 4 个热键对象键拒绝写入；`icon.rs` 掩码 `CreateBitmap` 传全零缓冲区。

@@ -6,6 +6,17 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.46] - 2026-12-27
+
+### 修复（CI 发布阻断）
+
+- **Windows Runner 路径规范化断言**：`v2.0.45` 的 CI 运行 `52122427651` 中 `Check (ubuntu-latest)` 与 4 个平台 Build 均通过，但 `Check (windows-latest)` 的 `update::install_win::tests::helper_args_are_validated` 失败：Windows Runner 临时目录含符号链接/重解析点，`canonical_clean` 解析得到真实路径，与未规范化的构造路径直接比较不相等（本机 temp 无重解析点故未复现）。`helper_args::canonical_clean` 改为 `pub(super)`，测试对期望路径同样归一化再比较，并在断言失败时输出 `parsed` / `expected`；生产校验逻辑与行为不变。
+- `v2.0.45` tag 的 CI 失败、未创建 Release；本次修复并升版至 `2.0.46` 后重新打 tag 发布。
+
+### 验证
+
+- 本地 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（72 passed）；CI 复核结果随后补记。
+
 ## [2.0.45] - 2026-12-27
 
 ### 安全加固（P2 批次，T-25）

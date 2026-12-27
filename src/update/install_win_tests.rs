@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::helper_args::same_path;
+use super::helper_args::{canonical_clean, same_path};
 use super::*;
 
 fn stamp() -> u128 {
@@ -58,10 +58,13 @@ fn helper_args_are_validated() {
     let args = args_for(&f);
     let parsed = parse_helper_args(&args).unwrap();
     assert_eq!(parsed.old_pid, 1234);
-    assert!(same_path(
-        &parsed.new_dir,
-        &f.parent.join(".FancyZonesTray-new-1234")
-    ));
+    let expected_new = f.parent.join(".FancyZonesTray-new-1234");
+    assert!(
+        same_path(&parsed.new_dir, &canonical_clean(&expected_new).unwrap()),
+        "parsed={:?} expected={:?}",
+        parsed.new_dir,
+        expected_new
+    );
 
     assert!(parse_helper_args(&args[..4]).is_err());
     let mut bad_pid = args.clone();
