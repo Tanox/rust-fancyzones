@@ -146,7 +146,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.44`（`app.manifest` = `2.0.44.0`）。
-- 远端：`origin/main` = `72385f1`（v2.0.44，已推送）；最新 tag / GitHub Release = `v2.0.44`（Release id `499309568`，资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.44-windows-x64-standalone.zip` 87,615,092 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42` tag 仍在 `08a4483`（CI Linux Clippy 失败、无 Release）；`v2.0.43` 标签曾误指 `72385f1`，已删除并改发 `v2.0.44`。
+- 远端：`origin/main` 已推送至 `72385f1`（v2.0.44 代码提交：v2.0.43 修复 + v2.0.44 探针记录；本行状态补记提交随后仅追加文档）。最新 tag / GitHub Release = `v2.0.44`（Release id `499309568`，资产：Windows x64/arm64 CI zip、Linux x64/arm64 tar.gz、`FancyZonesTray-v2.0.44-windows-x64-standalone.zip` 87,615,092 字节、`SHA256SUMS.txt` 含 standalone 校验行；自更新 Windows 走 standalone 资产）。`v2.0.42` tag 仍在 `08a4483`（CI Linux Clippy 失败、无 Release）；`v2.0.43` 标签曾误指 `72385f1`，已删除并改发 `v2.0.44`。
 
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已改为 `continue-on-error` 非阻塞，不影响发布）。
 - 任务盘点：`docs\TASKS.md` 未完成区为空（T-23/T-24 已收入已完成区）；受阻项为 T-18（更新签名验签，待签名密钥决策）、T-10（macOS 真机验收 / CI 获得 runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 桌面环境）；T-13 自动化桌面交互已验证，剩覆盖层高亮目视确认待用户确认。
