@@ -1,0 +1,155 @@
+//! 更新校验文件签名验签：RSA-2048 / SHA-256 分离签名（Windows CryptoAPI）。
+//! 签名对象为 `SHA256SUMS.txt`，验签通过后才使用其中的 SHA256 校验更新包。
+
+pub(super) const SIGNATURE_ASSET_NAME: &str = "SHA256SUMS.txt.sig";
+
+/// 本地测试显式关闭验签（与 HTTP 的 `FANCYZONES_UPDATE_ALLOW_INSECURE` 语义一致）。
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(super) fn verification_disabled() -> bool {
+    disabled_by_env(std::env::var("FANCYZONES_UPDATE_ALLOW_INSECURE").ok())
+}
+
+fn disabled_by_env(value: Option<String>) -> bool {
+    value.as_deref() == Some("1")
+}
+
+/// 验证 `SHA256SUMS.txt` 正文与其 base64 分离签名；验签失败一律中止更新。
+#[cfg(windows)]
+pub(super) fn verify_signature(content: &[u8], signature_b64: &str) -> Result<(), String> {
+    let mut sig = super::base64::decode_base64(signature_b64)?;
+    if sig.len() != 256 {
+        return Err(format!("签名长度不符：期望 256 字节，实际 {}", sig.len()));
+    }
+    // CryptoAPI 的 RSA 签名字节序与 OpenSSL 相反，反转后再交给 CryptVerifySignatureW
+    sig.reverse();
+    verify_signature_with_key(content, &sig, super::signature_key::PUBLIC_KEY_DER)
+}
+
+#[cfg(windows)]
+struct CryptoHandles {
+    prov: usize,
+    key: usize,
+    hash: usize,
+}
+
+#[cfg(windows)]
+impl Drop for CryptoHandles {
+    fn drop(&mut self) {
+        use windows::Win32::Security::Cryptography::{
+            CryptDestroyHash, CryptDestroyKey, CryptReleaseContext,
+        };
+        unsafe {
+            if self.hash != 0 {
+                let _ = CryptDestroyHash(self.hash);
+            }
+            if self.key != 0 {
+                let _ = CryptDestroyKey(self.key);
+            }
+            if self.prov != 0 {
+                let _ = CryptReleaseContext(self.prov, 0);
+            }
+        }
+    }
+}
+
+/// 用指定 RSA 公钥 DER（SubjectPublicKeyInfo）执行 CryptoAPI 验签。
+#[cfg(windows)]
+fn verify_signature_with_key(
+    content: &[u8],
+    signature: &[u8],
+    pubkey_der: &[u8],
+) -> Result<(), String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Security::Cryptography::{
+        CryptAcquireContextW, CryptCreateHash, CryptDecodeObjectEx, CryptHashData,
+        CryptImportPublicKeyInfo, CryptVerifySignatureW, CALG_SHA_256, CERT_PUBLIC_KEY_INFO,
+        CRYPT_VERIFYCONTEXT, PROV_RSA_AES, X509_ASN_ENCODING, X509_PUBLIC_KEY_INFO,
+    };
+
+    unsafe {
+        let mut handles = CryptoHandles {
+            prov: 0,
+            key: 0,
+            hash: 0,
+        };
+        CryptAcquireContextW(
+            &mut handles.prov,
+            PCWSTR::null(),
+            PCWSTR::null(),
+            PROV_RSA_AES,
+            CRYPT_VERIFYCONTEXT,
+        )
+        .map_err(|e| format!("打开加密上下文失败：{e}"))?;
+        // 先把 DER SubjectPublicKeyInfo 解码为 CERT_PUBLIC_KEY_INFO 结构再导入
+        let mut size = 0u32;
+        let _ = CryptDecodeObjectEx(
+            X509_ASN_ENCODING,
+            X509_PUBLIC_KEY_INFO,
+            pubkey_der,
+            0,
+            None,
+            None,
+            &mut size,
+        );
+        if size == 0 {
+            return Err("无法解析更新签名公钥 DER".into());
+        }
+        let mut decoded = vec![0u8; size as usize];
+        CryptDecodeObjectEx(
+            X509_ASN_ENCODING,
+            X509_PUBLIC_KEY_INFO,
+            pubkey_der,
+            0,
+            None,
+            Some(decoded.as_mut_ptr() as *mut core::ffi::c_void),
+            &mut size,
+        )
+        .map_err(|e| format!("解码更新签名公钥失败：{e}"))?;
+        let info = decoded.as_ptr() as *const CERT_PUBLIC_KEY_INFO;
+        CryptImportPublicKeyInfo(handles.prov, X509_ASN_ENCODING, info, &mut handles.key)
+            .map_err(|e| format!("导入更新签名公钥失败：{e}"))?;
+        CryptCreateHash(handles.prov, CALG_SHA_256, 0, 0, &mut handles.hash)
+            .map_err(|e| format!("创建 SHA-256 哈希失败：{e}"))?;
+        CryptHashData(handles.hash, content, 0)
+            .map_err(|e| format!("计算校验文件哈希失败：{e}"))?;
+        CryptVerifySignatureW(handles.hash, signature, handles.key, PCWSTR::null(), 0)
+            .map_err(|_| "更新校验文件签名验证失败，已中止更新".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verification_flag_requires_explicit_opt_out() {
+        assert!(disabled_by_env(Some("1".into())));
+        assert!(!disabled_by_env(Some("true".into())));
+        assert!(!disabled_by_env(Some("0".into())));
+        assert!(!disabled_by_env(None));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn verifies_real_rsa_signature_and_rejects_tampering() {
+        const SIG_B64: &str = concat!(
+            "nwBZwguOtS7FvQxeQ3RA7oBCU4RgLcJzHvNqkfnf6L59xGzbshNmFFt4asS6/7tes9VXvvftxcxAK9zcuvG6zRb",
+            "jG0TWmiktWgRQ7b5UKnyWVxomAZOjU0QHsYpP+kUZh0GYO0POhMxhl5tgrvvpAgSd+HNZgCsf9pznRQWtwJijoc",
+            "W+nRJgp792xSIgNyczR/0ulaaf2HLtBg9dLZ0jr+wn8+Zyl7EgMMYkyzGb58TOfmhZIDoiRtEA6yDGz6FEnlB6bp",
+            "TkrEe4hiWIZsLzd8hEWJ3dgRBJC4YnUSOzP1+gh/jyXBUUaK0ipWSpSJYwuMrC542EAHrGjuCmqA3uaw=="
+        );
+        let content = b"SHA256SUMS test vector\n";
+        verify_signature(content, SIG_B64).unwrap();
+        assert!(verify_signature(b"SHA256SUMS tampered\n", SIG_B64).is_err());
+        let mut sig = super::super::base64::decode_base64(SIG_B64).unwrap();
+        sig.reverse();
+        sig[0] ^= 1;
+        assert!(verify_signature_with_key(
+            content,
+            &sig,
+            super::super::signature_key::PUBLIC_KEY_DER
+        )
+        .is_err());
+        assert!(verify_signature(content, "AAAA").is_err());
+    }
+}

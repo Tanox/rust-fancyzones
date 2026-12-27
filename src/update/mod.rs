@@ -8,6 +8,8 @@
 mod archive;
 pub mod cli;
 use archive::extract_archive;
+#[path = "base64.rs"]
+mod base64;
 mod feed;
 mod http;
 #[cfg(not(windows))]
@@ -15,6 +17,10 @@ pub(crate) mod install_unix;
 #[cfg(windows)]
 pub(crate) mod install_win;
 mod sha256;
+#[path = "signature.rs"]
+mod signature;
+#[path = "signature_key.rs"]
+mod signature_key;
 mod version;
 
 pub use feed::{Asset, Release};
@@ -36,6 +42,7 @@ pub struct UpdateInfo {
     pub release: Release,
     pub asset: Asset,
     pub checksum_asset: Option<Asset>,
+    pub signature_asset: Option<Asset>,
 }
 
 pub enum CheckResult {
@@ -69,10 +76,12 @@ pub fn check() -> Result<CheckResult, String> {
     }
     let asset = feed::select_asset(&release)?.clone();
     let checksum_asset = feed::checksum_asset(&release).cloned();
+    let signature_asset = feed::signature_asset(&release).cloned();
     Ok(CheckResult::Available(Box::new(UpdateInfo {
         release,
         asset,
         checksum_asset,
+        signature_asset,
     })))
 }
 
@@ -132,9 +141,26 @@ fn verify_and_extract(
     let sums = match &info.checksum_asset {
         Some(asset) => {
             let text = http::get_text(&asset.url).map_err(|e| format!("下载校验文件失败：{e}"))?;
+            // Windows 生产构建先验签 SHA256SUMS.txt，再用其中的哈希校验更新包
+            #[cfg(windows)]
+            if !signature::verification_disabled() {
+                let sig = info.signature_asset.as_ref().ok_or_else(|| {
+                    format!("更新源缺少签名文件 {}", signature::SIGNATURE_ASSET_NAME)
+                })?;
+                let sig_text =
+                    http::get_text(&sig.url).map_err(|e| format!("下载校验文件签名失败：{e}"))?;
+                signature::verify_signature(text.as_bytes(), &sig_text)
+                    .map_err(|e| format!("校验文件验签失败：{e}"))?;
+            }
             feed::parse_checksums(&text)
         }
-        None => HashMap::new(),
+        None => {
+            #[cfg(windows)]
+            if !signature::verification_disabled() {
+                return Err("更新源缺少 SHA256SUMS.txt，无法验签，已中止更新".into());
+            }
+            HashMap::new()
+        }
     };
     let Some(expected) = feed::expected_digest(&info.asset, &sums) else {
         return Err("更新源未提供 SHA256 校验值，已中止更新".into());

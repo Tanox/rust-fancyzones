@@ -1,6 +1,6 @@
 [package]
 name = "fancyzones-tray"
-version = "2.0.46"
+version = "2.0.47"
 edition = "2021"
 rust-version = "1.88"
 description = "FancyZones 独立版：托盘宿主、设置面板与本体（Rust 重构版）"
@@ -27,6 +27,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security",
+    "Win32_Security_Cryptography",
     "Win32_System_IO",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",

@@ -114,6 +114,13 @@ pub fn checksum_asset(release: &Release) -> Option<&Asset> {
     release.assets.iter().find(|a| a.name == "SHA256SUMS.txt")
 }
 
+pub fn signature_asset(release: &Release) -> Option<&Asset> {
+    release
+        .assets
+        .iter()
+        .find(|a| a.name == super::signature::SIGNATURE_ASSET_NAME)
+}
+
 /// 解析 `sha256sum` 输出（`<hex>  <文件名>` 或 `<hex> *<文件名>`）。
 pub fn parse_checksums(text: &str) -> HashMap<String, String> {
     let mut map = HashMap::new();

@@ -11,6 +11,8 @@
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **T-18 更新信任链签名验签**（2026-12-27，v2.0.47）：发布侧以 RSA-2048 / SHA-256 对 `SHA256SUMS.txt` 生成分离签名 `SHA256SUMS.txt.sig`（base64），CI `release` 作业用 `secrets.UPDATE_SIGNING_KEY` + openssl 签名；Windows 更新端新增 `src\update\signature.rs`（CryptoAPI `CryptDecodeObjectEx` → `CryptImportPublicKeyInfo` → `CryptVerifySignatureW`，RSA 公钥 DER 嵌入 `signature_key.rs`，base64 解码拆至 `base64.rs`），`verify_and_extract` 先验签再按 SHA256 校验更新包，生产强制验签、仅 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 允许本地测试跳过；新增 `scripts\sign-release.ps1` 在本机上传 standalone 后重算并替换 `SHA256SUMS.txt` 与 `.sig`；新增 `scripts\smoke-p2.ps1` 隔离配置回归探针。验证：fmt / clippy `-D warnings` / test（75 passed，新增 3 项含真实 RSA 验签正例与篡改拒绝）、`build.ps1 -NoRestart`、隔离冒烟 8/8 通过。私钥由发布者配置到 GitHub Secret，不入库。
+
 - **T-25 P2 安全加固批次**（2026-12-27，v2.0.45–v2.0.46）：① `--set` 43 键白名单（新增 `src\settings_keys.rs`，拒绝未知键与热键对象键）；② `icon.rs` 单色掩码改传全零缓冲区；③ Unix curl 增加 `--proto` / `--proto-redir` 与 HTTPS 约束一致（`http::curl_protocol_args` 单测覆盖）；④ 更新包校验/解压期间锁归档（Windows `FILE_SHARE_READ`）并在解压后复核 SHA256（`archive::verify_unchanged`），Unix 工作目录 0700；⑤ 更新助手参数 canonicalize + `new_dir`/`workdir` 名绑定旧 PID + 工作目录必须为临时根直接子目录（拆出 `src\update\helper_args.rs`），进程结束改用 `kill_in_dir` 按目录匹配不再全局强杀；⑥ 本体处理 `WM_DISPLAYCHANGE`：日志 + `drag::reset` + `reapply_snapped`。v2.0.46 修复 Windows Runner 临时目录重解析点导致的 `helper_args_are_validated` 断言不稳（测试期望路径同样 canonicalize）。验证：本地 fmt / clippy `-D warnings` / test（72 passed，新增 6）；`src\` 141 个 `.rs` / 15,367 行无超 200 行文件；Linux 分支由 CI 复核。
 
 - **T-24 修复非 Windows 平台 Clippy 阻断发布**（2026-12-26，v2.0.43）：`src\update\mod.rs` 中被 Linux CI 判为未使用导入的 `cleanup_temp_later` 改为 `#[cfg(windows)] pub use`（仅 Windows `tray.rs` 启动时调用）；解决 tag `v2.0.42` 触发 CI 时 `Check (ubuntu-latest)` Clippy 失败导致 `Release` 作业被跳过的问题。验证：本地 fmt / clippy `-D warnings` / test（66 passed）；Linux CI 复核通过（`v2.0.44` 运行 `52077961098` 的 `Check (ubuntu-latest)` 成功、`Release` 成功，已随 v2.0.44 发布）。
@@ -49,15 +51,10 @@
 
 ## 受阻
 
-### T-18 更新信任链签名校验（需用户决策）
-
-- **阻塞原因**：自更新目前以 HTTPS 传输 + 同源 `SHA256SUMS.txt`/资产 `digest` 校验完整性，尚无发布签名校验（签名密钥管理、签名资产格式与发布流程需用户拍板，且不引入新 crate 前提下需评估复用 Windows 加密 API 或带外验签工具）。
-- **现状**（v2.0.37）：发布构建只允许 HTTPS 更新地址（本地测试需显式 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`）；Windows 资产名带版本号防止误选旧包；下载大小、SHA256、解压条目/体积与助手参数均已校验。
-- **验收**：发布流程产出可用公钥验证的签名（如在 `SHA256SUMS.txt` 附带签名或独立签名资产），更新端在安装前验签失败即中止；覆盖 Windows 与 macOS/Linux CLI 更新。
-
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 
 - **阻塞原因**：本机无 macOS 工具链与真机，无法本地编译链接与验收；需 macOS 真机验收（含辅助功能授权）或 `macos-latest` CI 获得 runner。
+- **路线决议**（2026-12-27）：保持 macOS CI 非阻塞，等待 hosted runner 可用时自动编译验收；本轮不新增代码。
 - **现状**（v2.0.10 共享核心，v2.0.11 源码完成，v2.0.22 链接修复）：`src\macos\` 用 AppKit 菜单栏托盘 + 设置面板，自建 Accessibility + Quartz 吸附后端；`zone_geometry\`、`layout_assignments\`（`macos-layouts.json`）与 `backend\macos.rs` 已接入。仅经 Windows feature 模拟 clippy 与单测验证，真机链接/运行、`objc_msgSend` 结构体 ABI 未验证。macOS CI 作业自 v2.0.16 起多次因 hosted runner 容量不足排队被取消；v2.0.25 起改为非阻塞作业，不影响 Windows/Linux 发布（最新成功发布 `v2.0.28`，macOS 归档仍缺）。
 - **验收**：macOS 真机（授予辅助功能权限）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
 
@@ -70,6 +67,7 @@
 ### T-11 多平台：Linux 原生界面与完整窗口吸附后端
 
 - **阻塞原因**：缺 Linux 桌面环境（X11 与 Wayland 至少各一种）与对应工具链，本机无法编译运行与验收。
+- **路线决议**（2026-12-27）：待提供 X11/Wayland 桌面环境后再启动，本轮不新增代码。
 - **方向**：桌面原生托盘与设置面板（X11/Wayland 分别处理），自建 X11/EWMH（Wayland 按合成器协议）吸附后端；配置目录 `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`。共享核心与 CLI 已可用（v2.0.10）。
 - **验收**：Linux 桌面（X11 与 Wayland 至少各一种）上能打开原生面板读写配置，套用布局到指定显示器后拖窗能吸附。
 

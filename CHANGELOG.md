@@ -6,6 +6,19 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.47] - 2026-12-27
+
+### 安全增强（更新信任链，T-18）
+
+- **发布侧签名**：CI `.github/workflows/build.yml` 的 `release` 作业生成 `SHA256SUMS.txt` 后，用 `secrets.UPDATE_SIGNING_KEY`（RSA-2048 PEM）与 `openssl dgst -sha256 -sign` 生成 `SHA256SUMS.txt.sig`（base64 单行）并随 Release 发布；secret 缺失即失败，拒绝发布未签名更新。本机补齐 `-standalone.zip` 后由 `scripts\sign-release.ps1` 下载全部归档重算 `SHA256SUMS.txt` 并用同一私钥重签替换两资产。
+- **客户端验签**：`Cargo.toml` 启用已有 `windows` crate 的 `Win32_Security_Cryptography` feature（无新依赖）；新增 `src\update\signature.rs`（CryptoAPI `CryptAcquireContextW` / `CryptDecodeObjectEx` / `CryptImportPublicKeyInfo` / `CryptVerifySignatureW`）、`src\update\signature_key.rs`（嵌入 RSA 公钥 DER）与 `src\update\base64.rs`（base64 解码）；`UpdateInfo` 增加 `signature_asset`，`verify_and_extract` 先下载并验签 `SHA256SUMS.txt`，再用验签过的校验值核对更新包，生产构建验签失败即中止，仅 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 允许本地测试跳过。macOS / Linux 维持 SHA256 校验。
+- **隔离回归探针**：新增 `scripts\smoke-p2.ps1`，在 `.tmp\config-test-p2` 下验证 `--version`、`--set` 白名单合法写入、未知键与热键对象键拒绝且配置哈希不变、`--get` 隔离路径。
+
+### 验证
+
+- 本地 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（75 passed，新增 3 项：`base64` 解码、验签开关、真实 RSA 验签正例与篡改拒绝）；`build.ps1 -NoRestart` 生成 2.0.47 产物与 standalone 包；`scripts\smoke-p2.ps1` 隔离冒烟 8/8 通过。
+- CI / Release 结果待配置 `UPDATE_SIGNING_KEY` secret 并打 `v2.0.47` tag 后补记。
+
 ## [2.0.46] - 2026-12-27
 
 ### 修复（CI 发布阻断）

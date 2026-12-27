@@ -319,6 +319,24 @@ jobs:
           sha256sum *.zip *.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Sign checksums
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${UPDATE_SIGNING_KEY:-}" ]]; then
+            echo "::error::缺少 UPDATE_SIGNING_KEY secret，拒绝发布未签名更新"
+            exit 1
+          fi
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key"
+          openssl dgst -sha256 -sign "$key" -out dist/SHA256SUMS.txt.sig dist/SHA256SUMS.txt
+          base64 -w0 dist/SHA256SUMS.txt.sig > dist/SHA256SUMS.txt.sig.b64
+          mv dist/SHA256SUMS.txt.sig.b64 dist/SHA256SUMS.txt.sig
+          echo "已生成 SHA256SUMS.txt.sig（base64）"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -328,6 +346,7 @@ jobs:
             dist/*.zip
             dist/*.tar.gz
             dist/SHA256SUMS.txt
+            dist/SHA256SUMS.txt.sig
           fail_on_unmatched_files: true
           generate_release_notes: true
           prerelease: ${{ contains(needs.version.outputs.version, '-') }}
