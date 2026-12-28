@@ -157,7 +157,7 @@ pub fn run(open_settings: bool) {
 
         let tray = Box::new(Tray {
             hwnd,
-            icon: icon::tray_icon(icon_size),
+            icon: icon::tray_icon_preferred(icon_size),
             added: false,
             last_start: None,
             autostart: false,

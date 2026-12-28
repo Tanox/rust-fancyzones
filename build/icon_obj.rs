@@ -4,9 +4,10 @@ use std::path::Path;
 
 const ICON_TYPE: u32 = 3;
 const GROUP_ICON_TYPE: u32 = 14;
+const VERSION_TYPE: u32 = 16;
 const MANIFEST_TYPE: u32 = 24;
 
-pub fn generate(ico: &Path, manifest: &[u8]) -> Vec<u8> {
+pub fn generate(ico: &Path, manifest: &[u8], version: &str) -> Vec<u8> {
     println!("cargo:rerun-if-changed={}", ico.display());
     let bytes = fs::read(ico).unwrap_or_else(|e| panic!("读取图标 {} 失败: {e}", ico.display()));
     assert!(bytes.len() >= 6, "ICO 文件过短");
@@ -34,6 +35,7 @@ pub fn generate(ico: &Path, manifest: &[u8]) -> Vec<u8> {
         resources.push((ICON_TYPE, (i + 1) as u32, data.to_vec()));
     }
     resources.push((GROUP_ICON_TYPE, 1, group));
+    resources.push((VERSION_TYPE, 1, crate::version_info::build(version)));
     resources.push((MANIFEST_TYPE, 1, manifest.to_vec()));
 
     // 资源数据段：每项 4 字节对齐

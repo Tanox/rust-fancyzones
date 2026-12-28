@@ -1,4 +1,4 @@
-//! 托盘图标程序化绘制（深色圆角底 + 蓝色分区条）；应用图标从 exe 内嵌资源加载。
+//! 托盘图标与窗口图标：优先使用 exe 内嵌图标资源，失败时回退程序化绘制（深色圆角底 + 蓝色分区条）。
 
 use std::ffi::c_void;
 use windows::core::{BOOL, PCWSTR};
@@ -33,8 +33,17 @@ pub fn app_icon(size: i32) -> HICON {
     }
 }
 
-pub fn tray_icon(size: i32) -> HICON {
-    let size = size.max(16);
+/// 通知区图标：优先使用 exe 内嵌图标资源（按系统小图标尺寸加载），失败时回退程序化绘制。
+pub fn tray_icon_preferred(size: i32) -> HICON {
+    let embedded = app_icon(size);
+    if embedded.0.is_null() {
+        tray_icon(size)
+    } else {
+        embedded
+    }
+}
+
+pub fn tray_icon(size: i32) -> HICON {    let size = size.max(16);
     let scale = size as f32 / 32.0;
     let mut pixels = vec![0u32; (size * size) as usize];
 

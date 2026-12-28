@@ -7,6 +7,8 @@
 mod coff;
 #[path = "build/icon_obj.rs"]
 mod icon_obj;
+#[path = "build/version_info.rs"]
+mod version_info;
 
 use std::fs;
 use std::path::Path;
@@ -15,6 +17,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=build/coff.rs");
     println!("cargo:rerun-if-changed=build/icon_obj.rs");
+    println!("cargo:rerun-if-changed=build/version_info.rs");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
@@ -22,7 +25,8 @@ fn main() {
     let manifest_path = root.join("app.manifest");
     println!("cargo:rerun-if-changed=app.manifest");
     let manifest = fs::read(&manifest_path).unwrap_or_else(|e| panic!("读取清单失败: {e}"));
-    let obj = icon_obj::generate(&root.join("assets/app.ico"), &manifest);
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_default();
+    let obj = icon_obj::generate(&root.join("assets/app.ico"), &manifest, &version);
     let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("app_resources.obj");
     fs::write(&out, obj).unwrap_or_else(|e| panic!("写入资源对象失败: {e}"));
     println!("cargo:rustc-link-arg=/MANIFEST:NO");
