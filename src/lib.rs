@@ -32,6 +32,9 @@ mod update;
 mod update_progress;
 #[cfg(windows)]
 mod update_ui;
+// 分区几何：Windows 本体与 macOS 后端共用，Linux 暂无消费者，
+// 全平台编译会让整模块在 Linux 下变成死代码并让 clippy -D warnings 失败。
+#[cfg(any(windows, target_os = "macos"))]
 mod zone_geometry;
 
 // macOS 原生实现（AppKit 托盘/面板、Accessibility/Quartz 显示与吸附）

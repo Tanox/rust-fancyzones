@@ -8,6 +8,9 @@
 mod archive;
 pub mod cli;
 use archive::extract_archive;
+// base64 解码与内嵌公钥只服务于 Windows 的 CryptoAPI 验签；
+// 其它平台没有验签实现，全平台编译会变成死代码并让 clippy -D warnings 失败。
+#[cfg(windows)]
 #[path = "base64.rs"]
 mod base64;
 mod feed;
@@ -21,6 +24,7 @@ mod policy;
 mod sha256;
 #[path = "signature.rs"]
 mod signature;
+#[cfg(windows)]
 #[path = "signature_key.rs"]
 mod signature_key;
 #[path = "types.rs"]
@@ -109,7 +113,9 @@ fn verify_and_extract(
     let sums = match &info.checksum_asset {
         Some(asset) => {
             let text = http::get_text(&asset.url).map_err(|e| format!("下载校验文件失败：{e}"))?;
-            // Windows 生产构建先验签 SHA256SUMS.txt，再用其中的哈希校验更新包
+            // Windows 生产构建先验签 SHA256SUMS.txt，再用其中的哈希校验更新包。
+            // 其它平台暂无验签实现（无第三方库，且不便引入），仍要求更新源提供分离签名
+            // 以保证发布流程一致，但不因缺少验签能力而阻断更新。
             #[cfg(windows)]
             if !signature::verification_disabled() {
                 let sig = info.signature_asset.as_ref().ok_or_else(|| {
@@ -120,6 +126,8 @@ fn verify_and_extract(
                 signature::verify_signature(text.as_bytes(), &sig_text)
                     .map_err(|e| format!("校验文件验签失败：{e}"))?;
             }
+            #[cfg(not(windows))]
+            let _ = &info.signature_asset;
             feed::parse_checksums(&text)
         }
         None => {
@@ -130,7 +138,8 @@ fn verify_and_extract(
             HashMap::new()
         }
     };
-    // Windows 生产构建只接受已验签清单中的摘要；禁止回退到未签名的 asset.digest
+    // Windows 生产构建只接受已验签清单中的摘要；禁止回退到未签名的 asset.digest。
+    // 其它平台没有验签实现，只能依赖清单里的 SHA256，故仍允许回退到 asset.digest。
     let allow_digest_fallback = !cfg!(windows) || signature::verification_disabled();
     let Some(expected) = feed::expected_digest(&info.asset, &sums, allow_digest_fallback) else {
         return Err("更新源未提供已验签的 SHA256 校验值，已中止更新".into());

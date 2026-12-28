@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.56] - 2026-12-28
+
+### 修复（T-30：Linux 平台编译失败导致 CI Release 全被跳过）
+
+- **严重缺陷**：GitHub Actions 连续 5 次 `Check (ubuntu-latest)` 失败（Clippy 步骤），`Release` 作业因此全部 `skipped`——自 v2.0.45 起无法产出任何 Release。根因是共享模块按「全平台编译」组织，但消费者实际只有 Windows 与 macOS，非 Windows 目标下整模块退化为死代码，`clippy -D warnings` 直接失败。用 `cargo clippy --target x86_64-unknown-linux-gnu` 在本地复现出 3 类共 27 个错误。
+- **Unix HTTP 实现调用不存在的函数**（编译错误）：`src\update\http_unix.rs` 两处调用 `super::insecure_http_allowed()`，但该函数从未存在——信任策略的实际函数是 `policy::http_allowed(url)`（按 URL 判定回环主机，而非无参全局布尔）。Windows 走 WinHTTP 不经过这段代码，因此问题只在 Linux/macOS 暴露。修复：在 `src\update\http.rs` 增加 `http_allowed_for(url)` 转发到统一策略，Unix 侧改用它，判定口径与 `validate_url` 完全一致（避免「校验放行但 curl 拒绝」这类错配）。
+- **非 Windows 未用导入**：`src\cli.rs` 的 `use crate::hotkey::Hotkey`（唯一使用者 `check_editor_hotkey` 是 `#[cfg(windows)]`）；`src\store.rs` 再导出的 `value_to_int`（唯一跨模块使用者 `src\layout_apply.rs` 是 Windows 专属模块）。均按平台限定。
+- **模块声明按平台限定**：`zone_geometry`（只有 Windows 本体与 macOS 后端使用）、`update\base64` 与 `update\signature_key`（只服务于 Windows 的 CryptoAPI 验签）改为按平台声明，而非逐个加 `allow(dead_code)` 掩盖。
+- **保持非 Windows 原有信任语义**：其它平台没有验签实现（不引入第三方库），仍依赖清单里的 SHA256 并允许回退到 `asset.digest`；本次只消除死代码，不收紧也不放宽该策略。
+
+### 验证
+
+- `cargo clippy --offline --locked --all-targets -- -D warnings` 通过（Windows）；新增 `cargo clippy --offline --locked --all-targets --target x86_64-unknown-linux-gnu / x86_64-apple-darwin / aarch64-unknown-linux-gnu -- -D warnings` 三个目标全部零警告——这三个目标此前都会让 CI 失败。
+- `cargo fmt --all -- --check`、`cargo test --offline --locked` 通过（单一库测试目标 87 passed）。
+- `cargo build --release --offline --locked -j 1` 与 `scripts\smoke-p2.ps1` 8/8 通过。
+
 ## [2.0.55] - 2026-12-28
 
 ### 文档（记录本轮实测到的环境坑）
