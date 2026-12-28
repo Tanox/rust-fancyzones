@@ -26,7 +26,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   entry.rs                托盘入口逻辑：更新助手提前分流、CLI 分流、单实例、comctl32 初始化
   main.rs                 托盘二进制薄入口（调用 fancyzones_tray::run_tray）
   bin\fancyzones_core.rs  FancyZones 本体二进制薄入口（调用 fzcore::app::run → FancyZonesCore.exe）
-  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断（含 window_info/window_move/drag_snap/app_runtime/overlay_paint 子模块）
+  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断（含 window_info/window_move/window_state/drag_snap/app_runtime/overlay_paint/keyboard_state 等子模块）
   tray.rs                 托盘图标与消息循环（菜单/动作/窗口过程拆到 tray_menu.rs / tray_actions.rs / tray_wnd.rs）
   ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 20 个 ui_*.rs 子模块）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
@@ -61,7 +61,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   layout_assignments\     macOS 布局绑定存储（macos-layouts.json，复用 store 的校验写入与 .bak）
   cross_platform.rs       非 Windows 入口（macOS 启动原生面板，Linux 共享 CLI + 占位提示）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
-docs\                     架构、设置项对照、路线图、签名密钥轮换、任务与接力状态、截图
+docs\                     架构、设置项对照、路线图、签名密钥轮换、故障排查、发布流程、任务与接力状态、截图
 dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名），构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
@@ -84,11 +84,11 @@ scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
-设置面板覆盖 25 个布尔项、6 个颜色取色器（分区高亮色、分区底色/边框色/编号色、布局名标签文字色/背景色）、高亮不透明度滑块、5 个整数输入（标签位置/字号/内边距/时长、重叠分区判定算法，保存时按范围收敛）、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，本体立刻重注册）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后 FancyZones 通过 `FileWatcher` 立即重载，**不需要重启**。
+设置面板覆盖 25 个布尔项、6 个颜色取色器（分区高亮色、分区底色/边框色/编号色、布局名标签文字色/背景色）、高亮不透明度滑块、5 个整数输入（标签位置/字号/内边距/时长、重叠分区判定算法，保存时按范围收敛）、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，保存后本体热加载生效）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后本体通过内容指纹热加载立即重载，**不需要重启**。所有设置键均已接入本体消费——包括布局名标签（切换布局后按九宫格位置显示布局名，到时自动隐藏）、切换时闪现分区、吸附后取消圆角、新窗口回到上次分区与新窗口开在活动显示器（详见 `docs\settings-reference.md`）。
 
 界面文案支持简体中文（默认）/ 繁体中文 / 英文 / 日文：托盘菜单、设置面板与弹窗按系统 UI 语言自动选择（启动时确定，改系统语言后重启托盘生效），缺失回退简中；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖。
 
-应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受与发布版本号、架构匹配的完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（旧的无版本号资产不会被选中）；下载前先取 Release 的 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`，用内嵌的 RSA-2048 公钥经 Windows CryptoAPI 验签（签名缺失、篡改或长度不符即中止），再用验签过的校验值强制核对更新包 SHA256 与大小、解压前用 `tar` 检查路径/条目类型/数量、解压后遍历限制总大小并拒绝符号链接，更新助手校验参数、等旧进程退出后备份替换整个程序目录并重启托盘，失败自动回滚。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像）；Windows 更新包的 SHA256 摘要必须来自已验签的 `SHA256SUMS.txt`（清单缺目标资产时不会回退到未签名的 Release `asset.digest`）。发布构建强制 HTTPS 且强制验签；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建生效，只放行回环地址的 `http://` 并跳过验签，用于本地演练。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，限制响应与下载体积，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件，维持 SHA256 校验）。
+应用内更新：启动约 3 秒后静默检查一次（发现新版本只弹气泡提醒，不自动下载），托盘菜单「检查更新…」与设置面板「检查更新」按钮为手动入口（有新版本先确认再下载）。Windows 只接受与发布版本号、架构匹配的完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`（旧的无版本号资产不会被选中）；下载前先取 Release 的 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`，用内嵌的 RSA-2048 公钥经 Windows CryptoAPI 验签（签名缺失、篡改或长度不符即中止），再用验签过的校验值强制核对更新包 SHA256 与大小、解压前用 `tar` 检查路径/条目类型/数量（Windows 只调用 `%SystemRoot%\System32\tar.exe`，缺失直接报错，不回退 PATH）、解压后遍历限制总大小并拒绝符号链接，更新助手校验参数、经进程句柄等待旧进程真实退出后备份替换整个程序目录并重启托盘，失败自动回滚并返回明确退出码；新托盘启动后仅清理超过 24 小时的历史临时更新目录。更新源默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用环境变量 `FANCYZONES_UPDATE_URL` 覆盖（镜像）；Windows 更新包的 SHA256 摘要必须来自已验签的 `SHA256SUMS.txt`（清单缺目标资产时不会回退到未签名的 Release `asset.digest`）。发布构建强制 HTTPS 且强制验签；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建生效，只放行回环地址的 `http://` 并跳过验签，用于本地演练。macOS/Linux 提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，限制响应与下载体积，更新包为对应平台的 `FancyZonesTray-v<版本>-<os>-<arch>` 归档，替换当前可执行文件，维持 SHA256 校验）。
 
 ## 命令行
 
@@ -126,7 +126,9 @@ app\FancyZonesTray.exe --check-update
 app\FancyZonesTray.exe --update
 ```
 
-写盘策略：先备份 `.bak`，再写临时文件、覆盖目标文件；`settings.json` 不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。`applied-layouts.json` 写入后回读校验，失败自动从 `.bak` 恢复。
+写盘策略：先备份 `.bak`，再写临时文件、覆盖目标文件；`settings.json` 不认识的键原样保留（实测 43 个键写回后数量与顺序均不变）。`applied-layouts.json` 写入前严格解析现有绑定（主文件损坏时从 `.bak` 恢复，两份都损坏则拒绝覆盖），写入后逐条回读校验，失败自动回滚。
+
+`--set` 与 `--sethotkey` 都会校验：键名必须在白名单内，取值按类型与范围校验（布尔、整数区间、`#RRGGBB` 颜色），热键组合键严格解析并拒绝未知令牌与越界键码；未知参数会打印支持的命令清单而不再静默拉起托盘。
 
 ## 多平台支持
 
@@ -153,14 +155,15 @@ app\FancyZonesTray.exe --update
 
 ### 跨平台工作流（GitHub Actions + 本地打包）
 
-`.github\workflows\build.yml` 分六个作业：
+`.github\workflows\build.yml` 分七个作业：
 
 - `version`：从 `Cargo.toml` 读取版本号（唯一来源），校验 `Cargo.lock` 一致、推送 tag 时 `v<版本>` 与之一致；
 - `check`：`windows-latest` / `ubuntu-latest` 跑 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、`cargo build --locked`；
 - `check-macos`：独立的 macOS 检查作业（`continue-on-error: true`，非阻塞，含 `--version` 冒烟），runner 容量不足被取消时不影响门禁与发布；
 - `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
-- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` / `audit` 的产物、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md`）。
+- `audit`：RustSec 依赖审计（`rustsec/audit-check`），与 `release` 联动，存在已知漏洞时不发布；
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|
