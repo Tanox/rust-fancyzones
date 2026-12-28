@@ -5,7 +5,7 @@
 
 ## 未完成
 
-- **T-32 实现本体未消费的 11 个设置键**（2026-12-28，v2.0.58，严重）：主程序面板上有 5 个开关被禁用并标注「未实现」，另有 6 个布局名标签样式键连配置白名单都未接入——逐键核实 `src/` 内除 `settings_load.rs`（读取）与 `i18n`（文案）外无任何消费分支。分四批实施：① **布局名标签 7 项**（`fancyzones_layoutNameLabelEnabled` + `Placement`/`TextColor`/`BackgroundColor`/`FontSize`/`Padding`/`Duration`）：新增独立分层标签窗口，布局切换后按位置九宫格显示布局名，到时自动隐藏；② **切换时闪现分区**（`fancyzones_flashZonesOnQuickSwitch`）：布局切换后短暂闪现新分区后自动隐藏；③ **吸附后取消圆角**（`fancyzones_disableRoundCornersOnSnap`）：吸附后经 DWM 窗口角偏好取消圆角；④ **新窗口策略 2 项**（`fancyzones_appLastZone_moveWindows` 新窗口回到上次分区、`fancyzones_openWindowOnActiveMonitor` 新窗口开在活动显示器）：新增前台窗口事件钩子。每批都要补单元测试，并移除面板「未实现」标记、同步 `docs\settings-reference.md`。位置枚举按九宫格 0–8 实现（0=左上、1=顶部居中、8=右下），设置读取时 clamp 到 0–8（原文档记 0–6 为上游简化描述），实现后同步更正参考文档。
+- **T-32 实现本体未消费的 11 个设置键**（2026-12-28，v2.0.58，严重）：主程序面板上有 5 个开关被禁用并标注「未实现」，另有 6 个布局名标签样式键虽有 CLI 白名单与面板控件、但本体同样不消费——逐键核实 `src/` 内除 `settings_load.rs`（读取）与 `i18n`（文案）外无任何消费分支。分四批实施：① **布局名标签 7 项**（`fancyzones_layoutNameLabelEnabled` + `Placement`/`TextColor`/`BackgroundColor`/`FontSize`/`Padding`/`Duration`）：新增独立分层标签窗口，布局切换后按位置九宫格显示布局名，到时自动隐藏；② **切换时闪现分区**（`fancyzones_flashZonesOnQuickSwitch`）：布局切换后短暂闪现新分区后自动隐藏；③ **吸附后取消圆角**（`fancyzones_disableRoundCornersOnSnap`）：吸附后经 DWM 窗口角偏好取消圆角；④ **新窗口策略 2 项**（`fancyzones_appLastZone_moveWindows` 新窗口回到上次分区、`fancyzones_openWindowOnActiveMonitor` 新窗口开在活动显示器）：新增前台窗口事件钩子。每批都要补单元测试，并移除面板「未实现」标记、同步 `docs\settings-reference.md`。位置枚举按九宫格 0–8 实现（0=左上、1=顶部居中、8=右下），面板与 CLI 的取值范围同步由 0–6 扩到 0–8（实现后同步更正参考文档）。
 
 （T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（见 `CHANGELOG.md` v2.0.44），仅剩覆盖层高亮目视确认与换分辨率/显示接口后复测待用户在真机确认，受阻项见下。）
 

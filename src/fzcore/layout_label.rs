@@ -193,7 +193,12 @@ pub fn show(text: &str, monitor: &MonitorGeom, settings: &Settings) {
         let padding = settings.layout_name_label_padding;
         let width = (text_w + padding * 2).max(1);
         let height = (text_h + padding * 2).max(1);
-        let (x, y) = anchor(settings.layout_name_label_placement, &monitor.work, width, height);
+        let (x, y) = anchor(
+            settings.layout_name_label_placement,
+            &monitor.work,
+            width,
+            height,
+        );
         let region = CreateRoundRectRgn(0, 0, width + 1, height + 1, CORNER * 2, CORNER * 2);
         // 窗口接管区域后不能再 DeleteObject
         let _ = SetWindowRgn(hwnd, Some(region), true);

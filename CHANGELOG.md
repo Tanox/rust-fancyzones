@@ -2,11 +2,25 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.59] - 2026-12-28
+
+### 新增（T-32 批次 A：布局名标签 7 项）
+
+- **新增 `src\fzcore\layout_label.rs`**：布局切换后在屏幕上短暂显示布局名。用独立的分层窗口承载——不抢焦点（`WS_EX_NOACTIVATE`）、点击穿透（`WM_NCHITTEST` 返回 `HTTRANSPARENT`）、圆角背景（`SetWindowRgn` + `CreateRoundRectRgn`）、文字色/背景色/字号/内边距均取自设置；到显示时长后由窗口自身的计时器自动隐藏，退出时也统一隐藏。
+- **设置模型补齐 6 个样式字段**：`layout_name_label_placement`（九宫格位置）、`text_color`、`background_color`、`font_size`、`padding`、`duration`，并接入 `fzcore\settings_load.rs` 读取与范围收敛（位置 0–8、字号 8–128、内边距 0–64、时长 300–10000 ms）。
+- **位置取值范围由 0–6 扩到 0–8**：面板（`ui_form_appearance.rs`）与 CLI 键范围（`settings_keys.rs`）同步放宽，使九宫格的「右下」（8）可达，与参考文档「左上→右下」一致。
+- **面板启用该功能**：移除 `fancyzones_layoutNameLabelEnabled` 的「未实现」禁用标记，其已有的 6 个样式控件随即生效。
+- **触发点**：快速布局切换（`Win+Ctrl+Alt+数字`）套用布局成功后显示对应布局名。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 90 passed（新增布局名标签九宫格锚点 2 项 + 样式键读取与收敛 1 项）。
+
 ## [2.0.58] - 2026-12-28
 
 ### 文档（登记 T-32 与本体缺失功能的核查结论）
 
-- **核查本体未消费的设置键**：逐键核实 `src\` 内引用，`fancyzones_appLastZone_moveWindows`、`fancyzones_openWindowOnActiveMonitor`、`fancyzones_flashZonesOnQuickSwitch`、`fancyzones_disableRoundCornersOnSnap`、`fancyzones_layoutNameLabelEnabled` 这 5 个开关除 `fzcore\settings_load.rs`（读取）与 `i18n`（文案）外**没有任何消费分支**——设置结构里虽有对应字段，但本体从不据此改变行为；面板因此把它们禁用并标注「未实现」。另有 6 个布局名标签样式键（`Placement` / `TextColor` / `BackgroundColor` / `FontSize` / `Padding` / `Duration`）连配置白名单都未接入。合计 11 个键相对上游 PowerToys FancyZones 缺失。
+- **核查本体未消费的设置键**：逐键核实 `src\` 内引用，`fancyzones_appLastZone_moveWindows`、`fancyzones_openWindowOnActiveMonitor`、`fancyzones_flashZonesOnQuickSwitch`、`fancyzones_disableRoundCornersOnSnap`、`fancyzones_layoutNameLabelEnabled` 这 5 个开关除 `fzcore\settings_load.rs`（读取）与 `i18n`（文案）外**没有任何消费分支**——设置结构里虽有对应字段，但本体从不据此改变行为；面板因此把它们禁用并标注「未实现」。另有 6 个布局名标签样式键（`Placement` / `TextColor` / `BackgroundColor` / `FontSize` / `Padding` / `Duration`）虽已在 CLI 白名单与面板控件里就位，但本体同样不消费。合计 11 个键相对上游 PowerToys FancyZones 缺失。
 - **登记 T-32 并分四批实施**：① 布局名标签 7 项（独立分层标签窗口 + 九宫格位置 + 到时自动隐藏）；② 切换时闪现分区；③ 吸附后取消圆角（DWM 窗口角偏好）；④ 新窗口策略 2 项（新增前台窗口事件钩子）。每批补单元测试、移除面板「未实现」标记并同步 `docs\settings-reference.md`。
 
 ## [2.0.57] - 2026-12-28

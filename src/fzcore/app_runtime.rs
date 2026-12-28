@@ -14,9 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::store;
 
 use crate::fzcore::window;
-use crate::fzcore::{
-    drag, keyboard, layout_label, monitor, overlay, state, watch::Watcher,
-};
+use crate::fzcore::{drag, keyboard, layout_label, monitor, overlay, state, watch::Watcher};
 
 pub(super) const TIMER_WATCH: usize = 1;
 const MAX_LOG_BYTES: u64 = 1024 * 1024;

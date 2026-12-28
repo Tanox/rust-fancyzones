@@ -9,8 +9,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::applied::apply_layout;
 use crate::layouts::list_views;
 
-use super::monitor::{self, MonitorGeom};
 use super::layout_label;
+use super::monitor::{self, MonitorGeom};
 use super::state::{self, Assignment};
 use super::window;
 use super::zones::{self, PixelZone};

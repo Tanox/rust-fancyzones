@@ -104,7 +104,10 @@ fn reads_layout_name_label_style_keys() {
         ("fancyzones_layoutNameLabelEnabled", json!(false)),
         ("fancyzones_layoutNameLabelPlacement", json!(12)),
         ("fancyzones_layoutNameLabelTextColor", json!("#112233")),
-        ("fancyzones_layoutNameLabelBackgroundColor", json!("#445566")),
+        (
+            "fancyzones_layoutNameLabelBackgroundColor",
+            json!("#445566"),
+        ),
         ("fancyzones_layoutNameLabelFontSize", json!(500)),
         ("fancyzones_layoutNameLabelPadding", json!(-4)),
         ("fancyzones_layoutNameLabelDuration", json!(50)),
