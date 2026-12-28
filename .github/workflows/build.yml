@@ -2,7 +2,7 @@ name: CI
 
 # 跨平台构建工作流（Windows / macOS / Linux）：
 #   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
-#   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）+ RustSec 依赖审计；macOS 检查与构建独立为非阻塞作业
+#   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）+ Windows 资源与版本信息校验 + RustSec 依赖审计；macOS 检查与构建独立为非阻塞作业
 #   3. build：Windows / Linux 4 目标 release 构建并打包
 #      （Windows 为含托盘+本体的 CI 归档，Linux 为共享 CLI 归档；完整独立版 -standalone.zip 由本机 build.ps1 产出）
 #   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
@@ -97,6 +97,40 @@ jobs:
 
       - name: Build (debug)
         run: cargo build --locked
+
+      - name: Verify exe resources and version info (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $expected = "${{ needs.version.outputs.version }}.0"
+          $binaries = 'fancyzones-tray', 'fancyzones-core'
+          foreach ($name in $binaries) {
+            $exe = (Resolve-Path (Join-Path 'target/debug' "$name.exe")).Path
+            $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+            if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
+              throw "$name.exe 版本资源不符：期望 $expected，实际 FileVersion=$($info.FileVersion) ProductVersion=$($info.ProductVersion)"
+            }
+            if ($info.ProductName -ne 'FancyZones Standalone' -or $info.LegalCopyright -ne 'MIT License') {
+              throw "$name.exe 版本信息不完整：ProductName=$($info.ProductName) LegalCopyright=$($info.LegalCopyright)"
+            }
+          }
+          $sysroot = & rustc --print sysroot
+          $llvm = Get-ChildItem -Path $sysroot -Recurse -Filter llvm-readobj.exe -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $llvm) { throw '未在 Rust 工具链中找到 llvm-readobj.exe，无法校验资源类型' }
+          foreach ($name in $binaries) {
+            $exe = Join-Path 'target/debug' "$name.exe"
+            $types = & $llvm --coff-resources $exe |
+              Select-String -Pattern '^\s*Type: (\w+)' |
+              ForEach-Object { $_.Matches[0].Groups[1].Value } |
+              Sort-Object -Unique
+            foreach ($want in 'ICON', 'GROUP_ICON', 'VERSIONINFO', 'MANIFEST') {
+              if ($types -notcontains $want) {
+                throw "$name.exe 缺少资源类型 $want（实际：$($types -join ', ')）"
+              }
+            }
+          }
+          Write-Output "exe 资源与版本信息校验通过：$expected"
 
       - name: Version smoke test (non-Windows)
         if: runner.os != 'Windows'

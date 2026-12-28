@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.67] - 2026-12-28
+
+### 新增与修复（自动化探针与覆盖层渲染）
+
+- 新增 `--probe` 自动化探针（`src\fzcore\probe*.rs`、`scripts\probe-t33.ps1`）并修正覆盖层客户区坐标换算、拆出 `overlay_render.rs`（详见提交 `461763f`，T-33）。
+
+### CI（exe 资源与版本信息校验）
+
+- `.github\workflows\build.yml` 的 `Check (windows-latest)` 作业在 debug 构建后新增校验步骤：用 PowerShell `FileVersionInfo` 核对 `fancyzones-tray.exe` / `fancyzones-core.exe` 的 `FileVersion` / `ProductVersion` 等于 `Cargo.toml` 版本 + `.0`，`ProductName` 为 `FancyZones Standalone`、`LegalCopyright` 为 `MIT License`；再用 Rust 工具链自带的 `llvm-readobj --coff-resources` 确认 ICON / GROUP_ICON / VERSIONINFO / MANIFEST 四类资源齐全，不符即失败。
+
+### 文档（头图）
+
+- `docs\banner.png` 更新：标题旁加入应用图标（取自 `assets\app.ico`），右侧改放带标题栏图标的设置面板 4 标签页截屏（`docs\settings-general.png`），展示当前图标与界面外观。
+
 ## [2.0.66] - 2026-12-28
 
 ### 新增（图标与版本信息）
