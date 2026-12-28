@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.57] - 2026-12-28
+
+### 新增（本机签名私钥的加密保管）
+
+- **新增 `scripts\signing-key.ps1`**：更新签名私钥不再以明文躺在 `.tmp\`（该目录会话结束即清），改用 Windows DPAPI（当前用户作用域）加密保存到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，并把文件 ACL 收紧为当前用户与 `SYSTEM`。脚本提供四个操作：`-Save <pem路径>` 加密存入、`-Export <路径>` 解密导出（供 `scripts\sign-release.ps1 -SigningKey` 使用）、`-ToClipboard` 解密后复制到剪贴板（配置 GitHub Secret 时直接粘贴，明文不落盘）、`-ShowStore` 查看保管文件路径。
+- **本机私钥已完成迁移**：原 `.tmp\signing\update-signing-key.pem` 已加密转入保管文件并删除明文副本；解密导出内容与原文件逐字节一致（仅末尾 CRLF/LF 差异，签名流程会自行规范化）。
+- **文档同步**：`docs\SIGNING-KEY-ROTATION.md` 第 3 节补充 GitHub Secret 的取值方式并新增 3.1 节「本机私钥的加密保管」，第 6 节存储清单改为「不落 `.tmp\`」；`docs\release-process.md` 的发布前置与本机重签步骤改为先从保管文件导出。
+
+### 验证
+
+- `scripts\signing-key.ps1 -Save` / `-Export` / `-ShowStore` / `-ToClipboard` 四个操作实测通过；导出 PEM 与原私钥规范化后完全一致；删除 `.tmp\signing\` 明文副本后仍可从保管文件解密。
+- `cargo build --release --offline --locked -j 1` 通过，`app\` 重新组装为 v2.0.57（496,640 / 369,664 字节），`scripts\smoke-p2.ps1` 8/8 通过（含产物内嵌版本一致性校验）。
+
 ## [2.0.56] - 2026-12-28
 
 ### 修复（T-30：Linux 平台编译失败导致 CI Linux 门禁失败并阻塞 tag 发布）

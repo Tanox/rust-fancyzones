@@ -30,7 +30,14 @@
 - **结论纠偏**：此前记录的「`Release` 作业全部 `skipped`、自 v2.0.45 起无法产出任何 Release」表述不准确——`release` 作业带 `if: startsWith(github.ref, 'refs/tags/v')`，**push 到 `main` 的运行中 `Release=skipped` 属正常语义**；核实历史 tag 运行后，v2.0.46 与 v2.0.44 的 `Release` 实际为 `success`（v2.0.45 的 `skipped` 是因 `Check (windows-latest)` 失败，非 Linux）。真实影响是：打 `v*` tag 时 Linux 编译失败会经 `needs` 关系阻塞发布作业。已同步修正 `CHANGELOG.md` 与 `docs\TASKS.md` 的 T-30 描述。
 - **发布链路现状**：v2.0.47 起未打过任何 tag，故 Linux 缺陷从未真正阻塞过一次发布；但下一次打 tag 前必须确保 Linux 门禁通过（现已通过）。
 
-**上一里程碑**：第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前：Linux 门禁实证通过，纠正「Release 全被跳过」的错误表述）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录本轮实测到的环境坑（v2.0.55：GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判）；第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.56` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.56-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.56` 重签。
+**第 47 轮（2026-12-28）**：本机签名私钥加密保管与导出工具（v2.0.56 → v2.0.57，T-31）。要点：
+
+- **问题**：发布前置要求私钥长期保存，但原方案只有 `.tmp\signing\update-signing-key.pem`（`.tmp\` 会话结束即清）与 GitHub Secret 两处，缺少安全的本机长期保管位置。
+- **实现**：新增 `scripts\signing-key.ps1`，用 Windows DPAPI（当前用户作用域）把私钥加密到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，文件 ACL 收紧为当前用户与 `SYSTEM`；提供 `-Save` / `-Export` / `-ToClipboard` / `-ShowStore` 四个操作，其中 `-ToClipboard` 让配置 GitHub Secret 时明文只进剪贴板、不落盘。脚本带 UTF-8 BOM（与其它 `scripts\*.ps1` 同要求）。
+- **实测**：原私钥已加密转入保管文件并删除 `.tmp\signing\` 明文副本；删除后仍可从保管文件解密导出，规范化后与原私钥逐字节一致（仅末尾 CRLF/LF 差异，签名流程自行规范化）。`cargo build --release --offline --locked -j 1` 通过，`app\` 重新组装为 v2.0.57（496,640 / 369,664 字节），`scripts\smoke-p2.ps1` 8/8 通过（含产物内嵌版本一致性校验）。
+- **文档同步**：`docs\SIGNING-KEY-ROTATION.md` 第 3 节补 Secret 取值方式、新增 3.1 节「本机私钥的加密保管」、第 6 节存储清单改为不落 `.tmp\`；`docs\release-process.md` 发布前置与本机重签步骤改为先从保管文件导出。
+
+**上一里程碑**：第 47 轮本机签名私钥加密保管与导出工具（v2.0.57：DPAPI 加密保管 + 四操作脚本 + 私钥明文副本清除）；第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前：Linux 门禁实证通过，纠正「Release 全被跳过」的错误表述）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录本轮实测到的环境坑（v2.0.55：GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判）；第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取值），再打 `v2.0.57` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.57-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.57` 重签。
 
 ## 里程碑摘要
 

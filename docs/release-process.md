@@ -20,11 +20,12 @@ cargo test --offline --locked
 ```
 
 - `build.ps1` 负责组装 `app\`（含自包含布局编辑器、`FancyZonesCore.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`）；需要 zip 时去掉 `-NoZip`。
-- 源码单文件不得超过 200 行；`src\` 下不得散落临时文件，临时产物统一放 `.tmp\` 并在发布前清理（`.tmp\signing\` 的私钥副本用后即删）。
+- 源码单文件不得超过 200 行；`src\` 下不得散落临时文件，临时产物统一放 `.tmp\` 并在发布前清理（私钥不落 `.tmp\`，改存 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，见第 3 节）。
 
 ## 3. 发布前置：配置签名 Secret
 
 - 仓库 Settings → Secrets and variables → Actions → 新建 `UPDATE_SIGNING_KEY`，值为 PEM 格式 RSA-2048 私钥全文（与 `src\update\signature_key.rs` 内嵌公钥配对，核对方法见 `docs\SIGNING-KEY-ROTATION.md` 第 3 节）。
+- 取值方式：`.\scripts\signing-key.ps1 -ToClipboard` 把本机加密保管的私钥复制到剪贴板后粘贴（保管文件为 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，DPAPI 当前用户加密，明文不落盘）。
 - 缺少或错误配置时，CI 的 `Sign checksums` 步骤会失败，Release 不会产出未签名资产。
 
 ## 4. 打标签与触发 CI
@@ -58,6 +59,8 @@ CI 的 Windows 归档只含外壳二进制与许可文件；带自包含编辑�
 
 ```powershell
 $env:GITHUB_TOKEN = '<token>'
+# 从本机加密保管文件导出明文私钥（用后即删）
+.\scripts\signing-key.ps1 -Export .tmp\signing\update-signing-key.pem
 .\scripts\sign-release.ps1 -Version X.Y.Z -SigningKey .tmp\signing\update-signing-key.pem
 ```
 
