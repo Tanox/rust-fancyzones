@@ -1,0 +1,49 @@
+# 故障排查
+
+排障前先确认版本：`app\FancyZonesTray.exe` 与 `FancyZonesCore.exe` 来自同一 `app\` 目录，可用 `--version`（本体）或设置面板页脚确认；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `FANCYZONES_CONFIG_DIR` 临时指向副本）。
+
+## 托盘与启动
+
+- **托盘图标不显示**：确认没有同名进程残留（任务管理器或 `Get-Process FancyZonesTray, FancyZonesCore`）。托盘是单实例（互斥量 `Local\FancyZonesTray_SingleInstance`），重复启动只会退出；资源管理器重启后由 `TaskbarCreated` 消息重新添加图标，若仍无图标请重启托盘。双击图标打开设置面板，右键菜单可重启本体/编辑器、切换开机自启、检查更新、退出。
+- **本体不启动或频繁退出**：看日志 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\Logs\FancyZonesCore.log`（超过 1 MiB 轮转为 `.old`）。本体单实例互斥量为 `Local\FancyZonesCore_InstanceMutex`；父进程退出时本体随之退出，请从托盘「重启本体重启」而不是直接结束托盘进程。
+- **与原版 PowerToys 冲突**：两者共用配置目录和部分单实例资源，不能同时运行；退出其一后重启另一方。
+- **开机自启失效**：托盘在启动时核对快捷方式目标路径，搬动安装目录后会自动重建；若快捷方式被禁用或删除，可在托盘菜单重新勾选。
+
+## 设置与布局
+
+- **`settings.json` 损坏**：主文件解析失败时自动从 `settings.json.bak` 恢复并写回；主备都损坏时保留现场、面板保存会拒绝覆盖并提示，需手工修复或删除损坏文件后重建。手改配置建议先备份。
+- **改了配置不生效**：本体每 400ms 按内容指纹检查设置与布局文件，正常无需重启；用面板保存可避免手写 JSON 语法错误。`--apply-layout` / `--restore-applied` 写入 `applied-layouts.json` 后同样由热加载生效。
+- **套用布局显示未匹配显示器**：显示器身份按 `monitor` + `monitor-instance` 精确匹配，失败时退回 `monitor-number`；换显卡驱动/接口后实例 ID 可能变化，重新在面板选择显示器并套用一次即可。
+- **未实现开关**：设置面板中标题带「（未实现）」的开关（布局名标签、新窗口回到上次分区、切换时闪现分区等）本体尚未消费，面板已禁用，属于已知限制而非故障。
+
+## 热键与吸附
+
+- **编辑器热键无反应**：先在面板热键框重新录制或执行 `FancyZonesTray.exe --sethotkey win+shift+192`；保存前会试注册检测占用，被其它程序占用时会提示且不保存。本体用低层键盘钩子 `WH_KEYBOARD_LL` 消费热键，需保证本体在运行且未被安全软件拦截。
+- **长按热键只触发一次**：这是预期行为，键盘钩子已过滤自动重复。
+- **拖拽不出现覆盖层/不吸附**：确认 `fancyzones_shiftDrag` 等开关与当前布局存在；分区为空的退化自定义布局会被跳过；面板「套用到所选显示器」成功后才有可吸附的分区。
+- **吸附后窗口尺寸异常**：开启 `fancyzones_restoreSize` 时拖出分区会恢复吸附前尺寸；若窗口粘在分区可用 `Win+Right`/`Win+PageDown` 重新切换。
+
+## 更新失败
+
+- **提示验签失败 / 缺少 `.sig`**：更新源必须同时提供 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`（官方发布由 CI 用 Secret `UPDATE_SIGNING_KEY` 签名）；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 只在调试构建对回环地址有效，发布版恒强制 HTTPS 与验签。
+- **找不到可用更新包**：Windows 只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，CI 的外壳小归档与旧资产名会被忽略。
+- **检查更新失败**：访问 GitHub API 受限流或断网影响，仅提示失败不影响使用；可稍后重试或手动到 Releases 下载。
+- **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\FancyZonesTrayUpdate\work-<pid>`，新托盘启动后只清理超过 24 小时的旧目录。若提示残留错误现场，可保留 `.FancyZonesTray-failed-*` 供排障后手工删除。
+
+## 命令行与日志
+
+- **PowerShell 抓不到 `--get` 等输出**：托盘是 GUI 子系统进程，直接 `exe --get > file` 可能为空，请用 `cmd /c "app\FancyZonesTray.exe --get > .tmp\get.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；CLI 恒返回 0，成功与否看输出内容。未知参数会打印支持的命令清单而不再拉起托盘。
+- **`--set` 被拒绝**：只接受白名单内的键，并校验类型与范围（布尔 `True`/`False`、整数范围、颜色 `#RRGGBB`）；热键对象键请改用 `--sethotkey`；未知键不写入。
+- **需要更多现场**：`FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
+
+## 构建与本机开发
+
+- **`build.ps1` 报语法错**：脚本必须以 UTF-8 BOM 保存（Windows PowerShell 5.1 会按 GBK 解析无 BOM 文件）。
+- **`cargo build` 报文件占用**：先结束运行中的 `FancyZonesTray` / `FancyZonesCore`（`build.ps1` 会自动处理）；若仍报 `target\release\.fingerprint` 拒绝访问，确认没有残留的 `cargo`/`rustc` 进程后重试。
+- **测试不要写真实配置**：设 `FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 下的副本，或直接跑 `scripts\smoke-p2.ps1`；临时产物统一放 `.tmp\`，会话结束清理（见 `docs/temp-files.md`）。
+- **常见验证命令**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`.\build.ps1 -NoZip -NoRestart`、`.\scripts\smoke-p2.ps1`。
+
+## 平台限制
+
+- **macOS**：已有原生托盘/面板与吸附后端代码，但本机未做真机链接与辅助功能授权验收；归档依赖 `macos-latest` CI runner（当前非阻塞）。
+- **Linux**：仅共享配置核心与 CLI，无托盘、面板与窗口吸附；`--monitors` / `--apply-layout` 返回未实现提示。

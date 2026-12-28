@@ -20,6 +20,8 @@ impl Fixture {
     fn cleanup(&self) {
         let _ = std::fs::remove_dir_all(&self.parent);
         let _ = std::fs::remove_dir_all(&self.workdir);
+        // 共享临时根仅在本测试目录移除后为空时才会被删掉，不影响并发测试
+        let _ = std::fs::remove_dir(std::env::temp_dir().join("FancyZonesTrayUpdate"));
     }
 }
 

@@ -28,7 +28,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   bin\fancyzones_core.rs  FancyZones 本体二进制薄入口（调用 fzcore::app::run → FancyZonesCore.exe）
   fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断（含 window_info/window_move/drag_snap/app_runtime/overlay_paint 子模块）
   tray.rs                 托盘图标与消息循环（菜单/动作/窗口过程拆到 tray_menu.rs / tray_actions.rs / tray_wnd.rs）
-  ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 19 个 ui_*.rs 子模块）
+  ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 20 个 ui_*.rs 子模块）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
   hotkey.rs / keycode.rs  热键对象与按键解析
   hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）
@@ -160,7 +160,7 @@ app\FancyZonesTray.exe --update
 - `check-macos`：独立的 macOS 检查作业（`continue-on-error: true`，非阻塞，含 `--version` 冒烟），runner 容量不足被取消时不影响门禁与发布；
 - `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
-- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md`）。
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` / `audit` 的产物、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档只含外壳二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版的 `app\` 运行时仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|
@@ -214,6 +214,8 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 | `docs\roadmap.md` | 仅保留未完成路线（macOS 真机验收、Linux 适配）与明确不做的边界 |
 | `docs\TASKS.md` / `docs\STATE.md` | 任务清单（含已完成摘要）/ 接力状态、基线数字与已知坑 |
 | `docs\SIGNING-KEY-ROTATION.md` | 更新签名密钥的生成、Secret 配置、轮换步骤与泄露应急 |
+| `docs\troubleshooting.md` | 常见故障排查：托盘/配置/热键/吸附/更新/CLI/构建与平台限制 |
+| `docs\release-process.md` | 发布流程：版本同步、本地门禁、Secret、打标签、CI 签名与 standalone 补传重签 |
 | `AGENTS.md` | 给 AI 代理的约定、验收命令与踩坑清单 |
 | `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |
 
@@ -221,7 +223,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 492,544 字节（约 481 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（355,840 字节）。
+- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 496,640 字节（约 485 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（369,664 字节）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新，Windows 生产构建的期望摘要必须来自已验签的校验清单（不回退到未签名的 Release `asset.digest`）；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 
