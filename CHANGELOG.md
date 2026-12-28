@@ -2,6 +2,13 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.58] - 2026-12-28
+
+### 文档（登记 T-32 与本体缺失功能的核查结论）
+
+- **核查本体未消费的设置键**：逐键核实 `src\` 内引用，`fancyzones_appLastZone_moveWindows`、`fancyzones_openWindowOnActiveMonitor`、`fancyzones_flashZonesOnQuickSwitch`、`fancyzones_disableRoundCornersOnSnap`、`fancyzones_layoutNameLabelEnabled` 这 5 个开关除 `fzcore\settings_load.rs`（读取）与 `i18n`（文案）外**没有任何消费分支**——设置结构里虽有对应字段，但本体从不据此改变行为；面板因此把它们禁用并标注「未实现」。另有 6 个布局名标签样式键（`Placement` / `TextColor` / `BackgroundColor` / `FontSize` / `Padding` / `Duration`）连配置白名单都未接入。合计 11 个键相对上游 PowerToys FancyZones 缺失。
+- **登记 T-32 并分四批实施**：① 布局名标签 7 项（独立分层标签窗口 + 九宫格位置 + 到时自动隐藏）；② 切换时闪现分区；③ 吸附后取消圆角（DWM 窗口角偏好）；④ 新窗口策略 2 项（新增前台窗口事件钩子）。每批补单元测试、移除面板「未实现」标记并同步 `docs\settings-reference.md`。
+
 ## [2.0.57] - 2026-12-28
 
 ### 新增（本机签名私钥的加密保管）
