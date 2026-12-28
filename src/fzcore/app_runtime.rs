@@ -1,7 +1,5 @@
 //! 本体运行时支撑：日志、WinEvent 钩子分发、隐藏消息窗口与父进程守护。
 
-use std::ffi::c_void;
-use std::io::Write;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -11,13 +9,9 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::Accessibility::{UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::store;
-
-use crate::fzcore::window;
 use crate::fzcore::{drag, keyboard, layout_label, monitor, overlay, state, watch::Watcher};
 
 pub(super) const TIMER_WATCH: usize = 1;
-const MAX_LOG_BYTES: u64 = 1024 * 1024;
 
 pub(super) struct WindowData {
     pub(super) watcher: Watcher,
@@ -25,61 +19,13 @@ pub(super) struct WindowData {
 
 static MAIN_THREAD: AtomicU32 = AtomicU32::new(0);
 
-/// 写一行诊断日志到配置目录 `Logs\FancyZonesCore.log`（失败静默，不影响功能）。
-/// 超过 1 MiB 时轮转为 `.old`，避免长期运行无限增长。
-pub fn log(message: &str) {
-    let dir = store::config_dir().join("Logs");
-    if std::fs::create_dir_all(&dir).is_err() {
-        return;
-    }
-    let path = dir.join("FancyZonesCore.log");
-    let too_big = std::fs::metadata(&path)
-        .map(|m| m.len() >= MAX_LOG_BYTES)
-        .unwrap_or(false);
-    if too_big {
-        let old = dir.join("FancyZonesCore.log.old");
-        let _ = std::fs::remove_file(&old);
-        let _ = std::fs::rename(&path, &old);
-    }
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-    {
-        let _ = writeln!(file, "[{}] {message}", std::process::id());
-    }
-}
+#[path = "app_log.rs"]
+mod log;
+pub use log::log;
 
-/// 配置变化后按设置重新摆放已吸附窗口、清理已销毁窗口的记录。
-pub fn reapply_snapped() {
-    use windows::Win32::Foundation::HWND as H;
-    let settings = state::with(|s| s.settings.clone());
-    let list: Vec<isize> = state::with(|s| s.snapped.keys().copied().collect());
-    for raw in list {
-        let hwnd = H(raw as *mut c_void);
-        let alive = unsafe { IsWindow(Some(hwnd)).as_bool() && IsWindowVisible(hwnd).as_bool() };
-        if !alive {
-            state::with(|s| s.snapped.remove(&raw));
-            continue;
-        }
-        if !settings.zone_set_change_move_windows {
-            continue;
-        }
-        let assignment = state::with(|s| s.snapped.get(&raw).cloned());
-        let Some(assignment) = assignment else {
-            continue;
-        };
-        let Some(monitor) = crate::fzcore::monitor::by_handle(assignment.monitor) else {
-            continue;
-        };
-        let layout =
-            state::with(|s| crate::fzcore::applied::find_for_monitor(&s.applied, &monitor));
-        let zones = crate::fzcore::zones::zones_for(&monitor, &layout);
-        window::snap_to_zones(hwnd, &zones, &assignment.zones);
-        // 重新套用布局后同样按设置取消圆角
-        crate::fzcore::window_corner::apply(hwnd, settings.disable_round_corners);
-    }
-}
+#[path = "app_reapply.rs"]
+mod reapply;
+pub use reapply::reapply_snapped;
 
 pub(super) fn parent_pid(args: &[String]) -> Option<u32> {
     if let Some(pos) = args.iter().position(|a| a == "--parent-pid") {
@@ -160,7 +106,7 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
         // 新窗口出现：按设置移到活动显示器或回到上次分区
         m if m == crate::fzcore::new_window::WM_APP_NEW_WINDOW => {
             let raw = wparam.0 as isize;
-            crate::fzcore::new_window::handle(HWND(raw as *mut c_void));
+            crate::fzcore::new_window::handle(HWND(raw as *mut std::ffi::c_void));
             LRESULT(0)
         }
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
