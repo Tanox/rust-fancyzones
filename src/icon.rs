@@ -1,14 +1,38 @@
-//! 程序化画托盘图标（不依赖图片资源）：深色圆角底 + 蓝色分区条。
+//! 托盘图标程序化绘制（深色圆角底 + 蓝色分区条）；应用图标从 exe 内嵌资源加载。
 
 use std::ffi::c_void;
-use windows::core::BOOL;
+use windows::core::{BOOL, PCWSTR};
+use windows::Win32::Foundation::HINSTANCE;
 use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, ICONINFO};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::WindowsAndMessaging::*;
 
 const BG: [u8; 3] = [32, 32, 32];
 const FG: [u8; 3] = [0, 120, 215];
 
-pub fn tray_icon(size: i32) -> windows::Win32::UI::WindowsAndMessaging::HICON {
+/// 从 exe 内嵌图标资源（图标组 ID 1，由 build.rs 从 assets/app.ico 生成）加载指定尺寸。
+pub fn app_icon(size: i32) -> HICON {
+    let size = size.max(16);
+    let module = unsafe { GetModuleHandleW(PCWSTR::null()) };
+    let Ok(module) = module else {
+        return HICON::default();
+    };
+    unsafe {
+        match LoadImageW(
+            Some(HINSTANCE(module.0)),
+            PCWSTR(1 as *const u16),
+            IMAGE_ICON,
+            size,
+            size,
+            LR_DEFAULTCOLOR,
+        ) {
+            Ok(handle) => HICON(handle.0),
+            Err(_) => HICON::default(),
+        }
+    }
+}
+
+pub fn tray_icon(size: i32) -> HICON {
     let size = size.max(16);
     let scale = size as f32 / 32.0;
     let mut pixels = vec![0u32; (size * size) as usize];

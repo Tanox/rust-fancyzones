@@ -111,16 +111,19 @@ pub fn run(open_settings: bool) {
         };
 
         let class_name = p::wide("FancyZonesTrayHost");
-        let wc = WNDCLASSW {
+        let wc = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(tray_proc),
             hInstance: HINSTANCE(instance.0),
+            hIcon: icon::app_icon(GetSystemMetrics(SM_CXICON)),
             hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
             hbrBackground: HBRUSH((COLOR_BTNFACE.0 as isize + 1) as *mut c_void),
             lpszClassName: PCWSTR(class_name.as_ptr()),
+            hIconSm: icon::app_icon(GetSystemMetrics(SM_CXSMICON)),
             ..Default::default()
         };
-        if RegisterClassW(&wc) == 0 {
+        if RegisterClassExW(&wc) == 0 {
             return;
         }
 

@@ -20,17 +20,12 @@ use super::zones::PixelZone;
 
 #[path = "overlay_paint.rs"]
 mod overlay_paint;
-use overlay_paint::{ensure_class, KEY_COLOR};
+use overlay_paint::{ensure_class, ZoneStyle, KEY_COLOR};
 
 struct Payload {
     zones: Vec<RECT>,
     highlighted: Vec<usize>,
-    zone_color: COLORREF,
-    border_color: COLORREF,
-    highlight_color: COLORREF,
-    number_color: COLORREF,
-    show_number: bool,
-    dpi: u32,
+    style: ZoneStyle,
 }
 
 struct Registry {
@@ -115,12 +110,14 @@ pub fn show_for(
                 Payload {
                     zones: zones.iter().map(|z| z.rect).collect(),
                     highlighted: highlighted.to_vec(),
-                    zone_color: rgb(settings.zone_color),
-                    border_color: rgb(settings.zone_border_color),
-                    highlight_color: rgb(settings.zone_highlight_color),
-                    number_color: rgb(settings.zone_number_color),
-                    show_number: settings.show_zone_number,
-                    dpi: monitor.dpi,
+                    style: ZoneStyle {
+                        zone_color: rgb(settings.zone_color),
+                        border_color: rgb(settings.zone_border_color),
+                        highlight_color: rgb(settings.zone_highlight_color),
+                        number_color: rgb(settings.zone_number_color),
+                        show_number: settings.show_zone_number,
+                        dpi: monitor.dpi,
+                    },
                 },
             );
         }

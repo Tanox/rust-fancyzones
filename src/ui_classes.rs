@@ -17,8 +17,23 @@ use super::swatch::swatch_proc;
 pub(super) fn register_classes(inst: HINSTANCE) {
     unsafe {
         let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
-        let classes: [(&str, WNDPROC); 4] = [
-            ("FancyZonesSettingsWnd", Some(form_proc)),
+        // 设置面板挂 exe 内嵌图标（标题栏 / Alt+Tab / 任务栏）
+        let class_name = p::wide("FancyZonesSettingsWnd");
+        let wc = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
+            lpfnWndProc: Some(form_proc),
+            hInstance: inst,
+            hIcon: crate::icon::app_icon(GetSystemMetrics(SM_CXICON)),
+            hCursor: cursor,
+            hbrBackground: HBRUSH((COLOR_BTNFACE.0 as isize + 1) as *mut c_void),
+            lpszClassName: PCWSTR(class_name.as_ptr()),
+            hIconSm: crate::icon::app_icon(GetSystemMetrics(SM_CXSMICON)),
+            ..Default::default()
+        };
+        RegisterClassExW(&wc);
+
+        let classes: [(&str, WNDPROC); 3] = [
             ("FZScroll", Some(scroll_proc)),
             ("FZHotkey", Some(hotkey_proc)),
             ("FZSwatch", Some(swatch_proc)),
