@@ -3,14 +3,11 @@
 
 pub(super) const SIGNATURE_ASSET_NAME: &str = "SHA256SUMS.txt.sig";
 
-/// 本地测试显式关闭验签（与 HTTP 的 `FANCYZONES_UPDATE_ALLOW_INSECURE` 语义一致）。
+/// 仅调试构建且显式设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 时关闭验签；
+/// 发布构建恒为 `false`，保证信任链不可被环境变量绕过。
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(super) fn verification_disabled() -> bool {
-    disabled_by_env(std::env::var("FANCYZONES_UPDATE_ALLOW_INSECURE").ok())
-}
-
-fn disabled_by_env(value: Option<String>) -> bool {
-    value.as_deref() == Some("1")
+    super::policy::insecure_test_mode()
 }
 
 /// 验证 `SHA256SUMS.txt` 正文与其 base64 分离签名；验签失败一律中止更新。
@@ -122,11 +119,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn verification_flag_requires_explicit_opt_out() {
-        assert!(disabled_by_env(Some("1".into())));
-        assert!(!disabled_by_env(Some("true".into())));
-        assert!(!disabled_by_env(Some("0".into())));
-        assert!(!disabled_by_env(None));
+    fn production_build_never_disables_verification() {
+        if cfg!(debug_assertions) {
+            assert!(!verification_disabled());
+        } else {
+            std::env::set_var("FANCYZONES_UPDATE_ALLOW_INSECURE", "1");
+            assert!(!verification_disabled());
+        }
     }
 
     #[cfg(windows)]

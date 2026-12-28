@@ -136,15 +136,23 @@ pub fn parse_checksums(text: &str) -> HashMap<String, String> {
     map
 }
 
-/// 期望校验值：优先 SHA256SUMS.txt 条目，其次 GitHub asset digest。
-pub fn expected_digest(asset: &Asset, sums: &HashMap<String, String>) -> Option<String> {
+/// 期望校验值：只接受已验签的 `SHA256SUMS.txt` 条目；仅在允许非签名回退的构建中
+/// 才使用 GitHub asset digest。
+pub fn expected_digest(
+    asset: &Asset,
+    sums: &HashMap<String, String>,
+    allow_digest_fallback: bool,
+) -> Option<String> {
     if let Some(hash) = sums.get(&asset.name) {
         return Some(hash.clone());
     }
-    asset
-        .digest
-        .as_ref()
-        .map(|digest| digest.strip_prefix("sha256:").unwrap_or(digest).to_string())
+    if allow_digest_fallback {
+        return asset
+            .digest
+            .as_ref()
+            .map(|digest| digest.strip_prefix("sha256:").unwrap_or(digest).to_string());
+    }
+    None
 }
 
 #[cfg(test)]

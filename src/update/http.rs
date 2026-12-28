@@ -24,22 +24,6 @@ pub fn download(
     imp::download(url, dest, progress)
 }
 
-/// 发布构建默认只允许 HTTPS；本地端到端测试（`FANCYZONES_UPDATE_URL=http://...`）
-/// 需显式设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`。调试构建放行 HTTP。
-fn insecure_http_allowed() -> bool {
-    #[cfg(debug_assertions)]
-    {
-        true
-    }
-    #[cfg(not(debug_assertions))]
-    {
-        std::env::var("FANCYZONES_UPDATE_ALLOW_INSECURE")
-            .ok()
-            .as_deref()
-            == Some("1")
-    }
-}
-
 /// curl 协议限制参数：与 `validate_url` 的 HTTPS 约束一致，禁止借 URL 或重定向切换到其它协议。
 /// 仅 Unix 的 curl 实现使用，Windows 下保留以备单测覆盖。
 #[cfg_attr(windows, allow(dead_code))]
@@ -52,7 +36,7 @@ pub(super) fn curl_protocol_args(allow_http: bool) -> [&'static str; 4] {
 }
 
 fn validate_url(url: &str) -> Result<(), String> {
-    validate_url_with(url, insecure_http_allowed())
+    validate_url_with(url, super::policy::http_allowed(url))
 }
 
 fn validate_url_with(url: &str, allow_http: bool) -> Result<(), String> {
@@ -63,10 +47,7 @@ fn validate_url_with(url: &str, allow_http: bool) -> Result<(), String> {
         return if allow_http {
             Ok(())
         } else {
-            Err(
-                "更新地址必须使用 HTTPS（本地测试需设置 FANCYZONES_UPDATE_ALLOW_INSECURE=1）"
-                    .into(),
-            )
+            Err("更新地址必须使用 HTTPS（仅调试构建允许回环 HTTP 演练）".into())
         };
     }
     Err(format!("不支持的更新地址：{url}"))

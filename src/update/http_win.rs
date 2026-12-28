@@ -23,10 +23,16 @@ fn fetch(
 ) -> Result<(), String> {
     let parsed = parse_url(url)?;
     let agent = wide(concat!("FancyZonesTray/", env!("CARGO_PKG_VERSION")));
+    // 回环地址绕过系统代理，避免本机演练镜像被代理拦截；其余目标走系统代理
+    let access_type = if super::super::policy::is_loopback_host(&parsed.host) {
+        WINHTTP_ACCESS_TYPE_NO_PROXY
+    } else {
+        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
+    };
     let mut session_ptr = unsafe {
         WinHttpOpen(
             PCWSTR(agent.as_ptr()),
-            WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            access_type,
             PCWSTR::null(),
             PCWSTR::null(),
             0,

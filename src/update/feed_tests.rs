@@ -62,9 +62,15 @@ fn parses_checksums_and_prefers_sums_over_digest() {
         digest: Some("sha256:bbbb".into()),
     };
     assert_eq!(
-        expected_digest(&asset, &sums).as_deref(),
+        expected_digest(&asset, &sums, true).as_deref(),
+        Some(hash.as_str())
+    );
+    assert_eq!(
+        expected_digest(&asset, &sums, false).as_deref(),
         Some(hash.as_str())
     );
     let empty = HashMap::new();
-    assert_eq!(expected_digest(&asset, &empty).as_deref(), Some("bbbb"));
+    assert_eq!(expected_digest(&asset, &empty, true).as_deref(), Some("bbbb"));
+    // 已验签清单缺目标资产时必须拒绝，不能回退到未签名 digest
+    assert_eq!(expected_digest(&asset, &empty, false), None);
 }

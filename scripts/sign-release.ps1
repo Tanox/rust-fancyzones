@@ -1,17 +1,17 @@
 ﻿# 重算并签名 GitHub Release 的 SHA256SUMS.txt（含本机后补的 -standalone.zip）。
-# 用法：scripts\sign-release.ps1 -Version <x.y.z> [-SigningKey <pem路径>] [-Token <PAT>]
-# 私钥也可经环境变量 UPDATE_SIGNING_KEY 传入（PEM 文本），不入库、用后即删。
+# 用法：scripts\sign-release.ps1 -Version <x.y.z> [-SigningKey <pem路径>]
+# Token 只经环境变量 GITHUB_TOKEN 传入；私钥也可经 UPDATE_SIGNING_KEY 传入（PEM 文本），不入库、用后即删。
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$SigningKey = '',
-    [string]$Token = '',
     [string]$Owner = 'Tanox',
     [string]$Repo = 'rust-fancyzones'
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $Token) { $Token = $env:GITHUB_TOKEN }
-if (-not $Token) { throw '请提供 GitHub Token（-Token 或环境变量 GITHUB_TOKEN）' }
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "版本号格式非法：$Version" }
+$Token = $env:GITHUB_TOKEN
+if (-not $Token) { throw '请通过环境变量 GITHUB_TOKEN 提供 GitHub Token' }
 if (-not $SigningKey -and -not $env:UPDATE_SIGNING_KEY) { throw '请提供签名私钥：-SigningKey 或环境变量 UPDATE_SIGNING_KEY' }
 if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) { throw '需要 openssl 命令行生成 RSA 签名' }
 
@@ -53,6 +53,14 @@ try {
     $keyPath = Join-Path $stage 'signing-key.pem'
     $pem = if ($SigningKey) { Get-Content -LiteralPath $SigningKey -Raw } else { $env:UPDATE_SIGNING_KEY }
     [System.IO.File]::WriteAllText($keyPath, $pem.Trim() + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    # 临时私钥只放行当前用户与 SYSTEM，避免同机其它用户读取
+    $acl = Get-Acl -LiteralPath $keyPath
+    $acl.SetAccessRuleProtection($true, $false)
+    @($acl.Access) | ForEach-Object { $acl.RemoveAccessRule($_) | Out-Null }
+    $me = "$env:USERDOMAIN\$env:USERNAME"
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'FullControl', 'Allow')))
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule('NT AUTHORITY\SYSTEM', 'FullControl', 'Allow')))
+    Set-Acl -LiteralPath $keyPath -AclObject $acl
     $sigPath = Join-Path $stage 'SHA256SUMS.txt.sig'
     & openssl dgst -sha256 -sign $keyPath -out $sigPath $sumsPath
     if ($LASTEXITCODE -ne 0) { throw 'openssl 签名失败' }

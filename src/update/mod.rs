@@ -14,6 +14,8 @@ mod feed;
 mod http;
 #[cfg(not(windows))]
 pub(crate) mod install_unix;
+#[path = "policy.rs"]
+mod policy;
 #[cfg(windows)]
 pub(crate) mod install_win;
 mod sha256;
@@ -162,8 +164,10 @@ fn verify_and_extract(
             HashMap::new()
         }
     };
-    let Some(expected) = feed::expected_digest(&info.asset, &sums) else {
-        return Err("更新源未提供 SHA256 校验值，已中止更新".into());
+    // Windows 生产构建只接受已验签清单中的摘要；禁止回退到未签名的 asset.digest
+    let allow_digest_fallback = !cfg!(windows) || signature::verification_disabled();
+    let Some(expected) = feed::expected_digest(&info.asset, &sums, allow_digest_fallback) else {
+        return Err("更新源未提供已验签的 SHA256 校验值，已中止更新".into());
     };
     let actual = sha256::file_hex(archive).map_err(|e| format!("计算 SHA256 失败：{e}"))?;
     if !actual.eq_ignore_ascii_case(expected.trim()) {
