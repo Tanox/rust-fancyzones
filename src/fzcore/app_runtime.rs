@@ -104,7 +104,7 @@ pub(super) unsafe extern "system" fn win_event_proc(
     event: u32,
     hwnd: HWND,
     idobject: i32,
-    _idchild: i32,
+    idchild: i32,
     _thread: u32,
     _time: u32,
 ) {
@@ -118,6 +118,12 @@ pub(super) unsafe extern "system" fn win_event_proc(
         // OBJID_WINDOW = 0：只关心窗口本身（忽略光标/子对象等）
         EVENT_OBJECT_LOCATIONCHANGE if idobject == 0 => drag::on_location_change(raw),
         EVENT_OBJECT_DESTROY if idobject == 0 => drag::on_destroy(raw),
+        // 前台窗口变化：跟踪活动显示器与上次聚焦的分区
+        EVENT_SYSTEM_FOREGROUND => crate::fzcore::new_window::track_foreground(hwnd),
+        // 顶层窗口创建：视为新窗口，交给主窗口按设置处理
+        EVENT_OBJECT_CREATE if idobject == 0 && idchild == 0 => {
+            crate::fzcore::new_window::post_created(raw);
+        }
         _ => {}
     }
 }
@@ -151,6 +157,12 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             crate::fzcore::flash::on_timer();
             LRESULT(0)
         }
+        // 新窗口出现：按设置移到活动显示器或回到上次分区
+        m if m == crate::fzcore::new_window::WM_APP_NEW_WINDOW => {
+            let raw = wparam.0 as isize;
+            crate::fzcore::new_window::handle(HWND(raw as *mut c_void));
+            LRESULT(0)
+        }
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
         WM_DISPLAYCHANGE => {
             log("显示配置已变更");
@@ -169,13 +181,15 @@ pub(super) fn panic_free_hooks(
     move_hook: HWINEVENTHOOK,
     loc_hook: HWINEVENTHOOK,
     destroy_hook: HWINEVENTHOOK,
+    foreground_hook: HWINEVENTHOOK,
+    create_hook: HWINEVENTHOOK,
 ) {
     unsafe {
         keyboard::uninstall();
         drag::reset();
         overlay::destroy_all();
         layout_label::hide();
-        for hook in [move_hook, loc_hook, destroy_hook] {
+        for hook in [move_hook, loc_hook, destroy_hook, foreground_hook, create_hook] {
             if !hook.0.is_null() {
                 let _ = UnhookWinEvent(hook);
             }

@@ -12,6 +12,7 @@ use crate::layouts::list_views;
 use super::flash;
 use super::layout_label;
 use super::monitor::{self, MonitorGeom};
+use super::new_window;
 use super::state::{self, Assignment};
 use super::window;
 use super::window_corner;
@@ -100,6 +101,11 @@ fn snap_to(hwnd: HWND, monitor: &MonitorGeom, zones: &[PixelZone], zone_id: usiz
             },
         );
     });
+    // 记下最近吸附的分区，供「新窗口回到上次分区」使用
+    let last = state::with(|s| s.snapped.get(&(hwnd.0 as isize)).cloned());
+    if let Some(last) = last {
+        new_window::remember_zone(last);
+    }
     true
 }
 

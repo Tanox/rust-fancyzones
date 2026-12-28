@@ -78,6 +78,7 @@ pub fn run(args: &[String]) -> i32 {
 
         set_main_thread();
         super::flash::set_host(hwnd);
+        super::new_window::set_host(hwnd);
         if let Some(pid) = parent_pid(args) {
             watch_parent(pid);
         }
@@ -117,6 +118,26 @@ pub fn run(args: &[String]) -> i32 {
             0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         );
+        // 前台窗口变化：跟踪活动显示器与上次聚焦的分区
+        let foreground_hook = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(win_event_proc),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+        // 顶层窗口创建：识别新窗口，投递给主窗口按设置处理
+        let create_hook = SetWinEventHook(
+            EVENT_OBJECT_CREATE,
+            EVENT_OBJECT_CREATE,
+            None,
+            Some(win_event_proc),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
         let keyboard_ok = keyboard::install(hwnd);
         log(&format!(
             "启动 version={} keyboard_hook={} move_hook={}",
@@ -140,7 +161,7 @@ pub fn run(args: &[String]) -> i32 {
         }
 
         drop(Box::from_raw(raw));
-        panic_free_hooks(move_hook, loc_hook, destroy_hook);
+        panic_free_hooks(move_hook, loc_hook, destroy_hook, foreground_hook, create_hook);
         let _ = &mutex;
         log("退出");
     }

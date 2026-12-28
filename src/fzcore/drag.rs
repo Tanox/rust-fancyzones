@@ -7,6 +7,7 @@ use std::sync::{Mutex, OnceLock};
 use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
 
 use super::monitor;
+use super::new_window;
 use super::overlay;
 use super::state::{self, Assignment};
 use super::window;
@@ -156,6 +157,11 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                 state::with(|s| {
                     s.snapped.insert(hwnd_raw, assignment);
                 });
+                // 记下最近吸附的分区，供「新窗口回到上次分区」使用
+                let last = state::with(|s| s.snapped.get(&hwnd_raw).cloned());
+                if let Some(last) = last {
+                    new_window::remember_zone(last);
+                }
                 // 吸附后按设置取消窗口圆角
                 window_corner::apply(hwnd, session.settings.disable_round_corners);
             }

@@ -22,6 +22,8 @@ pub struct CoreState {
     pub layout_hotkeys: Vec<(i32, String)>,
     /// 已吸附窗口（窗口句柄 → 所在显示器与分区）。
     pub snapped: HashMap<isize, Assignment>,
+    /// 最近聚焦过的分区（供「新窗口回到上次分区」使用）。
+    pub last_zone: Option<Assignment>,
 }
 
 static STATE: OnceLock<Mutex<CoreState>> = OnceLock::new();
@@ -103,6 +105,7 @@ fn init() -> CoreState {
         applied: load_entries(),
         layout_hotkeys: load_layout_hotkeys(),
         snapped: HashMap::new(),
+        last_zone: None,
     }
 }
 

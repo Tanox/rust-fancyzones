@@ -13,6 +13,7 @@ pub(crate) mod flash;
 pub(crate) mod keyboard;
 pub(crate) mod layout_label;
 pub(crate) mod monitor;
+pub(crate) mod new_window;
 pub(crate) mod overlay;
 pub(crate) mod rect;
 pub(crate) mod settings;
