@@ -2,6 +2,31 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.54] - 2026-12-28
+
+### 修复（文档事实补齐）
+
+- **补写 v2.0.53 的 CHANGELOG 小节**：v2.0.53 提交（`2bba2a6`）bump 了 `Cargo.toml` / `Cargo.lock` / `app.manifest` 至 2.0.53 并新增两份文档，但**漏写 `[2.0.53]` 小节**，违反本仓库铁律与 `docs\release-process.md` 第 1 节第 3 步。本次补齐，内容见下方 `[2.0.53]` 小节。
+- **`docs\STATE.md` 版本与基线数字校正**：版本声明由 `2.0.52` 改为 `2.0.53`；源码规模由 16,823 行校正为 16,825 行；补充 `src\ui_form_events.rs` / `ui_form_layout_paint.rs` / `ui_classes.rs` / `ui_tooltip.rs` 拆分后的子模块清单。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（单一库测试目标 87 passed）。
+- `CHANGELOG.md` 顶部小节版本号与 `Cargo.toml` / `Cargo.lock` / `app.manifest` 一致性复核通过。
+
+## [2.0.53] - 2026-12-28
+
+### 文档（补记）
+
+- **新增 `docs\release-process.md`**：发布流程完整说明——版本三处同步（`Cargo.toml` / `Cargo.lock` / `app.manifest`）、本地门禁清单（`fmt` / `clippy -D warnings` / `test` / `build.ps1` / `scripts\smoke-p2.ps1`）、`UPDATE_SIGNING_KEY` Secret 配置、打标签触发 CI 签名、CI 归档与本机 standalone 补传重签的先后顺序与失败回退点。
+- **新增 `docs\troubleshooting.md`**：常见故障排查——托盘不显示与单实例互斥、本体日志路径与 1 MiB 轮转、开机自启快捷方式重建、`settings.json` 损坏从 `.bak` 恢复、热加载 400ms 内容指纹、显示器实例 ID 变化后的重新匹配、编辑器热键无反应与冲突预检、拖拽不吸附的退化布局前提、更新验签失败与缺少 `.sig` 的处置、PowerShell 抓不到 GUI 子系统进程 CLI 输出的绕行写法、构建脚本需 UTF-8 BOM、`build.ps1` 文件占用处理、macOS/Linux 平台限制。
+- **子模块计数校正**：`AGENTS.md` 与 `README.md` 中设置面板子模块数量由 19 更正为 20（`ui_classes.rs` / `ui_form_events.rs` / `ui_form_layout_paint.rs` / `ui_tooltip.rs` 拆分后）。
+- **CI 依赖说明校正**：`README.md` 的 `release` 作业依赖补上 `audit`（RustSec 依赖审计已阻塞发布）。
+
+### 修复
+
+- **更新安装测试临时目录清理**：`src\update\install_win_tests.rs` 的 `Fixture::cleanup` 在移除本测试目录后，额外尝试删除已空的共享临时根 `%TEMP%\FancyZonesTrayUpdate`，避免并发测试残留空目录（仅在目录为空时才会被删除，不影响其他并发测试）。
+
 ## [2.0.52] - 2026-12-28
 
 ### 审查 P3 低危项修复
