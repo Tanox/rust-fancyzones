@@ -122,6 +122,41 @@ impl Settings {
                 "fancyzones_layoutNameLabelEnabled",
                 d.layout_name_label_enabled,
             ),
+            // 位置按九宫格 0–8 解释（0 左上、1 顶部居中、8 右下）；越界值收敛到范围内。
+            layout_name_label_placement: s
+                .get_int(
+                    "fancyzones_layoutNameLabelPlacement",
+                    d.layout_name_label_placement,
+                )
+                .clamp(0, 8),
+            layout_name_label_text_color: color_of(
+                s,
+                "fancyzones_layoutNameLabelTextColor",
+                d.layout_name_label_text_color,
+            ),
+            layout_name_label_background_color: color_of(
+                s,
+                "fancyzones_layoutNameLabelBackgroundColor",
+                d.layout_name_label_background_color,
+            ),
+            layout_name_label_font_size: s
+                .get_int(
+                    "fancyzones_layoutNameLabelFontSize",
+                    d.layout_name_label_font_size,
+                )
+                .clamp(8, 128),
+            layout_name_label_padding: s
+                .get_int(
+                    "fancyzones_layoutNameLabelPadding",
+                    d.layout_name_label_padding,
+                )
+                .clamp(0, 64),
+            layout_name_label_duration: s
+                .get_int(
+                    "fancyzones_layoutNameLabelDuration",
+                    d.layout_name_label_duration,
+                )
+                .clamp(300, 10_000),
             editor_hotkey: hotkey_or(s, "fancyzones_editor_hotkey", d.editor_hotkey),
             window_switching: s.get_bool("fancyzones_windowSwitching", d.window_switching),
             next_tab_hotkey: hotkey_or(s, "fancyzones_nextTab_hotkey", d.next_tab_hotkey),

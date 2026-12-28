@@ -14,7 +14,9 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::store;
 
 use crate::fzcore::window;
-use crate::fzcore::{drag, keyboard, monitor, overlay, state, watch::Watcher};
+use crate::fzcore::{
+    drag, keyboard, layout_label, monitor, overlay, state, watch::Watcher,
+};
 
 pub(super) const TIMER_WATCH: usize = 1;
 const MAX_LOG_BYTES: u64 = 1024 * 1024;
@@ -167,6 +169,7 @@ pub(super) fn panic_free_hooks(
         keyboard::uninstall();
         drag::reset();
         overlay::destroy_all();
+        layout_label::hide();
         for hook in [move_hook, loc_hook, destroy_hook] {
             if !hook.0.is_null() {
                 let _ = UnhookWinEvent(hook);

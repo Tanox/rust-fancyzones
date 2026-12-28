@@ -10,6 +10,7 @@ use crate::applied::apply_layout;
 use crate::layouts::list_views;
 
 use super::monitor::{self, MonitorGeom};
+use super::layout_label;
 use super::state::{self, Assignment};
 use super::window;
 use super::zones::{self, PixelZone};
@@ -113,6 +114,9 @@ pub fn apply_layout_hotkey(uuid: &str) -> bool {
         return false;
     }
     state::reload_applied();
+    // 布局切换后按设置显示布局名标签
+    let settings = state::with(|s| s.settings.clone());
+    layout_label::show(&view.name, &monitor, &settings);
     true
 }
 

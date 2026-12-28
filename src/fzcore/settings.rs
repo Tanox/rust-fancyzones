@@ -42,6 +42,14 @@ pub struct Settings {
     pub highlight_opacity: i32,
     pub show_zone_number: bool,
     pub layout_name_label_enabled: bool,
+    /// 布局名标签位置：九宫格 0–8（0 左上、1 顶部居中、8 右下）。
+    pub layout_name_label_placement: i32,
+    pub layout_name_label_text_color: (u8, u8, u8),
+    pub layout_name_label_background_color: (u8, u8, u8),
+    pub layout_name_label_font_size: i32,
+    pub layout_name_label_padding: i32,
+    /// 布局名标签显示时长（毫秒）。
+    pub layout_name_label_duration: i32,
     pub editor_hotkey: Hotkey,
     pub window_switching: bool,
     pub next_tab_hotkey: Hotkey,
@@ -77,6 +85,12 @@ impl Default for Settings {
             highlight_opacity: 50,
             show_zone_number: true,
             layout_name_label_enabled: true,
+            layout_name_label_placement: 1,
+            layout_name_label_text_color: (255, 255, 255),
+            layout_name_label_background_color: (38, 38, 38),
+            layout_name_label_font_size: 36,
+            layout_name_label_padding: 12,
+            layout_name_label_duration: 1500,
             editor_hotkey: Hotkey {
                 win: true,
                 shift: true,

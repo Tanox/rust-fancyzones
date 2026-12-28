@@ -139,7 +139,7 @@ impl Form {
         self.add_color_row(3, 190, "fancyzones_zoneBorderColor", "#FFFFFF");
         self.add_color_row(3, 220, "fancyzones_zoneNumberColor", "#000000");
 
-        self.add_int_row(6, 50, "fancyzones_layoutNameLabelPlacement", 1, 0, 6);
+        self.add_int_row(6, 50, "fancyzones_layoutNameLabelPlacement", 1, 0, 8);
         self.add_color_row(6, 80, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
         self.add_color_row(
             6,

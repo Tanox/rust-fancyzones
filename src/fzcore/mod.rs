@@ -10,6 +10,7 @@ pub(crate) mod diag;
 pub(crate) mod drag;
 pub(crate) mod editor;
 pub(crate) mod keyboard;
+pub(crate) mod layout_label;
 pub(crate) mod monitor;
 pub(crate) mod overlay;
 pub(crate) mod rect;

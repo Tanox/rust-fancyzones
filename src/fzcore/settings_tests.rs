@@ -97,3 +97,24 @@ fn try_load_rejects_corrupt_settings() {
     assert!(Settings::try_load_from(&file).is_none());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn reads_layout_name_label_style_keys() {
+    let store = store_with(&[
+        ("fancyzones_layoutNameLabelEnabled", json!(false)),
+        ("fancyzones_layoutNameLabelPlacement", json!(12)),
+        ("fancyzones_layoutNameLabelTextColor", json!("#112233")),
+        ("fancyzones_layoutNameLabelBackgroundColor", json!("#445566")),
+        ("fancyzones_layoutNameLabelFontSize", json!(500)),
+        ("fancyzones_layoutNameLabelPadding", json!(-4)),
+        ("fancyzones_layoutNameLabelDuration", json!(50)),
+    ]);
+    let s = Settings::from_store(&store);
+    assert!(!s.layout_name_label_enabled);
+    assert_eq!(s.layout_name_label_placement, 8);
+    assert_eq!(s.layout_name_label_text_color, (0x11, 0x22, 0x33));
+    assert_eq!(s.layout_name_label_background_color, (0x44, 0x55, 0x66));
+    assert_eq!(s.layout_name_label_font_size, 128);
+    assert_eq!(s.layout_name_label_padding, 0);
+    assert_eq!(s.layout_name_label_duration, 300);
+}

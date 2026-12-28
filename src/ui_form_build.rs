@@ -15,12 +15,11 @@ use super::{
 };
 
 /// 面板已展示但本体尚未消费的设置键：标题追加「未实现」并禁用，避免用户误以为生效。
-const UNIMPLEMENTED: [&str; 5] = [
+const UNIMPLEMENTED: [&str; 4] = [
     "fancyzones_appLastZone_moveWindows",
     "fancyzones_openWindowOnActiveMonitor",
     "fancyzones_flashZonesOnQuickSwitch",
     "fancyzones_disableRoundCornersOnSnap",
-    "fancyzones_layoutNameLabelEnabled",
 ];
 
 impl Form {
