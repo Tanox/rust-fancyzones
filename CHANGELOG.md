@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.60] - 2026-12-28
+
+### 新增（T-32 批次 B：切换时闪现分区）
+
+- **新增 `src\fzcore\flash.rs`**：布局快速切换后短暂闪现各显示器当前生效的分区，800 毫秒后由本体主窗口的计时器自动收起（`TIMER_FLASH`），复用既有分区覆盖层绘制，不新增窗口类。
+- **判定条件**：仅在「快速布局切换」（`fancyzones_quickLayoutSwitch`）与「切换时闪现分区」（`fancyzones_flashZonesOnQuickSwitch`）同时开启时闪现，与上游语义一致。
+- **面板启用该功能**：移除 `fancyzones_flashZonesOnQuickSwitch` 的「未实现」禁用标记。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 91 passed（新增闪现判定 1 项）。
+
 ## [2.0.59] - 2026-12-28
 
 ### 新增（T-32 批次 A：布局名标签 7 项）

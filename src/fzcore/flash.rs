@@ -24,6 +24,11 @@ pub(super) fn set_host(hwnd: HWND) {
     HOST.store(hwnd.0 as isize, Ordering::Release);
 }
 
+/// 是否需要闪现分区：仅在「快速布局切换」开启且「切换时闪现分区」开启时闪现。
+pub(super) fn should_flash(quick_switch: bool, flash_enabled: bool) -> bool {
+    quick_switch && flash_enabled
+}
+
 /// 闪现各显示器当前生效的分区，并在 `FLASH_MS` 毫秒后自动隐藏。
 pub fn show_zones(settings: &Settings) {
     for m in monitor::all() {
@@ -54,5 +59,18 @@ pub(super) fn on_timer() {
     unsafe {
         let host = HWND(raw as *mut std::ffi::c_void);
         let _ = KillTimer(Some(host), TIMER_FLASH);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::should_flash;
+
+    #[test]
+    fn flash_requires_both_switches() {
+        assert!(should_flash(true, true));
+        assert!(!should_flash(true, false));
+        assert!(!should_flash(false, true));
+        assert!(!should_flash(false, false));
     }
 }

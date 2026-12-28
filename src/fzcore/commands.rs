@@ -119,7 +119,10 @@ pub fn apply_layout_hotkey(uuid: &str) -> bool {
     let settings = state::with(|s| s.settings.clone());
     layout_label::show(&view.name, &monitor, &settings);
     // 快速切换布局时闪现新分区
-    if settings.flash_zones_on_quick_switch {
+    if flash::should_flash(
+        settings.quick_layout_switch,
+        settings.flash_zones_on_quick_switch,
+    ) {
         flash::show_zones(&settings);
     }
     true
