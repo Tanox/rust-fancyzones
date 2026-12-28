@@ -76,6 +76,8 @@ pub fn reapply_snapped() {
             state::with(|s| crate::fzcore::applied::find_for_monitor(&s.applied, &monitor));
         let zones = crate::fzcore::zones::zones_for(&monitor, &layout);
         window::snap_to_zones(hwnd, &zones, &assignment.zones);
+        // 重新套用布局后同样按设置取消圆角
+        crate::fzcore::window_corner::apply(hwnd, settings.disable_round_corners);
     }
 }
 

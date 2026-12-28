@@ -19,4 +19,5 @@ pub(crate) mod settings;
 pub(crate) mod state;
 pub(crate) mod watch;
 pub(crate) mod window;
+pub(crate) mod window_corner;
 pub(crate) mod zones;

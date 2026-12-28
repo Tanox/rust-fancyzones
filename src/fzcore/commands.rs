@@ -14,6 +14,7 @@ use super::layout_label;
 use super::monitor::{self, MonitorGeom};
 use super::state::{self, Assignment};
 use super::window;
+use super::window_corner;
 use super::zones::{self, PixelZone};
 
 fn zones_for(monitor: &MonitorGeom) -> (Vec<PixelZone>, i32) {
@@ -87,6 +88,9 @@ fn snap_to(hwnd: HWND, monitor: &MonitorGeom, zones: &[PixelZone], zone_id: usiz
     if window::snap_to_zones(hwnd, zones, &[zone_id]).is_none() {
         return false;
     }
+    // 吸附后按设置取消窗口圆角
+    let disable_corners = state::with(|s| s.settings.disable_round_corners);
+    window_corner::apply(hwnd, disable_corners);
     state::with(|s| {
         s.snapped.insert(
             hwnd.0 as isize,

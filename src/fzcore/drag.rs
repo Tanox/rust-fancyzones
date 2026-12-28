@@ -10,6 +10,7 @@ use super::monitor;
 use super::overlay;
 use super::state::{self, Assignment};
 use super::window;
+use super::window_corner;
 
 #[path = "drag_snap.rs"]
 mod drag_snap;
@@ -155,6 +156,8 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                 state::with(|s| {
                     s.snapped.insert(hwnd_raw, assignment);
                 });
+                // 吸附后按设置取消窗口圆角
+                window_corner::apply(hwnd, session.settings.disable_round_corners);
             }
         } else if !maximized {
             // 落在分区外：清除吸附记录，按 restore_size 恢复原始尺寸

@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.61] - 2026-12-28
+
+### 新增（T-32 批次 C：吸附后取消圆角）
+
+- **新增 `src\fzcore\window_corner.rs`**：吸附后按 `fancyzones_disableRoundCornersOnSnap` 设置窗口的 DWM「窗口角偏好」属性——开启时设为 `DWMWCP_DONOTROUND` 取消圆角，关闭时恢复 `DWMWCP_DEFAULT` 交回系统默认。老系统不识别该属性时调用失败即静默忽略，不影响吸附本身。
+- **三个吸附路径均接入**：拖拽吸附落区（`fzcore\drag.rs`）、键盘方向键吸附（`fzcore\commands.rs`）、配置热加载后重新套用布局（`fzcore\app_runtime.rs`）。
+- **面板启用该功能**：移除 `fancyzones_disableRoundCornersOnSnap` 的「未实现」禁用标记。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 92 passed（新增圆角偏好取值 1 项）。
+
 ## [2.0.60] - 2026-12-28
 
 ### 新增（T-32 批次 B：切换时闪现分区）
