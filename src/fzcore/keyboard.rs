@@ -76,7 +76,10 @@ fn is_snap_chord(vk: u32, mods: u32, move_based_on_position: bool) -> bool {
 /// 钩子回调内的纯内存判定（不读盘、不执行窗口操作）。
 /// 返回 `swallow = true` 表示需要吞掉按键，阻止系统继续处理（如 `Win+方向键`）。
 fn classify(vk: u32, mods: u32) -> Option<bool> {
-    let (settings, hotkeys) = state::with(|s| (s.settings.clone(), s.layout_hotkeys.clone()));
+    // 读取无锁快照，避免在低层钩子回调里等待主状态锁或深拷贝
+    let snap = state::hook_snapshot();
+    let settings = &snap.settings;
+    let hotkeys = &snap.layout_hotkeys;
     if matches(&settings.editor_hotkey, vk, mods) {
         return Some(false);
     }
@@ -104,7 +107,9 @@ fn classify(vk: u32, mods: u32) -> Option<bool> {
 
 /// 主消息循环里执行具体热键动作（此上下文可安全读盘与操作窗口）。
 pub(super) fn on_key_message(vk: u32, mods: u32) {
-    let (settings, hotkeys) = state::with(|s| (s.settings.clone(), s.layout_hotkeys.clone()));
+    let snap = state::hook_snapshot();
+    let settings = &snap.settings;
+    let hotkeys = &snap.layout_hotkeys;
     if matches(&settings.editor_hotkey, vk, mods) {
         editor::toggle();
         return;
@@ -135,7 +140,10 @@ pub(super) fn on_key_message(vk: u32, mods: u32) {
 }
 
 unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 && (wparam.0 == WM_KEYDOWN as usize || wparam.0 == WM_SYSKEYDOWN as usize) {
+    if code >= 0
+        && lparam.0 != 0
+        && (wparam.0 == WM_KEYDOWN as usize || wparam.0 == WM_SYSKEYDOWN as usize)
+    {
         let info = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
         let target = HOOK_TARGET.load(Ordering::SeqCst);
         if target != 0 {

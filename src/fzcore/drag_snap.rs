@@ -47,23 +47,33 @@ pub(super) fn overlay_algorithm() -> i32 {
 }
 
 pub(super) fn show_overlays(session: &DragSession, monitor: &MonitorGeom) {
-    let (all, _, _, _) = flags(&session.settings);
+    show_overlays_data(
+        monitor,
+        &session.zones,
+        &session.highlighted,
+        &session.settings,
+    );
+}
+
+/// 用独立数据刷新覆盖层，供调用方在释放拖拽锁后执行 GDI/枚举操作。
+pub(super) fn show_overlays_data(
+    monitor: &MonitorGeom,
+    zones: &[PixelZone],
+    highlighted: &[usize],
+    settings: &Settings,
+) {
+    let (all, _, _, _) = flags(settings);
     if all {
         for m in monitor::all() {
             if m.handle == monitor.handle {
-                overlay::show_for(&m, &session.zones, &session.highlighted, &session.settings);
+                overlay::show_for(&m, zones, highlighted, settings);
             } else {
                 let (z, _) = zones_for(&m);
-                overlay::show_for(&m, &z, &[], &session.settings);
+                overlay::show_for(&m, &z, &[], settings);
             }
         }
     } else {
-        overlay::show_for(
-            monitor,
-            &session.zones,
-            &session.highlighted,
-            &session.settings,
-        );
+        overlay::show_for(monitor, zones, highlighted, settings);
     }
 }
 

@@ -1,6 +1,7 @@
 //! 拖拽吸附：响应 WinEvent 的移动/缩放开始/过程/结束事件，
 //! 在吸附模式下显示分区覆盖层、高亮光标所在分区，结束时把窗口吸附到该分区。
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
@@ -13,14 +14,22 @@ use super::window;
 #[path = "drag_snap.rs"]
 mod drag_snap;
 use drag_snap::{
-    enter_snapping, flags, hwnd_of, leave_snapping, overlay_algorithm, show_overlays, zones_for,
-    DragSession,
+    enter_snapping, flags, hwnd_of, leave_snapping, overlay_algorithm, show_overlays_data,
+    zones_for, DragSession,
 };
 
 static DRAG: OnceLock<Mutex<Option<DragSession>>> = OnceLock::new();
+/// 无锁拖拽激活标记：键盘钩子与主线程判定时不接触 `DRAG` 锁。
+static DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 fn drag() -> &'static Mutex<Option<DragSession>> {
     DRAG.get_or_init(|| Mutex::new(None))
+}
+
+fn set_session(session: Option<DragSession>) {
+    let active = session.is_some();
+    *drag().lock().unwrap_or_else(|e| e.into_inner()) = session;
+    DRAG_ACTIVE.store(active, Ordering::Release);
 }
 
 /// `EVENT_SYSTEM_MOVESIZESTART`：开始拖拽 / 缩放窗口。
@@ -57,7 +66,7 @@ pub fn on_movesize_start(hwnd_raw: isize) {
     if active {
         enter_snapping(&mut session, hwnd, &monitor);
     }
-    *drag().lock().unwrap_or_else(|e| e.into_inner()) = Some(session);
+    set_session(Some(session));
 }
 
 /// `EVENT_OBJECT_LOCATIONCHANGE`：拖拽过程，更新高亮分区。

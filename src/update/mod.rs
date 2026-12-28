@@ -14,10 +14,10 @@ mod feed;
 mod http;
 #[cfg(not(windows))]
 pub(crate) mod install_unix;
-#[path = "policy.rs"]
-mod policy;
 #[cfg(windows)]
 pub(crate) mod install_win;
+#[path = "policy.rs"]
+mod policy;
 mod sha256;
 #[path = "signature.rs"]
 mod signature;

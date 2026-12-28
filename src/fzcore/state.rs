@@ -2,7 +2,7 @@
 //! 用全局互斥锁承载，供窗口事件钩子 / 键盘钩子 / 消息循环共享。
 
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock};
 
 use crate::json_util::{number, read_array_checked, text};
 
@@ -25,6 +25,50 @@ pub struct CoreState {
 }
 
 static STATE: OnceLock<Mutex<CoreState>> = OnceLock::new();
+
+/// 钩子回调使用的只读快照，避免在低层钩子中等待主状态锁并深拷贝。
+pub struct HookSnapshot {
+    pub settings: Settings,
+    pub layout_hotkeys: Vec<(i32, String)>,
+}
+
+static SNAPSHOT: OnceLock<RwLock<Option<Arc<HookSnapshot>>>> = OnceLock::new();
+
+fn snapshot_cell() -> &'static RwLock<Option<Arc<HookSnapshot>>> {
+    SNAPSHOT.get_or_init(|| RwLock::new(None))
+}
+
+fn publish_snapshot(state: &CoreState) {
+    let next = Arc::new(HookSnapshot {
+        settings: state.settings.clone(),
+        layout_hotkeys: state.layout_hotkeys.clone(),
+    });
+    *snapshot_cell().write().unwrap_or_else(|e| e.into_inner()) = Some(next);
+}
+
+/// 取钩子快照；只在配置重载时写入，读取方不接触主状态锁。
+pub fn hook_snapshot() -> Arc<HookSnapshot> {
+    let cached = snapshot_cell()
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    if let Some(snap) = cached {
+        return snap;
+    }
+    with(|state| {
+        publish_snapshot(state);
+        snapshot_cell()
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .unwrap_or_else(|| {
+                Arc::new(HookSnapshot {
+                    settings: Settings::default(),
+                    layout_hotkeys: Vec::new(),
+                })
+            })
+    })
+}
 
 pub fn load_layout_hotkeys() -> Vec<(i32, String)> {
     try_load_layout_hotkeys().unwrap_or_default()
@@ -57,7 +101,11 @@ fn init() -> CoreState {
 }
 
 pub fn with<T>(f: impl FnOnce(&mut CoreState) -> T) -> T {
-    let mutex = STATE.get_or_init(|| Mutex::new(init()));
+    let mutex = STATE.get_or_init(|| {
+        let state = init();
+        publish_snapshot(&state);
+        Mutex::new(state)
+    });
     let mut guard: MutexGuard<CoreState> = mutex.lock().unwrap_or_else(|e| e.into_inner());
     f(&mut guard)
 }
@@ -65,7 +113,10 @@ pub fn with<T>(f: impl FnOnce(&mut CoreState) -> T) -> T {
 pub fn reload_settings() {
     // 主文件与备份都解析失败（如读到写盘半截内容）时保留旧设置，等下一次轮询重试
     if let Some(settings) = Settings::try_load() {
-        with(|s| s.settings = settings);
+        with(|s| {
+            s.settings = settings;
+            publish_snapshot(s);
+        });
     }
 }
 
@@ -83,5 +134,6 @@ pub fn reload_applied() {
         if let Some(hotkeys) = hotkeys {
             s.layout_hotkeys = hotkeys;
         }
+        publish_snapshot(s);
     });
 }
