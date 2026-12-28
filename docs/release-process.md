@@ -44,6 +44,7 @@ git push origin vX.Y.Z
    - `check` / `build` / `audit`：Windows 与 Linux 的 fmt、clippy、test、构建打包（`scripts\package.ps1` / `package.sh`），以及 RustSec 依赖审计；
    - `release`：依赖 `version`、`check`、`build`、`audit`，汇总产物生成 `SHA256SUMS.txt`，用 `UPDATE_SIGNING_KEY` 签出 `SHA256SUMS.txt.sig`，发布 GitHub Release。
    - macOS 作业（`check-macos` / `build-macos`）为 `continue-on-error`，不阻塞发布。
+   - **判读提示**：`release` 作业带 `if: startsWith(github.ref, 'refs/tags/v')`，因此在 push 到 `main` 的运行中它显示 `skipped` 属正常语义，**不是失败**；只有 tag 运行里 `release` 因 `needs`（`version` / `check` / `build` / `audit`）中某项失败而被跳过时，才说明发布被阻塞。
 
 4. 失败标签不要复用：修复后删除远端失败 tag 与本地 tag，重新打在新提交上再推。
 

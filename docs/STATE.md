@@ -16,15 +16,21 @@
 - **release 构建需 `-j 1`**：本机物理内存 63.7 GB 但可用常仅约 6.5 GB、页面文件 16 GB，默认并行度在归档 rlib 阶段报 os error 1455。
 - **`build.ps1` 在 PowerShell 工具里会被 cargo 的 stderr 误判为失败**（`$ErrorActionPreference='Stop'` + native 命令写 stderr 触发 `NativeCommandError`），脚本在复制产物前就中断，`app\` 里仍是旧版 exe；改用 Bash 跑 cargo 后手工 `cp` 产物。
 
-**第 45 轮（2026-12-28）**：修复 Linux 平台编译失败导致 CI Release 全被跳过（v2.0.55 → v2.0.56，T-30）。要点：
+**第 45 轮（2026-12-28）**：修复 Linux 平台编译失败导致 CI Linux 门禁失败并阻塞 tag 发布（v2.0.55 → v2.0.56，T-30）。要点：
 
-- **发现**：GitHub Actions 连续 5 次 `Check (ubuntu-latest)` 失败（Clippy 步骤），`Release` 作业全部 `skipped`——自 v2.0.45 起无法产出任何 Release。根因是共享模块按「全平台编译」组织，但消费者实际只有 Windows 与 macOS；非 Windows 目标下整模块退化为死代码，`clippy -D warnings` 直接失败。
+- **发现**：GitHub Actions 连续 5 次 `Check (ubuntu-latest)` 失败（Clippy 步骤），两个 Linux 目标 `Build` 随之失败；`release` 作业的 `needs` 含 `check` / `build`，因此打 `v*` tag 触发发布时会被 Linux 编译失败直接阻塞。根因是共享模块按「全平台编译」组织，但消费者实际只有 Windows 与 macOS；非 Windows 目标下整模块退化为死代码，`clippy -D warnings` 直接失败。
 - **复现**：`rustup target add x86_64-unknown-linux-gnu` 后本地跑 `cargo clippy --offline --locked --all-targets --target x86_64-unknown-linux-gnu -- -D warnings`，复现出 3 类共 27 个错误（此前无人本地验证非 Windows 目标）。
 - **修复**：① `src\update\http_unix.rs` 两处调用了**根本不存在**的 `super::insecure_http_allowed()`——信任策略的实际函数是 `policy::http_allowed(url)`（按 URL 判回环主机，非无参全局布尔）；Windows 走 WinHTTP 不经过这段代码，故只在 Linux/macOS 暴露。在 `http.rs` 增加 `http_allowed_for(url)` 转发到统一策略，Unix 侧改用它，口径与 `validate_url` 一致。② `cli.rs` 的 `Hotkey` 导入、`store.rs` 的 `value_to_int` 再导出按平台限定（唯一使用者均为 Windows 专属代码）。③ `zone_geometry`、`update\base64`、`update\signature_key` 改为按平台声明模块，而非逐个加 `allow(dead_code)` 掩盖。④ 保持非 Windows 原有信任语义不变（无验签实现，仍依赖清单 SHA256 并允许回退 `asset.digest`）。
 - **验证**：Windows（fmt / clippy `-D warnings` / test 87 passed）与三个新增目标 `x86_64-unknown-linux-gnu` / `x86_64-apple-darwin` / `aarch64-unknown-linux-gnu` 的 clippy `-D warnings` 全部零警告——后三个目标此前都会让 CI 失败。另：`cargo build --release --offline --locked -j 1` 成功后手工组装 `app\`（v2.0.56，496,640 / 369,664 字节），`scripts\smoke-p2.ps1` 8/8 通过；`git push` 被代理层阻断，改走 GitHub REST API 推送，三个提交 SHA 与本地逐一对齐，远端 tree 196 个 blob 与本地完全一致。
 - **注意**：`src\update\drill_tests.rs`（验签链路演练）标注为 Windows-only，本次未改动其语义。
 
-**上一里程碑**：第 44 轮记录本轮实测到的环境坑（v2.0.55：GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判）；第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.56` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.56-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.56` 重签。
+**第 46 轮（2026-12-28）**：CI 实证与结论纠偏（v2.0.56 发布前，纯文档）。要点：
+
+- **CI 实证**：修复前的运行 `#52244377407`（`@ 89b5b5e`）中 `Check (ubuntu-latest)`、`Build (x86_64-unknown-linux-gnu)`、`Build (aarch64-unknown-linux-gnu)` 均为 `failure`；修复后的运行 `#52250766830`（`@ f6c9214`）中这三项全部 `success`，`Check (macos-latest)` 亦首次转为 `success`，两个 Windows Build 与 `Audit dependencies` 同样 `success`；仅两个 macOS 归档 Build 因 hosted runner 容量不足为 `cancelled`（非编译失败）。
+- **结论纠偏**：此前记录的「`Release` 作业全部 `skipped`、自 v2.0.45 起无法产出任何 Release」表述不准确——`release` 作业带 `if: startsWith(github.ref, 'refs/tags/v')`，**push 到 `main` 的运行中 `Release=skipped` 属正常语义**；核实历史 tag 运行后，v2.0.46 与 v2.0.44 的 `Release` 实际为 `success`（v2.0.45 的 `skipped` 是因 `Check (windows-latest)` 失败，非 Linux）。真实影响是：打 `v*` tag 时 Linux 编译失败会经 `needs` 关系阻塞发布作业。已同步修正 `CHANGELOG.md` 与 `docs\TASKS.md` 的 T-30 描述。
+- **发布链路现状**：v2.0.47 起未打过任何 tag，故 Linux 缺陷从未真正阻塞过一次发布；但下一次打 tag 前必须确保 Linux 门禁通过（现已通过）。
+
+**上一里程碑**：第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前：Linux 门禁实证通过，纠正「Release 全被跳过」的错误表述）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录本轮实测到的环境坑（v2.0.55：GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判）；第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.56` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.56-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.56` 重签。
 
 ## 里程碑摘要
 
@@ -39,12 +45,12 @@
 | v2.0.50 | 全项目审查 P0+P1 修复：信任策略收口（禁环境变量绕过/禁摘要回退）、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、设置开关消费、演练镜像稳定化 |
 | v2.0.51 | 审查 P2 修复：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、分区外恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理 |
 | v2.0.52 | 审查 P3 修复：tar 仅信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布 |
-| v2.0.53–v2.0.56 | 新增 `docs\release-process.md`（发布流程全链路）与 `docs\troubleshooting.md`（常见故障排查）；v2.0.54 补齐 v2.0.53 漏写的 CHANGELOG 小节并校正 STATE 基线数字；v2.0.55 记录本轮实测到的环境坑；v2.0.56 修复 Linux/macOS 目标编译失败（Unix HTTP 调用不存在的函数 + 平台专属模块未按平台声明），CI `Release` 恢复可产出 |
+| v2.0.53–v2.0.56 | 新增 `docs\release-process.md`（发布流程全链路）与 `docs\troubleshooting.md`（常见故障排查）；v2.0.54 补齐 v2.0.53 漏写的 CHANGELOG 小节并校正 STATE 基线数字；v2.0.55 记录本轮实测到的环境坑；v2.0.56 修复 Linux/macOS 目标编译失败（Unix HTTP 调用不存在的函数 + 平台专属模块未按平台声明），CI 的 `Check (ubuntu-latest)` 与两个 Linux Build 由 `failure` 恢复为 `success`，tag 发布不再被 Linux 门禁阻塞 |
 
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.56`（`app.manifest` = `2.0.56.0`）；`origin/main` 与本地 `main` 同为 `d3cbe5f`（本轮 `git push` 被代理层阻断，经 GitHub REST API 的 Git Data API 复刻提交对象推送，三个提交 SHA 与本地逐一对齐，远端 tree 196 个 blob 的路径 / mode / SHA 与本地完全一致）。
-- 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产含 standalone 与 `SHA256SUMS.txt`）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除；`v2.0.47` 起的版本均未发布。
+- 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`；该次运行的 macOS 检查与两个 macOS 归档 Build 因 hosted runner 容量不足为 `cancelled`）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除；`v2.0.47` 起的版本均未发布。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub。
 - 任务盘点：`docs\TASKS.md` 未完成区已清空（T-30 已在本轮移入已完成区）；受阻项为 T-10（macOS 等 CI runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置。
 

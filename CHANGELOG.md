@@ -4,9 +4,9 @@
 
 ## [2.0.56] - 2026-12-28
 
-### 修复（T-30：Linux 平台编译失败导致 CI Release 全被跳过）
+### 修复（T-30：Linux 平台编译失败导致 CI Linux 门禁失败并阻塞 tag 发布）
 
-- **严重缺陷**：GitHub Actions 连续 5 次 `Check (ubuntu-latest)` 失败（Clippy 步骤），`Release` 作业因此全部 `skipped`——自 v2.0.45 起无法产出任何 Release。根因是共享模块按「全平台编译」组织，但消费者实际只有 Windows 与 macOS，非 Windows 目标下整模块退化为死代码，`clippy -D warnings` 直接失败。用 `cargo clippy --target x86_64-unknown-linux-gnu` 在本地复现出 3 类共 27 个错误。
+- **严重缺陷**：GitHub Actions 连续 5 次 `Check (ubuntu-latest)` 失败（Clippy 步骤），两个 Linux 目标 `Build` 随之失败。`release` 作业的 `needs` 含 `check` / `build`，因此**打 `v*` tag 触发发布时，Linux 编译失败会直接阻塞 Release 作业**（push 到 `main` 的运行中 `Release` 显示 `skipped` 属正常——该作业带 `if: startsWith(github.ref, 'refs/tags/v')`，仅 tag 触发；这是本轮核实后对先前表述的纠正）。根因是共享模块按「全平台编译」组织，但消费者实际只有 Windows 与 macOS，非 Windows 目标下整模块退化为死代码，`clippy -D warnings` 直接失败。用 `cargo clippy --target x86_64-unknown-linux-gnu` 在本地复现出 3 类共 27 个错误。
 - **Unix HTTP 实现调用不存在的函数**（编译错误）：`src\update\http_unix.rs` 两处调用 `super::insecure_http_allowed()`，但该函数从未存在——信任策略的实际函数是 `policy::http_allowed(url)`（按 URL 判定回环主机，而非无参全局布尔）。Windows 走 WinHTTP 不经过这段代码，因此问题只在 Linux/macOS 暴露。修复：在 `src\update\http.rs` 增加 `http_allowed_for(url)` 转发到统一策略，Unix 侧改用它，判定口径与 `validate_url` 完全一致（避免「校验放行但 curl 拒绝」这类错配）。
 - **非 Windows 未用导入**：`src\cli.rs` 的 `use crate::hotkey::Hotkey`（唯一使用者 `check_editor_hotkey` 是 `#[cfg(windows)]`）；`src\store.rs` 再导出的 `value_to_int`（唯一跨模块使用者 `src\layout_apply.rs` 是 Windows 专属模块）。均按平台限定。
 - **模块声明按平台限定**：`zone_geometry`（只有 Windows 本体与 macOS 后端使用）、`update\base64` 与 `update\signature_key`（只服务于 Windows 的 CryptoAPI 验签）改为按平台声明，而非逐个加 `allow(dead_code)` 掩盖。
@@ -17,6 +17,7 @@
 - `cargo clippy --offline --locked --all-targets -- -D warnings` 通过（Windows）；新增 `cargo clippy --offline --locked --all-targets --target x86_64-unknown-linux-gnu / x86_64-apple-darwin / aarch64-unknown-linux-gnu -- -D warnings` 三个目标全部零警告——这三个目标此前都会让 CI 失败。
 - `cargo fmt --all -- --check`、`cargo test --offline --locked` 通过（单一库测试目标 87 passed）。
 - `cargo build --release --offline --locked -j 1` 与 `scripts\smoke-p2.ps1` 8/8 通过。
+- **CI 实证**：修复前的运行 `#52244377407`（`@ 89b5b5e`）中 `Check (ubuntu-latest)` 与 `Build (x86_64-unknown-linux-gnu)` / `Build (aarch64-unknown-linux-gnu)` 均为 `failure`；修复后的运行 `#52250766830`（`@ f6c9214`）中这三项全部 `success`，`Check (macos-latest)` 亦首次转为 `success`，两个 Windows Build 与 `Audit dependencies` 同样 `success`。仅两个 macOS 归档 Build 因 GitHub hosted runner 容量不足为 `cancelled`（非编译失败）。
 
 ## [2.0.55] - 2026-12-28
 
