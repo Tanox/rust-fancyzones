@@ -58,7 +58,7 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.57`（`app.manifest` = `2.0.57.0`）；`origin/main` 与本地 `main` 同为 `ef82432`（`git push` 仍被代理层阻断，经 GitHub REST API 的 Git Data API 复刻提交对象推送，三个提交 SHA 与本地逐一对齐）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.57`（`app.manifest` = `2.0.57.0`）；`origin/main` 与本地 `main` 保持同步（`git push` 被代理层阻断，经 GitHub REST API 的 Git Data API 复刻提交对象推送，commit SHA 与本地逐一对齐；此处不记录具体 SHA 以免自我漂移，核对用 `git rev-parse HEAD` 与 GitHub `GET /git/ref/heads/main`）。
 - 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`；该次运行的 macOS 检查与两个 macOS 归档 Build 因 hosted runner 容量不足为 `cancelled`）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除；`v2.0.47` 起的版本均未发布。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub。
 - 任务盘点：`docs\TASKS.md` 未完成区已清空（T-31、T-30 已在本轮移入已完成区）；受阻项为 T-10（macOS 等 CI runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 tag）。
