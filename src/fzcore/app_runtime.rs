@@ -9,7 +9,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::Accessibility::{UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::fzcore::{drag, keyboard, layout_label, monitor, overlay, state, watch::Watcher};
+use crate::fzcore::{drag, keyboard, layout_label, monitor, overlay, watch::Watcher};
 
 pub(super) const TIMER_WATCH: usize = 1;
 
@@ -25,7 +25,7 @@ pub use log::log;
 
 #[path = "app_reapply.rs"]
 mod reapply;
-pub use reapply::reapply_snapped;
+pub use reapply::{allows_move, reapply_snapped, ReapplyReason};
 
 pub(super) fn parent_pid(args: &[String]) -> Option<u32> {
     if let Some(pos) = args.iter().position(|a| a == "--parent-pid") {
@@ -94,7 +94,7 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
         WM_TIMER if wparam.0 == TIMER_WATCH => {
             if data.watcher.poll() {
                 log("配置已重载");
-                reapply_snapped();
+                reapply_snapped(ReapplyReason::ZoneSetChanged);
             }
             LRESULT(0)
         }
@@ -114,9 +114,7 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             log("显示配置已变更");
             monitor::invalidate_cache();
             drag::reset();
-            if state::with(|s| s.settings.display_or_work_area_change_move_windows) {
-                reapply_snapped();
-            }
+            reapply_snapped(ReapplyReason::DisplayChanged);
             LRESULT(0)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),

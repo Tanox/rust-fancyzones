@@ -1,5 +1,6 @@
 //! 诊断命令行：`--version` / `--dump-zones` / `--zone-at x,y`。
 //! 读取当前配置输出显示器、匹配布局、分区像素矩形与命中结果，供验收核对。
+//! 自动化探针 `--probe` 由 `app::run` 直接分流到 `probe` 模块。
 
 use windows::Win32::Foundation::POINT;
 

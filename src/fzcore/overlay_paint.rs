@@ -1,4 +1,5 @@
-//! 覆盖层绘制：色键背景、分区底色/边框/编号与点击穿透窗口过程。
+//! 覆盖层绘制：色键背景与点击穿透窗口过程。
+//! 分区底色/边框/编号的绘制在 `overlay_render`（与离屏像素探针共用同一段代码）。
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -11,20 +12,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::platform;
 
 use super::payloads;
-
-/// 抠透明用的色键（洋红，正常分区配色不会用到）。
-pub(super) const KEY_COLOR: COLORREF = COLORREF(0x00FF_00FF);
-
-/// 一次绘制需要的颜色与显示选项（窗口绘制与离屏探针共用）。
-#[derive(Clone)]
-pub(super) struct ZoneStyle {
-    pub(super) zone_color: COLORREF,
-    pub(super) border_color: COLORREF,
-    pub(super) highlight_color: COLORREF,
-    pub(super) number_color: COLORREF,
-    pub(super) show_number: bool,
-    pub(super) dpi: u32,
-}
+use crate::fzcore::overlay_render::{paint_zones, KEY_COLOR};
 
 static CLASS_READY: AtomicBool = AtomicBool::new(false);
 
@@ -90,39 +78,4 @@ unsafe fn paint(hwnd: HWND) {
         paint_zones(hdc, &zones, &highlighted, &style);
     }
     let _ = EndPaint(hwnd, &ps);
-}
-
-/// 把分区底色/边框/编号画到任意 DC（窗口绘制与离屏像素探针共用同一段代码）。
-pub(super) fn paint_zones(hdc: HDC, zones: &[RECT], highlighted: &[usize], style: &ZoneStyle) {
-    let font = platform::font("Segoe UI", 20.0, style.dpi.max(96), true);
-    unsafe {
-        for (index, zone) in zones.iter().enumerate() {
-            let active = highlighted.contains(&index);
-            let brush = CreateSolidBrush(if active {
-                style.highlight_color
-            } else {
-                style.zone_color
-            });
-            FillRect(hdc, zone, brush);
-            let _ = DeleteObject(brush.into());
-            let border = CreateSolidBrush(style.border_color);
-            FrameRect(hdc, zone, border);
-            let _ = DeleteObject(border.into());
-            if style.show_number {
-                let mut label: Vec<u16> = (index + 1).to_string().encode_utf16().collect();
-                let mut area = *zone;
-                let _ = SetBkMode(hdc, TRANSPARENT);
-                let _ = SetTextColor(hdc, style.number_color);
-                let old = SelectObject(hdc, font.into());
-                DrawTextW(
-                    hdc,
-                    &mut label,
-                    &mut area,
-                    DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-                );
-                SelectObject(hdc, old);
-            }
-        }
-        let _ = DeleteObject(font.into());
-    }
 }

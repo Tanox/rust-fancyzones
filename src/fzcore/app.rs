@@ -15,7 +15,7 @@ use super::watch::Watcher;
 use super::{diag, keyboard};
 
 #[path = "app_runtime.rs"]
-mod app_runtime;
+pub(crate) mod app_runtime;
 use app_runtime::log;
 use app_runtime::{
     core_wnd_proc, panic_free_hooks, parent_pid, set_main_thread, watch_parent, win_event_proc,
@@ -30,6 +30,10 @@ pub fn run(args: &[String]) -> i32 {
     }));
     if args.iter().any(|a| a.starts_with("--")) {
         platform::setup_console();
+        // 自动化探针：输出 PASS/FAIL 行，有失败项时以非零退出码返回
+        if args.iter().any(|a| a == "--probe") {
+            return if super::probe::run() == 0 { 0 } else { 1 };
+        }
         if diag::run(args) {
             return 0;
         }

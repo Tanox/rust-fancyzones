@@ -14,13 +14,14 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::platform;
 
 use super::monitor::MonitorGeom;
+use super::overlay_render::{client_rects, rgb, ZoneStyle, KEY_COLOR};
 use super::rect::RectExt;
 use super::settings::Settings;
 use super::zones::PixelZone;
 
 #[path = "overlay_paint.rs"]
 mod overlay_paint;
-use overlay_paint::{ensure_class, ZoneStyle, KEY_COLOR};
+use overlay_paint::ensure_class;
 
 struct Payload {
     zones: Vec<RECT>,
@@ -50,10 +51,6 @@ fn registry() -> &'static Mutex<Registry> {
 
 fn payloads() -> &'static Mutex<HashMap<isize, Payload>> {
     PAYLOADS.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-fn rgb(color: (u8, u8, u8)) -> COLORREF {
-    COLORREF(color.0 as u32 | ((color.1 as u32) << 8) | ((color.2 as u32) << 16))
 }
 
 /// 在指定显示器上显示（或更新）覆盖层并高亮指定分区。
@@ -108,7 +105,7 @@ pub fn show_for(
             map.insert(
                 hwnd.0 as isize,
                 Payload {
-                    zones: zones.iter().map(|z| z.rect).collect(),
+                    zones: client_rects(monitor.work, zones),
                     highlighted: highlighted.to_vec(),
                     style: ZoneStyle {
                         zone_color: rgb(settings.zone_color),
