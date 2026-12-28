@@ -6,7 +6,7 @@ PowerToys 的 FancyZones 分成三块：
 
 - **模块本体**：拖拽吸附、键盘吸附、注册热键、分区覆盖层（原 `PowerToys.FancyZones.exe` C++，本仓库已按 T-13 全面用 Rust 重写为 `FancyZonesCore.exe`）
 - **布局编辑器**：`PowerToys.FancyZonesEditor.exe`（C# WPF，仍来自 PowerToys 源码构建，自带 .NET 运行时）
-- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 481 KB 单文件 Rust 托盘 + 设置面板实现）
+- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 596 KB 单文件 Rust 托盘 + 设置面板实现）
 
 本仓库包含外壳与本体的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有布局编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
 
@@ -79,7 +79,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `update_ui.rs` | Windows 更新交互（仅 Windows）：后台线程检查更新，手动时弹窗确认，自动时返回气泡内容；确认后开进度窗口并在线程里下载、校验、解压、启动更新助手，结果经 `WM_UPDATE_CHECKED` / `WM_UPDATE_APPLIED` 投递回托盘窗口 |
 | `update_progress.rs` | Windows 更新进度窗口（仅 Windows）：状态标签 + `msctls_progress32` + 取消按钮，100ms 定时轮询共享原子进度，结束后销毁并通知托盘 |
 | `json_util.rs` | 容错 JSON 字段读取 |
-| `icon.rs` | 托盘图标用 GDI 现画（`tray_icon`）；应用图标 `app_icon` 从 exe 内嵌资源（图标组 ID 1）加载，源文件为 `assets/app.ico`，由 `build.rs` 生成资源对象嵌入（不依赖 `rc.exe`） |
+| `icon.rs` | 图标：托盘与窗口类优先从 exe 内嵌资源（图标组 ID 1，`app_icon` / `tray_icon_preferred`）加载，失败时回退 `tray_icon` 用 GDI 现画；源文件为 `assets/app.ico`，由 `build.rs` 生成资源对象嵌入（不依赖 `rc.exe`） |
 | `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
 | `platform\windows.rs` | Win32 小工具：宽字符串、控制台附着、进程启停、字体；由 `platform\mod.rs` 按目标平台导出 |
 | `platform\win_process.rs` | Windows 进程名匹配 `exe_name_matches`：兼容 `szExeFile` 带/不带 `.exe` 与大小写，供 `pids_by_name` / `kill_by_name` 共用 |
@@ -115,7 +115,7 @@ lib.rs（共享库 fancyzones_tray，统一声明并编译全部模块）
 └─ cfg(not(windows)) ──> cross_platform.rs（macOS 启动原生面板；Linux 共享 CLI，后端命令返回未实现提示）
 ```
 
-- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出资源对象与 `/MANIFEST:NO` 链接参数（`build\icon_obj.rs` 把 `assets/app.ico` 与 `app.manifest` 装配为含 `.rsrc$01`/`.rsrc$02` 的 COFF 对象，`build\coff.rs` 负责写出，避免依赖 `rc.exe`）；`lib.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `fzcore` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `update_ui` / `update_progress` / `w32` / `w32_types` 等），`#[cfg(target_os = "macos")]` 门控 `macos\`，共享模块无条件编译；两个二进制入口仅依赖共享库。
+- **编译隔离**：`Cargo.toml` 中 `windows` crate 放在 `[target.'cfg(windows)'.dependencies]`，非 Windows 不拉 Win32 依赖；`build.rs` 只在 `CARGO_CFG_TARGET_OS=windows` 时输出资源对象与 `/MANIFEST:NO` 链接参数（`build\icon_obj.rs` 把 `assets/app.ico`、`app.manifest` 与 `build\version_info.rs` 生成的 `RT_VERSION` 版本信息装配为含 `.rsrc$01`/`.rsrc$02` 的 COFF 对象，`build\coff.rs` 负责写出，避免依赖 `rc.exe`）；`lib.rs` 用 `#[cfg(windows)]` 门控 Win32 模块（`applied` / `fzcore` / `monitors` / `layout_apply` / `icon` / `shortcut` / `tray` / `ui` / `update_ui` / `update_progress` / `w32` / `w32_types` 等），`#[cfg(target_os = "macos")]` 门控 `macos\`，共享模块无条件编译；两个二进制入口仅依赖共享库。
 - **共享核心**：`store`（`config_dir()` 委托 `platform::config_dir()`）、`hotkey` / `keycode`、`json_util`、`layout_parse`、`layouts::list_views()`、`applied_io`（`.bak` 恢复）、`cli` / `cli_layout`、`zone_geometry`、`layout_assignments` 不依赖 Win32；仅 Windows 专用字段/函数在非 Windows 用 `#[cfg_attr(not(windows), allow(dead_code))]` 保持 `clippy -D warnings` 通过。`layout_apply`（Windows 显示器匹配与 `--apply-layout` 写入）留在 Windows 侧，macOS 由 `backend\macos.rs` 实现，Linux 占位。
 - **接口契约**：`backend::WindowBackend` 定义 `platform()`、`displays()`、`apply_layout(display_id, layout)`；各平台实现同名导出 `PlatformBackend`，由 `backend::platform_backend()` 返回。
 - **配置目录**：Windows `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`；macOS `~/Library/Application Support/FancyZones/`；Linux `$XDG_CONFIG_HOME/fancyzones`（缺省 `~/.config/fancyzones/`）；三者都优先读 `FANCYZONES_CONFIG_DIR` 用于测试隔离。

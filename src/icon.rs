@@ -43,7 +43,8 @@ pub fn tray_icon_preferred(size: i32) -> HICON {
     }
 }
 
-pub fn tray_icon(size: i32) -> HICON {    let size = size.max(16);
+pub fn tray_icon(size: i32) -> HICON {
+    let size = size.max(16);
     let scale = size as f32 / 32.0;
     let mut pixels = vec![0u32; (size * size) as usize];
 

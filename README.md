@@ -5,7 +5,7 @@
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
 把 PowerToys 的 FancyZones 做成独立运行版：托盘外壳与 FancyZones 本体（拖拽吸附、键盘吸附、热键、分区覆盖层、布局编辑器拉起）全部用 **Rust + 原生 Win32** 实现，只有布局编辑器沿用 PowerToys 源码构建的 `PowerToys.FancyZonesEditor.exe`（自带 .NET 运行时）。
-原版安装体积 678.9 MB，本版运行目录约 215 MB。
+原版安装体积 678.9 MB，本版运行目录约 217 MB。
 
 本仓库包含外壳与本体源码（`src\`，无 GUI 框架、零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 是构建产物，其中仅编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
 
@@ -45,7 +45,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   monitors.rs             显示器枚举与 monitor-instance 拼装
   cli.rs / cli_layout.rs  CLI 命令（--get / --set / --sethotkey / --layouts / --path / --monitors / --apply-layout / --restore-applied；前两者除窗口后端命令外跨平台共享）
   json_util.rs            容错 JSON 读取
-  icon.rs                 托盘图标（程序化绘制）与从 exe 内嵌资源加载应用图标
+  icon.rs                 托盘/窗口图标（优先 exe 内嵌资源，失败回退程序化绘制）
   shortcut.rs             开机自启快捷方式（IShellLink）
   platform\               平台抽象层
     mod.rs                按目标平台导出对应实现
@@ -63,7 +63,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
 docs\                     架构、设置项对照、路线图、签名密钥轮换、故障排查、发布流程、任务与接力状态、截图
 assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
-build.rs                  构建脚本：把清单与图标资源链进 Windows exe（资源装配见 build\icon_obj.rs、build\coff.rs）
+build.rs                  构建脚本：把图标、版本信息与清单资源链进 Windows exe（资源装配见 build\icon_obj.rs，版本资源 build\version_info.rs，COFF 写出 build\coff.rs）
 dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名），构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
@@ -199,13 +199,15 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 设置面板使用原生 `SysTabControl32` 标签栏分为 4 页：**常规**（拖动与吸附、窗口行为）、**布局**（布局切换、布局列表与目标显示器）、**外观**（外观、布局名标签）、**高级**（编辑器热键、排除的应用、其它）；每页独立滚动并记忆滚动位置。
 
-以下三张图是面板早期单页版的截图（分组框与控件相同，现已按上述类别拆入 4 个标签页）：
+以下四张图是设置面板 4 个标签页的当前界面（v2.0.66 实测截图）：
 
-![设置面板顶部（早期单页版）](docs/settings-top.png)
+![设置面板：常规](docs/settings-general.png)
 
-![设置面板中段（早期单页版）](docs/settings-layouts.png)
+![设置面板：布局](docs/settings-layouts.png)
 
-![设置面板底部（早期单页版）](docs/settings-bottom.png)
+![设置面板：外观](docs/settings-appearance.png)
+
+![设置面板：高级](docs/settings-advanced.png)
 
 ## 文档
 
@@ -227,7 +229,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 495,616 字节（约 484 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（377,856 字节）。
+- **运行目录约 217 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 610,304 字节（约 596 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（491,520 字节）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新，Windows 生产构建的期望摘要必须来自已验签的校验清单（不回退到未签名的 Release `asset.digest`）；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 

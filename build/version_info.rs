@@ -43,13 +43,12 @@ pub fn build(version: &str) -> Vec<u8> {
         fixed.extend_from_slice(&w.to_le_bytes());
     }
 
+    // 两个二进制共用同一份资源对象，不放只对单个产物成立的 InternalName / OriginalFilename
     let strings = [
         ("CompanyName", "FancyZones Standalone"),
         ("FileDescription", "FancyZones Standalone"),
         ("FileVersion", full.as_str()),
-        ("InternalName", "FancyZonesTray"),
         ("LegalCopyright", "MIT License"),
-        ("OriginalFilename", "FancyZonesTray.exe"),
         ("ProductName", "FancyZones Standalone"),
         ("ProductVersion", full.as_str()),
     ];
@@ -99,7 +98,7 @@ fn block(value_len: u16, kind: u16, key: &str, value: &[u8], children: &[u8]) ->
 }
 
 fn pad4(buf: &mut Vec<u8>) {
-    while buf.len() % 4 != 0 {
+    while !buf.len().is_multiple_of(4) {
         buf.push(0);
     }
 }

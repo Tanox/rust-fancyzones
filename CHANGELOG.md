@@ -2,6 +2,24 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.66] - 2026-12-28
+
+### 新增（图标与版本信息）
+
+- **托盘通知区图标改用 exe 内嵌资源**：`src\icon.rs` 新增 `tray_icon_preferred(size)`，优先用 `LoadImageW` 从内嵌图标组（ID 1，按系统小图标尺寸）加载，失败时才回退 `tray_icon` 程序化绘制；`src\tray.rs` 初始化托盘图标改用它，与窗口图标保持同一来源。
+- **exe 版本信息资源**：新增 `build\version_info.rs`，按 `VS_VERSIONINFO` 结构生成 `RT_VERSION`（类型 16，ID 1）资源并随图标/清单一起由 `build\icon_obj.rs` 嵌入两个产物——`FileVersion` / `ProductVersion` 为 `2.0.66.0`（取自 `Cargo.toml`），`ProductName` / `CompanyName` / `FileDescription` 为 `FancyZones Standalone`，`LegalCopyright` 为 `MIT License`；因两个二进制共用同一资源对象，不写 `InternalName` / `OriginalFilename`。资源管理器属性页与 `FileVersionInfo` 均可读到版本信息。
+
+### 文档（界面截图与说明同步）
+
+- README「界面」章节改为 4 张当前标签页截图：`docs\settings-general.png`、`docs\settings-layouts.png`（重拍）、`docs\settings-appearance.png`、`docs\settings-advanced.png`；删除早期单页版的 `docs\settings-top.png` 与 `docs\settings-bottom.png`。
+- README 目录树补充 `build\version_info.rs`，`icon.rs` 说明改为托盘/窗口图标优先内嵌资源；已知限制同步二进制大小（`610,304` / `491,520` 字节）与运行目录约 217 MB；`docs\architecture.md` 同步图标来源、版本资源与托盘体积。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（94 passed）通过。
+- `cargo build --release --offline --locked -j 1` 通过，`app\` 更新为 v2.0.66（`FancyZonesTray.exe` 610,304 字节、`FancyZonesCore.exe` 491,520 字节）；`llvm-readobj --coff-resources` 校验两产物含 ICON、GROUP_ICON、VERSIONINFO、MANIFEST 四类资源；PowerShell `FileVersionInfo` 读出 `2.0.66.0`；`app\FancyZonesCore.exe --version` 输出 `FancyZonesCore 2.0.66`。
+- `scripts\smoke-p2.ps1` 8/8 通过；截图使用 `.tmp\config-shot\` 隔离配置副本（含真实自定义布局），真实 `settings.json` 哈希未变。
+
 ## [2.0.65] - 2026-12-28
 
 ### 新增（应用图标）
