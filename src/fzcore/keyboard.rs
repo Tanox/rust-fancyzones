@@ -15,9 +15,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WH_KEYBOARD_LL, WM_APP, WM_KEYDOWN, WM_SYSKEYDOWN,
 };
 
-use crate::hotkey::Hotkey;
-
 use super::{commands, drag, editor, state};
+
+#[path = "keyboard_match.rs"]
+mod keyboard_match;
+use keyboard_match::{classify, is_quick_layout, is_snap_chord, matches};
 
 /// 主消息窗口异步处理按键的消息号（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
 pub(super) const WM_APP_KB_KEY: u32 = WM_APP + 3;
@@ -47,62 +49,6 @@ fn modifier_bits() -> u32 {
         bits |= MOD_SHIFT;
     }
     bits
-}
-
-fn matches(hk: &Hotkey, vk: u32, mods: u32) -> bool {
-    hk.code != 0
-        && hk.code as u32 == vk
-        && hk.win == (mods & MOD_WIN != 0)
-        && hk.ctrl == (mods & MOD_CTRL != 0)
-        && hk.alt == (mods & MOD_ALT != 0)
-        && hk.shift == (mods & MOD_SHIFT != 0)
-}
-
-fn is_quick_layout(vk: u32, mods: u32) -> bool {
-    mods & (MOD_WIN | MOD_CTRL | MOD_ALT) == MOD_WIN | MOD_CTRL | MOD_ALT
-        && (0x30..=0x39).contains(&vk)
-}
-
-fn is_snap_chord(vk: u32, mods: u32, move_based_on_position: bool) -> bool {
-    let win = mods & MOD_WIN != 0;
-    let ctrl = mods & MOD_CTRL != 0;
-    let alt = mods & MOD_ALT != 0;
-    let shift = mods & MOD_SHIFT != 0;
-    win && ((!shift && !ctrl) || (ctrl && alt))
-        && matches!(vk, 0x25..=0x28)
-        && (vk == 0x25 || vk == 0x27 || move_based_on_position)
-}
-
-/// 钩子回调内的纯内存判定（不读盘、不执行窗口操作）。
-/// 返回 `swallow = true` 表示需要吞掉按键，阻止系统继续处理（如 `Win+方向键`）。
-fn classify(vk: u32, mods: u32) -> Option<bool> {
-    // 读取无锁快照，避免在低层钩子回调里等待主状态锁或深拷贝
-    let snap = state::hook_snapshot();
-    let settings = &snap.settings;
-    let hotkeys = &snap.layout_hotkeys;
-    if matches(&settings.editor_hotkey, vk, mods) {
-        return Some(false);
-    }
-    if settings.window_switching
-        && !drag::is_active()
-        && (matches(&settings.next_tab_hotkey, vk, mods)
-            || matches(&settings.prev_tab_hotkey, vk, mods))
-    {
-        return Some(true);
-    }
-    if settings.quick_layout_switch
-        && is_quick_layout(vk, mods)
-        && hotkeys.iter().any(|(key, _)| *key == (vk - 0x30) as i32)
-    {
-        return Some(true);
-    }
-    if settings.override_snap_hotkeys
-        && !drag::is_active()
-        && is_snap_chord(vk, mods, settings.move_windows_based_on_position)
-    {
-        return Some(true);
-    }
-    None
 }
 
 /// 主消息循环里执行具体热键动作（此上下文可安全读盘与操作窗口）。

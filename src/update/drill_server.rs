@@ -69,7 +69,10 @@ fn tampered_sig() -> String {
 }
 
 fn serve(mut stream: TcpStream, bad_sig: &str) {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    // accept 返回的套接字可能继承监听者的非阻塞模式，显式切回阻塞并限制读超时
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_nodelay(true);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut buf = Vec::new();
     let mut chunk = [0u8; 1024];
     loop {
@@ -81,7 +84,18 @@ fn serve(mut stream: TcpStream, bad_sig: &str) {
                     break;
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::Interrupted
+                        | std::io::ErrorKind::WouldBlock
+                        | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                if buf.windows(4).any(|w| w == b"\r\n\r\n") || buf.len() > 16 * 1024 {
+                    break;
+                }
+            }
             Err(_) => break,
         }
     }
@@ -115,8 +129,10 @@ fn serve(mut stream: TcpStream, bad_sig: &str) {
         "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
     );
-    let _ = stream.write_all(head.as_bytes());
-    let _ = stream.write_all(body);
+    let mut response = Vec::with_capacity(head.len() + body.len());
+    response.extend_from_slice(head.as_bytes());
+    response.extend_from_slice(body);
+    let _ = stream.write_all(&response);
     let _ = stream.flush();
     let _ = stream.shutdown(Shutdown::Write);
 }

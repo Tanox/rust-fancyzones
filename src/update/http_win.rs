@@ -38,7 +38,7 @@ fn fetch(
             0,
         )
     };
-    if session_ptr.is_null() {
+    if session_ptr.is_null() && access_type != WINHTTP_ACCESS_TYPE_NO_PROXY {
         session_ptr = unsafe {
             WinHttpOpen(
                 PCWSTR(agent.as_ptr()),

@@ -87,7 +87,7 @@
 }
 ```
 
-`code` 是 Win32 虚拟键码（`VK_OEM_3` = 192）。改这个值会触发本体 `UnregisterHotKey` + `RegisterHotKey`，无需重启。
+`code` 是 Win32 虚拟键码（`VK_OEM_3` = 192）。本体通过全局低层键盘钩子（`WH_KEYBOARD_LL`）监听热键，改配置后热加载生效，无需重启；`RegisterHotKey` 只用于面板保存前的热键冲突预检（`hotkey_probe.rs`）。
 
 面板里点击热键框直接按组合键即可录制（Win 不在键盘消息的修饰位里，实现上靠 `GetAsyncKeyState` 判定四个修饰键）；命令行用 `--sethotkey win+shift+192` 或 `--sethotkey=ctrl+alt+K`。
 
@@ -112,8 +112,10 @@ app\FancyZonesTray.exe --monitors                     # 列出当前显示器
 app\FancyZonesTray.exe --apply-layout 主显示器 2      # 把布局套到指定显示器
 app\FancyZonesTray.exe --restore-applied              # 从 .bak 回滚 applied-layouts.json
 app\FancyZonesTray.exe --settings                     # 打开面板
+app\FancyZonesTray.exe --check-update                 # 只检查更新（输出最新版本信息）
+app\FancyZonesTray.exe --update                       # 下载并安装可用更新
 ```
 
 `--set` 的类型推断：能解析成 bool 就写 bool（颜色键除外，始终按字符串），能解析成 int 就写 int，否则写字符串。
 
-`--set` 只认紧跟其后的那一个 `键=值` 参数，后续裸参数被忽略（与旧版行为一致）。
+`--set 键=值` 与 `--set=键=值` 均可，同一条命令可重复多个 `--set` 依次写入；不在白名单内的键会被拒绝。

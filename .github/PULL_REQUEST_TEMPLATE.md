@@ -19,6 +19,9 @@
 
 ## 自检清单
 
+- [ ] `cargo fmt --all -- --check` 通过
+- [ ] `cargo clippy --offline --locked --all-targets -- -D warnings` 零 warning
+- [ ] `cargo test --offline --locked` 全部通过
 - [ ] `cargo check --offline` 零 error、零 warning
 - [ ] `cargo build --release --offline` 通过
 - [ ] 涉及配置写入时，已在 `FANCYZONES_CONFIG_DIR` 指向的临时目录里验证，未碰真实配置

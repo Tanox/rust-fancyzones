@@ -3,7 +3,6 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use windows::core::PCWSTR;
@@ -21,7 +20,7 @@ use super::zones::PixelZone;
 
 #[path = "overlay_paint.rs"]
 mod overlay_paint;
-use overlay_paint::{overlay_proc, KEY_COLOR};
+use overlay_paint::{ensure_class, KEY_COLOR};
 
 struct Payload {
     zones: Vec<RECT>,
@@ -45,7 +44,6 @@ fn as_hwnd(raw: isize) -> HWND {
 
 static REGISTRY: OnceLock<Mutex<Registry>> = OnceLock::new();
 static PAYLOADS: OnceLock<Mutex<HashMap<isize, Payload>>> = OnceLock::new();
-static CLASS_READY: AtomicBool = AtomicBool::new(false);
 
 fn registry() -> &'static Mutex<Registry> {
     REGISTRY.get_or_init(|| {
@@ -61,32 +59,6 @@ fn payloads() -> &'static Mutex<HashMap<isize, Payload>> {
 
 fn rgb(color: (u8, u8, u8)) -> COLORREF {
     COLORREF(color.0 as u32 | ((color.1 as u32) << 8) | ((color.2 as u32) << 16))
-}
-
-/// 注册覆盖层窗口类；注册失败时保持未就绪，下次调用可重试。
-fn ensure_class() -> bool {
-    if CLASS_READY.load(Ordering::Acquire) {
-        return true;
-    }
-    unsafe {
-        let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
-            return false;
-        };
-        let name = platform::wide("FancyZones_ZonesOverlay");
-        let wc = WNDCLASSW {
-            style: CS_HREDRAW | CS_VREDRAW,
-            lpfnWndProc: Some(overlay_proc),
-            hInstance: HINSTANCE(instance.0),
-            hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
-            lpszClassName: PCWSTR(name.as_ptr()),
-            ..Default::default()
-        };
-        if RegisterClassW(&wc) == 0 {
-            return false;
-        }
-        CLASS_READY.store(true, Ordering::Release);
-        true
-    }
 }
 
 /// 在指定显示器上显示（或更新）覆盖层并高亮指定分区。

@@ -1,7 +1,11 @@
 //! 覆盖层绘制：色键背景、分区底色/边框/编号与点击穿透窗口过程。
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform;
@@ -10,6 +14,34 @@ use super::payloads;
 
 /// 抠透明用的色键（洋红，正常分区配色不会用到）。
 pub(super) const KEY_COLOR: COLORREF = COLORREF(0x00FF_00FF);
+
+static CLASS_READY: AtomicBool = AtomicBool::new(false);
+
+/// 注册覆盖层窗口类；注册失败时保持未就绪，下次调用可重试。
+pub(super) fn ensure_class() -> bool {
+    if CLASS_READY.load(Ordering::Acquire) {
+        return true;
+    }
+    unsafe {
+        let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
+            return false;
+        };
+        let name = platform::wide("FancyZones_ZonesOverlay");
+        let wc = WNDCLASSW {
+            style: CS_HREDRAW | CS_VREDRAW,
+            lpfnWndProc: Some(overlay_proc),
+            hInstance: HINSTANCE(instance.0),
+            hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
+            lpszClassName: PCWSTR(name.as_ptr()),
+            ..Default::default()
+        };
+        if RegisterClassW(&wc) == 0 {
+            return false;
+        }
+        CLASS_READY.store(true, Ordering::Release);
+        true
+    }
+}
 
 pub(super) unsafe extern "system" fn overlay_proc(
     hwnd: HWND,

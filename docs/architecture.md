@@ -35,7 +35,7 @@ PowerToys.FancyZonesEditor.exe 布局编辑器（C# WPF，来自 PowerToys 源�
 
 ```
 FancyZonesTray / 面板 写 settings.json（.bak + .tmp + fs::copy）
-        ↓（FancyZonesCore 每 400ms 轮询 mtime 与长度）
+        ↓（FancyZonesCore 每 400ms 轮询内容指纹：长度 + FNV-1a 64 位哈希）
 fzcore::watch 监听 settings.json / applied-layouts.json / custom-layouts.json /
               default-layouts.json / layout-hotkeys.json
         ↓
@@ -66,16 +66,16 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `bin\fancyzones_core.rs` | Rust 本体二进制薄入口（`fancyzones-core` → `FancyZonesCore.exe`）：加载共享库后调用 `fzcore::app::run(&args)`（诊断参数与本体消息循环在 `fzcore`）；不再 `#[path]` 重复声明共享模块 |
 | `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI） |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理；拆分出 `tray_menu.rs`（菜单/命令分发）、`tray_actions.rs`（进程操作与开机自启）、`tray_wnd.rs`（窗口过程） |
-| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 15 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发） |
+| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 19 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发）；未实现消费的开关在面板中禁用并在标题标注「未实现」 |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
-| `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
+| `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings`、更新类 `--check-update` / `--update` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
 | `monitors.rs` | `EnumDisplayDevices` / `EnumDisplaySettings` 枚举显示器，拼 `monitor` / `monitor-instance` / `monitor-number` / 序列号（对齐本体 `DeviceId::operator==`） |
 | `layouts.rs` / `layout_parse.rs` | 布局列表视图；解析 `custom-layouts.json` / `default-layouts.json`（行列、`cell-child-map` → `zone-count`）与占用统计 |
 | `applied.rs` / `applied_io.rs` | `applied-layouts.json` 写入：`.bak` 备份、`fs::copy` 覆盖触发本体热加载、写后回读校验、失败从备份恢复 |
 | `hotkey.rs` / `keycode.rs` | 热键对象序列化与虚拟键码/修饰键解析（Win 键靠 `GetAsyncKeyState` 补查） |
 | `hotkey_probe.rs` | 面板保存前热键冲突预检：`RegisterHotKey` + 立即 `UnregisterHotKey` 试注册，占用时提示且不写配置（与当前配置相同的热键放行） |
 | `i18n\` | 界面多语言（Windows 专用）：`GetUserDefaultUILanguage` 的 LANGID（低 10 位主语言 + 高 6 位子语言）选简中/繁中/英文/日文，缺失回退简中；`FANCYZONES_LANG` 可覆盖；`t`/`tf` 提供词条与 `{0}` 占位符格式化，托盘/面板/弹窗统一走词条表 |
-| `update\` | 应用内更新（跨平台）：`version` 版本解析比较、`feed` GitHub Release 解析与平台资产选择（Windows 固定 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）/`SHA256SUMS.txt`、`sha256` 纯 Rust 校验、`http` 下载抽象（Windows WinHTTP 支持系统代理、TLS 与重定向；macOS/Linux 用系统 `curl`；发布构建仅允许 HTTPS，本地测试 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 放行 HTTP）、`mod` 下载/校验/解压编排（大小核对；`tar -tf`/`-tvf` 校验路径与条目类型，解压后遍历拒绝符号链接并限制条目数/总大小；临时目录唯一化并跳过自身进程）与旧目录清理、`cli` 提供 `--check-update` / `--update` / `--apply-update`、`install_win` 更新助手参数校验与目录替换、`install_unix` 原子替换可执行文件 |
+| `update\` | 应用内更新（跨平台）：`version` 版本解析比较、`feed` GitHub Release 解析与平台资产选择（Windows 固定 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）/`SHA256SUMS.txt`、`sha256` 纯 Rust 校验、`policy` 信任策略（发布构建强制 HTTPS 与验签，`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅调试构建对回环地址的 HTTP 生效）、`signature`/`signature_key`/`base64` 校验清单分离签名验签（Windows CryptoAPI，公钥 DER 内嵌）、`http` 下载抽象（Windows WinHTTP 回环直连、其余走系统代理，TLS 与重定向；macOS/Linux 用系统 `curl`）、`mod` 下载/校验/解压编排（大小核对；Windows 生产构建摘要必须来自已验签 `SHA256SUMS.txt`，禁止回退到未签名 `asset.digest`；`tar -tf`/`-tvf` 校验路径与条目类型，解压后遍历拒绝符号链接并限制条目数/总大小；临时目录唯一化并跳过自身进程）与旧目录清理、`cli` 提供 `--check-update` / `--update` / `--apply-update`、`install_win` 更新助手参数校验与目录替换、`install_unix` 原子替换可执行文件 |
 | `update_ui.rs` | Windows 更新交互（仅 Windows）：后台线程检查更新，手动时弹窗确认，自动时返回气泡内容；确认后开进度窗口并在线程里下载、校验、解压、启动更新助手，结果经 `WM_UPDATE_CHECKED` / `WM_UPDATE_APPLIED` 投递回托盘窗口 |
 | `update_progress.rs` | Windows 更新进度窗口（仅 Windows）：状态标签 + `msctls_progress32` + 取消按钮，100ms 定时轮询共享原子进度，结束后销毁并通知托盘 |
 | `json_util.rs` | 容错 JSON 字段读取 |
@@ -93,7 +93,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 
 面板是纯同步代码：主窗体处理 `WM_COMMAND` / `WM_NOTIFY` / `WM_CTLCOLORSTATIC` / `WM_HSCROLL`（`FZScroll` 把挂在它下面的子控件通知转发上来），点「保存并生效」时一次性 `store.save()`。外观、布局名标签与其它组含取色器（`FZSwatch` + `ColorField`）与整数编辑框（`IntField`，保存时 clamp 到设置范围）。
 
-应用内更新链路：托盘窗口同时是更新交互的消息宿主（`update_ui::set_host`）。启动约 3 秒后触发一次静默检查（有新版只弹信息气泡），托盘菜单与设置面板按钮触发手动检查（有新版弹确认框）。确认后在后台线程创建系统临时目录 `FancyZonesTrayUpdate\work-<pid>`，依次下载发行资产、校验 SHA256（优先 `SHA256SUMS.txt`，其次资产 `digest`；缺失即中止）、用系统 `tar` 解压（解压前列目录拒绝绝对路径/盘符/`..`）并校验必需文件；Windows 把解压内容复制到 `app` 同级的 `.FancyZonesTray-new-<pid>`，再把当前 exe 复制为 `work-<pid>\helper\FancyZonesTrayUpdate.exe` 并以 `--apply-update <旧pid> <app目录> <新目录> <工作目录>` 拉起。托盘退出后助手结束残留的 FancyZonesCore 本体/编辑器进程，把旧 `app` 改名为 `.FancyZonesTray-old-<pid>`、新目录改名为 `app` 并启动新 `FancyZonesTray.exe`；任一步失败则回滚并用旧版重启。新托盘启动 4 秒后清理临时更新目录。更新助手在单实例互斥量之前分流，避免被旧实例的互斥量挡住。
+应用内更新链路：托盘窗口同时是更新交互的消息宿主（`update_ui::set_host`）。启动约 3 秒后触发一次静默检查（有新版只弹信息气泡），托盘菜单与设置面板按钮触发手动检查（有新版弹确认框）。确认后在后台线程创建系统临时目录 `FancyZonesTrayUpdate\work-<pid>`，依次下载发行资产与 `SHA256SUMS.txt`，在 Windows 上先用内嵌 RSA-2048 公钥验签 `SHA256SUMS.txt.sig`（缺签名或验签失败即中止），再按清单中的 SHA256 校验更新包（生产构建不允许回退到未签名 `asset.digest`），用系统 `tar` 解压（解压前列目录拒绝绝对路径/盘符/`..`，解压后复核归档哈希并校验必需文件）；Windows 把解压内容复制到 `app` 同级的 `.FancyZonesTray-new-<pid>`，再把当前 exe 复制为 `work-<pid>\helper\FancyZonesTrayUpdate.exe` 并以 `--apply-update <旧pid> <app目录> <新目录> <工作目录>` 拉起。托盘退出后助手结束残留的 FancyZonesCore 本体/编辑器进程，把旧 `app` 改名为 `.FancyZonesTray-old-<pid>`、新目录改名为 `app` 并启动新 `FancyZonesTray.exe`；任一步失败则回滚并用旧版重启。新托盘启动 4 秒后清理临时更新目录。更新助手在单实例互斥量之前分流，避免被旧实例的互斥量挡住。
 
 ## 多平台分层架构
 
@@ -101,8 +101,8 @@ Rust 版没有 GUI 框架，全部是 Win32：
 
 ```
 lib.rs（共享库 fancyzones_tray，统一声明并编译全部模块）
-├─ shared/ 共享核心（所有平台编译，不依赖 Win32）
-│   ids · json_util · store · hotkey · keycode · layout_parse · layouts · applied_io
+├─ 共享核心模块（顶层平铺，由 lib.rs 声明，所有平台编译，不依赖 Win32）
+│   ids · json_util · store · store_io · hotkey · keycode · layout_parse · layouts · applied_io
 │   cli · cli_layout（窗口后端命令走 backend） · zone_geometry · layout_assignments
 ├─ platform\   ← 各平台基础能力（setup_console / out / config_dir）同名导出
 │   windows.rs / macos.rs / linux.rs（配置目录：Windows LOCALAPPDATA、macOS Application Support、Linux XDG）
@@ -122,7 +122,7 @@ lib.rs（共享库 fancyzones_tray，统一声明并编译全部模块）
 - **当前平台能力**：Windows 完整；macOS 共享 CLI + 原生 AppKit 托盘/设置面板 + Accessibility/Quartz 吸附后端与 `macos-layouts.json`（代码完成，本机仅特性模拟检查，待真机验收）；Linux 共享 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），`--monitors` / `--apply-layout` 返回未实现提示，无托盘/面板/吸附。
 - **macOS 实现要点**：直接通过 `objc_msgSend` / `extern "C"` 调 AppKit、CoreFoundation、CoreGraphics、ApplicationServices，不引入 crate；托盘为 `NSStatusItem` 菜单栏图标，面板为 `NSWindow`；`CGEventTapCreate` 监听左键抬起，`AXUIElementCopyElementAtPosition` + 父链找 `AXWindow`，按 `zone_at`/`zone_pixel_rect` 写 `AXPosition`/`AXSize`；未获辅助功能权限（`AXIsProcessTrusted` 为假）时打开系统设置对应页面。
 - **后续阶段**：Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
-- **CI**（`.github\workflows\build.yml`）：`version` 作业从 `Cargo.toml` 读取版本号并校验 `Cargo.lock` 一致、tag `v<版本>` 一致；`check` 在 `windows-latest` / `ubuntu-latest` 跑 fmt、clippy `-D warnings`、test、debug build；`build` 矩阵构建 Windows x64/ARM64 与 Linux x64/ARM64 4 个目标（Linux ARM64 用 `gcc-aarch64-linux-gnu` + `libc6-dev-arm64-cross` 交叉链接）并调用 `scripts\package.ps1` / `scripts\package.sh` 打包 `FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`（外壳二进制 + `LICENSE` + `THIRD-PARTY-NOTICES.md`），上传 Artifacts；macOS 的 `check-macos` / `build-macos` 为独立非阻塞作业（`continue-on-error: true`，runner 可用时产出 macOS x64/ARM64 归档），不被 `release` 依赖；推送 `v*` tag 时 `release` 作业（仅依赖 `version` / `check` / `build`）汇总已有产物、生成 `SHA256SUMS.txt` 并发布 GitHub Release。
+- **CI**（`.github\workflows\build.yml`）：`version` 作业从 `Cargo.toml` 读取版本号并校验 `Cargo.lock` 一致、tag `v<版本>` 一致；`check` 在 `windows-latest` / `ubuntu-latest` 跑 fmt、clippy `-D warnings`、test、debug build；`build` 矩阵构建 Windows x64/ARM64 与 Linux x64/ARM64 4 个目标（Linux ARM64 用 `gcc-aarch64-linux-gnu` + `libc6-dev-arm64-cross` 交叉链接）并调用 `scripts\package.ps1` / `scripts\package.sh` 打包 `FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`（外壳二进制 + `LICENSE` + `THIRD-PARTY-NOTICES.md`），上传 Artifacts；macOS 的 `check-macos` / `build-macos` 为独立非阻塞作业（`continue-on-error: true`，runner 可用时产出 macOS x64/ARM64 归档），不被 `release` 依赖；推送 `v*` tag 时 `release` 作业（仅依赖 `version` / `check` / `build`）汇总已有产物、生成 `SHA256SUMS.txt`，再用 `secrets.UPDATE_SIGNING_KEY` 签名生成 `SHA256SUMS.txt.sig`（`Sign checksums` 步骤，Secret 缺失即失败）并发布 GitHub Release。
 
 ## 为什么启动时要指定工作目录
 

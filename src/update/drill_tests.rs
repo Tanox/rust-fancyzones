@@ -6,7 +6,8 @@ mod fixtures;
 #[path = "drill_server.rs"]
 mod server;
 
-use super::super::{prepare, Asset, Release, Stage, UpdateInfo, Version};
+use super::super::feed::{Asset, Release};
+use super::super::{prepare, Stage, UpdateInfo, Version};
 use server::{Mirror, TempDir};
 
 fn info(port: u16, scene: &str, with_sig: bool) -> UpdateInfo {

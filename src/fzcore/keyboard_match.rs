@@ -1,0 +1,62 @@
+//! 键盘热键判定：在低层钩子回调内做纯内存匹配（不读盘、不执行窗口操作）。
+
+use crate::fzcore::{drag, state};
+use crate::hotkey::Hotkey;
+
+use super::{MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
+
+pub(super) fn matches(hk: &Hotkey, vk: u32, mods: u32) -> bool {
+    hk.code != 0
+        && hk.code as u32 == vk
+        && hk.win == (mods & MOD_WIN != 0)
+        && hk.ctrl == (mods & MOD_CTRL != 0)
+        && hk.alt == (mods & MOD_ALT != 0)
+        && hk.shift == (mods & MOD_SHIFT != 0)
+}
+
+pub(super) fn is_quick_layout(vk: u32, mods: u32) -> bool {
+    mods & (MOD_WIN | MOD_CTRL | MOD_ALT) == MOD_WIN | MOD_CTRL | MOD_ALT
+        && (0x30..=0x39).contains(&vk)
+}
+
+pub(super) fn is_snap_chord(vk: u32, mods: u32, move_based_on_position: bool) -> bool {
+    let win = mods & MOD_WIN != 0;
+    let ctrl = mods & MOD_CTRL != 0;
+    let alt = mods & MOD_ALT != 0;
+    let shift = mods & MOD_SHIFT != 0;
+    win && ((!shift && !ctrl) || (ctrl && alt))
+        && matches!(vk, 0x25..=0x28)
+        && (vk == 0x25 || vk == 0x27 || move_based_on_position)
+}
+
+/// 钩子回调内的纯内存判定（不读盘、不执行窗口操作）。
+/// 返回 `swallow = true` 表示需要吞掉按键，阻止系统继续处理（如 `Win+方向键`）。
+pub(super) fn classify(vk: u32, mods: u32) -> Option<bool> {
+    // 读取无锁快照，避免在低层钩子回调里等待主状态锁或深拷贝
+    let snap = state::hook_snapshot();
+    let settings = &snap.settings;
+    let hotkeys = &snap.layout_hotkeys;
+    if matches(&settings.editor_hotkey, vk, mods) {
+        return Some(false);
+    }
+    if settings.window_switching
+        && !drag::is_active()
+        && (matches(&settings.next_tab_hotkey, vk, mods)
+            || matches(&settings.prev_tab_hotkey, vk, mods))
+    {
+        return Some(true);
+    }
+    if settings.quick_layout_switch
+        && is_quick_layout(vk, mods)
+        && hotkeys.iter().any(|(key, _)| *key == (vk - 0x30) as i32)
+    {
+        return Some(true);
+    }
+    if settings.override_snap_hotkeys
+        && !drag::is_active()
+        && is_snap_chord(vk, mods, settings.move_windows_based_on_position)
+    {
+        return Some(true);
+    }
+    None
+}
