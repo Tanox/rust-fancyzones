@@ -2,9 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [2.0.51] - 2026-12-28
 
-- 无（尚未提交的新改动）
+### 审查 P2 中危项修复
+
+- **键盘钩子状态与热键**：新增 `src\fzcore\keyboard_state.rs`（`[AtomicU64; 4]` 位图无锁跟踪 256 个 VK，过滤长按自动重复、统一修饰键掩码），钩子安装时按 `GetAsyncKeyState` 播种已按下的修饰键；快速布局切换与小键盘数字键对齐 PowerToys 的 0–9 口径（`quick_digit`），`state.rs` 注释同步修正。
+- **窗口切换与移动**：`cycle_windows` 改为按 Z 序环形遍历同分区可见窗口（过滤最小化窗口，逆向取前一个）；`move_window_to` 非最大化窗口改用 `SetWindowPos`（不激活、不改 Z 序、不复制位图），最大化窗口先同步定位再最大化，消除吸附抢焦点。
+- **拖拽与分区**：拖拽落在分区外时恢复原始尺寸并清除 `snapped` 记录；`on_destroy` 仅在确属本窗口会话时清理并隐藏覆盖层；退化自定义分区不再导致整个布局消失（`zones.rs` 跳过、`parse.rs` 过滤），保持稳定分区 id。
+- **布局网格解析**：仅当同编号单元格构成完整矩形时才合并，非矩形组合退化为逐格分区；百分比按实际总和归一化（不再强制下限）；拆出 `parse_grid.rs` / `parse_tests.rs` 并补测试。
+- **配置文件与绑定恢复**：`layout_assignments` 严格解析（缺字段视为损坏），主文件损坏时从 `.bak` 严格解析并 `replace_verified` 恢复；双损坏时 `assign()` 拒绝覆盖，写入后逐条校验失败则回滚；拆出 `format.rs`。`store_io::value_to_int` 统一用于 `layout_apply` / `layout_parse`，消除 `as i32` 静默截断。
+- **CLI 校验**：`--set` 增加类型与范围校验（bool/int 范围/`#RRGGBB`，与面板一致）；`--sethotkey` 改用 `parse_hotkey_spec` 严格校验（拒绝未知令牌、多主键、越界 VK）并支持 `--sethotkey=` 形式；未知参数不再静默拉起托盘。
+- **更新与进程管理**：更新助手启动失败清理辅助目录；`new_dir` 重命名/新 exe 启动失败回滚严格检查结果并返回明确退出码，保留失败现场；`wait_pid_exit` 改用 `OpenProcess(SYNCHRONIZE)` + `WaitForSingleObject` 等待真实退出；`cleanup_temp_later` 仅清理超过 24 小时的非本人 `work-*` 目录；解压体积校验元数据读取失败直接报错；`kill_by_name` 移除，编辑器与本体的结束改用 `kill_in_dir` 按程序目录匹配；删除 `update/cli.rs` 中不可达的 `--apply-update` 重复分支。
+- **托盘与消息循环**：托盘消息循环抽到 `tray_wnd::pump_messages`，`GetMessageW` 返回 -1 时退出；退出后 `DestroyWindow` 触发 `WM_DESTROY` 执行 `NIM_DELETE` + `DestroyIcon` + 回收 `Box<Tray>`；本体消息循环同样记录 `GetMessageW` 异常退出。
+- **测试与文档**：新增键盘状态、环形切换、网格非矩形/归一化/退化过滤、严格解析等测试（79 → 87 passed）；`docs\settings-reference.md` 标注 11 个未实现键（面板已禁用）。
+- 拆分 `fzcore\window_state.rs` 保持全部源码 ≤200 行（155 个 `.rs` / 16,785 行）；验证：fmt / clippy `-D warnings` / 87 passed / release 构建零 warning / `build.ps1 -NoZip -NoRestart`（v2.0.51）/ `scripts\smoke-p2.ps1` 8/8 通过。
 
 ## [2.0.50] - 2026-12-28
 
