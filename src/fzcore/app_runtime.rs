@@ -189,7 +189,13 @@ pub(super) fn panic_free_hooks(
         drag::reset();
         overlay::destroy_all();
         layout_label::hide();
-        for hook in [move_hook, loc_hook, destroy_hook, foreground_hook, create_hook] {
+        for hook in [
+            move_hook,
+            loc_hook,
+            destroy_hook,
+            foreground_hook,
+            create_hook,
+        ] {
             if !hook.0.is_null() {
                 let _ = UnhookWinEvent(hook);
             }

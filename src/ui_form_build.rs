@@ -14,12 +14,6 @@ use super::{
     MISC_TOGGLE, SWITCH, WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
 };
 
-/// 面板已展示但本体尚未消费的设置键：标题追加「未实现」并禁用，避免用户误以为生效。
-const UNIMPLEMENTED: [&str; 2] = [
-    "fancyzones_appLastZone_moveWindows",
-    "fancyzones_openWindowOnActiveMonitor",
-];
-
 impl Form {
     fn add_flag_toggle(
         &mut self,
@@ -29,18 +23,9 @@ impl Form {
         default: bool,
         index: usize,
     ) -> HWND {
-        let label = if UNIMPLEMENTED.contains(&id) {
-            format!("{} ({})", i18n::t(id), i18n::t("unimplemented_suffix"))
-        } else {
-            i18n::t(id).to_string()
-        };
-        let hwnd = self.add_toggle(group, row, id, &label, default, index);
-        if UNIMPLEMENTED.contains(&id) {
-            unsafe {
-                let _ = windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow(hwnd, false);
-            }
-        }
-        hwnd
+        // 所有开关本体均已消费（T-32 之后不再有「未实现」开关）
+        let label = i18n::t(id).to_string();
+        self.add_toggle(group, row, id, &label, default, index)
     }
 
     pub(super) fn build(&mut self) {

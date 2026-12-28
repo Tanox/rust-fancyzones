@@ -161,7 +161,13 @@ pub fn run(args: &[String]) -> i32 {
         }
 
         drop(Box::from_raw(raw));
-        panic_free_hooks(move_hook, loc_hook, destroy_hook, foreground_hook, create_hook);
+        panic_free_hooks(
+            move_hook,
+            loc_hook,
+            destroy_hook,
+            foreground_hook,
+            create_hook,
+        );
         let _ = &mutex;
         log("退出");
     }

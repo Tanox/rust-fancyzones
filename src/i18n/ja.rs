@@ -137,5 +137,4 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tip_monitor_rotation", "モニター回転ホットキー（既定 Alt+X）を有効にし、現在のモニターを回転します。"),
     ("tip_cursorpos_editor", "レイアウト エディターをマウス カーソルのあるモニターで開きます。"),
     ("tip_layout_name_label", "レイアウト切替時に現在のレイアウト名を画面へ短時間表示します。"),
-    ("unimplemented_suffix", "未実装"),
 ];
