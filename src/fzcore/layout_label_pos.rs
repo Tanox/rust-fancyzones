@@ -2,7 +2,7 @@
 
 use windows::Win32::Foundation::RECT;
 
-use super::rect::RectExt;
+use crate::fzcore::rect::RectExt;
 
 /// 九宫格锚点：0 左上、1 顶部居中、2 右上、3 左中、4 居中、5 右中、6 左下、7 底部居中、8 右下。
 /// 返回标签窗口左上角在屏幕坐标中的位置；越界的取值收敛到 0–8。

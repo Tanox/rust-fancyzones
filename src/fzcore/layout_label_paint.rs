@@ -2,6 +2,7 @@
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
 use crate::platform;
 
@@ -43,7 +44,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     FillRect(hdc, &area, brush);
     let _ = DeleteObject(brush.into());
     if !label.text.is_empty() {
-        let font = label.font();
+        let font = make_font(&label);
         let old = SelectObject(hdc, font.into());
         let _ = SetBkMode(hdc, TRANSPARENT);
         let _ = SetTextColor(hdc, label.text_color);
