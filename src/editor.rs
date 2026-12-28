@@ -1,0 +1,46 @@
+//! Rust 原生布局编辑器（Win32 + GDI）：替代 PowerToys C# WPF 的 `PowerToys.FancyZonesEditor.exe`。
+//! 最小闭环：读取 `custom-layouts.json` → 列表选择 → 分区预览 → 改名/改间距保存
+//! （同步 `applied-layouts.json` 已套用条目）→ 本体热加载生效。
+
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+use windows::Win32::System::Threading::CreateMutexW;
+
+use crate::platform;
+
+#[path = "editor_commands.rs"]
+mod commands;
+#[path = "editor_data.rs"]
+mod data;
+#[path = "editor_params.rs"]
+mod params;
+#[path = "editor_preview.rs"]
+mod preview;
+#[path = "editor_probe.rs"]
+mod probe;
+#[path = "editor_ui.rs"]
+mod ui;
+
+/// 编辑器二进制入口：`--version` / `--probe` 走控制台输出，其余打开编辑器窗口。
+pub fn run(args: &[String]) -> i32 {
+    if args.iter().any(|a| a.starts_with("--")) {
+        platform::setup_console();
+        if args.iter().any(|a| a == "--probe") {
+            return if probe::run() == 0 { 0 } else { 1 };
+        }
+        if args.iter().any(|a| a == "--version") {
+            platform::out(&format!(
+                "FancyZonesEditor {}\n",
+                env!("CARGO_PKG_VERSION")
+            ));
+            return 0;
+        }
+    }
+    // 编辑器只保留一个实例（重复打开时直接退出，已有窗口保持原样）
+    let mutex_name = platform::wide("Local\\FancyZonesEditor_InstanceMutex");
+    let _mutex = unsafe { CreateMutexW(None, true, PCWSTR(mutex_name.as_ptr())) };
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        return 0;
+    }
+    ui::run()
+}

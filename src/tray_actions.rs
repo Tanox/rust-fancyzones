@@ -20,7 +20,7 @@ impl Tray {
     }
 
     fn editor_path(&self) -> String {
-        format!("{}\\PowerToys.FancyZonesEditor.exe", self.exe_dir())
+        crate::fzcore::editor::editor_path()
     }
 
     pub(super) fn start_fz(&mut self) {

@@ -5,7 +5,9 @@
 
 ## 未完成
 
-（无。T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（`CHANGELOG.md` v2.0.44）；其余覆盖层高亮目视确认与换分辨率/显示接口后复测已由 v2.0.67 的 `--probe` 探针自动覆盖（T-33）；受阻项见下。）
+- **T-39 Rust 原生布局编辑器最小闭环**（进行中，v2.0.69）：用户确认路线为「本仓库新增 Rust + Win32 布局编辑器替代 PowerToys C# WPF 的 `PowerToys.FancyZonesEditor.exe`」（保留不改 PowerToys 源码），首个可验收功能为「最小闭环：打开编辑器窗口 → 读取现有自定义布局并显示分区预览 → 保存后本体热加载生效」。落地范围：新增 `fancyzones-editor` 二进制（产物 `FancyZonesEditor.exe`）、`src\editor*.rs`（数据层读写 `custom-layouts.json` 的名称与间距并同步 `applied-layouts.json` 已套用条目、预览绘制、Win32 窗口、`--probe` 探针）；`fzcore::editor` / `tray_actions` / `ui_form_apply` 优先拉起新编辑器，缺失回退旧 WPF 编辑器；`build.ps1` 与 CI 资源校验纳入新产物；新增 `scripts\probe-t39.ps1` 隔离配置探针。旧 WPF 编辑器运行时暂留 `app\`、`update::validate_payload` 暂不切换（留待后续任务）。验收：fmt / clippy `-D warnings` / test / release 构建 / `scripts\probe-t39.ps1` 全通过，新文件均 ≤200 行。
+
+（无其它未完成项。T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（`CHANGELOG.md` v2.0.44）；其余覆盖层高亮目视确认与换分辨率/显示接口后复测已由 v2.0.67 的 `--probe` 探针自动覆盖（T-33）；受阻项见下。）
 
 ## 已完成
 
@@ -98,6 +100,6 @@
 
 ## 明确不做
 
-- 不接管布局编辑：增删改仍交给官方编辑器（同 `docs\roadmap.md`）
+- 不接管 PowerToys 的 C# WPF 布局编辑器：布局编辑改由本仓库 Rust 原生编辑器（`FancyZonesEditor.exe`）接管，旧编辑器仅在缺失时回退（同 `docs\roadmap.md`）
 - 不修改 PowerToys 业务源码（仅 `global.json` SDK 版本适配、`build-fancyzones.ps1` 构建脚本与编辑器发布参数，见 T-7/T-3）
 - 不附带安装程序：解压即用

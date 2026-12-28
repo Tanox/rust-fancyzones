@@ -1,6 +1,6 @@
 [package]
 name = "fancyzones-tray"
-version = "2.0.68"
+version = "2.0.69"
 edition = "2021"
 rust-version = "1.88"
 description = "FancyZones 独立版：托盘宿主、设置面板与本体（Rust 重构版）"
@@ -18,6 +18,10 @@ path = "src/main.rs"
 [[bin]]
 name = "fancyzones-core"
 path = "src/bin/fancyzones_core.rs"
+
+[[bin]]
+name = "fancyzones-editor"
+path = "src/bin/fancyzones_editor.rs"
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }

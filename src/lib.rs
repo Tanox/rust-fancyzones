@@ -3,7 +3,7 @@
 //! 平台分层：`platform` 提供各平台基础能力，`backend` 定义窗口布局后端接口。
 //! 配置读写、热键、布局解析与 CLI 跨平台共享；Windows 走 Win32 外壳 + FancyZones 本体，
 //! macOS/Linux 只有共享核心与平台骨架（原生 UI 与窗口后端待实现）。
-//! 两个二进制入口（`fancyzones-tray` 与 `fancyzones-core`）均通过本库复用同一份模块。
+//! 三个二进制入口（`fancyzones-tray`、`fancyzones-core` 与 `fancyzones-editor`）均通过本库复用同一份模块。
 
 mod backend;
 mod entry;
@@ -45,6 +45,8 @@ mod macos;
 #[cfg(windows)]
 mod applied;
 #[cfg(windows)]
+mod editor;
+#[cfg(windows)]
 pub mod fzcore;
 #[cfg(windows)]
 mod hotkey_probe;
@@ -70,4 +72,18 @@ mod w32_types;
 /// 托盘二进制入口（Windows 走 Win32 外壳；其他平台走跨平台骨架）。
 pub fn run_tray() {
     entry::run_tray();
+}
+
+/// 布局编辑器二进制入口（Windows 走 Rust 原生 Win32 编辑器）。
+pub fn run_editor(args: &[String]) -> i32 {
+    #[cfg(windows)]
+    {
+        editor::run(args)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = args;
+        println!("FancyZonesEditor is only available on Windows");
+        1
+    }
 }

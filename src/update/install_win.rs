@@ -102,6 +102,7 @@ pub fn helper_main(args: &[String]) -> i32 {
     std::thread::sleep(Duration::from_millis(200));
     for _ in 0..2 {
         crate::platform::kill_in_dir("FancyZonesCore", &app_dir);
+        crate::platform::kill_in_dir("FancyZonesEditor", &app_dir);
         crate::platform::kill_in_dir("PowerToys.FancyZonesEditor", &app_dir);
         std::thread::sleep(Duration::from_millis(250));
     }

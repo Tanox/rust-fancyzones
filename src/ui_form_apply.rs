@@ -74,7 +74,7 @@ impl Form {
     }
 
     pub(super) fn list_double_click(&self) {
-        let editor = format!("{}\\PowerToys.FancyZonesEditor.exe", p::exe_dir());
+        let editor = crate::fzcore::editor::editor_path();
         if std::path::Path::new(&editor).exists() {
             p::shell_open(&editor, Some(&p::exe_dir()));
         }
