@@ -6,6 +6,36 @@
 
 - 无（尚未提交的新改动）
 
+## [2.0.50] - 2026-12-28
+
+### 安全修复（审查 P0/P1）
+
+- **更新信任链禁止环境变量绕过**：新增 `src\update\policy.rs` 统一信任策略——`insecure_test_mode()` 仅在调试构建读取 `FANCYZONES_UPDATE_ALLOW_INSECURE`，发布构建恒为 `false`；明文 HTTP 仅调试构建放行本地回环地址（严格校验四段 IPv4 / `localhost` / `[::1]`，拒绝 `127.0.0.1.evil.invalid` 与 userinfo 形式）。Windows 生产构建的 `feed::expected_digest` 禁止回退到未签名的 `asset.digest`，必须使用已验签 `SHA256SUMS.txt` 中的摘要；WinHTTP 回环地址改用 `WINHTTP_ACCESS_TYPE_NO_PROXY` 避免被系统代理拦截。
+- **签名私钥权限收紧**：`scripts\sign-release.ps1` 移除 `-Token` 参数改用 `$env:GITHUB_TOKEN`，`-Version` 增加 `^\d+\.\d+\.\d+$` 校验，临时私钥文件写入后立即用 ACL 收紧为当前用户与 `SYSTEM`；本机 `.tmp\signing\` 目录与 `update-signing-key.pem` 已按同一 ACL 收紧。
+
+### 并发与可靠性（审查 P1）
+
+- **消除拖拽路径死锁与长持锁**：`drag::is_active()` 改为无锁 `AtomicBool`（`set_session` 统一维护）；`on_location_change` 持锁期间只更新数据，释放锁后再调用 `show_overlays_data` 绘制；`overlay::show_for` 去掉同步 `UpdateWindow`，仅 `InvalidateRect`。
+- **键盘钩子无锁快照**：`state::HookSnapshot`（设置 + 布局热键）写入 `OnceLock<RwLock<Option<Arc<...>>>>`，初始化与热加载时发布；钩子回调与主消息处理只读快照，不再争抢主状态锁；`kb_proc` 增加 `lparam.0 != 0` 保护。
+- **覆盖层类注册可重试**：`overlay_paint::ensure_class()` 仅在 `RegisterClassW` 成功（或类已存在）后置位，失败时下次拖动可重试而非永久静默失败。
+- **父进程监控句柄泄漏**：`watch_parent` 等待结束后 `CloseHandle`。
+
+### 性能与设置项（审查 P1）
+
+- **渲染热路径缓存**：`monitor::all/of_window/of_point/by_handle` 经显示器几何缓存读取，`WM_DISPLAYCHANGE` 时 `monitor::invalidate_cache()`；`zones::custom_layout_kind` 缓存 `uuid → type` 映射，`state::reload_applied()` 时 `zones::invalidate_custom_cache()`。
+- **`WM_DISPLAYCHANGE` 消费设置开关**：按 `display_or_work_area_change_move_windows` 决定是否 `reapply_snapped()`，并先清理显示器缓存与拖拽状态。
+- **未实现开关显式禁用**：设置面板 5 个本体尚未消费的开关在标题后追加 i18n「未实现」后缀（四语言新增 `unimplemented_suffix`）并用 `EnableWindow(false)` 禁用，避免误导。
+
+### 测试与文档
+
+- **验签演练测试确定性**：重写 `src\update\drill_server.rs` 本地 HTTP 镜像为 RAII（`Mirror` / `TempDir` 自动清理），每连接独立线程、阻塞模式 + `TCP_NODELAY`、整包写入后 `Shutdown::Write`，修复 Windows 上非阻塞继承导致的偶发 404/连接异常（连续 20 次稳定全绿）。
+- **文档同步**：`docs\architecture.md`、`README.md`、`AGENTS.md`、`docs\settings-reference.md`、`docs\SIGNING-KEY-ROTATION.md`、`.github\CONTRIBUTING.md`、PR 模板与 Issue 模板（仅布局编辑器归 PowerToys，本体/托盘/面板归本仓库）同步本轮行为与模块清单。
+- **模块拆分**：`keyboard.rs` 拆出 `keyboard_match.rs`，`update\mod.rs` 拆出 `types.rs`，`overlay.rs` 的 `ensure_class` 移入 `overlay_paint.rs`；全部源码文件 ≤200 行（当前最大 `drag.rs` 198 行）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo build --release --offline --locked` 零 warning 通过；`cargo test --offline --locked` 连续 3 次 79 passed（新增 `update::policy` 3 项）；`build.ps1 -NoZip -NoRestart` 产出 v2.0.50（`app\FancyZonesTray.exe` 492,544 字节、`app\FancyZonesCore.exe` 361,472 字节、`app\` 214.8 MB / 646 文件）；`scripts\smoke-p2.ps1` 8/8 通过。
+
 ## [2.0.49] - 2026-12-27
 
 ### 文档精简
