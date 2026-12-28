@@ -45,7 +45,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   monitors.rs             显示器枚举与 monitor-instance 拼装
   cli.rs / cli_layout.rs  CLI 命令（--get / --set / --sethotkey / --layouts / --path / --monitors / --apply-layout / --restore-applied；前两者除窗口后端命令外跨平台共享）
   json_util.rs            容错 JSON 读取
-  icon.rs                 代码绘制的托盘图标
+  icon.rs                 托盘图标（程序化绘制）与从 exe 内嵌资源加载应用图标
   shortcut.rs             开机自启快捷方式（IShellLink）
   platform\               平台抽象层
     mod.rs                按目标平台导出对应实现
@@ -62,6 +62,8 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   cross_platform.rs       非 Windows 入口（macOS 启动原生面板，Linux 共享 CLI + 占位提示）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
 docs\                     架构、设置项对照、路线图、签名密钥轮换、故障排查、发布流程、任务与接力状态、截图
+assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
+build.rs                  构建脚本：把清单与图标资源链进 Windows exe（资源装配见 build\icon_obj.rs、build\coff.rs）
 dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名），构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）

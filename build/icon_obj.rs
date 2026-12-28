@@ -77,7 +77,8 @@ pub fn generate(ico: &Path, manifest: &[u8]) -> Vec<u8> {
         for (n, &idx) in ids.iter().enumerate() {
             let e = sub + 16 + n * 8;
             put_u32(&mut rsrc1, e, resources[idx].1);
-            put_u32(&mut rsrc1, e + 4, 0x8000_0000 | (data_start + idx * 16) as u32);
+            // 最高位 0 表示指向数据入口（最高位 1 才是指向子目录）
+            put_u32(&mut rsrc1, e + 4, (data_start + idx * 16) as u32);
         }
     }
     let mut reloc_offs = Vec::with_capacity(resources.len());

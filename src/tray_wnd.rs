@@ -43,6 +43,12 @@ pub(super) unsafe extern "system" fn tray_proc(
         return LRESULT(0);
     }
 
+    // 已有实例收到第二次 `--settings` 启动的打开请求：不依赖 &mut Tray，模态重入期间也可安全处理
+    if msg == super::WM_OPEN_SETTINGS {
+        ui::open();
+        return LRESULT(0);
+    }
+
     // 模态弹窗/菜单期间会重入派发消息，不得再构造 &mut Tray
     if crate::reentry::modal_active() || ptr.is_null() {
         return DefWindowProcW(hwnd, msg, wparam, lparam);

@@ -16,6 +16,7 @@ use super::payloads;
 pub(super) const KEY_COLOR: COLORREF = COLORREF(0x00FF_00FF);
 
 /// 一次绘制需要的颜色与显示选项（窗口绘制与离屏探针共用）。
+#[derive(Clone)]
 pub(super) struct ZoneStyle {
     pub(super) zone_color: COLORREF,
     pub(super) border_color: COLORREF,
@@ -82,13 +83,8 @@ unsafe fn paint(hwnd: HWND) {
 
     let payload = {
         let map = payloads().lock().unwrap_or_else(|e| e.into_inner());
-        map.get(&(hwnd.0 as isize)).map(|p| {
-            (
-                p.zones.clone(),
-                p.highlighted.clone(),
-                p.style.clone(),
-            )
-        })
+        map.get(&(hwnd.0 as isize))
+            .map(|p| (p.zones.clone(), p.highlighted.clone(), p.style.clone()))
     };
     if let Some((zones, highlighted, style)) = payload {
         paint_zones(hdc, &zones, &highlighted, &style);
@@ -97,39 +93,36 @@ unsafe fn paint(hwnd: HWND) {
 }
 
 /// 把分区底色/边框/编号画到任意 DC（窗口绘制与离屏像素探针共用同一段代码）。
-pub(super) fn paint_zones(
-    hdc: HDC,
-    zones: &[RECT],
-    highlighted: &[usize],
-    style: &ZoneStyle,
-) {
+pub(super) fn paint_zones(hdc: HDC, zones: &[RECT], highlighted: &[usize], style: &ZoneStyle) {
     let font = platform::font("Segoe UI", 20.0, style.dpi.max(96), true);
-    for (index, zone) in zones.iter().enumerate() {
-        let active = highlighted.contains(&index);
-        let brush = CreateSolidBrush(if active {
-            style.highlight_color
-        } else {
-            style.zone_color
-        });
-        FillRect(hdc, zone, brush);
-        let _ = DeleteObject(brush.into());
-        let border = CreateSolidBrush(style.border_color);
-        FrameRect(hdc, zone, border);
-        let _ = DeleteObject(border.into());
-        if style.show_number {
-            let mut label: Vec<u16> = (index + 1).to_string().encode_utf16().collect();
-            let mut area = *zone;
-            let _ = SetBkMode(hdc, TRANSPARENT);
-            let _ = SetTextColor(hdc, style.number_color);
-            let old = SelectObject(hdc, font.into());
-            DrawTextW(
-                hdc,
-                &mut label,
-                &mut area,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-            );
-            SelectObject(hdc, old);
+    unsafe {
+        for (index, zone) in zones.iter().enumerate() {
+            let active = highlighted.contains(&index);
+            let brush = CreateSolidBrush(if active {
+                style.highlight_color
+            } else {
+                style.zone_color
+            });
+            FillRect(hdc, zone, brush);
+            let _ = DeleteObject(brush.into());
+            let border = CreateSolidBrush(style.border_color);
+            FrameRect(hdc, zone, border);
+            let _ = DeleteObject(border.into());
+            if style.show_number {
+                let mut label: Vec<u16> = (index + 1).to_string().encode_utf16().collect();
+                let mut area = *zone;
+                let _ = SetBkMode(hdc, TRANSPARENT);
+                let _ = SetTextColor(hdc, style.number_color);
+                let old = SelectObject(hdc, font.into());
+                DrawTextW(
+                    hdc,
+                    &mut label,
+                    &mut area,
+                    DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+                );
+                SelectObject(hdc, old);
+            }
         }
+        let _ = DeleteObject(font.into());
     }
-    let _ = DeleteObject(font.into());
 }

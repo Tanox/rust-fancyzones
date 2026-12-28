@@ -108,8 +108,8 @@ pub fn move_window_to(hwnd: HWND, target: RECT) {
     }
 }
 
-/// 把窗口吸附到若干分区的并集矩形。
-pub fn snap_to_zones(hwnd: HWND, zones: &[PixelZone], ids: &[usize]) -> Option<RECT> {
+/// 分区矩形的并集（吸附目标矩形）；无命中分区时返回 `None`。
+pub fn union_rect(zones: &[PixelZone], ids: &[usize]) -> Option<RECT> {
     let mut combined: Option<RECT> = None;
     for zone in zones.iter().filter(|z| ids.contains(&z.id)) {
         combined = Some(match combined {
@@ -122,7 +122,12 @@ pub fn snap_to_zones(hwnd: HWND, zones: &[PixelZone], ids: &[usize]) -> Option<R
             None => zone.rect,
         });
     }
-    let rect = combined?;
+    combined
+}
+
+/// 把窗口吸附到若干分区的并集矩形。
+pub fn snap_to_zones(hwnd: HWND, zones: &[PixelZone], ids: &[usize]) -> Option<RECT> {
+    let rect = union_rect(zones, ids)?;
     let adjusted = adjust_rect_for_window(hwnd, rect);
     move_window_to(hwnd, adjusted);
     Some(adjusted)

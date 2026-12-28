@@ -2,7 +2,8 @@
 // 结构对照 MSVC cvtres 对 .res 的输出，使 link.exe 可像合并 rc 资源一样合并进 PE 的 .rsrc 段。
 
 pub fn build(rsrc1: &[u8], rsrc2: &[u8], reloc_offs: &[u32]) -> Vec<u8> {
-    let (machine, reloc_type): (u16, u16) = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+    let (machine, reloc_type): (u16, u16) = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref()
+    {
         Ok("aarch64") => (0xAA64, 0x0002),
         Ok("x86") => (0x014C, 0x0007),
         _ => (0x8664, 0x0003),
@@ -24,7 +25,13 @@ pub fn build(rsrc1: &[u8], rsrc2: &[u8], reloc_offs: &[u32]) -> Vec<u8> {
     out.extend_from_slice(&0u16.to_le_bytes());
 
     for (name, len, ptr, rel_ptr, rel_cnt) in [
-        (b".rsrc$01", rsrc1.len(), raw1, reloc_ptr, reloc_offs.len() as u16),
+        (
+            b".rsrc$01",
+            rsrc1.len(),
+            raw1,
+            reloc_ptr,
+            reloc_offs.len() as u16,
+        ),
         (b".rsrc$02", rsrc2.len(), raw2, 0, 0),
     ] {
         out.extend_from_slice(name);
@@ -57,7 +64,12 @@ pub fn build(rsrc1: &[u8], rsrc2: &[u8], reloc_offs: &[u32]) -> Vec<u8> {
     assert_eq!(out.len(), sym_ptr);
 
     for (name, section_no, len, rel_cnt) in [
-        (b".rsrc$01", 1i16, rsrc1.len() as u32, reloc_offs.len() as u16),
+        (
+            b".rsrc$01",
+            1i16,
+            rsrc1.len() as u32,
+            reloc_offs.len() as u16,
+        ),
         (b".rsrc$02", 2i16, rsrc2.len() as u32, 0u16),
     ] {
         out.extend_from_slice(name);

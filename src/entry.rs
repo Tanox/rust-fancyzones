@@ -13,6 +13,12 @@ pub fn run_tray() {
     crate::cross_platform::run(&args);
 }
 
+/// 本次启动是否带 `--settings`（首次启动直接开面板；已有实例在跑时转发给运行中的托盘）。
+#[cfg(windows)]
+fn settings_requested(args: &[String]) -> bool {
+    args.iter().any(|a| a == "--settings")
+}
+
 #[cfg(windows)]
 fn windows_entry(args: &[String]) {
     use windows::core::PCWSTR;
@@ -54,6 +60,10 @@ fn windows_entry(args: &[String]) {
         match CreateMutexW(None, true, PCWSTR(name.as_ptr())) {
             Ok(handle) => {
                 if GetLastError() == ERROR_ALREADY_EXISTS {
+                    // 已有实例在跑：带 --settings 时让运行中的托盘打开设置面板，而不是静默退出
+                    if settings_requested(args) {
+                        tray::request_open_settings();
+                    }
                     return;
                 }
                 let _mutex = handle; // 句柄要活到进程结束，故意不关
@@ -73,5 +83,27 @@ fn windows_entry(args: &[String]) {
     }
 
     shortcut::init_com();
-    tray::run(args.iter().any(|a| a == "--settings"));
+    tray::run(settings_requested(args));
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::settings_requested;
+
+    fn args(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_string()).collect()
+    }
+
+    #[test]
+    fn settings_flag_is_recognized_in_any_position() {
+        assert!(settings_requested(&args(&["--settings"])));
+        assert!(settings_requested(&args(&["--settings", "--other"])));
+        assert!(!settings_requested(&args(&[])));
+        assert!(!settings_requested(&args(&["--get"])));
+        assert!(!settings_requested(&args(&[
+            "--set",
+            "fancyzones_shiftDrag=true"
+        ])));
+        assert!(!settings_requested(&args(&["settings"])));
+    }
 }

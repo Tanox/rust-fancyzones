@@ -20,7 +20,8 @@ pub fn app_icon(size: i32) -> HICON {
     unsafe {
         match LoadImageW(
             Some(HINSTANCE(module.0)),
-            PCWSTR(1 as *const u16),
+            // MAKEINTRESOURCEW(1)：低地址整数常量指针（值为 1，不可解引用）
+            PCWSTR(std::ptr::without_provenance::<u16>(1)),
             IMAGE_ICON,
             size,
             size,
