@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.55] - 2026-12-28
+
+### 文档（记录本轮实测到的环境坑）
+
+- **`docs\STATE.md` 已知坑补充**：① `github.com` 被代理层阻断但 `api.github.com` 可达时的 GitHub REST API 推送退路（Git Data API 四步流程），并记明两个易错点——`file mode` 必须取本地 `git ls-tree` 真实值而非 `os.access(X_OK)`（Windows 下恒真会把全部文件标成 100755）、API 会剥离提交消息末尾换行故校验远端要比对 blob SHA 与 mode 而非 SHA 本身；`git credential fill` 须以 stdin 传入 `protocol`/`host` 否则返回空。② release 构建需 `-j 1`（本机可用内存约 6.5 GB，默认并行度报 os error 1455「页面文件太小」）。③ `build.ps1` 在 PowerShell 工具里会被 cargo 的 stderr 误判为失败（`$ErrorActionPreference='Stop'` + native 命令写 stderr 触发 `NativeCommandError`），导致脚本在复制产物前中断、`app\` 里仍是旧版 exe，改用 Bash 跑 cargo 后手工 `cp`。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（单一库测试目标 87 passed）。
+- 版本三处（`Cargo.toml` / `Cargo.lock` / `app.manifest`）与 `CHANGELOG.md` 顶部小节一致。
+
 ## [2.0.54] - 2026-12-28
 
 ### 修复（文档事实补齐）

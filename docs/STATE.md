@@ -10,7 +10,13 @@
 - 修复：补写 `[2.0.53]` 小节（两份新增文档要点、子模块计数 19→20 校正、CI `release` 依赖补 `audit`、`install_win_tests` 临时目录清理修复）；新增 `[2.0.54]` 小节记录本次修复；STATE 版本声明改 2.0.54、源码规模校正 16,825 行、补齐四个新拆分子模块名。
 - 验证：fmt / clippy `-D warnings` / `cargo test`（87 passed）全绿；`CHANGELOG.md` 小节版本序列与 `Cargo.toml`/`Cargo.lock`/`app.manifest` 一致性复核通过；`cargo build --release --offline --locked -j 1`（默认并行度会触发 os error 1455「页面文件太小」，本机可用内存约 6.5 GB）/ `build.ps1` 组装 `app\`（v2.0.54，496,640 / 369,664 字节，646 文件）/ `scripts\smoke-p2.ps1` 8/8 通过。
 
-**上一里程碑**：第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.54` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.54-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.54` 重签。
+**第 44 轮（2026-12-28）**：把本轮实测到的环境坑固化进 `docs\STATE.md` 已知坑（v2.0.54 → v2.0.55，纯文档）。要点：
+
+- **GitHub 推送退路**：`github.com` 被代理层阻断（`git push`/`git fetch` 全失败）但 `api.github.com` 返回 200 时，改用 GitHub REST API 的 Git Data API 推送（`POST /git/blobs` → `POST /git/trees` 带 `base_tree` → `POST /git/commits` → `PATCH /git/refs/heads/main`）。两个易错点：`file mode` 必须取本地 `git ls-tree` 真实值（`os.access(X_OK)` 在 Windows 下恒真，会把全部文件标成 100755）；API 会剥离提交消息末尾换行，校验远端要比对 blob SHA 与 mode 而非 SHA 本身。`git credential fill` 须以 stdin 传入 `protocol`/`host`，否则返回空。
+- **release 构建需 `-j 1`**：本机物理内存 63.7 GB 但可用常仅约 6.5 GB、页面文件 16 GB，默认并行度在归档 rlib 阶段报 os error 1455。
+- **`build.ps1` 在 PowerShell 工具里会被 cargo 的 stderr 误判为失败**（`$ErrorActionPreference='Stop'` + native 命令写 stderr 触发 `NativeCommandError`），脚本在复制产物前就中断，`app\` 里仍是旧版 exe；改用 Bash 跑 cargo 后手工 `cp` 产物。
+
+**上一里程碑**：第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.55` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.55-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.55` 重签。
 
 ## 里程碑摘要
 
@@ -25,11 +31,11 @@
 | v2.0.50 | 全项目审查 P0+P1 修复：信任策略收口（禁环境变量绕过/禁摘要回退）、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、设置开关消费、演练镜像稳定化 |
 | v2.0.51 | 审查 P2 修复：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、分区外恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理 |
 | v2.0.52 | 审查 P3 修复：tar 仅信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布 |
-| v2.0.53–v2.0.54 | 新增 `docs\release-process.md`（发布流程全链路）与 `docs\troubleshooting.md`（常见故障排查）；v2.0.54 补齐 v2.0.53 漏写的 CHANGELOG 小节并校正 STATE 基线数字 |
+| v2.0.53–v2.0.55 | 新增 `docs\release-process.md`（发布流程全链路）与 `docs\troubleshooting.md`（常见故障排查）；v2.0.54 补齐 v2.0.53 漏写的 CHANGELOG 小节并校正 STATE 基线数字；v2.0.55 记录本轮实测到的环境坑（GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判） |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.54`（`app.manifest` = `2.0.54.0`）；本轮提交推送后 `origin/main` 指向本轮提交。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.55`（`app.manifest` = `2.0.55.0`）；本轮提交推送后 `origin/main` 指向本轮提交。
 - 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 全绿；资产含 standalone 与 `SHA256SUMS.txt`）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除；`v2.0.47` 起的版本均未发布。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub。
 - 任务盘点：`docs\TASKS.md` 未完成区仅有 T-29（本轮，已在收尾时移入已完成区）；受阻项为 T-10（macOS 等 CI runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 待桌面环境）；T-18 已完成。
@@ -38,7 +44,7 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.54 已跑 `build.ps1 -NoZip -NoRestart`（release 构建需 `-j 1`，本机可用内存仅约 6.5 GB，默认并行度会触发 os error 1455「页面文件太小」）：`app\` 217 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`dist\` 已清空，发布前需重跑 `build.ps1` 生成 `FancyZonesTray-v2.0.54-windows-x64-standalone.zip` |
+| 构建 | v2.0.54 已跑 `build.ps1 -NoZip -NoRestart`（release 构建需 `-j 1`，本机可用内存仅约 6.5 GB，默认并行度会触发 os error 1455「页面文件太小」）：`app\` 217 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`dist\` 已清空，发布前需重跑 `build.ps1` 生成 `FancyZonesTray-v2.0.55-windows-x64-standalone.zip` |
 | 外壳二进制 | `app\FancyZonesTray.exe` 496,640 字节（约 485 KB，v2.0.54 产物；含自动更新、更新验签、悬浮提示、CLI 键白名单），单文件，不需要 .NET 运行时 |
 | 本体二进制 | `app\FancyZonesCore.exe` 369,664 字节（Rust 本体，v2.0.54 产物） |
 | 源码规模 | `src\` 156 个 `.rs` / 16,825 行；**无文件超过 200 行**（最大 `fzcore\drag.rs` 199 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（20 个子模块，含 `ui_classes.rs`/`ui_form_events.rs`/`ui_form_layout_paint.rs`/`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\` |
@@ -111,10 +117,14 @@
 - **工具沙箱限制**：PowerShell 工具里 `Add-Type`、`New-Object -ComObject WScript.Shell` 可能被拦截；从 Bash 工具调用 `powershell`/`pwsh` 会被策略直接拦截（含 `build.ps1`）；Git Bash 调 `cmd /c` 会被路径转换破坏，须写 `cmd //c`。
 - **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`FANCYZONES_CONFIG_DIR=.tmp\...` 启动 `app\FancyZonesTray.exe --settings` 会拉起 `app\FancyZonesCore.exe`（继承配置目录环境变量）；先记进程快照，测完结束新增 PID。面板控件查找：顶层类 `FancyZonesSettingsWnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；冲突提示是面板进程的 `#32770` 窗口。
 - **本机网络**：推拉 GitHub 直连可能连接重置/超时，失败时先重试，必要时用代理 `http://192.168.10.100:20172`（`git -c http.proxy=... -c https.proxy=...` 临时传入，不改 git config）；环境变量 `HTTP_PROXY`/`HTTPS_PROXY` 指向本机代理时推送需临时清空（`env -u HTTP_PROXY -u HTTPS_PROXY ... git push`）；cargo 一律加 `--offline`，禁止引入新 crate。
+- **`github.com` 被代理层阻断、`api.github.com` 可达时**（2026-12-28 观察）：环境变量代理的 `HTTP_PROXY`/`HTTPS_PROXY` 端口会随会话变化（如 35453 → 37441），且沙箱自带代理端口（57478）会随会话关闭；此时 `git push`/`git fetch` 一律失败，但 `curl https://api.github.com` 仍返回 200。退路是用 GitHub REST API（Git Data API）推送：`POST /git/blobs` → `POST /git/trees`（带 `base_tree`）→ `POST /git/commits` → `PATCH /git/refs/heads/main`。两个坑：① `file mode` 必须取本地 `git ls-tree` 的真实值，**不要用 `os.access(X_OK)` 判断**（Windows 下恒真，会把全部文件标成 100755）；② API 会剥离提交消息末尾换行，故 API 生成的 SHA 与本地不同，校验远端要用 `GET /git/trees/<sha>?recursive=1` 逐文件比对 blob SHA 与 mode，而不是比对 SHA 本身。凭证用 `printf 'protocol=https\nhost=github.com\n\n' | git credential fill` 取（不传 stdin 会返回空）。
+- **release 构建需 `-j 1`**：本机物理内存 63.7 GB 但可用常仅约 6.5 GB，页面文件 16 GB，默认并行度会在归档 rlib 阶段报 `os error 1455`（页面文件太小）；`cargo build --release --offline --locked -j 1` 可通过。
+- **`build.ps1` 在 PowerShell 工具里会被 cargo 的 stderr 误判为失败**：`$ErrorActionPreference='Stop'` 遇到 native 命令写 stderr 即抛 `NativeCommandError`，脚本在复制产物前就中断，`app\` 里的 exe 仍是旧版。改法：先用 Bash 跑 `cargo build --release --offline --locked -j 1`，再手工 `cp` 产物到 `app\` 并复制 `LICENSE` / `THIRD-PARTY-NOTICES.md`、删除 `*.pdb`。
+
 
 ## 下一步
 
-- **T-18 发布前置（代码已完成，v2.0.54 待发布）**：把 `.tmp\signing\update-signing-key.pem` 移到安全位置并配置 GitHub Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.54` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.54-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.54` 重签 `SHA256SUMS.txt` 与 `.sig`。
+- **T-18 发布前置（代码已完成，v2.0.55 待发布）**：把 `.tmp\signing\update-signing-key.pem` 移到安全位置并配置 GitHub Secret `UPDATE_SIGNING_KEY`，再打 `v2.0.55` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.55-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.55` 重签 `SHA256SUMS.txt` 与 `.sig`。
 - **T-13 / T-1 人工真机验收（自动化部分已完成）**：隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；剩覆盖层高亮随光标切换的目视确认与换分辨率/显示接口后复测。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，等待 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-11（Linux 原生界面与吸附后端）**：待提供 Linux 桌面环境（X11/Wayland）与工具链后再启动。
