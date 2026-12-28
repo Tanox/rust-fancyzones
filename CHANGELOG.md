@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.64] - 2026-12-28
+
+### 文档（README 按 v2.0.63 当前状态校正）
+
+- **设置面板描述**：改为 4 个标签页（常规 / 布局 / 外观 / 高级）；删除「11 个设置键已禁用并标注未实现」的过时表述，改为全部 43 个设置键都由本体消费，并列出布局名标签（九宫格位置 0–8）、切换时闪现分区、吸附后取消圆角、新窗口回到上次分区与新窗口开在活动显示器（v2.0.59–v2.0.62 完成）。
+- **界面章节**：改为描述 4 标签页与各页分组，并注明现有三张截图是早期单页版截图。
+- **目录结构**：`fzcore\` 补充 `layout_label*` / `flash` / `window_corner` / `new_window` 等子模块；`scripts\` 补 `signing-key.ps1`。
+- **已知限制**：二进制大小同步为 v2.0.63 实测值（`FancyZonesTray.exe` 495,616 字节、`FancyZonesCore.exe` 377,856 字节）。
+- 保留此前未提交的补充：Windows 更新仅信任 System32 `tar.exe`、更新助手句柄等待/退出码/24 小时目录清理、`applied-layouts.json` 严格解析与回滚、CLI 校验与未知参数提示、CI 七个作业（新增 `audit` 阻塞发布）及 `docs\release-process.md` 链接。
+
+### 验证
+
+- 纯文档改动，`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 复核通过（93 passed，与 v2.0.63 代码一致）。
+
 ## [2.0.63] - 2026-12-28
 
 ### 修复（拆分超长源文件，恢复 200 行上限）

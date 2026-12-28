@@ -26,7 +26,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   entry.rs                托盘入口逻辑：更新助手提前分流、CLI 分流、单实例、comctl32 初始化
   main.rs                 托盘二进制薄入口（调用 fancyzones_tray::run_tray）
   bin\fancyzones_core.rs  FancyZones 本体二进制薄入口（调用 fzcore::app::run → FancyZonesCore.exe）
-  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 编辑器拉起 / 配置热加载 / 诊断（含 window_info/window_move/window_state/drag_snap/app_runtime/overlay_paint/keyboard_state 等子模块）
+  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 热加载 / 诊断（含 window_info/window_move/window_state/drag_snap/app_runtime/overlay_paint/keyboard_state 子模块，以及布局名标签 layout_label*、切换闪现 flash、吸附取消圆角 window_corner、新窗口策略 new_window）
   tray.rs                 托盘图标与消息循环（菜单/动作/窗口过程拆到 tray_menu.rs / tray_actions.rs / tray_wnd.rs）
   ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 20 个 ui_*.rs 子模块）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
@@ -67,6 +67,7 @@ build.ps1                 cargo 构建并组装 app\（Windows 完整独立版�
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 scripts\sign-release.ps1  上传 standalone 后重算并重签 Release 的 SHA256SUMS.txt 与 SHA256SUMS.txt.sig
+scripts\signing-key.ps1   签名私钥的本机 DPAPI 加密保管与导出（-Save / -Export / -ToClipboard / -ShowStore）
 scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝等）
 ```
 
@@ -84,7 +85,7 @@ scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单
 | 开机自启 | 勾选状态实时反映启动文件夹里有没有快捷方式；程序被搬到别的目录会自动重建指向 |
 | 退出 | 可选同时关掉 FancyZones |
 
-设置面板覆盖 25 个布尔项、6 个颜色取色器（分区高亮色、分区底色/边框色/编号色、布局名标签文字色/背景色）、高亮不透明度滑块、5 个整数输入（标签位置/字号/内边距/时长、重叠分区判定算法，保存时按范围收敛）、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，保存后本体热加载生效）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后本体通过内容指纹热加载立即重载，**不需要重启**。所有设置键均已接入本体消费——包括布局名标签（切换布局后按九宫格位置显示布局名，到时自动隐藏）、切换时闪现分区、吸附后取消圆角、新窗口回到上次分区与新窗口开在活动显示器（详见 `docs\settings-reference.md`）。
+设置面板分 4 个标签页（常规 / 布局 / 外观 / 高级），覆盖 25 个布尔项、6 个颜色取色器（分区高亮色、分区底色/边框色/编号色、布局名标签文字色/背景色）、高亮不透明度滑块、5 个整数输入（标签位置/字号/内边距/时长、重叠分区判定算法，保存时按范围收敛）、排除应用列表、**编辑器热键录制**（点击后直接按组合键；保存前会试注册探测冲突，被占用时提示且不保存，保存后本体热加载生效）和**布局切换**（列出自定义布局与占用情况，选中目标显示器后一键套用；也可双击进编辑器）。写盘后本体通过内容指纹热加载立即重载，**不需要重启**。全部 43 个设置键均已由本体消费（v2.0.59–v2.0.62 补齐最后 11 个）：布局名标签（切换布局后按九宫格位置 0–8 显示布局名，到时自动隐藏）、切换时闪现分区（800ms 自动收起）、吸附后取消圆角（DWM 窗口角偏好）、新窗口回到上次分区、新窗口开在活动显示器，面板不再有被禁用的开关（详见 `docs\settings-reference.md`）。
 
 界面文案支持简体中文（默认）/ 繁体中文 / 英文 / 日文：托盘菜单、设置面板与弹窗按系统 UI 语言自动选择（启动时确定，改系统语言后重启托盘生效），缺失回退简中；验收可用 `FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 覆盖。
 
@@ -194,17 +195,15 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 ## 界面
 
-设置面板上半部分，拖动与吸附、窗口行为、布局切换三组开关：
+设置面板使用原生 `SysTabControl32` 标签栏分为 4 页：**常规**（拖动与吸附、窗口行为）、**布局**（布局切换、布局列表与目标显示器）、**外观**（外观、布局名标签）、**高级**（编辑器热键、排除的应用、其它）；每页独立滚动并记忆滚动位置。
 
-![设置面板顶部](docs/settings-top.png)
+以下三张图是面板早期单页版的截图（分组框与控件相同，现已按上述类别拆入 4 个标签页）：
 
-往下是外观（分区高亮色、不透明度、编辑器热键录制、分区底色/边框色/编号色）、布局列表（选中布局 + 目标显示器后可一键套用）、排除应用、布局名标签（启用开关与位置/字号/边距/时长、文字色/背景色）与其它（编辑器所在屏、重叠判定算法）：
+![设置面板顶部（早期单页版）](docs/settings-top.png)
 
-![设置面板中段](docs/settings-layouts.png)
+![设置面板中段（早期单页版）](docs/settings-layouts.png)
 
-最底下是排除应用、布局名标签与其它（T-5 补齐的开关、整数输入与取色器）：
-
-![设置面板底部](docs/settings-bottom.png)
+![设置面板底部（早期单页版）](docs/settings-bottom.png)
 
 ## 文档
 
@@ -226,7 +225,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 496,640 字节（约 485 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（369,664 字节）。
+- **运行目录约 215 MB**：布局编辑器按 self-contained 发布自带 .NET 11 运行时（不再需要另装），体积比早期框架依赖版（34.8 MB）大；托盘本身是 495,616 字节（约 484 KB）的 Rust 单文件，另配 Rust 本体 `FancyZonesCore.exe`（377,856 字节）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新，Windows 生产构建的期望摘要必须来自已验签的校验清单（不回退到未签名的 Release `asset.digest`）；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 
