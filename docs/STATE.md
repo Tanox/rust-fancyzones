@@ -161,12 +161,12 @@
 
 ## 下一步
 
-- **T-18 发布前置（代码已完成，v2.0.57 待发布）**：私钥已加密保管到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取明文）；剩配置 GitHub Secret `UPDATE_SIGNING_KEY` 后打 `v2.0.57` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.57-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.57` 重签 `SHA256SUMS.txt` 与 `.sig`。
+- **T-18 发布前置（代码已完成，v2.0.63 待发布）**：私钥已加密保管到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取明文）；剩配置 GitHub Secret `UPDATE_SIGNING_KEY` 后打 `v2.0.63` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.63-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.63` 重签 `SHA256SUMS.txt` 与 `.sig`。
 - **T-13 / T-1 人工真机验收（自动化部分已完成）**：隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；剩覆盖层高亮随光标切换的目视确认与换分辨率/显示接口后复测。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，等待 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-11（Linux 原生界面与吸附后端）**：待提供 Linux 桌面环境（X11/Wayland）与工具链后再启动。
 
 ## 待用户决策
 
-- 是否在配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.57` tag 发布。
+- 是否在配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.63` tag 发布。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
