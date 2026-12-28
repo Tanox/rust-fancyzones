@@ -25,7 +25,6 @@ use crate::platform::{from_wide, wide};
 pub struct MonitorGeom {
     pub handle: isize,
     pub monitor: Monitor,
-    pub monitor_rect: RECT,
     pub work: RECT,
     pub dpi: u32,
 }
@@ -107,7 +106,6 @@ fn describe(hmon: HMONITOR) -> Option<MonitorGeom> {
         Some(MonitorGeom {
             handle: hmon.0 as isize,
             monitor,
-            monitor_rect: info.monitorInfo.rcMonitor,
             work: info.monitorInfo.rcWork,
             dpi: if dx == 0 { 96 } else { dx },
         })

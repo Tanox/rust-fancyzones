@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.52] - 2026-12-28
+
+### 审查 P3 低危项修复
+
+- **更新包解压**：Windows 仅调用 `%SystemRoot%\System32\tar.exe`，系统缺少 tar 时直接报错，不再回退 PATH 防止被同名可执行文件劫持（解压后链接/条目校验此前已具备）。
+- **模块可见性与死代码**：`fzcore` 仅 `app` 保持公开供第二二进制调用，其余子模块收窄为 `pub(crate)`；同步清理因此暴露的未使用项（`MonitorGeom.monitor_rect`、`RectExt::center`，`refresh_hook_snapshot` 限定 `cfg(test)`），`app::log` 不再对外重导出。
+- **几何模块注释**：`zone_geometry/mod.rs` 更正为「Windows 本体与 macOS 后端共用」，`allow(dead_code)` 从模块级收窄到仅 macOS 使用的 `zone_at` / `zone_pixel_rect`。
+- **长函数拆分**：`ui_form_window::form_proc` 的 `WM_COMMAND` / `WM_NOTIFY` 分支移入 `ui_form_events.rs`（`handle_command` / `handle_notify`）；`ui_form_layout::layout` 拆为 `layout_bars`（标签栏/滚动容器/按钮栏）与 `layout_groups`（当前页分组与控件定位）。
+- **滚轮消息**：`ui_scroll` 处理 `WM_MOUSEWHEEL` 时按光标位置识别布局列表、排除应用多行编辑与显示器下拉，命中时转发给子控件自身滚动，不再总是滚动外层设置页。
+- **CI 门禁**：`.github/workflows/build.yml` 的 `release` 作业依赖加入 `audit`，RustSec 审计不再与发布脱钩。
+- **此前已随前序版本完成的 P3 项**：`as i32` 截断统一改 `store_io::value_to_int`、`scripts/sign-release.ps1` 版本校验与 Token 环境变量化。
+- 新增 `ui_form_events.rs`，源码 156 个 `.rs` / 16,823 行全部 ≤200 行（最大 `fzcore\drag.rs` 199 行）；验证：fmt / clippy `-D warnings` / 87 passed / release 构建零 warning / `build.ps1 -NoZip -NoRestart`（v2.0.52）/ `scripts\smoke-p2.ps1` 8/8 通过。
+
 ## [2.0.51] - 2026-12-28
 
 ### 审查 P2 中危项修复

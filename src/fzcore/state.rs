@@ -47,6 +47,7 @@ fn publish_snapshot(state: &CoreState) {
 }
 
 /// 修改状态后刷新钩子快照（测试与显式更新设置时使用）。
+#[cfg(test)]
 pub fn refresh_hook_snapshot() {
     with(|s| publish_snapshot(s));
 }

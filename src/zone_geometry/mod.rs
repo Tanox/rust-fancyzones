@@ -1,8 +1,6 @@
 //! 布局分区几何：把 `custom-layouts.json` / `default-layouts.json` 解析为归一化分区矩形
-//! （0.0–1.0，相对显示器），供 macOS 窗口吸附后端使用，Linux 后端后续可复用。
-//! 纯配置解析，全平台编译；非 macOS 目标暂无调用方（允许 dead_code）。
-
-#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+//! （0.0–1.0，相对显示器），Windows 本体（`fzcore::zones`）与 macOS 窗口吸附后端共用。
+//! 纯配置解析，全平台编译；仅 macOS 使用的命中/像素换算在其它平台允许 dead_code。
 
 use crate::backend::ZoneRect;
 use crate::json_util::{read_array, text};
@@ -42,6 +40,7 @@ pub fn default_zones(kind: &str, zone_count: i32) -> Vec<ZoneRect> {
 }
 
 /// 在归一化坐标 (nx, ny) 处查找包含该点的最小分区；落在间隙时取中心最近的分区。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn zone_at(zones: &[ZoneRect], nx: f32, ny: f32) -> Option<usize> {
     let mut containing: Option<(usize, f32)> = None;
     let mut nearest: Option<(usize, f32)> = None;
@@ -66,6 +65,7 @@ pub fn zone_at(zones: &[ZoneRect], nx: f32, ny: f32) -> Option<usize> {
 }
 
 /// 把显示区域内的归一化分区换算为屏幕像素矩形 (x, y, width, height)。
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn zone_pixel_rect(
     display_x: i32,
     display_y: i32,

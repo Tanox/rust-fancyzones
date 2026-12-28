@@ -63,6 +63,11 @@ pub(super) unsafe extern "system" fn scroll_proc(
             LRESULT(0)
         }
         WM_MOUSEWHEEL => {
+            // 光标悬停在列表/多行编辑等可滚动子控件上时交还给子控件自己滚动
+            if let Some(child) = wheel_child(hwnd, form) {
+                SendMessageW(child, WM_MOUSEWHEEL, Some(wparam), Some(lparam));
+                return LRESULT(0);
+            }
             let delta = ((wparam.0 >> 16) & 0xFFFF) as u16 as i16 as i32;
             let notches = delta / 120;
             let step = -notches * form.px(60);
@@ -86,6 +91,28 @@ pub(super) unsafe extern "system" fn scroll_proc(
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }
+}
+
+/// 光标下的可滚动子控件（列表 / 多行编辑 / 显示器下拉），不在其上时返回 None。
+unsafe fn wheel_child(hwnd: HWND, form: &Form) -> Option<HWND> {
+    let mut pt = POINT::default();
+    let _ = GetCursorPos(&mut pt);
+    let target = WindowFromPoint(pt);
+    if target.0.is_null() || target == hwnd {
+        return None;
+    }
+    let mut cur = target;
+    for _ in 0..4 {
+        if cur == form.list || cur == form.edit || cur == form.monitor_list {
+            return Some(cur);
+        }
+        let parent = GetParent(cur).unwrap_or_default();
+        if parent == hwnd || parent.0.is_null() {
+            break;
+        }
+        cur = parent;
+    }
+    None
 }
 
 pub(super) unsafe extern "system" fn track_proc(

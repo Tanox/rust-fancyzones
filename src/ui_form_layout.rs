@@ -14,12 +14,16 @@ impl Form {
         };
         let width = rect.right - rect.left;
         let height = rect.bottom - rect.top;
-
         let bar = self.px(52);
         let tab_h = self.px(TAB_BAR_H);
         let view_h = (height - bar - tab_h).max(0);
         self.view_h = view_h;
+        self.layout_bars(width, bar, tab_h, view_h);
+        self.layout_groups(width, view_h);
+    }
 
+    /// 顶部标签栏、滚动容器与底部按钮栏的位置。
+    fn layout_bars(&mut self, width: i32, bar: i32, tab_h: i32, view_h: i32) {
         // 标签栏在顶部，滚动内容在标签栏下方，底部留给按钮栏。
         unsafe {
             let _ = SetWindowPos(
@@ -85,7 +89,10 @@ impl Form {
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
         }
+    }
 
+    /// 只排当前标签页的分组并定位控件，滚动高度与范围按当前页重算。
+    fn layout_groups(&mut self, width: i32, view_h: i32) {
         let padx = self.px(14);
         let pady = self.px(10);
         let gap = self.px(10);

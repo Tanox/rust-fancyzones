@@ -2,18 +2,19 @@
 //! 子模块：设置模型、显示器/工作区、布局像素几何、拖拽吸附、覆盖层、
 //! 键盘钩子、编辑器拉起、配置热加载与诊断命令行。
 
+// 本体入口：仅 `app` 供第二二进制 `FancyZonesCore.exe` 调用，其余模块限 crate 内。
 pub mod app;
-pub mod applied;
-pub mod commands;
-pub mod diag;
-pub mod drag;
-pub mod editor;
-pub mod keyboard;
-pub mod monitor;
-pub mod overlay;
-pub mod rect;
-pub mod settings;
-pub mod state;
-pub mod watch;
-pub mod window;
-pub mod zones;
+pub(crate) mod applied;
+pub(crate) mod commands;
+pub(crate) mod diag;
+pub(crate) mod drag;
+pub(crate) mod editor;
+pub(crate) mod keyboard;
+pub(crate) mod monitor;
+pub(crate) mod overlay;
+pub(crate) mod rect;
+pub(crate) mod settings;
+pub(crate) mod state;
+pub(crate) mod watch;
+pub(crate) mod window;
+pub(crate) mod zones;

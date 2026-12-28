@@ -11,13 +11,9 @@ pub(super) const MAX_ARCHIVE_ENTRIES: usize = 20_000;
 fn tar_command() -> std::process::Command {
     #[cfg(windows)]
     {
-        if let Ok(root) = std::env::var("SystemRoot") {
-            let tar = Path::new(&root).join("System32").join("tar.exe");
-            if tar.is_file() {
-                return std::process::Command::new(tar);
-            }
-        }
-        std::process::Command::new("tar")
+        // 只信任系统目录自带的 bsdtar，缺失时由 spawn 报错，绝不回退 PATH 防止劫持
+        let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".to_string());
+        std::process::Command::new(Path::new(&root).join("System32").join("tar.exe"))
     }
     #[cfg(not(windows))]
     {

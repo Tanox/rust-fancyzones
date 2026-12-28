@@ -16,7 +16,7 @@ use super::{diag, keyboard};
 
 #[path = "app_runtime.rs"]
 mod app_runtime;
-pub use app_runtime::log;
+use app_runtime::log;
 use app_runtime::{
     core_wnd_proc, panic_free_hooks, parent_pid, set_main_thread, watch_parent, win_event_proc,
     WindowData, TIMER_WATCH,
