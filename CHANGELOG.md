@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.68] - 2026-12-28
+
+### 修复（T-33 收尾）
+
+- **探针窗口不再遮挡桌面**：探针③原用 `STATIC` 窗口类 + `WS_OVERLAPPEDWINDOW | WS_VISIBLE` 创建 400×300 带标题栏的顶层窗口，会在用户桌面上弹出并遮挡视线；改为自注册窗口类 `FancyZones_ProbeWindow`（`AtomicBool` 保证只注册一次）+ `WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE` + `WS_POPUP | WS_VISIBLE`（160×100），不抢焦点、不入任务栏、面积小。`WS_POPUP` 无 `WS_SIZEBOX`，吸附时只移动位置不改变大小，因此位置比对由整矩形改为**左上角容差比对**（`TOLERANCE = 2` 像素）。
+- **探针窗口代码拆分**：`src\fzcore\probe_window.rs`（134 行）只保留断言编排，Win32 支撑（窗口类注册、测试窗口创建、摆位、位置比对、矩形格式化）拆到新文件 `src\fzcore\probe_window_win.rs`（108 行），满足单文件 200 行上限。
+- **`app_reapply` 提升为 `fzcore` 顶层模块**：原先以 `#[path]` 挂在 `app_runtime` 下，探针模块无法访问；改为在 `src\fzcore\mod.rs` 声明 `pub(crate) mod app_reapply;`，`app_runtime.rs` 与 `probe_layout.rs` / `probe_window.rs` 统一从 `crate::fzcore::app_reapply` 导入 `reapply_snapped` / `allows_move` / `ReapplyReason`。
+- **PowerShell 5.1 退出码修复**：`scripts\probe-t33.ps1` 的 `Start-Process -PassThru` 需先访问 `$p.Handle` 缓存进程句柄，否则进程退出后 `ExitCode` 为空，导致「探针退出码 0」断言失效。
+
+### 文档
+
+- `docs\TASKS.md`：T-33 移入已完成区并补验证记录；`docs\STATE.md` 同步 v2.0.68 基线。
+
 ## [2.0.67] - 2026-12-28
 
 ### 新增（自动化探针 `--probe`，T-33）
