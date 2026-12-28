@@ -5,7 +5,7 @@
 ## 这是什么
 
 PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + 本体全部为 **Rust + 原生 Win32**（无常驻 GUI 框架、无 .NET 依赖）。
-FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore\`，产物 `FancyZonesCore.exe`）；只有布局编辑器（`PowerToys.FancyZonesEditor.exe`，C# WPF self-contained）仍从 `E:\Github\PowerToys` 源码树构建。
+FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore\`，产物 `FancyZonesCore.exe`）；布局编辑器自 v2.0.69（T-39，进行中）起也有本仓库的 Rust 原生实现（`src\bin\fancyzones_editor.rs` + `src\editor*.rs`，产物 `FancyZonesEditor.exe`），运行时优先拉起它，缺失时才回退仍在 `app\` 里的旧 C# WPF 编辑器 `PowerToys.FancyZonesEditor.exe`（从 `E:\Github\PowerToys` 源码树构建）。
 重写前的 C#/WinForms 实现已按用户确认删除（原 `legacy\csharp\`），仓库只保留 Rust 实现。
 
 ## 命令
@@ -17,16 +17,16 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 .\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
 
-- 编译：`cargo build --release --offline`（产物 `target\release\fancyzones-tray.exe` 与 `target\release\fancyzones-core.exe`，`build.ps1` 复制为 `app\FancyZonesTray.exe` 与 `app\FancyZonesCore.exe`）
+- 编译：`cargo build --release --offline`（产物 `target\release\fancyzones-tray.exe`、`target\release\fancyzones-core.exe` 与 `target\release\fancyzones-editor.exe`；`build.ps1` 目前只复制前两个为 `app\FancyZonesTray.exe` 与 `app\FancyZonesCore.exe`，新编辑器的打包是 T-39 剩余项）
 - 静态检查：`cargo check --offline`；要求零 error 零 warning 再提交
-- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at x,y` / `--probe`（自动化探针，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1，只读配置）
-- 布局编辑器仍在另一套脚本里构建：`E:\Github\PowerToys\build-fancyzones.ps1`，不要在这里重复实现
+- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at x,y` / `--probe`（自动化探针，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1，只读配置）；原生编辑器诊断：`FancyZonesEditor.exe --version` / `--probe`（输出同样的 `PROBE` 行，`scripts\probe-t39.ps1` 尚未创建）
+- 旧布局编辑器（回退用）仍在另一套脚本里构建：`E:\Github\PowerToys\build-fancyzones.ps1`，不要在这里重复实现旧 WPF 编辑器的构建；新编辑器在本仓库 `src\editor*.rs`
 
 ## 目录约定
 
 | 路径 | 说明 |
 |---|---|
-| `src\` | Rust 源码。入口与库：`lib.rs`（共享库 `fancyzones_tray`，统一声明并编译全部模块，两个二进制复用）、`entry.rs`（托盘入口逻辑：更新助手/CLI 分流、单实例、comctl32）、`main.rs` 与 `bin\fancyzones_core.rs`（两个薄入口）；共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`bin\fancyzones_core.rs` 调 `fzcore\`（Rust 本体：生命周期/设置/显示器/几何/覆盖层/拖拽/键盘/编辑器/热加载/诊断，子模块含 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint` 等）、`tray.rs`（+ `tray_menu`/`tray_actions`/`tray_wnd`）、`ui.rs`（+ 20 个 `ui_*.rs` 表单/控件/事件子模块）、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`hotkey_probe.rs`（保存前热键冲突预检）、`i18n\`（简中/繁中/英文/日文词条与系统语言检测）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`windows_shell.rs`/`win_process.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
+| `src\` | Rust 源码。入口与库：`lib.rs`（共享库 `fancyzones_tray`，统一声明并编译全部模块，三个二进制复用）、`entry.rs`（托盘入口逻辑：更新助手/CLI 分流、单实例、comctl32）、`main.rs` 与 `bin\fancyzones_core.rs` / `bin\fancyzones_editor.rs`（三个薄入口）；共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`bin\fancyzones_core.rs` 调 `fzcore\`（Rust 本体：生命周期/设置/显示器/几何/覆盖层/拖拽/键盘/编辑器/热加载/诊断，子模块含 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint` 等）、`editor.rs` + 子模块 `editor_ui`（`FancyZonesEditorWnd` 窗口/控件/自绘预览）/`editor_commands`（列表选中与保存）/`editor_data`（`custom-layouts.json` 读写 + `applied-layouts.json` 间距同步）/`editor_params`（目标显示器）/`editor_preview`（等比缩放预览）/`editor_probe`（`--probe`）即 Rust 原生布局编辑器、`tray.rs`（+ `tray_menu`/`tray_actions`/`tray_wnd`）、`ui.rs`（+ 20 个 `ui_*.rs` 表单/控件/事件子模块）、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`hotkey_probe.rs`（保存前热键冲突预检）、`i18n\`（简中/繁中/英文/日文词条与系统语言检测）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`windows_shell.rs`/`win_process.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |
 | `docs\` | 架构、设置项对照、路线图、截图 |
@@ -47,7 +47,7 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
    - **滚动容器必须转发子控件通知**：分组框和控件都挂在 `FZScroll` 下，`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 会先到 `scroll_proc`，必须 `SendMessageW(parent, …)` 转给主窗体；否则取色器、套用布局按钮、列表双击/灰显绘制、编辑框脏标记与滑块标签同步都会失效（v2.0.16 修复）。
    - 颜色取色按钮命令 id 为 `ID_COLOR_BASE + colors 下标`（160 起），整数编辑框为 `ID_INT_BASE + ints 下标`（170 起），开关为 `ID_TOGGLE_BASE + 下标`（200 起）；新增同类控件必须沿用区间并补 `form_proc` 的 `WM_COMMAND` 分支。
 7. **多行编辑框只认 `\r\n`**：配置文件里存的是 `\r` 分隔，读出来必须转换，否则内容被吞成一行。
-8. **启动本体必须指定工作目录**：`platform::shell_open` 拉起 `FancyZonesCore.exe` 时工作目录为程序目录，本体拉起 `PowerToys.FancyZonesEditor.exe` 时同样以程序目录为工作目录，否则编辑器按相对路径找不到资源。
+8. **启动本体必须指定工作目录**：`platform::shell_open` 拉起 `FancyZonesCore.exe` 时工作目录为程序目录，本体拉起编辑器（`fzcore::editor::editor_path()`：优先 `FancyZonesEditor.exe`，缺失回退 `PowerToys.FancyZonesEditor.exe`）时同样以程序目录为工作目录，否则编辑器按相对路径找不到资源。
 9. **热键对象的 `win` 不在键盘消息的修饰位里**：录制时用 `GetAsyncKeyState(VK_LWIN/VK_RWIN)` 补查，只靠 `WM_KEYDOWN` 拿不到 Win 键。
 10. **许可文件必须进产物**：`app\` 里混着 Microsoft PowerToys 的二进制和 7 类第三方库，MIT 要求版权与许可声明随副本附带。`build.ps1` 打包前会把 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 拷进 `app\`；加新 crate 时必须同步补进 `THIRD-PARTY-NOTICES.md`。
 11. **`windows` 0.62 的函数散落在不同模块**，找错命名空间会白折腾：`InvalidateRect`/`RedrawWindow` 在 `Graphics::Gdi`；`SetScrollInfo`/`NMHDR` 在 `UI::Controls`；`SetFocus` 在 `UI::Input::KeyboardAndMouse`；`ScrollWindowEx`/`PostMessageW` 在 `WindowsAndMessaging`；`GetParent` 返回 `Result<HWND>` 要 `.unwrap_or_default()`；`SB_LINEUP.0` 是 `i32`。查签名直接 Grep `C:\Users\<user>\.cargo\registry\src\*\windows-0.62.*\src\Windows\Win32\**\mod.rs`。

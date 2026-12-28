@@ -2,6 +2,33 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.70] - 2026-12-28
+
+### 文档
+
+- 优化 `README.md`：明确区分当前发版（仍回退旧 C# WPF 编辑器）与在途 Rust 原生编辑器，收敛三处重复描述；新增「诊断与自动化探针」「原生布局编辑器进展」「提交前门禁」说明，补齐 `FancyZonesEditor.exe --probe` 写配置的隔离警告与 GUI 子系统 CLI 取输出提示；拆分长段落、整理目录结构与文档表，提升可读性。
+
+## [2.0.69] - 2026-12-28
+
+### 新增（T-39 Rust 原生布局编辑器，进行中）
+
+- **第三二进制 `fancyzones-editor`**：新增薄入口 `src\bin\fancyzones_editor.rs` 与 `lib.rs` 的 `run_editor`（产物 `FancyZonesEditor.exe`），Windows 专属模块 `src\editor.rs` 及子模块：
+  - `editor_ui.rs`：Win32 窗口 `FancyZonesEditorWnd`（默认 720×500、最小 640×420，按 DPI 缩放），含自定义布局列表框、分区预览区、名称/间距编辑框、目标显示器标签、状态栏与保存/关闭按钮；单实例互斥量 `Local\FancyZonesEditor_InstanceMutex`。
+  - `editor_data.rs`：读取 `custom-layouts.json`；保存名称与网格间距（范围 -100–400）走 `store::write_verified`（`.bak` 备份 + 回读校验，保留 `info` 等未知字段），并把新间距同步到 `applied-layouts.json` 中引用同一 uuid 的已套用条目。
+  - `editor_preview.rs`：按 `editor-parameters.json` 的目标显示器工作区（缺失/损坏回退 1920×1080）等比缩放并居中（比例不同留黑边），分区几何复用本体 `zones::zones_for`，绘制复用 `overlay_render::paint_zones`（与覆盖层同一套配色）。
+  - `editor_commands.rs`（列表选中、刷新、保存与状态提示）与 `editor_params.rs`（解析目标显示器）。
+  - 命令行：`FancyZonesEditor.exe --version`、`--probe`（`src\editor_probe.rs`：读取自定义布局 → 离屏画布校验预览分区像素 → 保存写回并校验未知字段/备份/已套用条目同步 → 经 `fzcore::watch::Watcher` 校验保存触发本体热加载，输出 `PROBE PASS/FAIL` 与 `PROBE SUMMARY`）。
+- **编辑器拉起切换**：`fzcore::editor::editor_path()` 优先 `FancyZonesEditor.exe`，缺失时回退 `PowerToys.FancyZonesEditor.exe`；`fzcore::editor::toggle` 同时识别并结束两种编辑器进程；托盘动作与面板布局列表双击（`tray_actions.rs` / `ui_form_apply.rs`）改用 `editor_path()`；更新助手 `install_win.rs` 额外结束 `FancyZonesEditor`。
+- **四语言词条**：简中/繁中/英文/日文各新增 15 个编辑器词条（`editor_*`）。
+- **单元测试**：新增 `editor_data_tests.rs`（5 项）与 `editor_preview_tests.rs`（3 项）。
+
+### 未完成（T-39 剩余）
+
+- `build.ps1` 尚未复制 `fancyzones-editor.exe` 为 `app\FancyZonesEditor.exe`，CI 的 exe 资源/版本校验未纳入新产物；`scripts\probe-t39.ps1` 尚未创建。
+- `src\editor_ui.rs`（339 行）与 `src\editor_probe.rs`（305 行）超过单文件 200 行上限，待拆分。
+- `update::validate_payload` 暂未要求新编辑器；旧 WPF 编辑器与 .NET 运行时暂留 `app\`。
+- v2.0.69 尚未做 release 构建与探针实测（本机链接环境缺失，见 `docs\STATE.md` 已知坑）。
+
 ## [2.0.68] - 2026-12-28
 
 ### 修复（T-33 收尾）
