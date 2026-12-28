@@ -4,6 +4,7 @@
 
 // 本体入口：仅 `app` 供第二二进制 `FancyZonesCore.exe` 调用，其余模块限 crate 内。
 pub mod app;
+pub(crate) mod app_reapply;
 pub(crate) mod applied;
 pub(crate) mod commands;
 pub(crate) mod diag;

@@ -19,7 +19,7 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 
 - 编译：`cargo build --release --offline`（产物 `target\release\fancyzones-tray.exe` 与 `target\release\fancyzones-core.exe`，`build.ps1` 复制为 `app\FancyZonesTray.exe` 与 `app\FancyZonesCore.exe`）
 - 静态检查：`cargo check --offline`；要求零 error 零 warning 再提交
-- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at x,y`（只读配置）
+- 冒烟：`cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at x,y` / `--probe`（自动化探针，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1，只读配置）
 - 布局编辑器仍在另一套脚本里构建：`E:\Github\PowerToys\build-fancyzones.ps1`，不要在这里重复实现
 
 ## 目录约定

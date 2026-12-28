@@ -42,6 +42,8 @@ function Invoke-Core([string[]]$Arguments) {
     $out = Join-Path $stage 'stdout.txt'
     $err = Join-Path $stage 'stderr.txt'
     $p = Start-Process -FilePath $core -ArgumentList $Arguments -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -PassThru
+    # PS 5.1：先缓存进程句柄，否则退出后 ExitCode 为空
+    $null = $p.Handle
     if (-not $p.WaitForExit(30000)) {
         Stop-Process -Id $p.Id -Force
         throw "CLI 超时未退出：$core $($Arguments -join ' ')"

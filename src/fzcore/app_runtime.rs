@@ -9,6 +9,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::Accessibility::{UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::fzcore::app_reapply::{reapply_snapped, ReapplyReason};
 use crate::fzcore::{drag, keyboard, layout_label, monitor, overlay, watch::Watcher};
 
 pub(super) const TIMER_WATCH: usize = 1;
@@ -22,10 +23,6 @@ static MAIN_THREAD: AtomicU32 = AtomicU32::new(0);
 #[path = "app_log.rs"]
 mod log;
 pub use log::log;
-
-#[path = "app_reapply.rs"]
-mod reapply;
-pub use reapply::{allows_move, reapply_snapped, ReapplyReason};
 
 pub(super) fn parent_pid(args: &[String]) -> Option<u32> {
     if let Some(pos) = args.iter().position(|a| a == "--parent-pid") {

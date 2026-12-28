@@ -26,7 +26,7 @@ src\                      托盘 + 设置面板 + 本体源码（Rust）
   entry.rs                托盘入口逻辑：更新助手提前分流、CLI 分流、单实例、comctl32 初始化
   main.rs                 托盘二进制薄入口（调用 fancyzones_tray::run_tray）
   bin\fancyzones_core.rs  FancyZones 本体二进制薄入口（调用 fzcore::app::run → FancyZonesCore.exe）
-  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 热加载 / 诊断（含 window_info/window_move/window_state/drag_snap/app_runtime/overlay_paint/keyboard_state 子模块，以及布局名标签 layout_label*、切换闪现 flash、吸附取消圆角 window_corner、新窗口策略 new_window）
+  fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 热加载 / 诊断（含 window_info/window_move/window_state/drag_snap/app_runtime/app_reapply/overlay_paint/overlay_render/keyboard_state 子模块，以及布局名标签 layout_label*、切换闪现 flash、吸附取消圆角 window_corner、新窗口策略 new_window、自动化探针 probe* 与 probe_window_win）
   tray.rs                 托盘图标与消息循环（菜单/动作/窗口过程拆到 tray_menu.rs / tray_actions.rs / tray_wnd.rs）
   ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 20 个 ui_*.rs 子模块）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
@@ -71,6 +71,7 @@ scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 scripts\sign-release.ps1  上传 standalone 后重算并重签 Release 的 SHA256SUMS.txt 与 SHA256SUMS.txt.sig
 scripts\signing-key.ps1   签名私钥的本机 DPAPI 加密保管与导出（-Save / -Export / -ToClipboard / -ShowStore）
 scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝等）
+scripts\probe-t33.ps1     T-33 自动化探针：隔离配置运行 --probe，断言覆盖层像素、几何重算与窗口重摆
 ```
 
 ## 功能

@@ -4,7 +4,7 @@
 
 use windows::Win32::Foundation::RECT;
 
-use crate::fzcore::app::app_runtime::ReapplyReason;
+use crate::fzcore::app_reapply::{allows_move, ReapplyReason};
 use crate::fzcore::settings::Settings;
 use crate::fzcore::window;
 use crate::fzcore::zones;
@@ -114,11 +114,11 @@ fn reapply_switches_are_separated() -> ProbeResult {
     let mut ok = true;
 
     // 默认：显示变化移动窗口（true），分区集变化不移动（false）
-    if !crate::fzcore::app::app_runtime::allows_move(ReapplyReason::DisplayChanged, &settings) {
+    if !allows_move(ReapplyReason::DisplayChanged, &settings) {
         ok = false;
         detail.push_str("默认设置下显示变化未触发重排; ");
     }
-    if crate::fzcore::app::app_runtime::allows_move(ReapplyReason::ZoneSetChanged, &settings) {
+    if allows_move(ReapplyReason::ZoneSetChanged, &settings) {
         ok = false;
         detail.push_str("默认设置下分区集变化触发了重排; ");
     }
@@ -126,11 +126,11 @@ fn reapply_switches_are_separated() -> ProbeResult {
     // 反转两个开关后，判定应各自跟随
     settings.display_or_work_area_change_move_windows = false;
     settings.zone_set_change_move_windows = true;
-    if crate::fzcore::app::app_runtime::allows_move(ReapplyReason::DisplayChanged, &settings) {
+    if allows_move(ReapplyReason::DisplayChanged, &settings) {
         ok = false;
         detail.push_str("关闭显示变化开关后仍触发重排; ");
     }
-    if !crate::fzcore::app::app_runtime::allows_move(ReapplyReason::ZoneSetChanged, &settings) {
+    if !allows_move(ReapplyReason::ZoneSetChanged, &settings) {
         ok = false;
         detail.push_str("开启分区集变化开关后未触发重排; ");
     }

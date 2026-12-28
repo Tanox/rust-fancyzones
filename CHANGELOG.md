@@ -4,17 +4,39 @@
 
 ## [2.0.67] - 2026-12-28
 
-### 新增与修复（自动化探针与覆盖层渲染）
+### 新增（自动化探针 `--probe`，T-33）
 
-- 新增 `--probe` 自动化探针（`src\fzcore\probe*.rs`、`scripts\probe-t33.ps1`）并修正覆盖层客户区坐标换算、拆出 `overlay_render.rs`（详见提交 `461763f`，T-33）。
+- 新增进程内自动化探针：`FancyZonesCore.exe --probe`（`src\fzcore\probe.rs`，由 `app::run` 在诊断参数分支分流）逐项输出 `PROBE PASS/FAIL <项名>: <详情>` 与 `PROBE SUMMARY: N passed, M failed`，有失败项时退出码为 1。不依赖交互桌面、不移动鼠标、可重复运行：
+  - **覆盖层高亮像素级校验**（`probe_overlay.rs` / `probe_canvas.rs`）：在离屏 32bpp DIB 上用真实绘制路径 `overlay_render::paint_zones` 渲染三列分区，逐分区采样本分区中心（高亮色）、其余分区中心（底色）与分区间隙（色键底色）。
+  - **非零工作区原点换算**（`probe_client.rs`）：用副屏几何（work 原点 `(1920,48)`）走 `overlay_render::client_rects` 换算后再渲染，核对客户区坐标下的像素位置。
+  - **换分辨率后的布局重算**（`probe_layout.rs`）：以 1920×1080 → 2560×1440 合成工作区核对分区数不变、相对比例保持、像素宽度放大，吸附目标矩形随之放大；并核对显示变化与分区集变化分别受 `display_or_work_area_change_move_windows` / `zone_set_change_move_windows` 控制。
+  - **已吸附窗口重摆**（`probe_window.rs` / `probe_window_win.rs`）：创建不抢焦点的测试工具窗口并写入 `state.snapped`，调用真实入口 `reapply_snapped`，核对显示变化开关开时窗口移到分区矩形、关时原地不动、分区集变化开关开时才重排。
+- 新增 `scripts\probe-t33.ps1`（UTF-8 BOM）：在 `.tmp\config-test-t33\` 隔离配置副本下运行 `--version` 与 `--probe`，逐项断言 7 条 `PROBE PASS`、无 `PROBE FAIL`、汇总 `0 failed`、退出码 0，并核对隔离配置与真实 `settings.json` 哈希未变；结束时清理副本与 `FANCYZONES_CONFIG_DIR`。
+
+### 修复（重排开关语义与覆盖层客户区坐标）
+
+- **显示变化重排开关**：`reapply_snapped` 原先统一按 `zone_set_change_move_windows`（默认 false）判断，默认配置下 `WM_DISPLAYCHANGE` 也不重排。新增 `ReapplyReason::{ZoneSetChanged, DisplayChanged}` 与 `allows_move`：`WM_DISPLAYCHANGE` 按 `display_or_work_area_change_move_windows`、配置热加载按 `zone_set_change_move_windows` 分别判定；`app_reapply.rs` 提升为 `fzcore` 顶层模块（`src\fzcore\app_reapply.rs`）供运行时与探针共用。
+- **覆盖层客户区坐标换算**：`overlay::show_for` 原先把屏幕坐标的分区矩形直接交给覆盖层窗口绘制（窗口原点为 `monitor.work` 左上角），工作区原点非 `(0,0)` 的显示器（副屏、顶部/左侧任务栏）上分区整体偏移。新增 `overlay_render::client_rects` 减去 work 原点，真实绘制与探针共用。
+
+### 重构（覆盖层绘制拆分）
+
+- 新增 `src\fzcore\overlay_render.rs`（色键 `KEY_COLOR`、`rgb`、`ZoneStyle`、`paint_zones`、`client_rects`），`overlay.rs` / `overlay_paint.rs` 与离屏探针共用同一段绘制代码；`overlay_paint.rs` 只保留窗口类注册与 `WM_PAINT` 过程。
 
 ### CI（exe 资源与版本信息校验）
 
 - `.github\workflows\build.yml` 的 `Check (windows-latest)` 作业在 debug 构建后新增校验步骤：用 PowerShell `FileVersionInfo` 核对 `fancyzones-tray.exe` / `fancyzones-core.exe` 的 `FileVersion` / `ProductVersion` 等于 `Cargo.toml` 版本 + `.0`，`ProductName` 为 `FancyZones Standalone`、`LegalCopyright` 为 `MIT License`；再用 Rust 工具链自带的 `llvm-readobj --coff-resources` 确认 ICON / GROUP_ICON / VERSIONINFO / MANIFEST 四类资源齐全，不符即失败。
 
-### 文档（头图）
+### 文档（头图与模块说明）
 
 - `docs\banner.png` 更新：标题旁加入应用图标（取自 `assets\app.ico`），右侧改放带标题栏图标的设置面板 4 标签页截屏（`docs\settings-general.png`），展示当前图标与界面外观。
+- README / `docs\architecture.md` / `AGENTS.md` / `docs\troubleshooting.md` 同步 `--probe` 命令、`scripts\probe-t33.ps1` 与 `fzcore` 新增子模块（`overlay_render`、`app_reapply`、`probe*`）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（100 passed，新增 `allows_move` 开关真值表 2 项与 `client_rects`/`rgb` 4 项）通过。
+- `cargo build --release --offline --locked -j 1` 通过并更新 `app\`（`FancyZonesTray.exe` 610,304 字节、`FancyZonesCore.exe` 505,344 字节）；`app\FancyZonesCore.exe --version` 输出 `FancyZonesCore 2.0.67`。
+- `app\FancyZonesCore.exe --probe` 7/7 通过（覆盖层高亮 / 分区间隙 / 客户区换算 / 几何重算 / 吸附目标 / 开关分离 / 窗口重摆）；`scripts\probe-t33.ps1` 13/13 通过；`scripts\smoke-p2.ps1` 8/8 通过；真实 `settings.json` 哈希未变。
+- T-38 的 CI 校验步骤已在本地用 2.0.67 `app\` 产物实跑脚本逻辑通过，GitHub Windows runner 上首次运行待远端确认。
 
 ## [2.0.66] - 2026-12-28
 

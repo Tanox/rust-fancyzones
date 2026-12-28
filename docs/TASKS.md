@@ -5,13 +5,13 @@
 
 ## 未完成
 
-- **T-33 增强自动化探针覆盖，减少 T-1 / T-13 的人工目视部分**（2026-12-28，v2.0.63）：用户已确认由「增强自动化探针覆盖」而非人工清单来解决剩余目视验收项。当前仓库内**没有**可复用的桌面交互探针（历史探针是 `.tmp\` 下的一次性脚本，会话结束即清，仅在 `CHANGELOG.md` v2.0.44 留有验证记录），需新写并纳入仓库（放 `scripts\` 或 `tests\` 下可长期运行的部分）。两项覆盖目标：① **覆盖层高亮像素级校验**——采样覆盖层所在区域的实际像素颜色，与光标所在分区的期望高亮色比对，取代「目视确认高亮随光标切换」；② **换分辨率 / 显示接口后的布局重算验证**——触发 `WM_DISPLAYCHANGE` 后核对分区矩形按新几何重算、已吸附窗口按 `display_or_work_area_change_move_windows` 重新摆放，取代人工换分辨率复测。要求：沿用 `FANCYZONES_CONFIG_DIR` 隔离配置（`.tmp\config-test\`）、不得动真实配置与开机自启、临时产物只落 `.tmp\`；探针须可重复运行并有明确 PASS/FAIL 输出。
-
-（T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（见 `CHANGELOG.md` v2.0.44），仅剩覆盖层高亮目视确认与换分辨率/显示接口后复测待用户在真机确认，受阻项见下。）
+（无。T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（`CHANGELOG.md` v2.0.44）；其余覆盖层高亮目视确认与换分辨率/显示接口后复测已由 v2.0.67 的 `--probe` 探针自动覆盖（T-33）；受阻项见下。）
 
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
+
+- **T-33 增强自动化探针覆盖，减少 T-1 / T-13 的人工目视部分**（2026-12-28，v2.0.67）：用户确认采用「进程内离屏渲染 + CLI 探针」（不依赖交互桌面、不移动鼠标）并两处缺陷一并修复。① `FancyZonesCore.exe --probe`（`src\fzcore\probe*.rs`，`app::run` 分流，有失败项退出码 1）逐项输出 `PROBE PASS/FAIL` 与 `PROBE SUMMARY`：探针①在离屏 DIB 上用 `overlay_render::paint_zones` 采样高亮/底色/色键间隙像素并校验非零 work 原点的客户区换算；探针②以 1920×1080→2560×1440 合成工作区校验分区重算、吸附目标与两开关分离；探针③创建测试工具窗口写入 `state.snapped` 后调用 `reapply_snapped` 校验显示变化重排与开关关闭时原地不动。② 修复 `reapply_snapped` 统一按 `zone_set_change_move_windows`（默认 false）判断导致默认配置下 `WM_DISPLAYCHANGE` 不重排：拆 `ReapplyReason::{ZoneSetChanged, DisplayChanged}` + `allows_move`（`app_reapply` 提升为 `fzcore` 顶层模块）；修复 `overlay::show_for` 把屏幕坐标分区直接当客户区坐标绘制导致非 (0,0) work 原点显示器偏移：新增 `overlay_render::client_rects`。③ 新增 `scripts\probe-t33.ps1`（`.tmp\config-test-t33\` 隔离配置，断言 7 条 `PROBE PASS`、无 `PROBE FAIL`、汇总 `0 failed`、退出码 0、隔离与真实配置哈希未变）。验证：fmt / clippy `-D warnings` / test（100 passed，+6）/ `cargo build --release --offline --locked -j 1`（`FancyZonesCore.exe` 505,344 字节）；`app\FancyZonesCore.exe --probe` 7/7、`scripts\probe-t33.ps1` 13/13、`scripts\smoke-p2.ps1` 8/8；`src\` 177 个 `.rs` / 18,801 行全部 ≤200 行。
 
 - **T-38 CI 校验 exe 资源与版本信息，并更新 README 头图**（2026-12-28，v2.0.67）：`.github\workflows\build.yml` 的 `Check (windows-latest)` 在 debug 构建后新增 PowerShell 步骤——`FileVersionInfo` 核对两个二进制的 `FileVersion`/`ProductVersion`（= `Cargo.toml` 版本 + `.0`）与 `ProductName`/`LegalCopyright`，并用 `llvm-readobj --coff-resources` 确认 ICON / GROUP_ICON / VERSIONINFO / MANIFEST 齐全；`docs\banner.png` 在标题旁加入应用图标、右侧放置带标题栏图标的设置面板截屏。验证：用 2.0.67 产物实跑校验脚本逻辑通过（两产物四类资源齐全、版本 2.0.67.0），YAML 缩进与步骤位置复核；该步骤在 CI Windows runner 上首次运行待远端确认。
 
@@ -87,7 +87,7 @@
 
 - **阻塞原因**：剩余为人工真机操作，需用户在本机手工确认。
 - **已完成**（v2.0.3 代码，v2.0.4 真机配置验证，v2.0.6 截图与表头修复）：面板「目标显示器」+「套用到所选显示器」、`--monitors` / `--apply-layout` / `--restore-applied`；真实配置套用与回滚、本体 FileWatcher 热重载（PID 未重启，日志出现 `Initialize layout`）、`monitor-number` 回退匹配均已验证；三张面板截图更新，修复布局列表表头缺 `\0` 结尾导致文字串行。
-- **剩余验收**：自动化探针（v2.0.44，隔离配置）已验证运行中套用布局热加载、拖拽吸附、键盘吸附、同分区切换、`restoreSize` 与回滚；剩人工真机确认覆盖层分区高亮目视效果，以及换分辨率/显示接口后再套一次。
+- **剩余验收**：自动化探针（v2.0.44，隔离配置）已验证运行中套用布局热加载、拖拽吸附、键盘吸附、同分区切换、`restoreSize` 与回滚；覆盖层高亮像素级校验与换分辨率/显示接口后的布局重算、已吸附窗口重排已由 `FancyZonesCore.exe --probe`（v2.0.67，T-33，`scripts\probe-t33.ps1` 13/13）自动覆盖；剩人工真机确认面板实际操作流程（选布局并套到指定显示器）。
 
 ### T-11 多平台：Linux 原生界面与完整窗口吸附后端
 

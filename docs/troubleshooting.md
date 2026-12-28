@@ -34,14 +34,14 @@
 
 - **PowerShell 抓不到 `--get` 等输出**：托盘是 GUI 子系统进程，直接 `exe --get > file` 可能为空，请用 `cmd /c "app\FancyZonesTray.exe --get > .tmp\get.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；CLI 恒返回 0，成功与否看输出内容。未知参数会打印支持的命令清单而不再拉起托盘。
 - **`--set` 被拒绝**：只接受白名单内的键，并校验类型与范围（布尔 `True`/`False`、整数范围、颜色 `#RRGGBB`）；热键对象键请改用 `--sethotkey`；未知键不写入。
-- **需要更多现场**：`FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
+- **需要更多现场**：`FancyZonesCore.exe --version` / `--dump-zones` / `--zone-at` / `--probe` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
 
 ## 构建与本机开发
 
 - **`build.ps1` 报语法错**：脚本必须以 UTF-8 BOM 保存（Windows PowerShell 5.1 会按 GBK 解析无 BOM 文件）。
 - **`cargo build` 报文件占用**：先结束运行中的 `FancyZonesTray` / `FancyZonesCore`（`build.ps1` 会自动处理）；若仍报 `target\release\.fingerprint` 拒绝访问，确认没有残留的 `cargo`/`rustc` 进程后重试。
 - **测试不要写真实配置**：设 `FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 下的副本，或直接跑 `scripts\smoke-p2.ps1`；临时产物统一放 `.tmp\`，会话结束清理（见 `docs/temp-files.md`）。
-- **常见验证命令**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`.\build.ps1 -NoZip -NoRestart`、`.\scripts\smoke-p2.ps1`。
+- **常见验证命令**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`.\build.ps1 -NoZip -NoRestart`、`.\scripts\smoke-p2.ps1`、`.\scripts\probe-t33.ps1`。
 
 ## 平台限制
 

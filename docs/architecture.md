@@ -21,7 +21,7 @@ FancyZonesTray.exe            托盘宿主（本项目，Rust）
 FancyZonesCore.exe            模块本体（本项目，Rust）
 ├─ 单实例互斥量、隐藏消息窗口、WinEvent 拖拽事件、低层键盘钩子
 ├─ 拖拽吸附、覆盖层、键盘吸附、编辑器/布局/切换热键、配置热加载
-├─ 诊断：--version / --dump-zones / --zone-at x,y
+├─ 诊断：--version / --dump-zones / --zone-at x,y / --probe（自动化探针）
 └─ 拉起 → PowerToys.FancyZonesEditor.exe（工作目录固定为程序目录）
 
 PowerToys.FancyZonesEditor.exe 布局编辑器（C# WPF，来自 PowerToys 源码）
@@ -64,7 +64,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 |---|---|
 | `lib.rs` / `main.rs` / `entry.rs` | 共享库 `fancyzones_tray`（`lib.rs`）统一声明全部模块；`main.rs` 仅调用 `run_tray()`；`entry.rs` 承载单实例互斥量、更新助手 `--apply-update` 提前分流、`--xxx` 分流到 `cli`、`Comctl32` 初始化（含进度条控件类）、启动托盘消息循环（非 Windows 走 `cross_platform`） |
 | `bin\fancyzones_core.rs` | Rust 本体二进制薄入口（`fancyzones-core` → `FancyZonesCore.exe`）：加载共享库后调用 `fzcore::app::run(&args)`（诊断参数与本体消息循环在 `fzcore`）；不再 `#[path]` 重复声明共享模块 |
-| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI） |
+| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`overlay_render`（覆盖层与离屏探针共用的绘制原语与 `client_rects` 客户区换算）、`app_reapply`（按 `ReapplyReason` 重排已吸附窗口）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI）、`probe*`（`--probe` 自动化探针：离屏像素、布局重算、真实窗口重摆） |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理；拆分出 `tray_menu.rs`（菜单/命令分发）、`tray_actions.rs`（进程操作与开机自启）、`tray_wnd.rs`（窗口过程） |
 | `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 20 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发）；未实现消费的开关在面板中禁用并在标题标注「未实现」 |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
