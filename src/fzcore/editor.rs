@@ -81,7 +81,7 @@ pub fn save_parameters() -> Result<(), String> {
 /// 切换编辑器：已在运行则结束它，否则写参数并拉起。
 pub fn toggle() {
     if !platform::pids_by_name(EDITOR_EXE).is_empty() {
-        platform::kill_by_name(EDITOR_EXE);
+        platform::kill_in_dir(EDITOR_EXE, std::path::Path::new(&platform::exe_dir()));
         return;
     }
     if let Err(err) = save_parameters() {

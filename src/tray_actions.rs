@@ -47,7 +47,8 @@ impl Tray {
     }
 
     pub(super) fn stop_fz(&mut self) {
-        p::kill_by_name("FancyZonesCore");
+        let dir = p::exe_dir();
+        p::kill_in_dir("FancyZonesCore", std::path::Path::new(&dir));
         std::thread::sleep(std::time::Duration::from_millis(300));
     }
 
@@ -113,6 +114,21 @@ impl Tray {
                 self.added = false;
             }
             PostQuitMessage(0);
+        }
+    }
+
+    /// 销毁窗口时移除通知区图标并释放图标句柄（`Box<Tray>` 由调用方回收）。
+    pub(super) fn cleanup(&mut self) {
+        unsafe {
+            if self.added {
+                let nid = self.nid();
+                let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
+                self.added = false;
+            }
+            if !self.icon.0.is_null() {
+                let _ = DestroyIcon(self.icon);
+                self.icon = HICON::default();
+            }
         }
     }
 

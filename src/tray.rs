@@ -12,8 +12,8 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::icon;
 use crate::platform as p;
-use crate::{icon, ui};
 
 #[path = "tray_actions.rs"]
 mod tray_actions;
@@ -21,7 +21,7 @@ mod tray_actions;
 mod tray_menu;
 #[path = "tray_wnd.rs"]
 mod tray_wnd;
-use tray_wnd::tray_proc;
+use tray_wnd::{pump_messages, tray_proc};
 
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_OPEN_SETTINGS: usize = 2;
@@ -167,11 +167,12 @@ pub fn run(open_settings: bool) {
 
         let raw = Box::into_raw(tray);
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw as isize);
-        let state = &mut *raw;
-
-        state.add_icon();
-        state.ensure_autostart();
-        state.start_fz();
+        {
+            let state = &mut *raw;
+            state.add_icon();
+            state.ensure_autostart();
+            state.start_fz();
+        }
 
         // 更新交互通过隐藏的托盘窗口收发消息；启动后清理上次更新残留的临时目录
         crate::update_ui::set_host(hwnd);
@@ -184,12 +185,6 @@ pub fn run(open_settings: bool) {
             SetTimer(Some(hwnd), TIMER_OPEN_SETTINGS, 250, None);
         }
 
-        let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
-            if !ui::dispatch_dialog_message(&mut msg) {
-                let _ = TranslateMessage(&msg);
-                DispatchMessageW(&msg);
-            }
-        }
+        pump_messages(hwnd);
     }
 }

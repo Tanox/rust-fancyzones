@@ -93,3 +93,18 @@ pub(super) fn leave_snapping(session: &mut DragSession, hwnd: HWND) {
     window::set_drag_transparency(hwnd, false);
     overlay::hide_all();
 }
+
+/// 若当前拖拽会话属于该窗口则清除，返回是否清除了会话。
+pub(super) fn clear_session(hwnd_raw: isize) -> bool {
+    let mut guard = super::drag().lock().unwrap_or_else(|e| e.into_inner());
+    let matched = matches!(guard.as_ref(), Some(s) if s.hwnd == hwnd_raw);
+    if matched {
+        *guard = None;
+    }
+    matched
+}
+
+/// 无条件清空拖拽会话。
+pub(super) fn reset_session() {
+    *super::drag().lock().unwrap_or_else(|e| e.into_inner()) = None;
+}

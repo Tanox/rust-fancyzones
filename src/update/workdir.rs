@@ -25,8 +25,9 @@ pub fn ensure_workdir(dir: &std::path::Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// 启动后延迟清理旧的更新临时目录（等更新助手进程退出并释放自身文件）。
-/// 目前仅 Windows 托盘启动时调用，非 Windows 平台保留共享实现避免死代码告警。
+/// 启动后延迟清理过期的更新临时目录（等更新助手退出并释放自身文件）。
+/// 只清理超过 24 小时的旧目录，避免删掉并发更新正在使用的工作目录；
+/// 目前仅 Windows 托盘启动时调用，非 Windows 保留共享实现避免死代码告警。
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn cleanup_temp_later() {
     std::thread::spawn(|| {
@@ -36,10 +37,21 @@ pub fn cleanup_temp_later() {
         let Ok(entries) = std::fs::read_dir(&root) else {
             return;
         };
+        let now = std::time::SystemTime::now();
         for entry in entries.flatten() {
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if name.starts_with("work-") && !name.starts_with(&own_prefix) {
+            if !name.starts_with("work-") || name.starts_with(&own_prefix) {
+                continue;
+            }
+            let expired = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| now.duration_since(t).ok())
+                .map(|age| age >= std::time::Duration::from_secs(24 * 60 * 60))
+                .unwrap_or(false);
+            if expired {
                 let _ = std::fs::remove_dir_all(entry.path());
             }
         }

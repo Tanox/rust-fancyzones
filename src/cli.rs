@@ -1,7 +1,7 @@
 //! 命令行模式：脚本化查看/修改设置、列出布局。
 
 use crate::hotkey::Hotkey;
-use crate::keycode::parse_key_token;
+use crate::keycode::parse_hotkey_spec;
 use crate::layouts;
 use crate::platform::out;
 use crate::store::{self, Store};
@@ -76,6 +76,10 @@ pub fn run(args: &[String]) -> bool {
                 out(&format!("{msg}\n"));
                 continue;
             }
+            if let Err(msg) = crate::settings_keys::validate_set_value(&key, &raw) {
+                out(&format!("{msg}\n"));
+                continue;
+            }
 
             if key.ends_with("Color") {
                 store.set_string(&key, &raw);
@@ -96,7 +100,10 @@ pub fn run(args: &[String]) -> bool {
         return true;
     }
 
-    if let Some(arg) = args.iter().position(|a| a.starts_with("--sethotkey")) {
+    let sethotkey = args
+        .iter()
+        .position(|a| a == "--sethotkey" || a.starts_with("--sethotkey="));
+    if let Some(arg) = sethotkey {
         let arg_text = &args[arg];
         let value = if let Some(idx) = arg_text.find('=') {
             arg_text[idx + 1..].to_string()
@@ -109,21 +116,13 @@ pub fn run(args: &[String]) -> bool {
             return true;
         }
 
-        let mut hotkey = Hotkey::default();
-        for token in value.split('+').filter(|t| !t.is_empty()) {
-            match token.trim().to_ascii_lowercase().as_str() {
-                "win" => hotkey.win = true,
-                "ctrl" => hotkey.ctrl = true,
-                "alt" => hotkey.alt = true,
-                "shift" => hotkey.shift = true,
-                other => hotkey.code = parse_key_token(other),
+        let hotkey = match parse_hotkey_spec(&value) {
+            Ok(hotkey) => hotkey,
+            Err(err) => {
+                out(&format!("{err}，示例：--sethotkey win+shift+`\n"));
+                return true;
             }
-        }
-
-        if hotkey.code == 0 {
-            out("无法识别按键，示例：--sethotkey win+shift+`\n");
-            return true;
-        }
+        };
 
         #[cfg(windows)]
         if let Err(conflict) = check_editor_hotkey(&store, &hotkey) {

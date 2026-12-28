@@ -28,8 +28,8 @@ pub fn current_monitors() -> Vec<Monitor> {
             }
             let number = device
                 .get("monitor-number")
-                .and_then(|v| v.as_i64())
-                .unwrap_or(0) as i32;
+                .and_then(crate::store::value_to_int)
+                .unwrap_or(0);
             if number == monitor.number && same_number.is_none() {
                 same_number = Some(device);
             }

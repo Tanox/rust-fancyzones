@@ -39,19 +39,6 @@ pub fn pids_by_name(name: &str) -> Vec<u32> {
     pids
 }
 
-pub fn kill_by_name(name: &str) {
-    for pid in pids_by_name(name) {
-        unsafe {
-            let access = PROCESS_ACCESS_RIGHTS(PROCESS_TERMINATE.0 | SYNCHRONIZE.0);
-            if let Ok(handle) = OpenProcess(access, false, pid) {
-                let _ = TerminateProcess(handle, 1);
-                let _ = WaitForSingleObject(handle, 3000);
-                let _ = CloseHandle(handle);
-            }
-        }
-    }
-}
-
 /// 只结束可执行文件位于 `dir` 内的同名进程（避免全局强杀误伤其它目录的实例）。
 pub fn kill_in_dir(name: &str, dir: &std::path::Path) {
     let target = canonical_clean(dir);

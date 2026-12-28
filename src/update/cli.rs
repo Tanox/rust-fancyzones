@@ -1,5 +1,5 @@
-//! 更新相关命令行：`--check-update` / `--update`（Windows 另含更新助手
-//! `--apply-update`，由 `install_win` 在退出后调用）。
+//! 更新相关命令行：`--check-update` / `--update`（Windows 更新助手
+//! `--apply-update` 由 `entry` 在单实例检查前直接分发）。
 
 use std::path::PathBuf;
 
@@ -9,12 +9,6 @@ use super::{CheckResult, Stage, Version, CANCELLED};
 
 pub fn run(args: &[String]) -> bool {
     let has = |flag: &str| args.iter().any(|a| a == flag);
-
-    #[cfg(windows)]
-    if has("--apply-update") {
-        let code = super::install_win::helper_main(args);
-        std::process::exit(code);
-    }
 
     if has("--check-update") {
         match super::check() {

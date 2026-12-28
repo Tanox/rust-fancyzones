@@ -18,7 +18,7 @@ pub struct Assignment {
 pub struct CoreState {
     pub settings: Settings,
     pub applied: Vec<AppliedEntry>,
-    /// `layout-hotkeys.json`：`key`（VK 码）→ 布局 uuid。
+    /// `layout-hotkeys.json`：`key`（数字 0–9，非 VK 码）→ 布局 uuid。
     pub layout_hotkeys: Vec<(i32, String)>,
     /// 已吸附窗口（窗口句柄 → 所在显示器与分区）。
     pub snapped: HashMap<isize, Assignment>,

@@ -10,6 +10,25 @@ use crate::{i18n, ui};
 
 use super::{Tray, TASKBAR_CREATED, TIMER_AUTO_UPDATE, TIMER_OPEN_SETTINGS, WM_TRAY};
 
+/// 托盘消息循环：模态对话框消息优先分派，循环结束后销毁窗口触发 `WM_DESTROY` 清理。
+pub(super) unsafe fn pump_messages(hwnd: HWND) {
+    let mut msg = MSG::default();
+    loop {
+        let ret = GetMessageW(&mut msg, None, 0, 0).0;
+        if ret == 0 {
+            break;
+        }
+        if ret == -1 {
+            break;
+        }
+        if !ui::dispatch_dialog_message(&mut msg) {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+    let _ = DestroyWindow(hwnd);
+}
+
 pub(super) unsafe extern "system" fn tray_proc(
     hwnd: HWND,
     msg: u32,
@@ -17,6 +36,12 @@ pub(super) unsafe extern "system" fn tray_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Tray;
+    if msg == WM_DESTROY && !ptr.is_null() {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        let mut tray = Box::from_raw(ptr);
+        tray.cleanup();
+        return LRESULT(0);
+    }
 
     // 模态弹窗/菜单期间会重入派发消息，不得再构造 &mut Tray
     if crate::reentry::modal_active() || ptr.is_null() {

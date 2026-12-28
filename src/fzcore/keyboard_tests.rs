@@ -60,6 +60,8 @@ fn classify_quick_layout_requires_registered_digit() {
     let _guard = lock();
     reset_state(|_, hotkeys| hotkeys.push((1, "layout-uuid".into())));
     assert_eq!(classify(0x31, MOD_WIN | MOD_CTRL | MOD_ALT), Some(true));
+    // 小键盘数字键与主键盘数字键等效
+    assert_eq!(classify(0x61, MOD_WIN | MOD_CTRL | MOD_ALT), Some(true));
     assert_eq!(classify(0x32, MOD_WIN | MOD_CTRL | MOD_ALT), None);
     assert_eq!(classify(0x31, 0), None);
 }

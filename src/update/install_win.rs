@@ -57,6 +57,7 @@ pub fn apply(_info: &UpdateInfo, extracted: &Path, workdir: &Path) -> Result<(),
         Ok(_) => Ok(()),
         Err(e) => {
             let _ = std::fs::remove_dir_all(&new_dir);
+            let _ = std::fs::remove_dir_all(&helper_dir);
             Err(format!("无法启动更新助手：{e}"))
         }
     }
@@ -115,9 +116,12 @@ pub fn helper_main(args: &[String]) -> i32 {
         return 4;
     }
     if std::fs::rename(&new_dir, &app_dir).is_err() {
-        let _ = std::fs::rename(&backup, &app_dir);
-        launch(&app_dir.join("FancyZonesTray.exe"), &app_dir);
-        return 5;
+        if std::fs::rename(&backup, &app_dir).is_ok() {
+            launch(&app_dir.join("FancyZonesTray.exe"), &app_dir);
+            return 5;
+        }
+        // 回滚也失败：保留 backup 与 new_dir 供排障，不再启动
+        return 7;
     }
 
     let exe = app_dir.join("FancyZonesTray.exe");
@@ -129,16 +133,34 @@ pub fn helper_main(args: &[String]) -> i32 {
         }
         Err(_) => {
             let failed = parent.join(format!(".FancyZonesTray-failed-{old_pid}"));
-            let _ = std::fs::rename(&app_dir, &failed);
-            let _ = std::fs::rename(&backup, &app_dir);
-            launch(&exe, &app_dir);
-            let _ = std::fs::remove_dir_all(&failed);
-            6
+            // 回滚失败时保留失败现场（failed / backup），供排障
+            let restored = std::fs::rename(&app_dir, &failed).is_ok()
+                && std::fs::rename(&backup, &app_dir).is_ok();
+            if restored {
+                launch(&exe, &app_dir);
+                6
+            } else {
+                7
+            }
         }
     }
 }
 
 fn wait_pid_exit(pid: u32, timeout: Duration) {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+    };
+    let timeout_ms = timeout.as_millis().min(u32::MAX as u128) as u32;
+    unsafe {
+        // 用真实进程句柄等待退出，避免按进程名快照误判（快照失败/PID 复用）
+        if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+            let _ = WaitForSingleObject(handle, timeout_ms);
+            let _ = CloseHandle(handle);
+            return;
+        }
+    }
+    // 打不开句柄（权限不足或进程已退出）时回退轮询
     let start = Instant::now();
     while start.elapsed() < timeout {
         if !crate::platform::pids_by_name("FancyZonesTray").contains(&pid) {

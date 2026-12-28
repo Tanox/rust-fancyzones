@@ -98,7 +98,7 @@ pub fn zones_for(monitor: &MonitorGeom, layout: &AppliedLayout) -> Vec<PixelZone
     let w = monitor.work.width();
     let h = monitor.work.height();
     let mut zones = Vec::with_capacity(normalized.len());
-    for (index, zone) in normalized.iter().enumerate() {
+    for zone in normalized.iter() {
         let l = zone.left.clamp(0.0, 1.0);
         let t = zone.top.clamp(0.0, 1.0);
         let r = zone.right.clamp(0.0, 1.0);
@@ -114,11 +114,13 @@ pub fn zones_for(monitor: &MonitorGeom, layout: &AppliedLayout) -> Vec<PixelZone
             right -= if r >= 0.9999 { spacing } else { half };
             bottom -= if b >= 0.9999 { spacing } else { half };
         }
+        // 跳过退化分区（不让单个坏分区导致整个显示器没有分区）
         if right <= left || bottom <= top {
-            return Vec::new();
+            continue;
         }
+        let id = zones.len();
         zones.push(PixelZone {
-            id: index,
+            id,
             rect: RECT {
                 left: monitor.work.left + left,
                 top: monitor.work.top + top,

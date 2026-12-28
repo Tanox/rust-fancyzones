@@ -4,15 +4,18 @@
 
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
-use serde_json::{Map, Value};
 use std::fs;
+use std::io;
 use std::path::PathBuf;
 
 use crate::backend::ZoneRect;
 use crate::store;
 
+#[path = "format.rs"]
+mod format;
+pub use format::{parse_list, serialize_list};
+
 const FILE_NAME: &str = "macos-layouts.json";
-const ARRAY_NAME: &str = "applied-layouts";
 
 /// 一条显示器布局绑定。
 #[derive(Clone, Debug)]
@@ -32,55 +35,81 @@ fn backup_file() -> PathBuf {
     store::backup_path(&file())
 }
 
-/// 读取全部绑定；文件缺失或损坏时返回空列表（损坏时尝试 `.bak`）。
+/// 读取全部绑定；主文件损坏时优先从 `.bak` 恢复并走校验写层，双损坏返回空列表。
 pub fn load_all() -> Vec<Assignment> {
+    try_load_all().unwrap_or_default()
+}
+
+/// 读取全部绑定；主文件损坏且无有效备份时返回错误（供写入前拒绝覆盖）。
+fn try_load_all() -> Result<Vec<Assignment>, String> {
     let file = file();
-    let Ok(raw) = fs::read_to_string(&file) else {
-        return Vec::new();
-    };
-    if let Some(list) = parse_list(&raw) {
-        return list;
+    match fs::read_to_string(&file) {
+        Ok(raw) => match parse_list(&raw) {
+            Some(list) => Ok(list),
+            None => recover_from_backup(&file, "macos-layouts.json 解析失败"),
+        },
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(err) => Err(format!("读取 {FILE_NAME} 失败：{err}")),
     }
+}
+
+/// 从 `.bak` 恢复完整列表：备份必须能严格解析，写回统一走 `store::replace_verified`。
+fn recover_from_backup(file: &std::path::Path, reason: &str) -> Result<Vec<Assignment>, String> {
     let bak = backup_file();
-    if let Ok(text) = fs::read_to_string(&bak) {
-        if let Some(list) = parse_list(&text) {
-            let _ = fs::copy(&bak, &file);
-            return list;
-        }
-    }
-    Vec::new()
+    let text = fs::read_to_string(&bak)
+        .map_err(|_| format!("{reason}，且没有可用的备份：{}", bak.display()))?;
+    let list = parse_list(&text).ok_or_else(|| format!("{reason}，备份也解析失败"))?;
+    store::replace_verified(file, &text).map_err(|e| format!("从备份恢复失败：{e}"))?;
+    Ok(list)
 }
 
 /// 把绑定写入配置目录；同显示器已有条目则替换，其余保留。
+/// 现有文件损坏且无法从备份恢复时拒绝整表覆盖，避免静默丢失其它显示器绑定。
 pub fn assign(assignment: &Assignment) -> Result<(), String> {
     let dir = store::config_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("创建配置目录失败：{e}"))?;
     let file = file();
-    let bak = backup_file();
-    let mut list = load_all();
+    let mut list = try_load_all().map_err(|e| format!("拒绝覆盖现有绑定：{e}"))?;
     upsert(&mut list, assignment.clone());
     let json = serialize_list(&list);
     store::write_verified(&file, &json).map_err(|e| format!("写入 {FILE_NAME} 失败：{e}"))?;
 
-    let verify = fs::read_to_string(&file)
-        .ok()
-        .and_then(|text| parse_list(&text))
+    let saved = fs::read_to_string(&file).ok().and_then(|t| parse_list(&t));
+    let verified = saved
+        .as_ref()
         .map(|saved| {
-            saved
-                .iter()
-                .any(|item| item.display_id == assignment.display_id)
+            saved.len() == list.len()
+                && saved.iter().any(|item| assignments_equal(item, assignment))
         })
         .unwrap_or(false);
-    if verify {
-        Ok(())
-    } else {
-        if bak.exists() {
-            let _ = fs::copy(&bak, &file);
-        } else {
-            let _ = fs::remove_file(&file);
-        }
-        Err("写入后校验失败，已从备份恢复".into())
+    if verified {
+        return Ok(());
     }
+    // 回滚：备份文本先严格校验，再走校验写层；没有有效备份时删除损坏文件
+    let restored = fs::read_to_string(backup_file())
+        .ok()
+        .filter(|text| parse_list(text).is_some())
+        .map(|text| store::replace_verified(&file, &text).is_ok())
+        .unwrap_or(false);
+    if !restored {
+        let _ = fs::remove_file(&file);
+    }
+    Err("写入后校验失败，已从备份恢复".into())
+}
+
+fn assignments_equal(a: &Assignment, b: &Assignment) -> bool {
+    let same_zone = |x: &ZoneRect, y: &ZoneRect| {
+        (x.left - y.left).abs() < 1e-4
+            && (x.top - y.top).abs() < 1e-4
+            && (x.right - y.right).abs() < 1e-4
+            && (x.bottom - y.bottom).abs() < 1e-4
+    };
+    a.display_id == b.display_id
+        && a.display_name == b.display_name
+        && a.layout_uuid == b.layout_uuid
+        && a.layout_name == b.layout_name
+        && a.zones.len() == b.zones.len()
+        && a.zones.iter().zip(&b.zones).all(|(x, y)| same_zone(x, y))
 }
 
 /// 查询某显示器当前绑定的布局。
@@ -98,90 +127,6 @@ pub fn upsert(list: &mut Vec<Assignment>, assignment: Assignment) {
         Some(existing) => *existing = assignment,
         None => list.push(assignment),
     }
-}
-
-pub fn parse_list(raw: &str) -> Option<Vec<Assignment>> {
-    let root: Value = serde_json::from_str(raw).ok()?;
-    let items = root.get(ARRAY_NAME)?.as_array()?;
-    Some(items.iter().filter_map(parse_entry).collect())
-}
-
-fn parse_entry(node: &Value) -> Option<Assignment> {
-    let display_id = node.get("display-id")?.as_str()?.to_string();
-    let zones = node
-        .get("zones")?
-        .as_array()?
-        .iter()
-        .filter_map(parse_zone)
-        .collect();
-    Some(Assignment {
-        display_id,
-        display_name: node
-            .get("display-name")
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_string(),
-        layout_uuid: node
-            .get("layout-uuid")
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_string(),
-        layout_name: node
-            .get("layout-name")
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_string(),
-        zones,
-    })
-}
-
-fn parse_zone(node: &Value) -> Option<ZoneRect> {
-    let num = |key: &str| node.get(key).and_then(|v| v.as_f64()).map(|v| v as f32);
-    Some(ZoneRect {
-        left: num("left")?,
-        top: num("top")?,
-        right: num("right")?,
-        bottom: num("bottom")?,
-    })
-}
-
-pub fn serialize_list(list: &[Assignment]) -> String {
-    let entries: Vec<Value> = list
-        .iter()
-        .map(|item| {
-            let zones: Vec<Value> = item
-                .zones
-                .iter()
-                .map(|zone| {
-                    let mut obj = Map::new();
-                    obj.insert("left".into(), Value::from(zone.left));
-                    obj.insert("top".into(), Value::from(zone.top));
-                    obj.insert("right".into(), Value::from(zone.right));
-                    obj.insert("bottom".into(), Value::from(zone.bottom));
-                    Value::Object(obj)
-                })
-                .collect();
-            let mut obj = Map::new();
-            obj.insert("display-id".into(), Value::String(item.display_id.clone()));
-            obj.insert(
-                "display-name".into(),
-                Value::String(item.display_name.clone()),
-            );
-            obj.insert(
-                "layout-uuid".into(),
-                Value::String(item.layout_uuid.clone()),
-            );
-            obj.insert(
-                "layout-name".into(),
-                Value::String(item.layout_name.clone()),
-            );
-            obj.insert("zones".into(), Value::Array(zones));
-            Value::Object(obj)
-        })
-        .collect();
-    let mut root = Map::new();
-    root.insert(ARRAY_NAME.into(), Value::Array(entries));
-    serde_json::to_string_pretty(&Value::Object(root)).unwrap_or_else(|_| "{}".to_string())
 }
 
 #[cfg(test)]

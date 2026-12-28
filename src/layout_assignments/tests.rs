@@ -61,6 +61,20 @@ fn bad_input_is_rejected_gracefully() {
     assert!(parse_list("not json").is_none());
     assert!(parse_list("{}").is_none());
     assert!(parse_list("{\"applied-layouts\":\"x\"}").is_none());
-    let parsed = parse_list("{\"applied-layouts\":[{\"zones\":[]}]}").unwrap();
+    // 严格解析：缺字段的条目视为损坏，避免静默丢失绑定
+    assert!(parse_list("{\"applied-layouts\":[{\"zones\":[]}]}").is_none());
+    let parsed = parse_list("{\"applied-layouts\":[]}").unwrap();
     assert!(parsed.is_empty());
+}
+
+#[test]
+fn strict_parse_rejects_partial_entry() {
+    let list = vec![sample("display-1", "A"), sample("display-2", "B")];
+    let json = serialize_list(&list);
+    let broken = json.replacen(
+        "\"display-id\": \"display-2\"",
+        "\"display-id-bad\": \"x\"",
+        1,
+    );
+    assert!(parse_list(&broken).is_none());
 }

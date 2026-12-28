@@ -126,13 +126,14 @@ fn grid_zone_count(map: Option<&Value>) -> i32 {
             if let Some(cells) = row.as_array() {
                 for cell in cells {
                     if let Some(value) = cell.as_i64() {
-                        high = high.max(value as i32);
+                        let parsed = i32::try_from(value).unwrap_or(i32::MAX - 1);
+                        high = high.max(parsed);
                     }
                 }
             }
         }
     }
-    high + 1
+    high.saturating_add(1)
 }
 
 fn applied_for(applied: &[(String, Vec<String>)], uuid: &str) -> (usize, String) {

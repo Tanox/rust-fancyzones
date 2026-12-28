@@ -37,6 +37,16 @@ fn windows_entry(args: &[String]) {
         if cli::run(args) {
             return;
         }
+        // 未知 `--` 参数不得静默拉起托盘 GUI
+        if let Some(bad) = args
+            .iter()
+            .find(|a| a.starts_with("--") && *a != "--settings")
+        {
+            platform::out(&format!(
+                "未知参数: {bad}\n支持：--get / --set / --sethotkey / --layouts / --monitors / --apply-layout / --restore-applied / --path / --check-update / --update / --settings\n"
+            ));
+            return;
+        }
     }
 
     unsafe {

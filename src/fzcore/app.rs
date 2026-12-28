@@ -125,7 +125,15 @@ pub fn run(args: &[String]) -> i32 {
         ));
 
         let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+        loop {
+            let ret = GetMessageW(&mut msg, None, 0, 0).0;
+            if ret == 0 {
+                break;
+            }
+            if ret == -1 {
+                log("消息循环异常退出");
+                break;
+            }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

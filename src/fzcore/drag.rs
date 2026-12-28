@@ -156,15 +156,23 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                     s.snapped.insert(hwnd_raw, assignment);
                 });
             }
+        } else if !maximized {
+            // 落在分区外：清除吸附记录，按 restore_size 恢复原始尺寸
+            state::with(|s| {
+                s.snapped.remove(&hwnd_raw);
+            });
+            if restore_size && session.had_saved {
+                window::restore_window_size(hwnd);
+            }
         }
         window::set_drag_transparency(hwnd, false);
     } else {
         window::set_drag_transparency(hwnd, false);
+        state::with(|s| {
+            s.snapped.remove(&hwnd_raw);
+        });
         if restore_size && session.had_saved && !unsafe { IsZoomed(hwnd).as_bool() } {
             window::restore_window_size(hwnd);
-            state::with(|s| {
-                s.snapped.remove(&hwnd_raw);
-            });
         }
     }
     overlay::hide_all();
@@ -177,15 +185,7 @@ pub fn on_destroy(hwnd_raw: isize) {
     state::with(|s| {
         s.snapped.remove(&hwnd_raw);
     });
-    let cleared = {
-        let mut guard = drag().lock().unwrap_or_else(|e| e.into_inner());
-        let matches = matches!(guard.as_ref(), Some(s) if s.hwnd == hwnd_raw);
-        if matches {
-            *guard = None;
-        }
-        matches
-    };
-    if cleared {
+    if drag_snap::clear_session(hwnd_raw) {
         DRAG_ACTIVE.store(false, Ordering::Release);
         overlay::hide_all();
     }
@@ -193,6 +193,7 @@ pub fn on_destroy(hwnd_raw: isize) {
 
 /// 关闭本体时清理拖拽状态。
 pub fn reset() {
-    set_session(None);
+    drag_snap::reset_session();
+    DRAG_ACTIVE.store(false, Ordering::Release);
     overlay::hide_all();
 }

@@ -14,9 +14,18 @@ pub(super) fn matches(hk: &Hotkey, vk: u32, mods: u32) -> bool {
         && hk.shift == (mods & MOD_SHIFT != 0)
 }
 
+/// 主键盘/小键盘数字键映射为 0–9（与 PowerToys `layout-hotkeys.json` 的 `key` 口径一致）。
+pub(super) fn quick_digit(vk: u32) -> Option<i32> {
+    match vk {
+        0x30..=0x39 => Some((vk - 0x30) as i32),
+        0x60..=0x69 => Some((vk - 0x60) as i32),
+        _ => None,
+    }
+}
+
 pub(super) fn is_quick_layout(vk: u32, mods: u32) -> bool {
     mods & (MOD_WIN | MOD_CTRL | MOD_ALT) == MOD_WIN | MOD_CTRL | MOD_ALT
-        && (0x30..=0x39).contains(&vk)
+        && quick_digit(vk).is_some()
 }
 
 pub(super) fn is_snap_chord(vk: u32, mods: u32, move_based_on_position: bool) -> bool {
@@ -46,11 +55,11 @@ pub(super) fn classify(vk: u32, mods: u32) -> Option<bool> {
     {
         return Some(true);
     }
-    if settings.quick_layout_switch
-        && is_quick_layout(vk, mods)
-        && hotkeys.iter().any(|(key, _)| *key == (vk - 0x30) as i32)
-    {
-        return Some(true);
+    if settings.quick_layout_switch && is_quick_layout(vk, mods) {
+        let digit = quick_digit(vk).unwrap_or(-1);
+        if hotkeys.iter().any(|(key, _)| *key == digit) {
+            return Some(true);
+        }
     }
     if settings.override_snap_hotkeys
         && !drag::is_active()

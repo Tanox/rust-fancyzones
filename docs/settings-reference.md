@@ -1,6 +1,6 @@
 # 设置项对照表
 
-全部来自 `FancyZonesLib/Settings.h`（结构体里的初值就是默认值）。v2.0.16（T-5）后下表中所有设置项均已接入设置面板（开关 / 取色器 / 整数输入，保存时按范围 clamp）。写盘格式：
+全部来自 `FancyZonesLib/Settings.h`（结构体里的初值就是默认值）。v2.0.16（T-5）后下表中所有设置项均已接入设置面板（开关 / 取色器 / 整数输入，保存时按范围 clamp）；标注「未实现」的键本体尚未消费，面板已禁用并追加「未实现」后缀，避免误以为生效。写盘格式：
 
 ```json
 {
@@ -22,7 +22,7 @@
 | `fancyzones_overrideSnapHotkeys` | 接管 Win+方向键 | bool | false | ✅ |
 | `fancyzones_makeDraggedWindowTransparent` | 拖动时窗口半透明 | bool | true | ✅ |
 | `fancyzones_allowChildWindowSnap` | 子窗口也能吸附 | bool | false | ✅ |
-| `fancyzones_disableRoundCornersOnSnap` | 吸附后取消圆角 | bool | false | ✅ |
+| `fancyzones_disableRoundCornersOnSnap` | 吸附后取消圆角 | bool | false | ⚠️ 未实现（面板已禁用）|
 
 ## 窗口行为
 
@@ -30,8 +30,8 @@
 |---|---|---|---|---|
 | `fancyzones_zoneSetChange_moveWindows` | 换布局后重排窗口 | bool | false | ✅ |
 | `fancyzones_displayOrWorkAreaChange_moveWindows` | 分辨率/工作区变化后重排 | bool | true | ✅ |
-| `fancyzones_appLastZone_moveWindows` | 新窗口回到上次分区 | bool | false | ✅ |
-| `fancyzones_openWindowOnActiveMonitor` | 新窗口开在活动显示器 | bool | false | ✅ |
+| `fancyzones_appLastZone_moveWindows` | 新窗口回到上次分区 | bool | false | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_openWindowOnActiveMonitor` | 新窗口开在活动显示器 | bool | false | ⚠️ 未实现（面板已禁用）|
 | `fancyzones_restoreSize` | 移动时恢复窗口原大小 | bool | false | ✅ |
 | `fancyzones_moveWindowAcrossMonitors` | 跨显示器移动窗口 | bool | false | ✅ |
 | `fancyzones_span_zones_across_monitors` | 分区横跨多显示器 | bool | false | ✅ |
@@ -43,7 +43,7 @@
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
 | `fancyzones_quickLayoutSwitch` | 快速切换布局 | bool | true | ✅ |
-| `fancyzones_flashZonesOnQuickSwitch` | 切换时闪现分区 | bool | true | ✅ |
+| `fancyzones_flashZonesOnQuickSwitch` | 切换时闪现分区 | bool | true | ⚠️ 未实现（面板已禁用）|
 | `fancyzones_mouseWheelLayoutSwitch` | 滚轮切换布局 | bool | false | ✅ |
 | `fancyzones_windowSwitching` | 分区编号跳转窗口 | bool | true | ✅ |
 | `fancyzones_monitorRotation` | 显示器旋转热键 | bool | false | ✅ |
@@ -64,13 +64,13 @@
 
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
-| `fancyzones_layoutNameLabelEnabled` | 切换时显示布局名 | bool | true | ✅ |
-| `fancyzones_layoutNameLabelPlacement` | 位置 0–6（左上→右下，1=顶部居中） | int | 1 | ✅ |
-| `fancyzones_layoutNameLabelTextColor` | 文字色 | string | `#FFFFFF` | ✅ |
-| `fancyzones_layoutNameLabelBackgroundColor` | 背景色 | string | `#262626` | ✅ |
-| `fancyzones_layoutNameLabelFontSize` | 字号 | int | 36 | ✅ |
-| `fancyzones_layoutNameLabelPadding` | 内边距 | int | 12 | ✅ |
-| `fancyzones_layoutNameLabelDuration` | 显示时长（ms） | int | 1500 | ✅ |
+| `fancyzones_layoutNameLabelEnabled` | 切换时显示布局名 | bool | true | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_layoutNameLabelPlacement` | 位置 0–6（左上→右下，1=顶部居中） | int | 1 | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_layoutNameLabelTextColor` | 文字色 | string | `#FFFFFF` | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_layoutNameLabelBackgroundColor` | 背景色 | string | `#262626` | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_layoutNameLabelFontSize` | 字号 | int | 36 | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_layoutNameLabelPadding` | 内边距 | int | 12 | ⚠️ 未实现（面板已禁用）|
+| `fancyzones_layoutNameLabelDuration` | 显示时长（ms） | int | 1500 | ⚠️ 未实现（面板已禁用）|
 
 ## 热键（对象结构）
 

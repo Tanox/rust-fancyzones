@@ -90,7 +90,10 @@ pub(super) fn validate_extracted(root: &Path) -> Result<(), String> {
                 if count > MAX_ARCHIVE_ENTRIES {
                     return Err(format!("解压条目数超过上限（{MAX_ARCHIVE_ENTRIES}）"));
                 }
-                let len = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                let len = entry
+                    .metadata()
+                    .map_err(|e| format!("读取解压条目大小失败：{e}"))?
+                    .len();
                 total = total.saturating_add(len);
                 if total > MAX_EXTRACTED_BYTES {
                     return Err("解压后体积超过上限".into());

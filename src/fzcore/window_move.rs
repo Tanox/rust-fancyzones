@@ -1,8 +1,6 @@
 //! 窗口移动与拖拽外观：DWM 边框修正后的位置设置、吸附、恢复尺寸与透明效果。
 
-use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
@@ -55,7 +53,7 @@ pub fn adjust_rect_for_window(hwnd: HWND, target: RECT) -> RECT {
     out
 }
 
-/// 用 `SetWindowPlacement` 把窗口移动到目标矩形（最大化窗口先恢复再移动）。
+/// 把窗口移动到目标矩形（不激活、不改 Z 序；最大化/最小化窗口先恢复再移动）。
 pub fn move_window_to(hwnd: HWND, target: RECT) {
     unsafe {
         let mut wp = WINDOWPLACEMENT {
@@ -63,10 +61,25 @@ pub fn move_window_to(hwnd: HWND, target: RECT) {
             ..Default::default()
         };
         let _ = GetWindowPlacement(hwnd, &mut wp);
+        let minimized = wp.showCmd == SW_SHOWMINIMIZED.0 as u32;
         let maximized = wp.showCmd == SW_SHOWMAXIMIZED.0 as u32;
-        if wp.showCmd == SW_SHOWMINIMIZED.0 as u32 {
+        if !minimized && !maximized {
+            let flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOCOPYBITS;
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                target.left,
+                target.top,
+                target.right - target.left,
+                target.bottom - target.top,
+                flags,
+            );
+            return;
+        }
+        if minimized {
             wp.showCmd = SW_RESTORE.0 as u32;
-        } else if maximized {
+        }
+        if maximized {
             wp.flags &= !WPF_RESTORETOMAXIMIZED;
             wp.showCmd = SW_RESTORE.0 as u32;
         }
@@ -76,8 +89,20 @@ pub fn move_window_to(hwnd: HWND, target: RECT) {
         wp.rcNormalPosition = target;
         wp.flags |= WPF_ASYNCWINDOWPLACEMENT;
         let _ = SetWindowPlacement(hwnd, &wp);
-        if maximized {
+        if maximized && IsWindowVisible(hwnd).as_bool() {
+            // 同步设置新位置后再最大化，避免两次异步放置竞态
+            let flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                target.left,
+                target.top,
+                target.right - target.left,
+                target.bottom - target.top,
+                flags,
+            );
             wp.showCmd = SW_SHOWMAXIMIZED.0 as u32;
+            wp.flags &= !WPF_ASYNCWINDOWPLACEMENT;
             let _ = SetWindowPlacement(hwnd, &wp);
         }
     }
@@ -103,88 +128,13 @@ pub fn snap_to_zones(hwnd: HWND, zones: &[PixelZone], ids: &[usize]) -> Option<R
     Some(adjusted)
 }
 
-static RESTORE_SIZES: OnceLock<Mutex<HashMap<isize, (i32, i32)>>> = OnceLock::new();
-
-fn restore_map() -> &'static Mutex<HashMap<isize, (i32, i32)>> {
-    RESTORE_SIZES.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// 吸附前记录窗口原始尺寸（每窗口只在首次吸附时记录）。
-pub fn save_window_size(hwnd: HWND) {
-    let mut map = restore_map().lock().unwrap_or_else(|e| e.into_inner());
-    map.entry(hwnd.0 as isize).or_insert_with(|| {
-        let r = window_rect(hwnd);
-        (r.right - r.left, r.bottom - r.top)
-    });
-}
-
-pub fn has_saved_size(hwnd: HWND) -> bool {
-    let map = restore_map().lock().unwrap_or_else(|e| e.into_inner());
-    map.contains_key(&(hwnd.0 as isize))
-}
-
-/// 按记录恢复窗口尺寸（保持当前位置不变），并清除记录。
-pub fn restore_window_size(hwnd: HWND) {
-    let saved = {
-        let mut map = restore_map().lock().unwrap_or_else(|e| e.into_inner());
-        map.remove(&(hwnd.0 as isize))
-    };
-    if let Some((w, h)) = saved {
-        let r = window_rect(hwnd);
-        move_window_to(
-            hwnd,
-            RECT {
-                left: r.left,
-                top: r.top,
-                right: r.left + w,
-                bottom: r.top + h,
-            },
-        );
-    }
-}
-
-/// 拖拽透明：进入吸附模式时把被拖窗口变成半透明，退出时还原原始扩展样式。
-pub fn set_drag_transparency(hwnd: HWND, enable: bool) {
-    unsafe {
-        if enable {
-            let key = hwnd.0 as isize;
-            let mut map = transparency_map().lock().unwrap_or_else(|e| e.into_inner());
-            if map.contains_key(&key) {
-                return;
-            }
-            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            map.insert(key, ex);
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED.0 as isize);
-            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 128, LWA_ALPHA);
-        } else {
-            let saved = {
-                let mut map = transparency_map().lock().unwrap_or_else(|e| e.into_inner());
-                map.remove(&(hwnd.0 as isize))
-            };
-            if let Some(ex) = saved {
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
-            }
-        }
-    }
-}
-
-static TRANSPARENCY: OnceLock<Mutex<HashMap<isize, isize>>> = OnceLock::new();
-
-fn transparency_map() -> &'static Mutex<HashMap<isize, isize>> {
-    TRANSPARENCY.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-/// 窗口销毁时清除它的尺寸与透明记录（句柄可能被系统复用，留着会污染新窗口）。
-pub fn forget_window(hwnd_raw: isize) {
-    restore_map()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .remove(&hwnd_raw);
-    transparency_map()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .remove(&hwnd_raw);
-}
+#[path = "window_state.rs"]
+mod window_state;
+#[cfg(test)]
+use window_state::transparency_map;
+pub use window_state::{
+    forget_window, has_saved_size, restore_window_size, save_window_size, set_drag_transparency,
+};
 
 #[cfg(test)]
 #[path = "window_move_tests.rs"]
