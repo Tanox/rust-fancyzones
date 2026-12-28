@@ -77,6 +77,7 @@ pub fn run(args: &[String]) -> i32 {
         };
 
         set_main_thread();
+        super::flash::set_host(hwnd);
         if let Some(pid) = parent_pid(args) {
             watch_parent(pid);
         }

@@ -144,6 +144,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             }
             LRESULT(0)
         }
+        // 布局切换后的分区闪现到点：收起覆盖层
+        WM_TIMER if wparam.0 == crate::fzcore::flash::TIMER_FLASH => {
+            crate::fzcore::flash::on_timer();
+            LRESULT(0)
+        }
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
         WM_DISPLAYCHANGE => {
             log("显示配置已变更");

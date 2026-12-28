@@ -9,6 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::applied::apply_layout;
 use crate::layouts::list_views;
 
+use super::flash;
 use super::layout_label;
 use super::monitor::{self, MonitorGeom};
 use super::state::{self, Assignment};
@@ -117,6 +118,10 @@ pub fn apply_layout_hotkey(uuid: &str) -> bool {
     // 布局切换后按设置显示布局名标签
     let settings = state::with(|s| s.settings.clone());
     layout_label::show(&view.name, &monitor, &settings);
+    // 快速切换布局时闪现新分区
+    if settings.flash_zones_on_quick_switch {
+        flash::show_zones(&settings);
+    }
     true
 }
 
