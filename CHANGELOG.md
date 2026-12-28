@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.63] - 2026-12-28
+
+### 修复（拆分超长源文件，恢复 200 行上限）
+
+- **`src\fzcore\commands.rs`（210 → 140 行）**：同分区窗口环形切换（`nextTab` / `prevTab`）抽到新文件 `src\fzcore\commands_cycle.rs`（80 行，含其单元测试），主文件只保留键盘吸附与布局切换命令。
+- **`src\fzcore\drag.rs`（208 → 155 行）**：拖拽过程中的覆盖层高亮更新抽到新文件 `src\fzcore\drag_move.rs`（60 行），主文件只保留拖拽会话生命周期。
+- **`src\fzcore\app_runtime.rs`（208 → 154 行）**：诊断日志写入抽到 `src\fzcore\app_log.rs`（32 行）、配置变化后重排已吸附窗口抽到 `src\fzcore\app_reapply.rs`（39 行）。
+- 起因是 T-32 四个批次的新增代码把上述三个文件推过了 200 行上限（`code-split-200` 规则）。本轮只做等价搬迁，外部行为与公开导出契约不变（`commands::cycle_windows`、`drag::on_location_change`、`app_runtime::log` / `reapply_snapped` 的调用方无需改动）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 93 passed（无新增用例，纯搬迁）。
+- `src\` 现有 167 个 `.rs` / 17,672 行，**无文件超过 200 行**（最大 `src\cli.rs` 197 行）。
+
 ## [2.0.62] - 2026-12-28
 
 ### 新增（T-32 批次 D：新窗口策略 2 项）
