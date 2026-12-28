@@ -35,6 +35,14 @@ pub(super) fn curl_protocol_args(allow_http: bool) -> [&'static str; 4] {
     }
 }
 
+/// 该 URL 是否允许明文 HTTP：转发到统一信任策略，Unix 的 curl 实现据此决定协议参数。
+/// 判定口径必须与 `validate_url` 一致（按 URL 判回环，而非全局布尔），否则会出现
+/// 「校验放行但 curl 拒绝」或反之的错配。
+#[cfg_attr(windows, allow(dead_code))]
+pub(super) fn http_allowed_for(url: &str) -> bool {
+    super::policy::http_allowed(url)
+}
+
 fn validate_url(url: &str) -> Result<(), String> {
     validate_url_with(url, super::policy::http_allowed(url))
 }

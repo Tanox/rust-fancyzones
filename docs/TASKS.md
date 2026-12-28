@@ -7,6 +7,8 @@
 
 （T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（见 `CHANGELOG.md` v2.0.44），仅剩覆盖层高亮目视确认与换分辨率/显示接口后复测待用户在真机确认，受阻项见下。）
 
+- **T-30 修复 Linux 平台编译失败导致 CI Release 全被跳过**（2026-12-28，v2.0.56，严重）：`cargo clippy --target x86_64-unknown-linux-gnu --all-targets -- -D warnings` 复现出 3 类错误，Linux CI 因此连续 5 次 `Check (ubuntu-latest)` 失败（Clippy 步骤）、`Release` 作业全被 `skipped`（运行 #47/#46/#45 等）。① **编译错误**：`src\update\http_unix.rs` 两处调用 `super::insecure_http_allowed()`，该函数**根本不存在**——策略函数实际是 `policy::http_allowed(url)`（按 URL 判回环），Unix 侧写成了无参布尔形式；Windows 侧不受影响，故问题只在 Linux/macOS 暴露。② **未用导入**：非 Windows 下 `src\cli.rs` 的 `use crate::hotkey::Hotkey` 未用（唯一使用者 `check_editor_hotkey` 是 `#[cfg(windows)]`）。③ **未用导入**：非 Windows 下 `src\store.rs` 再导出的 `value_to_int` 未用（唯一跨模块使用者 `src\layout_apply.rs` 是 Windows 专属模块）。修复：给 Unix curl 侧补 `policy::http_allowed(url)` 取值路径（按 URL 判定而非全局布尔，与 `http.rs::validate_url` 口径一致），两个未用导入按平台限定；验证：`cargo clippy --offline --locked --all-targets --target x86_64-unknown-linux-gnu -- -D warnings` 通过 + Windows 侧 fmt / clippy / test 全绿。
+
 ## 已完成
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。

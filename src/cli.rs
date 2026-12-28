@@ -1,5 +1,7 @@
 //! 命令行模式：脚本化查看/修改设置、列出布局。
 
+// Hotkey 仅用于 Windows 的编辑器热键冲突预检（check_editor_hotkey），其它平台不用。
+#[cfg(windows)]
 use crate::hotkey::Hotkey;
 use crate::keycode::parse_hotkey_spec;
 use crate::layouts;

@@ -9,7 +9,7 @@ use super::super::{CANCELLED, MAX_ARCHIVE_BYTES};
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 
 pub fn get_text(url: &str) -> Result<String, String> {
-    let proto = super::curl_protocol_args(super::insecure_http_allowed());
+    let proto = super::curl_protocol_args(super::http_allowed_for(url));
     let output = Command::new("curl")
         .args(proto)
         .args([
@@ -43,7 +43,7 @@ pub fn download(
     progress: &mut dyn FnMut(u64, u64) -> bool,
 ) -> Result<(), String> {
     let max_size = MAX_ARCHIVE_BYTES.to_string();
-    let proto = super::curl_protocol_args(super::insecure_http_allowed());
+    let proto = super::curl_protocol_args(super::http_allowed_for(url));
     let mut child = Command::new("curl")
         .args(proto)
         .args([
