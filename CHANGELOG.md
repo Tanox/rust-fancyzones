@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.62] - 2026-12-28
+
+### 新增（T-32 批次 D：新窗口策略 2 项）
+
+- **新增 `src\fzcore\new_window.rs`**：新窗口出现时按设置处理——`fancyzones_openWindowOnActiveMonitor` 开启时把窗口平移到活动显示器的工作区中心（保持尺寸），`fancyzones_appLastZone_moveWindows` 开启时把窗口吸附回上次聚焦过的分区并登记为已吸附。
+- **新增两个 WinEvent 钩子**：`EVENT_SYSTEM_FOREGROUND` 用于跟踪活动显示器与上次聚焦的分区（前台窗口本身在吸附记录中时，其分区即成为「上次分区」）；`EVENT_OBJECT_CREATE` 识别新建的顶层窗口。窗口创建事件通过 `PostMessage` 转交主窗口消息循环处理，避免在钩子回调里做窗口操作。
+- **状态扩展**：`CoreState` 增加 `last_zone` 记录最近聚焦过的分区；拖拽吸附与键盘吸附成功后同步更新该记录。
+- **面板全部启用**：移除 `fancyzones_appLastZone_moveWindows` 与 `fancyzones_openWindowOnActiveMonitor` 的「未实现」禁用标记；`ui_form_build.rs` 的「未实现」开关清单随之清空，标题不再追加「未实现」后缀，四种语言的 `unimplemented_suffix` 文案一并移除。**至此本体不再有未消费的设置键。**
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 通过；`cargo test --offline --locked` 93 passed（新增活动显示器初值 1 项）。
+
 ## [2.0.61] - 2026-12-28
 
 ### 新增（T-32 批次 C：吸附后取消圆角）
