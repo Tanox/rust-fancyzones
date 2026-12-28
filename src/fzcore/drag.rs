@@ -114,13 +114,18 @@ pub fn on_location_change(hwnd_raw: isize) {
     .unwrap_or_default();
     if highlight != session.highlighted {
         session.highlighted = highlight;
-        show_overlays(session, &monitor);
+        // 持锁期间只更新数据，释放锁后再做覆盖层 GDI 绘制与显示器枚举
+        let zones = session.zones.clone();
+        let highlighted = session.highlighted.clone();
+        let settings = session.settings.clone();
+        drop(guard);
+        show_overlays_data(&monitor, &zones, &highlighted, &settings);
     }
 }
 
 /// 是否正在拖拽窗口（键盘吸附在拖拽期间不处理）。
 pub fn is_active() -> bool {
-    drag().lock().unwrap_or_else(|e| e.into_inner()).is_some()
+    DRAG_ACTIVE.load(Ordering::Acquire)
 }
 
 /// `EVENT_SYSTEM_MOVESIZEEND`：结束拖拽，命中分区则吸附。
@@ -135,6 +140,7 @@ pub fn on_movesize_end(hwnd_raw: isize) {
     let Some(session) = session else {
         return;
     };
+    DRAG_ACTIVE.store(false, Ordering::Release);
     let hwnd = hwnd_of(hwnd_raw);
     let (_, _, restore_size, _) = flags(&session.settings);
     if session.snapping {
@@ -171,16 +177,22 @@ pub fn on_destroy(hwnd_raw: isize) {
     state::with(|s| {
         s.snapped.remove(&hwnd_raw);
     });
-    let mut guard = drag().lock().unwrap_or_else(|e| e.into_inner());
-    let matches = matches!(guard.as_ref(), Some(s) if s.hwnd == hwnd_raw);
-    if matches {
-        *guard = None;
+    let cleared = {
+        let mut guard = drag().lock().unwrap_or_else(|e| e.into_inner());
+        let matches = matches!(guard.as_ref(), Some(s) if s.hwnd == hwnd_raw);
+        if matches {
+            *guard = None;
+        }
+        matches
+    };
+    if cleared {
+        DRAG_ACTIVE.store(false, Ordering::Release);
         overlay::hide_all();
     }
 }
 
 /// 关闭本体时清理拖拽状态。
 pub fn reset() {
-    *drag().lock().unwrap_or_else(|e| e.into_inner()) = None;
+    set_session(None);
     overlay::hide_all();
 }

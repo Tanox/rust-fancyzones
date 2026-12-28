@@ -137,4 +137,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tip_monitor_rotation", "Enable the monitor rotation hotkey (Alt+X by default) to rotate the current display."),
     ("tip_cursorpos_editor", "Open the layout editor on the monitor under the mouse cursor."),
     ("tip_layout_name_label", "Briefly show the current layout name on screen when switching layouts."),
+    ("unimplemented_suffix", "Not implemented"),
 ];

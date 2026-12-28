@@ -179,4 +179,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tip_monitor_rotation", "啟用顯示器旋轉快捷鍵（預設 Alt+X）旋轉目前顯示器方向。"),
     ("tip_cursorpos_editor", "開啟配置編輯器時將其放到滑鼠游標所在的顯示器。"),
     ("tip_layout_name_label", "切換配置時在螢幕上短暫顯示目前配置名稱。"),
+    ("unimplemented_suffix", "未實作"),
 ];

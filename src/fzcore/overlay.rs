@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use windows::core::PCWSTR;
@@ -44,7 +45,7 @@ fn as_hwnd(raw: isize) -> HWND {
 
 static REGISTRY: OnceLock<Mutex<Registry>> = OnceLock::new();
 static PAYLOADS: OnceLock<Mutex<HashMap<isize, Payload>>> = OnceLock::new();
-static CLASS_READY: OnceLock<()> = OnceLock::new();
+static CLASS_READY: AtomicBool = AtomicBool::new(false);
 
 fn registry() -> &'static Mutex<Registry> {
     REGISTRY.get_or_init(|| {
@@ -62,10 +63,14 @@ fn rgb(color: (u8, u8, u8)) -> COLORREF {
     COLORREF(color.0 as u32 | ((color.1 as u32) << 8) | ((color.2 as u32) << 16))
 }
 
-fn ensure_class() {
-    CLASS_READY.get_or_init(|| unsafe {
+/// 注册覆盖层窗口类；注册失败时保持未就绪，下次调用可重试。
+fn ensure_class() -> bool {
+    if CLASS_READY.load(Ordering::Acquire) {
+        return true;
+    }
+    unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
-            return;
+            return false;
         };
         let name = platform::wide("FancyZones_ZonesOverlay");
         let wc = WNDCLASSW {
@@ -76,8 +81,12 @@ fn ensure_class() {
             lpszClassName: PCWSTR(name.as_ptr()),
             ..Default::default()
         };
-        RegisterClassW(&wc);
-    });
+        if RegisterClassW(&wc) == 0 {
+            return false;
+        }
+        CLASS_READY.store(true, Ordering::Release);
+        true
+    }
 }
 
 /// 在指定显示器上显示（或更新）覆盖层并高亮指定分区。
@@ -87,7 +96,9 @@ pub fn show_for(
     highlighted: &[usize],
     settings: &Settings,
 ) {
-    ensure_class();
+    if !ensure_class() {
+        return;
+    }
     unsafe {
         let hwnd = {
             let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
@@ -152,8 +163,8 @@ pub fn show_for(
             monitor.work.height(),
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
+        // 只标脏不强制同步绘制：由消息循环合并到下一轮 WM_PAINT，缩短持锁与事件处理时间
         let _ = InvalidateRect(Some(hwnd), None, false);
-        let _ = UpdateWindow(hwnd);
     }
 }
 

@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::store;
 
 use crate::fzcore::window;
-use crate::fzcore::{drag, keyboard, overlay, state, watch::Watcher};
+use crate::fzcore::{drag, keyboard, monitor, overlay, state, watch::Watcher};
 
 pub(super) const TIMER_WATCH: usize = 1;
 const MAX_LOG_BYTES: u64 = 1024 * 1024;
@@ -91,6 +91,7 @@ pub(super) fn watch_parent(pid: u32) {
     std::thread::spawn(move || unsafe {
         if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
             WaitForSingleObject(handle, INFINITE);
+            let _ = windows::Win32::Foundation::CloseHandle(handle);
             let _ = PostThreadMessageW(thread, WM_QUIT, WPARAM(0), LPARAM(0));
         }
     });
@@ -146,8 +147,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
         WM_DISPLAYCHANGE => {
             log("显示配置已变更");
+            monitor::invalidate_cache();
             drag::reset();
-            reapply_snapped();
+            if state::with(|s| s.settings.display_or_work_area_change_move_windows) {
+                reapply_snapped();
+            }
             LRESULT(0)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),

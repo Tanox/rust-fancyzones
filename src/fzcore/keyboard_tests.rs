@@ -19,6 +19,7 @@ fn reset_state(edit: impl FnOnce(&mut Settings, &mut Vec<(i32, String)>)) {
         s.layout_hotkeys.clear();
         edit(&mut s.settings, &mut s.layout_hotkeys);
     });
+    state::refresh_hook_snapshot();
 }
 
 #[test]

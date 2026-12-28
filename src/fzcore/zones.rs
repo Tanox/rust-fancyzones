@@ -2,6 +2,9 @@
 //! 应用本体 `LayoutConfigurator` 的间距规则（外缘 spacing、相邻 spacing/2），
 //! 并提供光标命中测试（Smallest / Largest / ClosestCenter / Positional）。
 
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
 use windows::Win32::Foundation::RECT;
 
 use crate::json_util::{read_array, text};
@@ -18,13 +21,40 @@ pub struct PixelZone {
     pub rect: RECT,
 }
 
-fn custom_layout_kind(uuid: &str) -> String {
+/// custom-layouts.json 的 uuid → 类型缓存：拖拽期间不重复读盘，配置重载时失效。
+static CUSTOM_KINDS: OnceLock<Mutex<Option<HashMap<String, String>>>> = OnceLock::new();
+
+fn load_custom_kinds() -> HashMap<String, String> {
+    let mut map = HashMap::new();
     for node in read_array("custom-layouts.json", "custom-layouts") {
-        if text(node.get("uuid")).eq_ignore_ascii_case(uuid) {
-            return text(node.get("type")).to_ascii_lowercase();
+        let uuid = text(node.get("uuid"));
+        if !uuid.is_empty() {
+            map.insert(
+                uuid.to_ascii_lowercase(),
+                text(node.get("type")).to_ascii_lowercase(),
+            );
         }
     }
-    String::new()
+    map
+}
+
+fn custom_layout_kind(uuid: &str) -> String {
+    let cell = CUSTOM_KINDS.get_or_init(|| Mutex::new(None));
+    let mut guard = cell.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        *guard = Some(load_custom_kinds());
+    }
+    guard
+        .as_ref()
+        .and_then(|map| map.get(&uuid.to_ascii_lowercase()).cloned())
+        .unwrap_or_default()
+}
+
+/// 配置重载后清空自定义布局类型缓存。
+pub fn invalidate_custom_cache() {
+    if let Some(cell) = CUSTOM_KINDS.get() {
+        *cell.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
 }
 
 /// canvas 自定义布局与 focus 布局不应用间距（本体只在 Grid/Rows/Columns/PriorityGrid 传 spacing）。

@@ -46,6 +46,11 @@ fn publish_snapshot(state: &CoreState) {
     *snapshot_cell().write().unwrap_or_else(|e| e.into_inner()) = Some(next);
 }
 
+/// 修改状态后刷新钩子快照（测试与显式更新设置时使用）。
+pub fn refresh_hook_snapshot() {
+    with(|s| publish_snapshot(s));
+}
+
 /// 取钩子快照；只在配置重载时写入，读取方不接触主状态锁。
 pub fn hook_snapshot() -> Arc<HookSnapshot> {
     let cached = snapshot_cell()
@@ -121,6 +126,8 @@ pub fn reload_settings() {
 }
 
 pub fn reload_applied() {
+    // 配置/布局文件可能变化，清空自定义布局类型缓存后再刷新
+    super::zones::invalidate_custom_cache();
     // 各文件独立判断：解析失败的跳过更新，其余照常刷新
     let applied = super::applied::try_load_entries();
     let hotkeys = try_load_layout_hotkeys();

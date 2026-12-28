@@ -14,7 +14,38 @@ use super::{
     MISC_TOGGLE, SWITCH, WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
 };
 
+/// 面板已展示但本体尚未消费的设置键：标题追加「未实现」并禁用，避免用户误以为生效。
+const UNIMPLEMENTED: [&str; 5] = [
+    "fancyzones_appLastZone_moveWindows",
+    "fancyzones_openWindowOnActiveMonitor",
+    "fancyzones_flashZonesOnQuickSwitch",
+    "fancyzones_disableRoundCornersOnSnap",
+    "fancyzones_layoutNameLabelEnabled",
+];
+
 impl Form {
+    fn add_flag_toggle(
+        &mut self,
+        group: usize,
+        row: usize,
+        id: &'static str,
+        default: bool,
+        index: usize,
+    ) -> HWND {
+        let label = if UNIMPLEMENTED.contains(&id) {
+            format!("{} ({})", i18n::t(id), i18n::t("unimplemented_suffix"))
+        } else {
+            i18n::t(id).to_string()
+        };
+        let hwnd = self.add_toggle(group, row, id, &label, default, index);
+        if UNIMPLEMENTED.contains(&id) {
+            unsafe {
+                let _ = windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow(hwnd, false);
+            }
+        }
+        hwnd
+    }
+
     pub(super) fn build(&mut self) {
         let inst = hinst();
         let scroll = self.scroll;
@@ -57,32 +88,17 @@ impl Form {
             (2, &SWITCH[..]),
         ] {
             for (row, (id, default)) in items.iter().enumerate() {
-                let hwnd = self.add_toggle(group, row, id, i18n::t(id), *default, toggle_index);
+                let _ = self.add_flag_toggle(group, row, id, *default, toggle_index);
                 toggle_index += 1;
-                let _ = hwnd;
             }
         }
         for (row, (id, default)) in APPEARANCE.iter().enumerate() {
-            self.add_toggle(3, row, id, i18n::t(id), *default, toggle_index);
+            let _ = self.add_flag_toggle(3, row, id, *default, toggle_index);
             toggle_index += 1;
         }
-        let _ = self.add_toggle(
-            6,
-            0,
-            LABEL_TOGGLE.0,
-            i18n::t(LABEL_TOGGLE.0),
-            LABEL_TOGGLE.1,
-            toggle_index,
-        );
+        let _ = self.add_flag_toggle(6, 0, LABEL_TOGGLE.0, LABEL_TOGGLE.1, toggle_index);
         toggle_index += 1;
-        let _ = self.add_toggle(
-            7,
-            0,
-            MISC_TOGGLE.0,
-            i18n::t(MISC_TOGGLE.0),
-            MISC_TOGGLE.1,
-            toggle_index,
-        );
+        let _ = self.add_flag_toggle(7, 0, MISC_TOGGLE.0, MISC_TOGGLE.1, toggle_index);
         self.build_appearance(inst);
         self.build_hotkey_field(inst);
         self.build_extra_rows();

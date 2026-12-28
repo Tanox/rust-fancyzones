@@ -1,7 +1,9 @@
 //! 本体用的显示器几何信息：保留 `HMONITOR`、设备身份（monitor/instance/number）、
 //! 显示器矩形、工作区矩形（`rcWork`）与 DPI。
 
+use std::collections::HashMap;
 use std::mem::size_of;
+use std::sync::{Mutex, OnceLock};
 use windows::core::{BOOL, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
@@ -112,6 +114,38 @@ fn describe(hmon: HMONITOR) -> Option<MonitorGeom> {
     }
 }
 
+/// `HMONITOR` → 显示器几何缓存：拖拽期间同一显示器不再反复做设备枚举与 DPI 查询。
+static CACHE: OnceLock<Mutex<HashMap<isize, MonitorGeom>>> = OnceLock::new();
+
+fn cache() -> &'static Mutex<HashMap<isize, MonitorGeom>> {
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn cached(hmon: HMONITOR) -> Option<MonitorGeom> {
+    let key = hmon.0 as isize;
+    if let Some(found) = cache()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+        .cloned()
+    {
+        return Some(found);
+    }
+    let geom = describe(hmon)?;
+    cache()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(key, geom.clone());
+    Some(geom)
+}
+
+/// 显示拓扑变化时清空缓存（`WM_DISPLAYCHANGE`）。
+pub fn invalidate_cache() {
+    if let Some(cell) = CACHE.get() {
+        cell.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+}
+
 pub fn all() -> Vec<MonitorGeom> {
     let mut handles: Vec<HMONITOR> = Vec::new();
     unsafe {
@@ -122,21 +156,21 @@ pub fn all() -> Vec<MonitorGeom> {
             LPARAM(&mut handles as *mut _ as isize),
         );
     }
-    handles.into_iter().filter_map(describe).collect()
+    handles.into_iter().filter_map(cached).collect()
 }
 
 /// 窗口所在显示器（`MONITOR_DEFAULTTONEAREST`）。
 pub fn of_window(hwnd: HWND) -> Option<MonitorGeom> {
-    unsafe { describe(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) }
+    unsafe { cached(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) }
 }
 
 /// 屏幕坐标点所在显示器。
 pub fn of_point(pt: POINT) -> Option<MonitorGeom> {
-    unsafe { describe(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST)) }
+    unsafe { cached(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST)) }
 }
 
 /// 按 `HMONITOR` 句柄查（键盘吸附等场景）。
 pub fn by_handle(handle: isize) -> Option<MonitorGeom> {
     let hmon = HMONITOR(handle as *mut std::ffi::c_void);
-    describe(hmon)
+    cached(hmon)
 }

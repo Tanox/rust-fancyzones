@@ -60,7 +60,7 @@ fn prepare_verifies_signature_before_checksum() {
     let mirror = Mirror::start();
 
     let (ok, _ok_work) = run(&mirror, "ok", true);
-    let extracted = ok.unwrap();
+    let extracted = ok.unwrap_or_else(|e| panic!("ok 场景失败：{e}"));
     assert!(extracted.join("FancyZonesTray.exe").is_file());
     assert!(extracted.join("FancyZonesCore.exe").is_file());
     assert!(extracted.join("PowerToys.FancyZonesEditor.exe").is_file());

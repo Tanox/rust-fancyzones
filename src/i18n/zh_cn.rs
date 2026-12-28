@@ -170,4 +170,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("tip_monitor_rotation", "启用显示器旋转热键（默认 Alt+X）旋转当前显示器方向。"),
     ("tip_cursorpos_editor", "打开布局编辑器时把它放到鼠标光标所在的显示器。"),
     ("tip_layout_name_label", "切换布局时在屏幕上短暂显示当前布局名称。"),
+    ("unimplemented_suffix", "未实现"),
 ];
