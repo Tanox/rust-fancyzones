@@ -47,7 +47,7 @@ pub fn generate(ico: &Path, manifest: &[u8]) -> Vec<u8> {
         }
     }
 
-    // 资源目录树：根目录按类型分组，二级目录按 ID 排序，末尾为数据入口表
+    // 资源目录树：根（按类型）→ 类型目录（按 ID）→ 语言目录（单条 0x0409）→ 数据入口表
     let mut types: Vec<(u32, Vec<usize>)> = Vec::new();
     for (i, (ty, _, _)) in resources.iter().enumerate() {
         match types.iter_mut().find(|(t, _)| t == ty) {
@@ -60,25 +60,34 @@ pub fn generate(ico: &Path, manifest: &[u8]) -> Vec<u8> {
         ids.sort_by_key(|&i| resources[i].1);
     }
     let root_len = 16 + 8 * types.len();
-    let mut sub_offs = Vec::with_capacity(types.len());
+    let mut offsets = Vec::with_capacity(types.len());
     let mut next = root_len;
     for (_, ids) in &types {
-        sub_offs.push(next);
+        let type_off = next;
         next += 16 + 8 * ids.len();
+        let mut lang_offs = Vec::with_capacity(ids.len());
+        for _ in ids {
+            lang_offs.push(next);
+            next += 16 + 8;
+        }
+        offsets.push((type_off, lang_offs));
     }
     let data_start = next;
     let mut rsrc1 = vec![0u8; data_start + 16 * resources.len()];
     put_u16(&mut rsrc1, 14, types.len() as u16);
-    for (slot, ((ty, _), &sub)) in types.iter().zip(&sub_offs).enumerate() {
+    for (slot, ((ty, ids), (type_off, lang_offs))) in types.iter().zip(&offsets).enumerate() {
         put_u32(&mut rsrc1, 16 + slot * 8, *ty);
-        put_u32(&mut rsrc1, 20 + slot * 8, 0x8000_0000 | sub as u32);
-        let (_, ids) = &types[slot];
-        put_u16(&mut rsrc1, sub + 14, ids.len() as u16);
+        put_u32(&mut rsrc1, 20 + slot * 8, 0x8000_0000 | *type_off as u32);
+        put_u16(&mut rsrc1, *type_off + 14, ids.len() as u16);
         for (n, &idx) in ids.iter().enumerate() {
-            let e = sub + 16 + n * 8;
+            let e = *type_off + 16 + n * 8;
             put_u32(&mut rsrc1, e, resources[idx].1);
-            // 最高位 0 表示指向数据入口（最高位 1 才是指向子目录）
-            put_u32(&mut rsrc1, e + 4, (data_start + idx * 16) as u32);
+            put_u32(&mut rsrc1, e + 4, 0x8000_0000 | lang_offs[n] as u32);
+            // 语言目录：单条 0x0409，最高位 0 指向数据入口
+            let lang_off = lang_offs[n];
+            put_u16(&mut rsrc1, lang_off + 14, 1);
+            put_u32(&mut rsrc1, lang_off + 16, 0x0409);
+            put_u32(&mut rsrc1, lang_off + 20, (data_start + idx * 16) as u32);
         }
     }
     let mut reloc_offs = Vec::with_capacity(resources.len());

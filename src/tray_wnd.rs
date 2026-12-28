@@ -2,6 +2,7 @@
 
 use std::sync::atomic::Ordering;
 
+use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -9,6 +10,22 @@ use crate::platform as p;
 use crate::{i18n, ui};
 
 use super::{Tray, TASKBAR_CREATED, TIMER_AUTO_UPDATE, TIMER_OPEN_SETTINGS, WM_TRAY};
+
+/// 第二次启动带 `--settings` 时投递给已运行实例：打开（或激活）设置面板。
+pub(super) const WM_OPEN_SETTINGS: u32 = WM_APP + 4;
+
+/// 向运行中的托盘隐藏窗口投递“打开设置面板”请求；未找到运行实例返回 false。
+pub fn request_open_settings() -> bool {
+    unsafe {
+        let class = p::wide("FancyZonesTrayHost");
+        match FindWindowW(PCWSTR(class.as_ptr()), PCWSTR::null()) {
+            Ok(hwnd) if !hwnd.0.is_null() => {
+                PostMessageW(Some(hwnd), WM_OPEN_SETTINGS, WPARAM(0), LPARAM(0)).is_ok()
+            }
+            _ => false,
+        }
+    }
+}
 
 /// 托盘消息循环：模态对话框消息优先分派，循环结束后销毁窗口触发 `WM_DESTROY` 清理。
 pub(super) unsafe fn pump_messages(hwnd: HWND) {
@@ -44,7 +61,7 @@ pub(super) unsafe extern "system" fn tray_proc(
     }
 
     // 已有实例收到第二次 `--settings` 启动的打开请求：不依赖 &mut Tray，模态重入期间也可安全处理
-    if msg == super::WM_OPEN_SETTINGS {
+    if msg == WM_OPEN_SETTINGS {
         ui::open();
         return LRESULT(0);
     }

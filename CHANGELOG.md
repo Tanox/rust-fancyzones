@@ -2,6 +2,26 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.65] - 2026-12-28
+
+### 新增（应用图标）
+
+- 新增 `assets/app.ico`（16 / 20 / 24 / 32 / 40 / 48 / 64 / 128 / 256 共 9 个尺寸，深色圆角底 + 蓝色分区条，与托盘图标同一设计）。
+- `build.rs` 新增图标资源嵌入：读取 `assets/app.ico` 与 `app.manifest`，由 `build/icon_obj.rs` 装配资源目录（根 → 类型 → ID → 语言 0x0409 → 数据入口）、`build/coff.rs` 生成含 `.rsrc$01` / `.rsrc$02` 的 COFF 目标文件交给链接器（等价 cvtres，不依赖 `rc.exe`），并用 `/MANIFEST:NO` 关闭链接器自动清单；资源段特性与 cvtres 一致（可写），避免只读 `.rsrc` 导致加载器报「不是有效的 Win32 应用程序」。
+- 应用图标随两个二进制一起嵌入（`FancyZonesTray.exe` / `FancyZonesCore.exe`），资源管理器与任务栏可显示图标。
+- `src/icon.rs` 新增 `app_icon(size)` 从 exe 内嵌图标组（ID 1）加载图标；`src/ui_classes.rs` 的设置面板窗口类与 `src/tray.rs` 的托盘宿主窗口类改用 `WNDCLASSEXW` 并挂上大/小图标（标题栏、Alt+Tab 与消息框显示应用图标）。托盘通知区图标仍由 `tray_icon` 程序化绘制（同一设计）。
+
+### 新增（已有实例时 `--settings` 转发）
+
+- 已有托盘实例在运行时，再次带 `--settings` 启动不再静默退出，而是向运行中的托盘隐藏窗口投递 `WM_OPEN_SETTINGS` 打开或激活设置面板（`src/entry.rs`、`src/tray.rs`、`src/tray_wnd.rs`，新增 1 个单测）。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（94 passed）通过。
+- 调试产物资源目录校验：`llvm-readobj --coff-resources` 显示 ICON × 9、GROUP_ICON × 1、MANIFEST × 1；`FancyZonesCore.exe --version` 正常启动。
+- `cargo build --release --offline --locked -j 1` 通过并更新 `app\` 产物（`FancyZonesTray.exe` 608,768 字节、`FancyZonesCore.exe` 490,496 字节，均为 v2.0.65）；release 产物资源目录校验同为 ICON × 9 / GROUP_ICON × 1 / MANIFEST × 1，`app\FancyZonesCore.exe --version` 输出 `FancyZonesCore 2.0.65`。
+- `src\tray.rs` 在 `--settings` 转发后超过 200 行，将 `WM_OPEN_SETTINGS` 与 `request_open_settings` 移入 `src\tray_wnd.rs`（tray.rs 194 行，`fzcore` 等全部源码 ≤200 行）。
+
 ## [2.0.64] - 2026-12-28
 
 ### 文档（README 按 v2.0.63 当前状态校正）

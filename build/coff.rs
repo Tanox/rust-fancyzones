@@ -43,7 +43,9 @@ pub fn build(rsrc1: &[u8], rsrc2: &[u8], reloc_offs: &[u32]) -> Vec<u8> {
         out.extend_from_slice(&0u32.to_le_bytes());
         out.extend_from_slice(&rel_cnt.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes());
-        out.extend_from_slice(&0x4000_0040u32.to_le_bytes()); // INITIALIZED_DATA | MEM_READ
+        // 与 cvtres 产物一致的 INITIALIZED_DATA | MEM_READ | MEM_WRITE；
+        // 若只标 MEM_READ，link.exe 合并出的 .rsrc 会让加载器报「不是有效的 Win32 应用程序」
+        out.extend_from_slice(&0xC000_0040u32.to_le_bytes());
     }
     assert_eq!(out.len(), header_size);
 

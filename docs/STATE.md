@@ -4,15 +4,16 @@
 
 ## 上轮停在哪
 
-**第 49 轮（2026-12-28）**：README 按 v2.0.63 当前状态校正（v2.0.63 → v2.0.64，纯文档，T-34）。要点：
+**第 50 轮（2026-12-28）**：给应用加入图标并从 exe 内嵌资源加载（v2.0.64 → v2.0.65，T-35），并纳入并行提交的 `--settings` 转发（T-36）。要点：
 
-- **过时表述清理**：README 功能段仍写「11 个设置键未消费、面板禁用并标注未实现」（v2.0.52 口径），而 v2.0.59–v2.0.62（T-32）已全部实现；改为 4 标签页描述 + 全部 43 键由本体消费（布局名标签九宫格位置 0–8、切换闪现分区、吸附取消圆角、新窗口回到上次分区/开在活动显示器），面板无禁用开关。
-- **界面章节**：说明面板为原生 `SysTabControl32` 4 标签页（常规/布局/外观/高级）与各页分组，并注明现有三张截图是早期单页版截图（未重拍）。
-- **目录与基线**：`fzcore\` 补 `layout_label*` / `flash` / `window_corner` / `new_window` 子模块；`scripts\` 补 `signing-key.ps1`；二进制大小同步为 v2.0.63 实测 495,616 / 377,856 字节。
-- **保留的未提交补充**：Windows 更新仅调用 System32 `tar.exe`、更新助手句柄等待/退出码/24h 目录清理、`applied-layouts.json` 严格解析与回滚、CLI 校验与未知参数提示、CI 七个作业（`audit` 阻塞发布）与 `docs\release-process.md` 链接。
-- **验证**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全通过（93 passed）；纯文档改动未重建 `app\`（二进制仍为 v2.0.63 产物，发布前需按新版本重建）。
+- **图标资产**：新增 `assets\app.ico`（16 / 20 / 24 / 32 / 40 / 48 / 64 / 128 / 256 共 9 尺寸，深色圆角底 + 蓝色分区条，与托盘图标同一设计）。
+- **无 `rc.exe` 的资源嵌入**：`build.rs` 读取 `assets\app.ico` 与 `app.manifest`，`build\icon_obj.rs` 装配资源目录树（根 → 类型 ICON(3) / GROUP_ICON(14) / MANIFEST(24) → ID → 语言 0x0409 → 数据入口），`build\coff.rs` 生成含 `.rsrc$01` / `.rsrc$02` 与 ADDR32NB 重定位的 COFF 目标文件交链接器，并加 `/MANIFEST:NO` 关闭链接器自动清单。
+- **两个关键缺陷**：① 目录叶子指针最高位必须为 0（最高位 1 表示子目录）；② 段特性必须为 `0xC000_0040`（含 `MEM_WRITE`，与 cvtres 一致），只标只读会让合并出的 `.rsrc` 令加载器报 `os error 193`（不是有效的 Win32 应用程序）。
+- **窗口图标**：`icon::app_icon(size)` 用 `LoadImageW(hModule, 1, IMAGE_ICON, …)` 从内嵌图标组加载；设置面板 `FancyZonesSettingsWnd` 与托盘宿主 `FancyZonesTrayHost` 改用 `WNDCLASSEXW` 挂 `hIcon`/`hIconSm`；通知区图标仍由 `tray_icon` 程序化绘制。
+- **`--settings` 转发**（提交 `55e7bac`，T-36）：已有托盘实例时再次带 `--settings` 启动会投递 `WM_OPEN_SETTINGS` 打开/激活设置面板；为守 200 行上限把 `WM_OPEN_SETTINGS` 与 `request_open_settings` 移入 `src\tray_wnd.rs`（`tray.rs` 194 行、`tray_wnd.rs` 126 行）。
+- **验证**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（94 passed）全通过；`cargo build --release --offline --locked -j 1` 通过并更新 `app\`（`FancyZonesTray.exe` 608,768 字节、`FancyZonesCore.exe` 490,496 字节）；`llvm-readobj --coff-resources` 校验两个 release 产物均为 ICON × 9 / GROUP_ICON × 1 / MANIFEST × 1；`app\FancyZonesCore.exe --version` 输出 `FancyZonesCore 2.0.65`。
 
-**上一里程碑**：第 48 轮实现本体未消费的 11 个设置键并拆分超长文件（v2.0.63）；第 47 轮本机签名私钥加密保管与导出工具（v2.0.57：DPAPI 加密保管 + 四操作脚本 + 私钥明文副本清除）；第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前：Linux 门禁实证通过，纠正「Release 全被跳过」的错误表述）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录本轮实测到的环境坑（v2.0.55：GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判）；第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取值），再打 `v2.0.64` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.64-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.64` 重签。
+**上一里程碑**：第 49 轮 README 按 v2.0.63 当前状态校正（v2.0.64，T-34）；第 48 轮实现本体未消费的 11 个设置键并拆分超长文件（v2.0.63）；第 47 轮本机签名私钥加密保管与导出工具（v2.0.57：DPAPI 加密保管 + 四操作脚本 + 私钥明文副本清除）；第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前：Linux 门禁实证通过，纠正「Release 全被跳过」的错误表述）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录本轮实测到的环境坑（v2.0.55：GitHub API 推送退路、release 需 `-j 1`、`build.ps1` 在 PowerShell 工具里被 stderr 误判）；第 42 轮审查 P3 修复（v2.0.52：tar 只信任 System32、`fzcore` 可见性收敛与死代码清理、长函数拆分、滚轮子控件转发、CI audit 阻塞发布）；第 41 轮审查 P2 修复（v2.0.51：钩子自动重复过滤与键位口径、环形窗口切换、吸附不抢焦点、拖拽落空恢复、网格/绑定严格解析与回滚、CLI 类型校验、更新助手与托盘资源清理）；第 40 轮全项目审查 P0+P1 修复（v2.0.50：`update\policy.rs` 信任策略、私钥 ACL 收紧、拖拽无锁与钩子快照、渲染缓存、演练镜像稳定化）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取值），再打 `v2.0.65` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.65-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.65` 重签。
 
 ## 里程碑摘要
 
@@ -32,22 +33,23 @@
 | v2.0.58–v2.0.62 | T-32：本体未消费的 11 个设置键全部实现——布局名标签（7 键，独立分层标签窗口 + 九宫格位置 0–8）、切换时闪现分区（800ms 自动收起）、吸附后取消圆角（DWM 窗口角偏好）、新窗口策略 2 键（活动显示器 / 上次分区）。面板「未实现」标记与四语言 `unimplemented_suffix` 随之移除 |
 | v2.0.63 | 拆分 T-32 推过 200 行上限的三个文件（`commands.rs` / `drag.rs` / `app_runtime.rs` → 新增 `commands_cycle.rs` / `drag_move.rs` / `app_log.rs` / `app_reapply.rs`），纯等价搬迁 |
 | v2.0.64 | README 按 v2.0.63 当前状态校正（T-34，纯文档）：4 标签页面板与全部 43 键已消费、`fzcore` 新子模块、`signing-key.ps1`、二进制大小；保留更新/写盘/CLI/CI 补充 |
+| v2.0.65 | 应用图标（T-35）：`assets\app.ico` + `build.rs`/`build\icon_obj.rs`/`build\coff.rs` 无 `rc.exe` 嵌入 ICON/GROUP_ICON/MANIFEST 资源，`icon::app_icon` 与两个窗口类挂图标；`--settings` 转发给运行中托盘（T-36） |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.64`（`app.manifest` = `2.0.64.0`）；`origin/main` 与本地 `main` 保持同步（`git push` 被代理层阻断，经 GitHub REST API 的 Git Data API 复刻提交对象推送，commit SHA 与本地逐一对齐；此处不记录具体 SHA 以免自我漂移，核对用 `git rev-parse HEAD` 与 GitHub `GET /git/ref/heads/main`）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.65`（`app.manifest` = `2.0.65.0`）；本地 `main` 领先 `origin/main` 3 个提交（`7ae3f80` v2.0.64、`2cdbf7e` 图标资源、`55e7bac` `--settings` 转发），本轮 v2.0.65 收尾提交尚未推送。
 - 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`；该次运行的 macOS 检查与两个 macOS 归档 Build 因 hosted runner 容量不足为 `cancelled`）。`v2.0.42`、`v2.0.43`、`v2.0.45` 失败标签均已删除；`v2.0.47` 起的版本均未发布。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub。
-- 任务盘点：`docs\TASKS.md` 未完成区仅剩 T-1 / T-13 的真机目视部分（T-32 已在本轮移入已完成区）；受阻项为 T-10（macOS 等 CI runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 tag）。
+- 任务盘点：`docs\TASKS.md` 未完成区为 T-33（增强自动化探针覆盖，并行会话进行中）；受阻项为 T-10（macOS 等 CI runner）、T-1（仅剩换分辨率/接口后复测与高亮目视确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 tag）。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.63 已跑 `cargo build --release --offline --locked -j 1` 并手工组装 `app\`（release 构建需 `-j 1`，本机可用内存仅约 6.5 GB，默认并行度会触发 os error 1455「页面文件太小」；`build.ps1` 在 PowerShell 工具里会被 cargo 的 stderr 误判为失败而中断，故改为 Bash 编译后手工复制产物）：`app\` 217 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`dist\` 已清空，发布前需重跑 `build.ps1` 生成 `FancyZonesTray-v2.0.64-windows-x64-standalone.zip` |
-| 外壳二进制 | `app\FancyZonesTray.exe` 495,616 字节（约 484 KB，v2.0.63 产物；v2.0.64 为纯文档升版未重建；含自动更新、更新验签、悬浮提示、CLI 键白名单），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 377,856 字节（Rust 本体，v2.0.63 产物；v2.0.64 文档升版未重建） |
-| 源码规模 | `src\` 167 个 `.rs` / 17,672 行；**无文件超过 200 行**（最大 `src\cli.rs` 197 行）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（20 个子模块，含 `ui_classes.rs`/`ui_form_events.rs`/`ui_form_layout_paint.rs`/`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\` |
+| 构建 | v2.0.65 已跑 `cargo build --release --offline --locked -j 1` 并手工复制到 `app\`（release 构建需 `-j 1`，本机可用内存仅约 6.5 GB，默认并行度会触发 os error 1455「页面文件太小」；`build.ps1` 在 PowerShell 工具里会被 cargo 的 stderr 误判为失败而中断，故改为 Bash 编译后手工复制产物）：`app\` 217 MB / 646 个文件（含自包含编辑器与 `FancyZonesCore.exe`、LICENSE、THIRD-PARTY-NOTICES.md）；`dist\` 已清空，发布前需重跑 `build.ps1` 生成 `FancyZonesTray-v2.0.65-windows-x64-standalone.zip` |
+| 外壳二进制 | `app\FancyZonesTray.exe` 608,768 字节（约 595 KB，v2.0.65 产物；较 v2.0.63 增加 9 尺寸图标资源与 `--settings` 转发），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\FancyZonesCore.exe` 490,496 字节（Rust 本体，v2.0.65 产物；含内嵌图标资源） |
+| 源码规模 | `src\` 167 个 `.rs` / 17,775 行；**无文件超过 200 行**（最大 `src\cli.rs` 197 行，其次 `src\tray.rs` 194 行）；`build.rs` + `build\coff.rs` (92) + `build\icon_obj.rs` (109) 为构建脚本（不属 `src\`）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`/`tray*`/`ui*`（20 个子模块，含 `ui_classes.rs`/`ui_form_events.rs`/`ui_form_layout_paint.rs`/`ui_tooltip.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`；macOS 专属 `macos\`；`assets\app.ico` 112,492 字节 |
 | 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），9 个分组框按页归属：常规=拖动与吸附+窗口行为；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（写回保持 43 不变，少于 43 说明写坏了） |
@@ -56,8 +58,8 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 93 passed（含 base64、验签开关、`update::policy` 3 项、真实 RSA 验签、四场景验签演练、键盘状态、环形切换、网格解析、严格绑定解析、布局名标签锚点 2 项、闪现判定 1 项、圆角偏好 1 项、活动显示器初值 1 项与 CLI 校验）；二进制目标 0 个 |
-| 隔离冒烟 | `scripts\smoke-p2.ps1` 8/8 通过（v2.0.63 产物） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 94 passed（含 base64、验签开关、`update::policy` 3 项、真实 RSA 验签、四场景验签演练、键盘状态、环形切换、网格解析、严格绑定解析、布局名标签锚点 2 项、闪现判定 1 项、圆角偏好 1 项、活动显示器初值 1 项、`--settings` 转发 1 项与 CLI 校验）；二进制目标 0 个 |
+| 隔离冒烟 | `scripts\smoke-p2.ps1` 8/8 通过（v2.0.65 产物） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑
@@ -70,6 +72,7 @@
 - **构建前有托盘在跑就必挂**：`build.ps1` 已自动处理；若 `cargo build` 报 `target\release\.fingerprint\...\invoked.timestamp 拒绝访问`，确认无 `fancyzones|cargo|rustc` 残留进程后重试即可。
 - **`build.ps1` 必须带 UTF-8 BOM**：Windows PowerShell 5.1 读无 BOM 的 UTF-8 会把中文按 GBK 解析报语法错；`scripts\package.ps1`、`scripts\sign-release.ps1`、`scripts\smoke-p2.ps1` 同需 BOM。
 - **PS 5.1 `Get-ChildItem -LiteralPath ... -Include` 会失效并匹配所有文件**：清理 `*.pdb` 必须用 `-Filter '*.pdb'`（曾因此清空 `app\` 只剩 2 个文件）。
+- **无 `rc.exe` 时的图标/清单资源嵌入**：本机无 Windows SDK `rc.exe` 且禁止新增 crate，图标与清单由 `build.rs` + `build\icon_obj.rs` + `build\coff.rs` 手工生成 COFF 资源对象（`.rsrc$01` / `.rsrc$02`）交链接器；资源目录叶子项指针最高位必须为 0（最高位 1 才是子目录），语言目录按 `0x0409` 建一层；段特性必须为 `0xC000_0040`（含 `MEM_WRITE`，与 cvtres 一致），只标只读会让合并出的 `.rsrc` 导致运行时报 `os error 193`（不是有效的 Win32 应用程序）；链接参数加 `/MANIFEST:NO` 避免 LNK1241 资源冲突；校验资源用 rustup sysroot 里的 `llvm-readobj.exe --coff-resources`。
 - **纯文档改动也按仓库惯例 bump patch 版本**（`Cargo.toml` / `Cargo.lock` + `app.manifest` + CHANGELOG 小节）；发布后的纯文档补记提交不 bump，避免与已发布 tag 版本错位。
 - **打 tag 必须显式指定提交并先核对版本一致**：并行会话可能在构建期间提交升版（v2.0.43 标签曾落错提交致 CI 版本校验失败）；用 `git tag -a vX.Y.Z <commit>`，推送前用 `git rev-parse vX.Y.Z^{commit}` 与 `Cargo.toml` 核对。
 - **GitHub 上传 Release 资产用 `uploads.github.com`**：`POST https://uploads.github.com/repos/<owner>/<repo>/releases/<id>/assets?name=<文件名>`（`api.github.com` 上传返回 404）；替换同名资产需先 `DELETE /releases/assets/<id>`；返回的 `digest` 可用于核对本地哈希。
@@ -124,12 +127,12 @@
 
 ## 下一步
 
-- **T-18 发布前置（代码已完成，v2.0.64 待发布）**：私钥已加密保管到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取明文）；剩配置 GitHub Secret `UPDATE_SIGNING_KEY` 后打 `v2.0.64` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.64-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.64` 重签 `SHA256SUMS.txt` 与 `.sig`。
+- **T-18 发布前置（代码已完成，v2.0.65 待发布）**：私钥已加密保管到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取明文）；剩配置 GitHub Secret `UPDATE_SIGNING_KEY` 后打 `v2.0.65` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.65-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.65` 重签 `SHA256SUMS.txt` 与 `.sig`。推送本地领先的提交可走 GitHub REST API Git Data API（见已知坑）。
 - **T-13 / T-1 人工真机验收（自动化部分已完成）**：隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；剩覆盖层高亮随光标切换的目视确认与换分辨率/显示接口后复测。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，等待 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-11（Linux 原生界面与吸附后端）**：待提供 Linux 桌面环境（X11/Wayland）与工具链后再启动。
 
 ## 待用户决策
 
-- 是否在配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.64` tag 发布。
+- 是否在配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.65` tag 发布（以及是否推送本地领先的提交）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。

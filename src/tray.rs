@@ -21,28 +21,14 @@ mod tray_actions;
 mod tray_menu;
 #[path = "tray_wnd.rs"]
 mod tray_wnd;
+pub use tray_wnd::request_open_settings;
 use tray_wnd::{pump_messages, tray_proc};
 
 const WM_TRAY: u32 = WM_APP + 1;
-/// 第二次启动带 `--settings` 时投递给已运行实例：打开（或激活）设置面板。
-pub(super) const WM_OPEN_SETTINGS: u32 = WM_APP + 4;
 const TIMER_OPEN_SETTINGS: usize = 2;
 const TIMER_AUTO_UPDATE: usize = 3;
 
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
-
-/// 向运行中的托盘隐藏窗口投递“打开设置面板”请求；未找到运行实例返回 false。
-pub fn request_open_settings() -> bool {
-    unsafe {
-        let class = p::wide("FancyZonesTrayHost");
-        match FindWindowW(PCWSTR(class.as_ptr()), PCWSTR::null()) {
-            Ok(hwnd) if !hwnd.0.is_null() => {
-                PostMessageW(Some(hwnd), WM_OPEN_SETTINGS, WPARAM(0), LPARAM(0)).is_ok()
-            }
-            _ => false,
-        }
-    }
-}
 
 struct Tray {
     hwnd: HWND,
