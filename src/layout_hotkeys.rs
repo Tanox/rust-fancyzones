@@ -135,6 +135,7 @@ pub fn set_in(dir: &Path, uuid: &str, key: Option<i32>) -> Result<(), String> {
 }
 
 /// 删除布局后清理其快速切换热键记录（文件或条目不存在时不写盘）。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn prune_in(dir: &Path, uuid: &str) -> Result<(), String> {
     let file = file_in(dir);
     if !file.exists() {

@@ -19,6 +19,7 @@ pub struct LayoutView {
 }
 
 /// 全部自定义布局的 uuid（与 `custom-layouts.json` 编辑器顺序一致）。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn custom_layout_ids() -> Vec<String> {
     layout_parse::custom_views(&[])
         .into_iter()

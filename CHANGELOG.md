@@ -2,6 +2,13 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.85] - 2026-12-29
+
+### 修复
+
+- **非 Windows 平台 `cargo clippy --all-targets -- -D warnings` 编译失败（CI Linux/macOS 检查）**：① `src\cli_tests.rs` 顶层无条件 `use windows::...` 并调用 `#[cfg(windows)]` 的 `check_hotkey`，在 Linux 报 E0433/E0425/E0422；现把 Windows 专用导入、`PROBE_HOLD_ID`、两个夹具函数与三条热键占用/查重测试（`same_as_current_passes`、`occupied_combo_is_rejected`、`duplicate_with_other_configured_hotkey_is_rejected`）统一加 `#[cfg(windows)]`，跨平台的 `parses_settings_key_aliases` 保留。② `layout_hotkeys::prune_in`（仅 Windows 编辑器删除布局时调用）与 `layouts::custom_layout_ids`（仅 Windows 本体滚轮切换布局时调用）在非 Windows 下成为死代码被 `-D warnings` 拒绝，改为 `#[cfg_attr(not(windows), allow(dead_code))]`（与 `LayoutView` 既有写法一致）。验证：Windows 侧 fmt 通过、clippy `-D warnings` 零告警、test 148 passed；另以 `--target x86_64-unknown-linux-gnu` 与 `--target x86_64-apple-darwin` 实跑 `cargo clippy --offline --locked --all-targets -- -D warnings` 均零告警。
+- 版本升至 2.0.85（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。
+
 ## [2.0.84] - 2026-12-29
 
 ### 修复

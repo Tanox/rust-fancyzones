@@ -1,10 +1,13 @@
 use super::*;
+#[cfg(windows)]
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT,
 };
 
+#[cfg(windows)]
 const PROBE_HOLD_ID: i32 = 0x7A33;
 
+#[cfg(windows)]
 fn store_with_current(code: i32) -> Store {
     let text = format!(
         r#"{{"properties":{{"fancyzones_editor_hotkey":{{"value":{{"win":true,"ctrl":false,"alt":false,"shift":true,"code":{code},"key":""}}}}}}}}"#
@@ -12,6 +15,7 @@ fn store_with_current(code: i32) -> Store {
     Store::from_text(&text).unwrap()
 }
 
+#[cfg(windows)]
 fn candidate(code: i32) -> Hotkey {
     Hotkey {
         win: false,
@@ -62,6 +66,7 @@ fn parses_settings_key_aliases() {
     );
 }
 
+#[cfg(windows)]
 #[test]
 fn same_as_current_passes() {
     let store = store_with_current(0xC0);
@@ -71,6 +76,7 @@ fn same_as_current_passes() {
     assert!(check_hotkey(&store, key, &current).is_ok());
 }
 
+#[cfg(windows)]
 #[test]
 fn occupied_combo_is_rejected() {
     let cand = candidate(0x78);
@@ -89,6 +95,7 @@ fn occupied_combo_is_rejected() {
     }
 }
 
+#[cfg(windows)]
 #[test]
 fn duplicate_with_other_configured_hotkey_is_rejected() {
     // 当前 nextTab 热键为 Win+Ctrl+K；把它原样设为 prevTab 应被拒绝
