@@ -1,5 +1,4 @@
-//! 键盘吸附分发（对齐上游 `WindowKeyboardSnap`）：
-//! `moveWindowsBasedOnPosition` 开时按位置/Alt 扩展，关时按分区序号循环。
+//! 键盘吸附分发（对齐上游 `WindowKeyboardSnap`）：按位置/Alt 扩展多选或按分区序号循环。
 
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
@@ -7,7 +6,7 @@ use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 use super::extend::extend;
 use super::geom;
 use super::{snap_to, zones_for};
-use crate::fzcore::monitor::{self, MonitorGeom};
+use crate::fzcore::monitor::MonitorGeom;
 use crate::fzcore::settings::Settings;
 use crate::fzcore::state;
 use crate::fzcore::viewport;
@@ -59,19 +58,10 @@ pub(super) fn assigned_zones(hwnd: HWND, monitor_handle: isize) -> Vec<usize> {
     })
 }
 
-/// 按显示器顺序环回（`OrderMonitors` 口径）。
-fn ordered_monitors() -> Vec<MonitorGeom> {
-    let monitors = monitor::all();
-    let rects: Vec<RECT> = monitors.iter().map(|m| m.work).collect();
-    geom::order_monitors(&rects)
-        .into_iter()
-        .map(|i| monitors[i].clone())
-        .collect()
-}
-
 /// 按分区序号吸附（`moveWindowsBasedOnPosition` 关）。
 fn snap_by_index(hwnd: HWND, monitor: &MonitorGeom, vk: u32, settings: &Settings) -> bool {
-    let ordered = ordered_monitors();
+    super::extend::reset_extend();
+    let ordered = geom::ordered_monitors();
     let multi = ordered.len() > 1 && settings.move_window_across_monitors && !viewport::enabled();
     if multi {
         // 多显示器且允许跨屏：沿显示器顺序逐个尝试，不绕回当前显示器
@@ -79,12 +69,12 @@ fn snap_by_index(hwnd: HWND, monitor: &MonitorGeom, vk: u32, settings: &Settings
             return false;
         };
         for step in 0..ordered.len() {
-            let pos = if vk == VK_LEFT {
-                (start + ordered.len() - step) % ordered.len()
+            let offset = if vk == VK_LEFT {
+                ordered.len() - step
             } else {
-                (start + step) % ordered.len()
+                step
             };
-            let target = &ordered[pos];
+            let target = &ordered[(start + offset) % ordered.len()];
             let (zones, _) = zones_for(target);
             if zones.is_empty() {
                 continue;
@@ -97,10 +87,7 @@ fn snap_by_index(hwnd: HWND, monitor: &MonitorGeom, vk: u32, settings: &Settings
     }
     // 单显示器或跨屏合成工作区：在当前工作区循环，失败时按 restoreSize 恢复原位置与尺寸
     let (zones, _) = zones_for(monitor);
-    if zones.is_empty() {
-        return false;
-    }
-    let moved = move_by_index(hwnd, monitor, &zones, vk, true);
+    let moved = !zones.is_empty() && move_by_index(hwnd, monitor, &zones, vk, true);
     if !moved && settings.restore_size {
         window::restore_window_rect(hwnd);
     }

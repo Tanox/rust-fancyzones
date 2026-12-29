@@ -2,6 +2,26 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.90] - 2026-12-29
+
+### 变更
+
+- **落地页文案同步当前实现**（`index.html` 内嵌简中 + `landing\i18n\{zh-cn,zh-tw,en,ja}.js` 四语言）：`features.f4Desc` 由「4 个标签页」改为 **5 个标签页**（补热键录制控件，仍为 43 个设置键）；`shots.lead` 说明 5 个标签页、此处展示其中 4 页；`features.f2Desc` / `steps.s3Desc` 修正键盘语义——`Win + 方向键` 送窗口到相邻分区，`Win + PageUp / PageDown`（可改键）在同一分区内切换窗口，另补 `Win+Ctrl+Alt+0–9` 快速套用布局；`features.f5Desc` 与 `editor.b2` 补编辑器可分配 0–9 快速切换热键；`editor.b3` 补 `layout-hotkeys.json`；`editor.b4` 删去已不成立的「快速切换热键录制」，只留内置模板与画布式布局编辑；`features.f7Desc` CLI 示例改为 `--get / --set / --sethotkey / --apply-layout / --layout-hotkey / --monitors / --check-update`。
+- **落地页可访问性 / 对比度修正**：`#theme-toggle` 由「按压状态按钮」改为「动作按钮」——去掉 `aria-pressed`，`aria-label` / `title` 按目标主题动态更新（深色显示「切换到浅色主题」，浅色显示「切换到深色主题」），`landing\theme.js` 用 `syncToggleLabel()` 在切换主题与语言变化时同步，`landing\i18n.js` 在 `applyLang` 末尾派发 `fz:lang-applied` 事件；四语言字典把 `theme.toggle` 拆成 `theme.toLight` / `theme.toDark`（**125 → 126 键**，四语言键集仍一致）。
+- **对比度修正（WCAG AA）**：主按钮 / 选中截图标签页 / 编辑器示意按钮的蓝色渐变由 `#5b96ff → #2f6ff0`（最浅端白字仅 2.90:1）改为共用令牌 `--accent-grad: linear-gradient(180deg, #2b6ae8, #1d4fc4)`（两端点 4.85:1 / 7.08:1）；浅色 `--faint` `#5a6d8c → #556883`、`--ok-text` `#15803d → #166534`、`--warn-text` `#b45309 → #9a4507`；深色 `--faint` `#7689a8 → #7d90b0`。
+- **焦点可见性**：`:focus-visible` 不再改 `border-radius`（原先会让胶囊按钮 / 下拉框在聚焦时变方）；`responsive.css` 里横向滚动的 `.shots-tabs` 内边距 5px → 8px，避免焦点环被滚动容器裁剪。
+
+### 新增
+
+- **键盘吸附对齐上游 `WindowKeyboardSnap`**：新增 `src\fzcore\commands_geom.rs`（纯几何：上游 `ChooseNextZoneByPosition` 椭圆距离选分区、`PrepareRectForCycling` 边界位移、按分区序号 `MoveByDirectionAndIndex` 目标、`OrderMonitors` 显示器排序；配 5 个单测）、`commands_keyboard.rs`（分发）与 `commands_extend.rs`（扩展多选）。`moveWindowsBasedOnPosition` 开：`Win+Alt+方向键`（含 `Win+Ctrl+Alt+方向键`）从当前分区/窗口位置扩展多选，连续按键从上一次落点继续并取初始与目标包围区间；普通方向键按椭圆距离挑空闲分区，到边界平移后循环，多显示器 + `moveWindowAcrossMonitors` 先同屏再跨屏按位置查找。`moveWindowsBasedOnPosition` 关：`Win+←/→` 按分区序号移动/绕回，多显示器沿 `OrderMonitors` 顺序逐个尝试，单屏/跨屏合成工作区无目标时按 `restoreSize` 恢复原始位置与尺寸（`window_state` 改记完整 `RECT` 并新增 `restore_window_rect`）。`snap_to_zones` 支持一次吸附多分区并统一记录吸附状态、最近分区、`app-zone-history.json` 与圆角；移除旧 `zone_in_direction`。
+
+### 文档
+
+- `README.md`：布局编辑器「能力」补「分配 0–9 快速切换热键（写 `layout-hotkeys.json`）」，「暂未提供」删去快速切换热键录制；默认热键表修正为 `Win+PageDown` / `Win+PageUp`；版本号升至 2.0.90。
+- `docs\landing-page.md`：四语言字典键数更新为 126，补充主题按钮动态标签（`theme.toLight` / `theme.toDark`、`fz:lang-applied`）与对比度基线（`--accent-grad`、`--faint`、`--ok-text`、`--warn-text`）维护规则。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 75 轮 / T-64 记录。
+- 版本升至 2.0.90（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）；同版本包含落地页静态资源 / 文档改动与键盘吸附对齐（`src\fzcore\commands_*.rs`）。
+
 ## [2.0.89] - 2026-12-29
 
 ### 新增

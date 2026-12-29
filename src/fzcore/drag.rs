@@ -109,17 +109,14 @@ pub fn on_movesize_start(hwnd_raw: isize) {
 pub fn is_active() -> bool {
     DRAG_ACTIVE.load(Ordering::Acquire)
 }
-
 /// 主消息循环里重算拖拽高亮（光标未移动时由修饰键/鼠标状态变化触发）。
 pub(super) fn refresh_highlight() {
     drag_move::refresh();
 }
-
 /// 键盘钩子回调里请求主线程重算（拖拽期间 Shift 按下/松开）。
 pub(super) fn notify_modifier_change() {
     drag_mouse::request_refresh();
 }
-
 /// `EVENT_SYSTEM_MOVESIZEEND`：结束拖拽，命中分区则吸附。
 pub fn on_movesize_end(hwnd_raw: isize) {
     let session = {

@@ -81,6 +81,8 @@
     margin-inline: 0;
     width: 100%;
     border-radius: 16px;
+    /* 横向滚动容器会裁剪子元素描边：内边距须大于焦点环（outline 2px + offset 3px） */
+    padding: 8px;
   }
 
   .shot-tab {

@@ -5,9 +5,9 @@ use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
 
-use super::monitor::{self, MonitorGeom};
 use super::state;
 use super::window;
+use crate::fzcore::monitor::{self, MonitorGeom};
 
 /// 按上游 `OrderMonitors` 拓扑排序：显示器 i 阻塞 j 当且仅当
 /// `top_i < bottom_j && left_i < right_j`（i≠j）；每轮在未阻塞者中取 `(top, left)` 最小者。

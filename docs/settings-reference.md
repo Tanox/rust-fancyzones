@@ -19,7 +19,7 @@
 | `fancyzones_shiftDrag` | 按住 Shift 才触发吸附（与副鼠标键状态按异或决定） | bool | true | ✅ |
 | `fancyzones_mouseSwitch` | 副鼠标键（右键/X 键或中键）切换吸附；与 Shift 按异或决定是否吸附 | bool | false | ✅ |
 | `fancyzones_mouseMiddleClickSpanningMultipleZones` | 中键或按住 Ctrl 多选分区（合并起止命中区间内的全部分区） | bool | false | ✅ |
-| `fancyzones_overrideSnapHotkeys` | 接管 Win+方向键 | bool | false | ✅ |
+| `fancyzones_overrideSnapHotkeys` | 接管 Win+方向键：`Win+方向键`（可叠加 `Ctrl+Alt` 或 `Alt`）经键盘钩子拦截并执行键盘吸附；方向键是否处理取决于 `moveWindowsBasedOnPosition`（关时仅 `←/→` 按分区序号，开时四向） | bool | false | ✅ |
 | `fancyzones_makeDraggedWindowTransparent` | 拖动时窗口半透明 | bool | true | ✅ |
 | `fancyzones_allowChildWindowSnap` | 子窗口也能吸附 | bool | false | ✅ |
 | `fancyzones_allowPopupWindowSnap` | 弹出式窗口也能吸附（放宽 `WS_POPUP` 过滤） | bool | false | ✅ |
@@ -33,11 +33,11 @@
 | `fancyzones_displayOrWorkAreaChange_moveWindows` | 分辨率/工作区变化后重排 | bool | true | ✅ |
 | `fancyzones_appLastZone_moveWindows` | 新窗口按应用回到上次分区：吸附成功后写入 `app-zone-history.json`（按进程路径 + 工作区设备 + 布局记录分区集合），新窗口出现时查同应用在本工作区与当前布局下的记录并吸附 | bool | false | ✅ 已实现|
 | `fancyzones_openWindowOnActiveMonitor` | 新窗口开在活动显示器 | bool | false | ✅ 已实现|
-| `fancyzones_restoreSize` | 移动时恢复窗口原大小 | bool | false | ✅ |
-| `fancyzones_moveWindowAcrossMonitors` | 跨显示器移动窗口 | bool | false | ✅ |
+| `fancyzones_restoreSize` | 移动时恢复窗口原大小；键盘吸附按分区序号在单屏/跨屏合成工作区无目标可吸附时，恢复吸附前的位置与尺寸（`restore_window_rect`） | bool | false | ✅ |
+| `fancyzones_moveWindowAcrossMonitors` | 跨显示器移动/吸附窗口：键盘吸附多显示器时先留在当前屏（按位置不循环 / 按序号不绕回），再沿显示器顺序跨屏找目标，所有显示器都找不到时按位置从另一侧屏外循环重试 | bool | false | ✅ |
 | `fancyzones_span_zones_across_monitors` | 分区横跨多显示器：开启时把所有显示器工作区并成一个虚拟工作区（设备 `FancyZones` / `MultiMonitorDevice`，布局条目按该身份读写），拖拽吸附、键盘吸附、覆盖层/闪现、滚轮与热键切换布局、新窗口策略、编辑器参数统一走合并工作区 | bool | false | ✅ |
 | `fancyzones_show_on_all_monitors` | 所有显示器同一布局 | bool | false | ✅ |
-| `fancyzones_moveWindowsBasedOnPosition` | 按窗口位置而非鼠标位置判定 | bool | false | ✅ |
+| `fancyzones_moveWindowsBasedOnPosition` | 键盘吸附判定方式：开＝按窗口位置用椭圆距离选方向分区并循环（按住 `Alt` 走 `Win+Alt+方向键` 扩展多选，从上一次落点继续）、关＝`Win+←/→` 按分区序号循环（跨屏按 `OrderMonitors` 显示器顺序） | bool | false | ✅ |
 
 ## 布局切换
 

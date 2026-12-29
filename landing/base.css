@@ -11,10 +11,12 @@
   --text: #eef4ff;
   --text-strong: #ffffff;
   --muted: #a4b5d0;
-  --faint: #7689a8;
+  --faint: #7d90b0;
   --accent: #4f8dff;
   --accent-soft: #8fc0ff;
   --accent-strong: #2563eb;
+  /* 主按钮/选中标签页渐变：两主题共用（白字两端点均 ≥ 4.5:1，见 docs\landing-page.md） */
+  --accent-grad: linear-gradient(180deg, #2b6ae8, #1d4fc4);
   --glow: rgba(79, 141, 255, 0.32);
   --green: #4ade80;
   --amber: #fbbf24;
@@ -123,7 +125,7 @@ html[data-theme="light"] {
   --text: #10203a;
   --text-strong: #0a1730;
   --muted: #46597a;
-  --faint: #5a6d8c;
+  --faint: #556883;
   --accent: #2f6fe0;
   --accent-soft: #1f5fd0;
   --accent-strong: #1d4fc4;
@@ -200,10 +202,10 @@ html[data-theme="light"] {
   --icon-border: rgba(47, 111, 224, 0.25);
   --icon-bg: linear-gradient(160deg, rgba(79, 141, 255, 0.18), rgba(79, 141, 255, 0.06));
   --step-bg: rgba(79, 141, 255, 0.14);
-  --ok-text: #15803d;
+  --ok-text: #166534;
   --ok-bg: rgba(22, 163, 74, 0.1);
   --ok-border: rgba(22, 163, 74, 0.28);
-  --warn-text: #b45309;
+  --warn-text: #9a4507;
   --warn-bg: rgba(217, 119, 6, 0.1);
   --warn-border: rgba(217, 119, 6, 0.28);
   --note-warn-text: #92400e;
@@ -267,10 +269,10 @@ p {
   color: var(--on-accent);
 }
 
+/* 键盘焦点：outline 会跟随元素自身圆角，不能再改 border-radius（否则胶囊按钮变方） */
 :focus-visible {
   outline: 2px solid var(--accent-soft);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 .wrap {
@@ -456,13 +458,13 @@ html[data-theme="light"] .theme-icon-moon {
 }
 
 .btn-primary {
-  color: #fff;
-  background: linear-gradient(180deg, #5b96ff, #2f6ff0);
+  color: var(--on-accent);
+  background: var(--accent-grad);
   box-shadow: 0 12px 30px rgba(47, 111, 240, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .btn-primary:hover {
-  color: #fff;
+  color: var(--on-accent);
   transform: translateY(-2px);
   box-shadow: 0 16px 36px rgba(47, 111, 240, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }

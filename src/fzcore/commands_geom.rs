@@ -4,6 +4,8 @@
 
 use windows::Win32::Foundation::RECT;
 
+use crate::fzcore::monitor::{self, MonitorGeom};
+
 const VK_LEFT: u32 = 0x25;
 const VK_UP: u32 = 0x26;
 const VK_RIGHT: u32 = 0x27;
@@ -50,7 +52,8 @@ pub(super) fn choose_next_zone(vk: u32, window: &RECT, zones: &[RECT]) -> Option
         if tan_angle > 10.0 {
             continue;
         }
-        let intersect = 2.0 * eccentricity / (1.0 + eccentricity * eccentricity * tan_angle * tan_angle);
+        let intersect =
+            2.0 * eccentricity / (1.0 + eccentricity * eccentricity * tan_angle * tan_angle);
         let dist = scalar / intersect;
         if !dist.is_finite() {
             continue;
@@ -142,6 +145,16 @@ pub(super) fn order_monitors(rects: &[RECT]) -> Vec<usize> {
         }
     }
     out
+}
+
+/// 按 `OrderMonitors` 顺序返回全部显示器（多显示器键盘序号吸附用）。
+pub(super) fn ordered_monitors() -> Vec<MonitorGeom> {
+    let monitors = monitor::all();
+    let rects: Vec<RECT> = monitors.iter().map(|m| m.work).collect();
+    order_monitors(&rects)
+        .into_iter()
+        .map(|i| monitors[i].clone())
+        .collect()
 }
 
 #[cfg(test)]

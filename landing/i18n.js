@@ -4,6 +4,8 @@
 
   var STORAGE_KEY = 'fz-landing-lang';
   var DEFAULT_LANG = 'zh-CN';
+  // 语言应用完成后派发，供 landing/theme.js 同步主题按钮的动态标签
+  var LANG_EVENT = 'fz:lang-applied';
 
   // 把浏览器语言或外部参数归一化为支持的语言键
   function normalizeLang(raw) {
@@ -72,6 +74,18 @@
     }
   }
 
+  // 通知其它脚本语言已切换（theme.js 据此刷新主题按钮的可访问名称）
+  function notifyLangApplied(lang) {
+    var event;
+    try {
+      event = new CustomEvent(LANG_EVENT, { detail: { lang: lang } });
+    } catch (err) {
+      event = document.createEvent('CustomEvent');
+      event.initCustomEvent(LANG_EVENT, false, false, { lang: lang });
+    }
+    document.dispatchEvent(event);
+  }
+
   function applyLang(lang) {
     var dict = getDict(lang);
     var real = dict ? lang : DEFAULT_LANG;
@@ -82,6 +96,7 @@
     }
     var select = document.getElementById('lang-select');
     if (select) select.value = real;
+    notifyLangApplied(real);
     return real;
   }
 

@@ -114,4 +114,3 @@ pub fn combined_zone_range(
         .map(|z| z.id)
         .collect()
 }
-

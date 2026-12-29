@@ -30,7 +30,7 @@ fn choose_next_zone_picks_directional_neighbor() {
     // 未对齐的窗口按中心方向选最近分区（不排除任何分区时左边分区方向相反被跳过）
     assert_eq!(choose_next_zone(0x27, &mid, &zones), Some(1));
     // 上下方向使用 y 轴
-    let rows = vec![rect(0, 0, 1000, 500), rect(0, 500, 1000, 1000)];
+    let rows = [rect(0, 0, 1000, 500), rect(0, 500, 1000, 1000)];
     assert_eq!(choose_next_zone(0x28, &rows[0], &rows[1..]), Some(0));
     assert_eq!(choose_next_zone(0x26, &rows[1], &rows[0..1]), Some(0));
 }
@@ -53,10 +53,22 @@ fn choose_next_zone_ignores_backward_and_wide_angles() {
 fn prepare_rect_for_cycling_shifts_by_work_area() {
     let work = rect(0, 0, 1920, 1080);
     let win = rect(100, 200, 500, 600);
-    assert_eq!(prepare_rect_for_cycling(win, &work, 0x27), rect(-1820, 200, -1420, 600));
-    assert_eq!(prepare_rect_for_cycling(win, &work, 0x25), rect(2020, 200, 2420, 600));
-    assert_eq!(prepare_rect_for_cycling(win, &work, 0x28), rect(100, -880, 500, -480));
-    assert_eq!(prepare_rect_for_cycling(win, &work, 0x26), rect(100, 1280, 500, 1680));
+    assert_eq!(
+        prepare_rect_for_cycling(win, &work, 0x27),
+        rect(-1820, 200, -1420, 600)
+    );
+    assert_eq!(
+        prepare_rect_for_cycling(win, &work, 0x25),
+        rect(2020, 200, 2420, 600)
+    );
+    assert_eq!(
+        prepare_rect_for_cycling(win, &work, 0x28),
+        rect(100, -880, 500, -480)
+    );
+    assert_eq!(
+        prepare_rect_for_cycling(win, &work, 0x26),
+        rect(100, 1280, 500, 1680)
+    );
 }
 
 #[test]

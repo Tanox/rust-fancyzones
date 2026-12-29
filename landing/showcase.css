@@ -32,8 +32,8 @@
 }
 
 .shot-tab[aria-selected="true"] {
-  color: #fff;
-  background: linear-gradient(180deg, #4a86ff, #2f6ff0);
+  color: var(--on-accent);
+  background: var(--accent-grad);
   box-shadow: 0 8px 20px rgba(47, 111, 240, 0.35);
 }
 
@@ -282,8 +282,8 @@
 .mock-btn {
   padding: 6px 16px;
   border-radius: 8px;
-  background: linear-gradient(180deg, #4a86ff, #2f6ff0);
-  color: #fff;
+  background: var(--accent-grad);
+  color: var(--on-accent);
   font-size: 12px;
   font-weight: 600;
 }

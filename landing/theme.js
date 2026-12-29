@@ -6,6 +6,11 @@
   var DARK = 'dark';
   var LIGHT = 'light';
   var THEME_COLOR = { dark: '#070c16', light: '#f4f7fc' };
+  // 语言应用完成后由 landing/i18n.js 派发，用来同步按钮的可访问名称
+  var LANG_EVENT = 'fz:lang-applied';
+  var DEFAULT_LANG = 'zh-CN';
+  // 字典未加载（脚本被拦截等）时的保底文案，与 index.html 的静态默认一致
+  var FALLBACK_LABEL = { 'theme.toLight': '切换到浅色主题', 'theme.toDark': '切换到深色主题' };
 
   // 仅接受 light / dark，其余一律忽略
   function normalizeTheme(raw) {
@@ -57,6 +62,29 @@
     return normalizeTheme(document.documentElement.getAttribute('data-theme')) || DARK;
   }
 
+  // 与 landing/i18n.js 相同的字典查找规则（回退简体中文）
+  function currentDict() {
+    var all = window.FZ_I18N || {};
+    var lang = document.documentElement.lang || DEFAULT_LANG;
+    return all[lang] || all[DEFAULT_LANG] || null;
+  }
+
+  /*
+   * 主题按钮是「动作按钮」：标签始终描述点击后要切换到的目标主题，
+   * 因此深色时读作「切换到浅色主题」，浅色时读作「切换到深色主题」。
+   */
+  function syncToggleLabel(theme) {
+    var button = document.getElementById('theme-toggle');
+    if (!button) return;
+    var real = normalizeTheme(theme) || currentTheme();
+    var key = real === LIGHT ? 'theme.toDark' : 'theme.toLight';
+    var dict = currentDict();
+    var label = (dict && dict[key]) || FALLBACK_LABEL[key] || '';
+    if (!label) return;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+  }
+
   function applyTheme(theme) {
     var real = normalizeTheme(theme) || DARK;
     document.documentElement.setAttribute('data-theme', real);
@@ -64,8 +92,9 @@
     if (meta) meta.setAttribute('content', THEME_COLOR[real]);
     var button = document.getElementById('theme-toggle');
     if (button) {
-      // 按压状态表示当前是否处于浅色主题
-      button.setAttribute('aria-pressed', real === LIGHT ? 'true' : 'false');
+      // 旧缓存页面可能还带 aria-pressed，清掉以免语义含糊
+      if (button.hasAttribute('aria-pressed')) button.removeAttribute('aria-pressed');
+      syncToggleLabel(real);
     }
     return real;
   }
@@ -76,7 +105,7 @@
     applyTheme(currentTheme());
     button.addEventListener('click', function () {
       var next = currentTheme() === LIGHT ? DARK : LIGHT;
-      applyTheme(next);
+      applyTheme(next); // applyTheme 内部已同步标签
       saveTheme(next);
     });
     // 用户尚未手动选择时跟随系统主题变化
@@ -91,6 +120,11 @@
       /* 忽略 */
     }
   }
+
+  // 语言切换后重新取当前语言的标签（i18n.js 在 applyLang 末尾派发此事件）
+  document.addEventListener(LANG_EVENT, function () {
+    syncToggleLabel(currentTheme());
+  });
 
   // 尽快写入 data-theme，让首屏直接按目标主题绘制
   applyTheme(detectTheme());
