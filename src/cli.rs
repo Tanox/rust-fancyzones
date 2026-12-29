@@ -102,6 +102,10 @@ pub fn run(args: &[String]) -> bool {
         return true;
     }
 
+    if crate::cli_layout_hotkey::run(args) {
+        return true;
+    }
+
     if has("--layouts") {
         let layouts = layouts::list_views();
         if layouts.is_empty() {

@@ -106,7 +106,8 @@ pub(crate) fn delete_layout_in(dir: &Path, uuid: &str) -> Result<(), String> {
         return Err(format!("找不到布局：{uuid}"));
     }
     write_json(&file, &root)?;
-    prune_applied(dir, trimmed)
+    prune_applied(dir, trimmed)?;
+    crate::layout_hotkeys::prune_in(dir, trimmed)
 }
 
 /// 读取 `custom-layouts.json` 根节点；`init_missing=true` 时缺失新建 `{"custom-layouts": []}`。
