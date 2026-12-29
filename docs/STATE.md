@@ -103,7 +103,7 @@
 ## 当前状态
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.80`（`app.manifest` = `2.0.80.0`，`app\` 已由 `build.ps1 -NoZip -NoRestart` 更新为 v2.0.80 的单枚 `rust-fancyzones.exe`，三角色 `--version` 均报 2.0.80）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）、T-42/T-43/T-44（v2.0.74）、T-45/T-46（v2.0.75）、T-47（v2.0.76，提交 `0afef7b`）、T-48（v2.0.77）、T-49（v2.0.78，重命名 `5f30b68` + `688c3e5` + `d93aa8a` + `66a3e73` + `99dbd3d`）、单文件合并（`0d7182a`）、IPv6 修复（`c862e06`）均已提交；本轮 v2.0.80 的审查修复见「上轮停在哪」第 64 轮。
-- 远端：最新 tag / GitHub Release 仍为 **`v2.0.79`**（`v2.0.80` 只提交未打 tag，发布与否待用户决定）；该 Release 资产 `rust-fancyzones-v2.0.79-windows-x64-standalone.zip` 320.3 KB、`windows-arm64-standalone.zip` 302.9 KB、`linux-x64.tar.gz` 242.7 KB、`linux-arm64.tar.gz` 230.3 KB、`SHA256SUMS.txt` 与 `.sig`，共 6 个；macOS 两个 zip 因 runner 排队未产出）。上一发布为 `v2.0.76`（Release id `501903278`）。`v2.0.47`–`v2.0.78` 未发布（`v2.0.75` tag 曾创建后删除，不复用）。远端 `main` 与本地可能 sha 分叉但 tree 相同，核对用 `git rev-parse '<sha>^{tree}'`，对齐用 `git fetch && git reset --hard origin/main`。Windows 归档自 v2.0.78 起只含**一枚** `rust-fancyzones.exe`（托盘 / `--core` / `--editor` 三合一）与两份许可，共 3 个文件；CI 直接把该归档打成 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（`scripts\package.ps1 -Standalone`，上传路径由 matrix 的 `suffix` 拼装），发布不再需要本机补传重签；更新器兼容平铺旧包。
+- 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（tag object `d8b4a9c` → commit `f884042`；tag 运行 `52519063516` 的 `Version` / `Check`×2 / `Audit` / 4 个 `Build`（Windows x64+arm64、Linux x64+arm64）/ `Release` 全部 `success`；资产 `rust-fancyzones-v2.0.80-windows-x64-standalone.zip` 320.3 KB、`windows-arm64-standalone.zip` 302.9 KB、`linux-x64.tar.gz` 243.4 KB、`linux-arm64.tar.gz` 230.4 KB、`SHA256SUMS.txt` 与 `.sig`，共 6 个；macOS 的 `Check (macos-latest)` 整轮 `queued` 未拿到 runner，属 T-52）。上一发布为 `v2.0.79`（同样 6 资产）。`v2.0.47`–`v2.0.79` 未发布（`v2.0.75` tag 曾创建后删除，不复用）。远端 `main` 现为 `f884042`（API 提交），与本地可能 sha 分叉但 tree 相同，核对用 `git rev-parse '<sha>^{tree}'`，对齐用 `git fetch && git reset --hard origin/main`。Windows 归档自 v2.0.78 起只含**一枚** `rust-fancyzones.exe`（托盘 / `--core` / `--editor` 三合一）与两份许可，共 3 个文件；CI 直接把该归档打成 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（`scripts\package.ps1 -Standalone`，上传路径由 matrix 的 `suffix` 拼装），发布不再需要本机补传重签；更新器兼容平铺旧包。
 - 已知缺失：**所有历史 Release（v2.0.28 起抽查 v2.0.28/44/46/57/76/79）的 macOS 资产数均为 0**，即 macOS 归档从未真正发布过，不是 v2.0.79 才缺。原因有两层，第一层已修：① `scripts\package.sh` 变量紧跟全角括号，CI `set -u` + C locale 下报 `unbound variable`，任何 macOS 打包跑到该步必失败（v2.0.79 已修）；② GitHub hosted macOS runner 供给不稳定，同一账号 2026-12-29 08:00 与 10:19 各拿到过一次（`Check (macos-latest)` 在那里跑通，证明 macOS 上 fmt / clippy / test 全过），10:26 后的运行连续排队 30 分钟以上拿不到、`runner_name` 恒为空并最终 `cancelled`。v2.0.79 起 `build-macos` 已串行化（`needs: [version, check-macos]` + `always()` + `max-parallel: 1`），并新增 `Attach macOS assets` 作业：**任何一次 macOS 构建成功都会自动合并资产、重算并重签 `SHA256SUMS.txt` 后 `gh release upload --clobber`**，因此 macOS 资产不再需要人工补传。本轮据此由用户拍板「先收尾，缺口写进文档」，v2.0.79 保持 6 个资产。
 - 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-53 全仓审查已随 v2.0.80 完成，T-51 已随 v2.0.79 发布完成，T-50 已随 v2.0.79 完成，T-49 已随 v2.0.78 完成，T-48 已随 v2.0.77 完成，T-47 已随 v2.0.76 完成，T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境），以及本机 Windows SDK 需 GUI 手动安装。
 
@@ -213,8 +213,8 @@
 
 ## 下一步
 
-- **v2.0.80 待定发布**：本轮只提交审查修复，未打 tag。要发布则按 `docs\release-process.md`：`git tag -a v2.0.80` → 推送 main 与 tag → 等 CI（工作日历里 macOS 仍可能缺，属 T-52）。
-- **macOS 归档缺口（T-52，唯一待补的发布项）**：`v2.0.79` Release 现有 6 个资产，缺两个 macOS zip。代码侧已无已知缺陷（`package.sh` 变量 bug 已修、`build-macos` 已串行化、`attach-macos` 已就位且加了产物探测），只等 GitHub 分到 macOS runner。主动重试只有两条路：网页 Actions → Re-run failed jobs，或 push 提交触发新运行（PAT 无 `actions:write`）。若长期拿不到，可选付费 macOS 大机型（`macos-15-large` 等）或自托管 Mac runner。
+- **v2.0.80 已发布（用户 2026-12-29 选「立即发布」）**：tag `v2.0.80` → `f884042`，Release 6 个资产齐全，本轮审查修复已进入可下载版本。后续若要发新版按 `docs\release-process.md` 打 tag 即可。
+- **macOS 归档缺口（T-52，唯一待补的发布项）**：`v2.0.80` Release 同样只有 6 个资产，缺两个 macOS zip（本轮 `Check (macos-latest)` 整轮 `queued`）。代码侧已无已知缺陷（`package.sh` 变量 bug 已修、`build-macos` 已串行化、`attach-macos` 已加产物探测），只等 GitHub 分到 macOS runner。主动重试只有两条路：网页 Actions → Re-run failed jobs，或 push 提交触发新运行（PAT 无 `actions:write`）。若长期拿不到，可选付费 macOS 大机型（`macos-15-large` 等）或自托管 Mac runner。
 - **Windows SDK 需 GUI 手动安装（非阻塞）**：Visual Studio Installer → 修改 → 单个组件 → 勾选「Windows 11 SDK (10.0.26100)」。装成前本机编译一律先 `. .\.tmp\msvc-lib\env.ps1`（`build.ps1` 会自动 dot-source）。
 - **落地页部署（用户手动）**：按 `docs\landing-page.md` 在 Vercel 控制台导入仓库（Root Directory 仓库根、Framework Preset `Other`、Build/Output/Install Command 留空）即可上线；未配置 GitHub Actions 自动部署，也未执行 CLI 部署。
 - **v2.0.79 已闭环（无需再观察）**：tag 运行 `52479942743` 的 `Version` / `Check`×3 / `Audit` / 4 个 `Build`（Windows x64+arm64、Linux x64+arm64）/ `Release` 全 `success`；macOS 作业为平台侧 runner 缺位，非代码问题。
@@ -225,7 +225,7 @@
 
 ## 待用户决策
 
-- **v2.0.80 发布**：本轮审查修复已在 `main`（未打 tag）。是否打 `v2.0.80` 发布由用户决定。
+- **v2.0.80 已发布**（用户 2026-12-29 选「立即发布」，也确认 macOS 归档保持裸可执行文件、不做 `.app`）。后续版本按 `docs\release-process.md` 打 tag 即可。
 - **macOS 构建路线**：本轮用户选「先收尾」（v2.0.79 保持 6 个资产，缺口记入 T-52）。若之后想主动补齐，需在「挂着等 runner」/「改付费 macOS 大机型（走计费）」/「自托管 Mac runner」中选一条。
 - **Windows SDK**：是否走 GUI 安装（Visual Studio Installer → 修改 → 单个组件 → Windows 11 SDK 10.0.26100）。不装也不阻塞本机编译（靠 `.tmp\msvc-lib`）。
 - **落地页**：用户 2026-12-29 已选「纯静态 HTML/CSS/JS」「仓库根目录」「四语言完整版」「只准备可部署文件」；Vercel 控制台导入仓库、自定义域名与线上验证由用户手动完成。
