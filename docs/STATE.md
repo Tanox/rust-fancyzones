@@ -9,7 +9,7 @@
 - **归档嵌套同名顶层目录（T-45）**：`build.ps1` 打 standalone zip 时先把 `app\*` 暂存到 `.tmp\zip\FancyZonesTray-v$version-windows-x64-standalone\` 再 `Compress-Archive -Path $stage`（传目录本身才带顶层目录）；`scripts\package.ps1` 暂存 `.tmp\package\$Target\$name\`、`scripts\package.sh` 暂存 `.tmp/package/$target/$name/`，分别用 `Compress-Archive -Path $stage`、`(cd "$parent" && zip -q -r "$archive" "$name")`、`tar -czf "$archive" -C "$parent" "$name"` 打包；`.github\workflows\build.yml` 的 `Verify Windows archive contains only 5 files` 步骤改为断言唯一目录为 `FancyZonesTray-v<版本>-<os>-<arch>/` 且去前缀后恰为 5 个白名单文件。新增 `src\update\archive_layout.rs`：`normalize_payload_layout` 先 `validate_payload`，不通过且根目录恰有唯一子目录（且该子目录校验通过）时把内容 `fs::rename` 上移到根并删空目录，再校验；`update\mod.rs::verify_and_extract` 末尾接入，旧平铺归档与验签演练不受影响；3 个新单测（嵌套归一化、平铺保留、缺文件/多顶层拒绝）。
 - **设置面板免滚动布局（T-46）**：默认窗口 600×560 → **660×700**；新增 `src\ui_metrics.rs`（`WINDOW_W/H=660/700`、`BAR_H=52`、`PAD_X/Y=14/10`、`GAP=10`、`ROW_STEP=26`、`GROUP_HEAD=40`、`rows_height(n)=40+n*26`、`GROUP_HEIGHTS[10]`）与 `src\ui_open_size.rs`（`window_rect` 按 DPI 缩放、`SPI_GETWORKAREA` 工作区钳制最小高 320 并居中）；`ui_tabs.rs` 的 `PageDef.rows` 支持同行并排多组（常规页 `[拖动与吸附, 窗口行为]` 双列 + `[启动]`），`ui_form_layout.rs::layout_groups` 按行等宽并排（最后一列吃余量）并按列定位/拉伸控件；行距 28→26 并收紧组内间距（外观颜色行 y 140/168/196、标签行 y 48..188；布局列表高 160、显示器列表高 62；排除应用编辑框高 120；高级「其它」复选框 + y=48 的重叠判定输入框，组高 `rows_height(2)`）；滚动容器保留兜底。新增 `ui_metrics` 2 个单测（默认可视高度 577 覆盖四页、10 个分组恰好各出现一次）。
 - **验证**：fmt 通过 / clippy `-D warnings` 零警告 / test **120 passed**（+5）/ `build.ps1 -NoRestart` 组装 `app\` 1.5 MB / 5 文件（三 exe 版本资源 `2.0.75.0`：Tray 619,008 / Core 512,512 / Editor 434,176 字节；`Core --version` 与 `Editor --version` 均 2.0.75）；`dist\FancyZonesTray-v2.0.75-windows-x64-standalone.zip` 624,581 字节（顶层目录 `FancyZonesTray-v2.0.75-windows-x64-standalone/` 内 5 文件）；`scripts\package.ps1` / `scripts\package.sh` 本地实跑通过；`smoke-p2.ps1` 9/9、`probe-t39.ps1` 14/14、`probe-t33.ps1` 13/13；隔离配置实窗逐页点击页签（96 DPI，外框 660×700、客户区 644×661）：`nMax/nPage` 常规 370/371、布局 462/463、外观 482/483、高级 350/351，四页可滚动量均为 0；四张 `docs\settings-*.png` 重拍 646×693 并目视确认，`docs\banner.png` 重新合成；`src\` 199 个 `.rs` / 21,293 行全部 ≤200 行。
-- **提交/推送**：v2.0.75 本地提交 `e356723`（功能）+ `aa15d35`（「其它」分组重叠分区算法输入框下移与组高调整）+ `cf80bb4`（截图与更新器归一化）+ 本轮文档同步提交；`48e0b39`（v2.0.74 推送记录）与上述提交一并待推送 `origin/main`（GitHub REST API Git Data API）；未打 tag、未发布（暂不发布）。
+- **提交/推送**：v2.0.75 本地提交 `e356723`（功能）+ `aa15d35`（「其它」分组重叠分区算法输入框下移与组高调整）+ `cf80bb4`（截图与更新器归一化）+ `f114670`（文档同步）+ 本记录提交；连同 `48e0b39`（v2.0.74 推送记录）已一并推送 `origin/main`（GitHub REST API Git Data API，远端与本地一致）；未打 tag、未发布（暂不发布）。
 
 **上一轮（第 57 轮，v2.0.74）**：T-42 / T-43 / T-44——原生编辑器支持新建/删除布局、更新 README 头图 `docs\banner.png`、CI 与脚本断言 `app\` 仅 5 个文件。要点摘要：
 
@@ -51,7 +51,7 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.75`（`app.manifest` = `2.0.75.0`）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）已推送 `origin/main`；T-42/T-43/T-44（v2.0.74，提交 `2eb3199` + `8605997`）已推送 `origin/main`；T-45/T-46（v2.0.75，提交 `e356723` + `aa15d35` + `cf80bb4` + 本轮文档提交）待推送 `origin/main`（未打 tag、未发布）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.75`（`app.manifest` = `2.0.75.0`）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）已推送 `origin/main`；T-42/T-43/T-44（v2.0.74，提交 `2eb3199` + `8605997`）已推送 `origin/main`；T-45/T-46（v2.0.75，提交 `e356723` + `aa15d35` + `cf80bb4` + `f114670`）已推送 `origin/main`（远端与本地一致；未打 tag、未发布）。
 - 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`）；`v2.0.47` 起的版本均未发布。Windows CI 归档自 v2.0.71 起包含 `FancyZonesEditor.exe`，自 v2.0.73 起不再含旧 WPF 编辑器运行时；自 v2.0.75 起归档唯一顶层目录为 `FancyZonesTray-v<版本>-<os>-<arch>/` 且内含恰好 5 个文件（`build.ps1` standalone zip 与 Linux tar.gz 同样嵌套同名顶层目录，更新器兼容平铺旧包）。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub；CI 的 `Package (Windows)`（`scripts\package.ps1`）与 `Verify Windows archive contains only 5 files` 顶层目录断言待 GitHub runner 首次运行确认（本地 `package.ps1` / `package.sh` 已实跑通过）。
 - 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-10（macOS 等 CI runner）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 `v2.0.75` tag）。
@@ -160,5 +160,5 @@
 
 ## 待用户决策
 
-- 是否配置 `UPDATE_SIGNING_KEY` Secret 并打 `v2.0.75` tag 发布（用户 2026-12-29 在 v2.0.74 选择暂不发布；v2.0.75 改动待推送 `origin/main`，沿用未打 tag、未发布）。
+- 是否配置 `UPDATE_SIGNING_KEY` Secret 并打 `v2.0.75` tag 发布（用户 2026-12-29 在 v2.0.74 选择暂不发布；v2.0.75 改动已推送 `origin/main`，沿用未打 tag、未发布）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
