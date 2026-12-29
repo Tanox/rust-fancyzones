@@ -11,7 +11,7 @@
 - **构建与运行目录**：`build.ps1` 删除 `-RuntimeSource` 参数、旧编辑器补齐段与旧 C++ 本体删除分支，改为白名单清理 `app\`（只留三枚 exe 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`）；`app\` 从 647 文件 / 215.5 MB 变为 **5 文件 / 1.5 MB**。`scripts\package.ps1` 注释同步。
 - **文档与许可**：`THIRD-PARTY-NOTICES.md` 重写为仅列静态链接的两个 crate（保留「历史版本说明」），README / AGENTS / architecture / roadmap / release-process / troubleshooting / `.github` 同步移除旧编辑器与 `-RuntimeSource` 描述；README 四张面板截图用 v2.0.73 面板重拍（600×560，常规页滚到底展示「启动」分组与开机自启复选框），截图说明改 v2.0.73。
 - **验证**：fmt 通过 / clippy `-D warnings` 零警告 / test 109 passed / `build.ps1 -NoZip -NoRestart` 组装 `app\` 1.5 MB / 5 文件（三 exe 版本资源 `2.0.73.0`：Tray 615,424 / Core 510,464 / Editor 411,648 字节；`Core --version` 与 `Editor --version` 均 2.0.73）；`smoke-p2.ps1` 8/8、`probe-t39.ps1` 13/13、`probe-t33.ps1` 13/13；`src\` 190 个 `.rs` / 20,441 行全部 ≤200 行。
-- **提交/推送**：T-40（v2.0.72）提交 `619cf72` 已通过 GitHub REST API Git Data API 推送到 `origin/main`（`git push` 直连与代理均失败）；T-41（v2.0.73）改动在本轮本地工作区，尚未提交，待用户选择是否提交推送。
+- **提交/推送**：T-40（v2.0.72）提交 `619cf72` 已通过 GitHub REST API Git Data API 推送到 `origin/main`（`git push` 直连与代理均失败）；T-41（v2.0.73）已本地提交 `7bdbdf2`（含本条记录前的改动），尚未推送、未打 tag、未发布，待用户选择是否推送。
 
 **上一里程碑**：第 55 轮 T-40 设置面板「启动」分组开机自启开关（v2.0.72，提交 `619cf72` 已推送；后续已在真实启动文件夹实测勾选/取消并保存 10/10 通过，测后还原原始 `FancyZones.lnk`）；第 54 轮 T-39 收尾（v2.0.71，Rust 原生布局编辑器最小闭环完成、接入构建与 CI、`probe-t39.ps1`、拆分 `editor_ui_controls.rs`/`editor_probe_checks.rs`、`probe_canvas` 提升为顶层模块）；第 53 轮 T-33 收尾（v2.0.68，探针窗口改不遮挡桌面的工具窗口、拆分超长文件）；第 51 轮托盘图标改用内嵌资源、exe 版本信息资源、README 四标签页截图（v2.0.66，T-37）；第 50 轮给应用加入图标并从 exe 内嵌资源加载（v2.0.65，T-35）与 `--settings` 转发（T-36）；第 49 轮 README 按 v2.0.63 当前状态校正（v2.0.64，T-34）；第 48 轮实现本体未消费的 11 个设置键并拆分超长文件（v2.0.63）；第 47 轮本机签名私钥加密保管与导出工具（v2.0.57）；第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录环境坑（v2.0.55）；第 42 轮审查 P3 修复（v2.0.52）；第 41 轮审查 P2 修复（v2.0.51）；第 40 轮全项目审查 P0+P1 修复（v2.0.50）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取值），再打 `v2.0.73` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.73-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.73` 重签。
 
@@ -43,7 +43,7 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.73`（`app.manifest` = `2.0.73.0`）；T-40（v2.0.72）已提交 `619cf72` 并推送 `origin/main`；T-41（v2.0.73）改动在本轮本地工作区，尚未提交（未打 tag、未发布）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.73`（`app.manifest` = `2.0.73.0`）；T-40（v2.0.72）已提交 `619cf72` 并推送 `origin/main`；T-41（v2.0.73）已本地提交 `7bdbdf2`（未推送、未打 tag、未发布）。
 - 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`）；`v2.0.47` 起的版本均未发布。Windows CI 归档自 v2.0.71 起包含 `FancyZonesEditor.exe`，自 v2.0.73 起不再含旧 WPF 编辑器运行时。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub；CI 对 `fancyzones-editor` 的资源/版本校验与 Windows 归档打包待 GitHub runner 首次运行确认。
 - 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-10（macOS 等 CI runner）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 `v2.0.73` tag）。
@@ -145,5 +145,5 @@
 
 ## 待用户决策
 
-- 是否提交并推送 T-41 本地改动（v2.0.73）、配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.73` tag 发布。
+- 是否推送 T-41 本地提交（v2.0.73，`7bdbdf2`）、配置 `UPDATE_SIGNING_KEY` Secret 后通知打 `v2.0.73` tag 发布。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。
