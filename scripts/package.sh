@@ -24,7 +24,7 @@ case "$target" in
 esac
 
 bin="$root/target/$target/release/rust-fancyzones"
-[[ -f "$bin" ]] || { echo "缺少编译产物：$bin（先运行 cargo build --release --locked --target $target）" >&2; exit 1; }
+[[ -f "$bin" ]] || { echo "缺少编译产物：${bin}（先运行 cargo build --release --locked --target ${target}）" >&2; exit 1; }
 
 name="rust-fancyzones-v${version}-${os}-${arch}"
 # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
@@ -47,4 +47,4 @@ if [[ "$ext" == "zip" ]]; then
 else
   tar -czf "$archive" -C "$parent" "$name"
 fi
-echo "已打包：$archive（$(wc -c < "$archive" | tr -d ' ') 字节）"
+echo "已打包：${archive}（$(wc -c < "$archive" | tr -d ' ') 字节）"
