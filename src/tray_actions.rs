@@ -79,30 +79,17 @@ impl Tray {
     }
 
     pub(super) fn toggle_autostart(&mut self) {
-        if shortcut::exists() {
-            shortcut::delete();
-            self.autostart = false;
-        } else {
-            let exe = format!("{}\\FancyZonesTray.exe", self.exe_dir());
-            self.autostart = shortcut::create(&exe, &self.exe_dir());
-        }
+        let exe = format!("{}\\FancyZonesTray.exe", self.exe_dir());
+        shortcut::apply(!shortcut::exists(), &exe, &self.exe_dir());
     }
 
-    /// 程序搬过目录后旧快捷方式会指向不存在的位置，需要重建。
+    /// 程序搬过目录后旧快捷方式会指向不存在的位置：仅此时重建，缺失则保持关闭。
     pub(super) fn ensure_autostart(&mut self) {
-        let exe = format!("{}\\FancyZonesTray.exe", self.exe_dir());
-        if shortcut::exists() {
-            match shortcut::read_target(&shortcut::shortcut_path()) {
-                Some(target) if target.eq_ignore_ascii_case(&exe) => {
-                    self.autostart = true;
-                    return;
-                }
-                _ => {
-                    shortcut::delete();
-                }
-            }
+        if !shortcut::exists() {
+            return;
         }
-        self.autostart = shortcut::create(&exe, &self.exe_dir());
+        let exe = format!("{}\\FancyZonesTray.exe", self.exe_dir());
+        shortcut::apply(true, &exe, &self.exe_dir());
     }
 
     /// 更新助手已接管替换：移除托盘图标并退出宿主，由助手拉起新版本。

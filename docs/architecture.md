@@ -16,7 +16,7 @@ PowerToys 的 FancyZones 分成三块：
 FancyZonesTray.exe            托盘宿主（本项目，Rust）
 ├─ 启动 → FancyZonesCore.exe（工作目录固定为程序目录）
 ├─ 设置面板 → 读写 settings.json
-└─ 开机自启 → Startup\FancyZones.lnk
+└─ 开机自启 → Startup\FancyZones.lnk（设置面板「常规 → 启动」与托盘菜单读写同一快捷方式）
 
 FancyZonesCore.exe            模块本体（本项目，Rust）
 ├─ 单实例互斥量、隐藏消息窗口、WinEvent 拖拽事件、低层键盘钩子
@@ -68,7 +68,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `bin\fancyzones_editor.rs` / `editor*.rs` | Rust 原生布局编辑器入口与实现（`fancyzones-editor` → `FancyZonesEditor.exe`）：`editor_ui`（窗口 `FancyZonesEditorWnd`/消息循环/单实例）、`editor_ui_controls`（控件创建排布、预览自绘、窗口类注册）、`editor_commands`（列表选中/保存）、`editor_data`（`custom-layouts.json` 读写 + `applied-layouts.json` 间距同步）、`editor_params`（`editor-parameters.json` 目标显示器）、`editor_preview`（等比缩放预览）、`editor_probe`/`editor_probe_checks`（`--probe` 四项探针） |
 | `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`overlay_render`（覆盖层与离屏探针共用的绘制原语与 `client_rects` 客户区换算）、`app_reapply`（按 `ReapplyReason` 重排已吸附窗口）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI）、`probe*`（`--probe` 自动化探针：离屏像素、布局重算、真实窗口重摆；`probe_canvas` 为顶层模块，同时供编辑器探针复用） |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理；拆分出 `tray_menu.rs`（菜单/命令分发）、`tray_actions.rs`（进程操作与开机自启）、`tray_wnd.rs`（窗口过程） |
-| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 20 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发）；未实现消费的开关在面板中禁用并在标题标注「未实现」 |
+| `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 21 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、启动分组自启开关 `ui_form_autostart.rs`、热键与色块子类、滚动容器、窗口过程、打开与通知分发）；未实现消费的开关在面板中禁用并在标题标注「未实现」 |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
 | `cli.rs` / `cli_layout.rs` | 命令行：`--get` / `--set` / `--sethotkey` / `--path` / `--settings`、更新类 `--check-update` / `--update` 与布局类 `--layouts` / `--monitors` / `--apply-layout` / `--restore-applied` |
 | `monitors.rs` | `EnumDisplayDevices` / `EnumDisplaySettings` 枚举显示器，拼 `monitor` / `monitor-instance` / `monitor-number` / 序列号（对齐本体 `DeviceId::operator==`） |
@@ -82,7 +82,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 | `update_progress.rs` | Windows 更新进度窗口（仅 Windows）：状态标签 + `msctls_progress32` + 取消按钮，100ms 定时轮询共享原子进度，结束后销毁并通知托盘 |
 | `json_util.rs` | 容错 JSON 字段读取 |
 | `icon.rs` | 图标：托盘与窗口类优先从 exe 内嵌资源（图标组 ID 1，`app_icon` / `tray_icon_preferred`）加载，失败时回退 `tray_icon` 用 GDI 现画；源文件为 `assets/app.ico`，由 `build.rs` 生成资源对象嵌入（不依赖 `rc.exe`） |
-| `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式 |
+| `shortcut.rs` | `IShellLink` + `IPersistFile` 建/读开机自启快捷方式；`AutostartOp` / `plan` / `apply` 统一面板、托盘菜单与启动核对的决策（缺失保持关闭，存在但目标不符才重建） |
 | `platform\windows.rs` | Win32 小工具：宽字符串、控制台附着、进程启停、字体；由 `platform\mod.rs` 按目标平台导出 |
 | `platform\win_process.rs` | Windows 进程名匹配 `exe_name_matches`：兼容 `szExeFile` 带/不带 `.exe` 与大小写，供 `pids_by_name` / `kill_by_name` 共用 |
 | `platform\macos.rs` / `platform\linux.rs` | 非 Windows 平台实现：控制台输出与配置目录（macOS `~/Library/Application Support/FancyZones/`、Linux `$XDG_CONFIG_HOME/fancyzones`） |

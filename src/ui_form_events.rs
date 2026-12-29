@@ -10,8 +10,8 @@ use crate::store;
 use crate::w32::{self, NmLvCustomDraw};
 
 use super::super::{
-    Form, ID_APPLY_LAYOUT, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR, ID_COLOR_BASE, ID_EDIT,
-    ID_INT_BASE, ID_OPEN_CFG, ID_SAVE, ID_TOGGLE_BASE,
+    Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR, ID_COLOR_BASE,
+    ID_EDIT, ID_INT_BASE, ID_OPEN_CFG, ID_SAVE, ID_TOGGLE_BASE,
 };
 
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
@@ -48,6 +48,7 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
     } else if (id == ID_EDIT && code == w32::EN_CHANGE)
         || (id >= ID_INT_BASE && id < ID_INT_BASE + form.ints.len() && code == w32::EN_CHANGE)
         || (id >= ID_TOGGLE_BASE && code == w32::BN_CLICKED)
+        || (id == ID_AUTOSTART_TOGGLE && code == w32::BN_CLICKED)
     {
         form.dirty = true;
     }

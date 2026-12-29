@@ -21,7 +21,7 @@ pub(super) struct PageDef {
 pub(super) const PAGES: [PageDef; 4] = [
     PageDef {
         title: "tab_general",
-        groups: &[0, 1],
+        groups: &[0, 1, 9],
     },
     PageDef {
         title: "tab_layouts",

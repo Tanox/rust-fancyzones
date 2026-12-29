@@ -122,6 +122,9 @@ impl Form {
                 add_tip(tip, self.hwnd, *control, i18n::t(key));
             }
         }
+        if !self.autostart_box.0.is_null() {
+            add_tip(tip, self.hwnd, self.autostart_box, i18n::t("tip_autostart"));
+        }
     }
 }
 

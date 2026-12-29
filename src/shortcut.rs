@@ -72,3 +72,53 @@ pub fn delete() -> bool {
     let path = shortcut_path();
     !path.is_empty() && std::fs::remove_file(&path).is_ok()
 }
+
+/// 开机自启目标动作：由勾选状态与快捷方式现状决定要做什么。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutostartOp {
+    Keep,
+    Create,
+    Delete,
+}
+
+/// 面板与托盘共用：勾选=创建（目标路径不符则重建），取消=存在才删除。
+pub fn plan(enabled: bool, exists: bool, target_matches: bool) -> AutostartOp {
+    if enabled {
+        if exists && target_matches {
+            AutostartOp::Keep
+        } else {
+            AutostartOp::Create
+        }
+    } else if exists {
+        AutostartOp::Delete
+    } else {
+        AutostartOp::Keep
+    }
+}
+
+/// 面板与托盘共用：把勾选状态落到快捷方式（唯一事实源），成功返回 true。
+pub fn apply(enabled: bool, exe: &str, working_dir: &str) -> bool {
+    let exists = exists();
+    let matches = exists
+        && read_target(&shortcut_path()).is_some_and(|target| target.eq_ignore_ascii_case(exe));
+    match plan(enabled, exists, matches) {
+        AutostartOp::Keep => true,
+        AutostartOp::Create => create(exe, working_dir),
+        AutostartOp::Delete => delete(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plan_covers_enable_disable_and_moved_install() {
+        assert_eq!(plan(true, false, false), AutostartOp::Create);
+        assert_eq!(plan(true, true, false), AutostartOp::Create);
+        assert_eq!(plan(true, true, true), AutostartOp::Keep);
+        assert_eq!(plan(false, true, true), AutostartOp::Delete);
+        assert_eq!(plan(false, true, false), AutostartOp::Delete);
+        assert_eq!(plan(false, false, false), AutostartOp::Keep);
+    }
+}

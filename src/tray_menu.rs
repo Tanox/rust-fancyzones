@@ -6,7 +6,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform as p;
 use crate::store;
-use crate::{i18n, ui};
+use crate::{i18n, shortcut, ui};
 
 use super::Tray;
 
@@ -24,7 +24,7 @@ impl Tray {
             let Ok(menu) = CreatePopupMenu() else { return };
 
             let bold = MF_STRING | MF_DEFAULT;
-            let auto = if self.autostart {
+            let auto = if shortcut::exists() {
                 MF_STRING | MF_CHECKED
             } else {
                 MF_STRING

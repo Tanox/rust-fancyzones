@@ -7,7 +7,7 @@
 - **托盘图标不显示**：确认没有同名进程残留（任务管理器或 `Get-Process FancyZonesTray, FancyZonesCore`）。托盘是单实例（互斥量 `Local\FancyZonesTray_SingleInstance`），重复启动只会退出；资源管理器重启后由 `TaskbarCreated` 消息重新添加图标，若仍无图标请重启托盘。双击图标打开设置面板，右键菜单可重启本体/编辑器、切换开机自启、检查更新、退出。
 - **本体不启动或频繁退出**：看日志 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\Logs\FancyZonesCore.log`（超过 1 MiB 轮转为 `.old`）。本体单实例互斥量为 `Local\FancyZonesCore_InstanceMutex`；父进程退出时本体随之退出，请从托盘「重启本体重启」而不是直接结束托盘进程。
 - **与原版 PowerToys 冲突**：两者共用配置目录和部分单实例资源，不能同时运行；退出其一后重启另一方。
-- **开机自启失效**：托盘在启动时核对快捷方式目标路径，搬动安装目录后会自动重建；若快捷方式被禁用或删除，可在托盘菜单重新勾选。
+- **开机自启失效**：自启状态以启动文件夹里的 `FancyZones.lnk` 为唯一事实源（不写入 `settings.json`）。托盘启动时仅在快捷方式已存在但指向旧目录时自动重建，缺失则保持关闭；可在设置面板「常规 → 启动」勾选「开机自启」并点保存，或在托盘菜单重新勾选。
 
 ## 设置与布局
 

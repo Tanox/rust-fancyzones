@@ -35,7 +35,6 @@ struct Tray {
     icon: HICON,
     added: bool,
     last_start: Option<Instant>,
-    autostart: bool,
 }
 
 impl Tray {
@@ -160,7 +159,6 @@ pub fn run(open_settings: bool) {
             icon: icon::tray_icon_preferred(icon_size),
             added: false,
             last_start: None,
-            autostart: false,
         });
 
         let registry_name = p::wide("TaskbarCreated");

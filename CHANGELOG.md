@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.72] - 2026-12-29
+
+### 新增（T-40 设置面板「启动」分组开机自启开关）
+
+- **面板常规页新增「启动」分组与「开机自启」复选框**（`src\ui_form_autostart.rs`）：初始勾选态读 `Startup\FancyZones.lnk` 是否存在；不往 `settings.json` 写新键，随面板「保存」生效（勾选=创建或重建指向当前 `FancyZonesTray.exe` 的快捷方式，取消=删除）；快捷方式更新失败时保存提示附带警告文案（`autostart_failed`）。四语言各补 `group_startup` / `tip_autostart` / `autostart_failed` 3 个词条，面板结构变为 10 个分组框（常规=拖动与吸附+窗口行为+启动）。
+- **自启语义修正**：`shortcut.rs` 新增 `AutostartOp` 与 `plan()` / `apply()`（面板、托盘菜单与启动核对共用）；托盘启动 `ensure_autostart` 仅在快捷方式已存在但指向旧目录时重建，快捷方式缺失时保持关闭（此前缺失会无条件重建，导致取消自启在重启后失效）；托盘菜单勾选态与 `toggle_autostart` 直接读写快捷方式，移除 `Tray.autostart` 缓存字段。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零警告；`cargo test --offline --locked` 109 passed（新增 `shortcut::tests::plan_covers_enable_disable_and_moved_install`）。
+- `build.ps1 -NoZip -NoRestart` 组装 `app\`：215.5 MB / 647 文件；三个 exe 版本资源均为 `2.0.72.0`：`FancyZonesTray.exe` 615,424 字节、`FancyZonesCore.exe` 510,976 字节、`FancyZonesEditor.exe` 411,648 字节。
+- `scripts\smoke-p2.ps1` 8/8、`scripts\probe-t39.ps1` 13/13、`FancyZonesCore.exe --version` 与 `FancyZonesEditor.exe --version` 均为 2.0.72；`src\` 190 个 `.rs` / 20,452 行，全部 ≤200 行。
+
 ## [2.0.71] - 2026-12-29
 
 ### 完成（T-39 Rust 原生布局编辑器最小闭环收尾）

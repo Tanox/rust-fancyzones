@@ -120,6 +120,7 @@ pub fn open() -> bool {
         btn_close: HWND::default(),
         btn_open: HWND::default(),
         btn_update: HWND::default(),
+        autostart_box: HWND::default(),
     });
 
     unsafe {

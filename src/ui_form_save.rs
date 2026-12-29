@@ -69,14 +69,19 @@ impl Form {
 
         match self.store.save() {
             Ok(()) => {
+                // 开机自启不写入 settings.json，随保存同步 Startup\FancyZones.lnk
+                let auto_ok = self.apply_autostart();
                 self.dirty = false;
                 let _guard = crate::reentry::ModalGuard::enter();
-                p::msg(
-                    Some(self.hwnd),
-                    i18n::t("save_ok"),
-                    i18n::t("app_title"),
-                    MB_OK | MB_ICONINFORMATION,
-                );
+                let (text, icon) = if auto_ok {
+                    (i18n::t("save_ok").to_string(), MB_ICONINFORMATION)
+                } else {
+                    (
+                        format!("{}\n\n{}", i18n::t("save_ok"), i18n::t("autostart_failed")),
+                        MB_ICONWARNING,
+                    )
+                };
+                p::msg(Some(self.hwnd), &text, i18n::t("app_title"), MB_OK | icon);
                 true
             }
             Err(err) => {

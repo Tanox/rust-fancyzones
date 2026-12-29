@@ -45,6 +45,7 @@ impl Form {
             (i18n::t("group_label_name"), 42 + 7 * 30),
             (i18n::t("group_misc"), 42 + 2 * 30),
             (i18n::t("group_hotkey"), 42 + 30),
+            (i18n::t("group_startup"), 42 + 30),
         ];
 
         // 先建分组框，保证它们垫在控件下面
@@ -81,6 +82,7 @@ impl Form {
         let _ = self.add_flag_toggle(6, 0, LABEL_TOGGLE.0, LABEL_TOGGLE.1, toggle_index);
         toggle_index += 1;
         let _ = self.add_flag_toggle(7, 0, MISC_TOGGLE.0, MISC_TOGGLE.1, toggle_index);
+        self.build_autostart_row(9, 0);
         self.build_appearance(inst);
         self.build_hotkey_field(inst);
         self.build_extra_rows();
