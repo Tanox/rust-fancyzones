@@ -5,7 +5,7 @@
 
 ## 未完成
 
-（当前无未完成项。T-51（发布 v2.0.79、修复 CI `Upload artifact` 路径、清理 `dist\`、尝试补装 Windows SDK）已随 v2.0.79 发布完成；T-50（验证并修复单文件合并遗留的编译错误与文档错位、打通本机编译链、CI 直产 standalone、升版 v2.0.79）已随 v2.0.79 完成；T-49（项目全量重命名为 `rust-fancyzones`）已随 v2.0.78 完成；T-48（纯静态四语言应用落地页与 Vercel 部署配置）已随 v2.0.77 完成；T-47（Windows 归档改用系统 `tar.exe` 并放宽 CI 断言、CI `Check` 补 `llvm-tools-preview`）已随 v2.0.76 完成；T-45（发行归档嵌套同名顶层目录）、T-46（设置面板免滚动布局）已随 v2.0.75 完成；T-42（编辑器新建/删除布局）、T-43（README 头图更新）、T-44（CI 断言 `app\` 文件白名单）已随 v2.0.74 完成；T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，见已完成区；T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（`CHANGELOG.md` v2.0.44）；其余覆盖层高亮目视确认与换分辨率/显示接口后复测已由 v2.0.67 的 `--probe` 探针自动覆盖（T-33）；T-39 已随 v2.0.71 完成；受阻项见下。）
+（当前无未完成项。T-51（发布 v2.0.79、修复 CI `Upload artifact` 路径、清理 `dist\`、尝试补装 Windows SDK）已随 v2.0.79 发布完成；macOS 归档缺口单列为受阻项 **T-52**（缺 GitHub macOS runner，修复与自动补齐已就位）；T-50（验证并修复单文件合并遗留的编译错误与文档错位、打通本机编译链、CI 直产 standalone、升版 v2.0.79）已随 v2.0.79 完成；T-49（项目全量重命名为 `rust-fancyzones`）已随 v2.0.78 完成；T-48（纯静态四语言应用落地页与 Vercel 部署配置）已随 v2.0.77 完成；T-47（Windows 归档改用系统 `tar.exe` 并放宽 CI 断言、CI `Check` 补 `llvm-tools-preview`）已随 v2.0.76 完成；T-45（发行归档嵌套同名顶层目录）、T-46（设置面板免滚动布局）已随 v2.0.75 完成；T-42（编辑器新建/删除布局）、T-43（README 头图更新）、T-44（CI 断言 `app\` 文件白名单）已随 v2.0.74 完成；T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，见已完成区；T-13/T-1 的隔离配置桌面自动化探针已通过拖拽吸附、覆盖层/透明、键盘吸附、同分区切换、restoreSize 与布局套用热加载/回滚验证（`CHANGELOG.md` v2.0.44）；其余覆盖层高亮目视确认与换分辨率/显示接口后复测已由 v2.0.67 的 `--probe` 探针自动覆盖（T-33）；T-39 已随 v2.0.71 完成；受阻项见下。）
 
 ## 已完成
 
@@ -92,6 +92,15 @@
 - **基础能力**：从 PowerToys 源码单独构建 FancyZones 本体（静态 CRT + LTCG，1.11 MB）；托盘宿主（图标/编辑器/重启/配置目录/开机自启/退出）；设置面板（开关/高亮色/不透明度/排除应用）；设置热加载；`--get` / `--set` / `--sethotkey` / `--layouts` / `--path`；自启快捷方式自动重建；只读布局列表；布局套用与回滚（`--monitors` / `--apply-layout` / `--restore-applied`）；滚轮误改与焦点滚到底部修复。
 
 ## 受阻
+
+### T-52 macOS 归档未发布（v2.0.79 及以前所有 Release 均无 macOS 资产）
+
+- **阻塞原因**：GitHub hosted macOS runner 供给不稳定。同账号 2026-12-29 08:00 与 10:19 各拿到过一次（`Check (macos-latest)` 跑通，证明 macOS 上 fmt / clippy / test 全过），10:26 之后连续排队 30 分钟以上拿不到，`runner_name` 恒为空并最终 `cancelled`。仓库是 public，不涉算力额度，属平台侧调度。本机 PAT 无 `actions:write`（`rerun-failed-jobs` 403），无法脚本化重跑。
+- **已排除的自身缺陷**：`scripts\package.sh` 里 `$archive` / `$bin` / `$target` 紧跟全角括号，CI 的 `set -u` + C locale 下报 `unbound variable`，会让任何 macOS 打包必失败——v2.0.79 已改为 `${var}`。这是「macOS 从未产出过归档」的真实内因之一，已修。
+- **已就位的自动补齐**：`build-macos` 串行化（`needs: [version, check-macos]` + `always()` + `max-parallel: 1`）；新增 `Attach macOS assets`（`needs: [version, build-macos, release]`、`if: needs.build-macos.result == 'success'`），macOS 构建成功后拉回已发布资产合并、重算并重签全量 `SHA256SUMS.txt`、`gh release upload --clobber`。
+- **触发方式**：网页 Actions → 对应运行 → Re-run failed jobs，或 push 任意提交/tag 触发新运行；哪次分到 runner，资产就自动进 Release，无需人工补传。
+- **备选方案**（待用户择机拍板）：改用付费 macOS 大机型（`macos-15-large` 等，命中率高但计费）、自托管 Mac runner。
+- **验收**：GitHub Release 上出现 `rust-fancyzones-v<版本>-macos-x64.zip` 与 `-macos-arm64.zip`，且 `SHA256SUMS.txt` 含这两条、签名可验。
 
 ### T-10 多平台：macOS 原生界面与完整窗口吸附后端
 

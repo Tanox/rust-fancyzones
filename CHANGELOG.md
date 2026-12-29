@@ -27,6 +27,10 @@
 - **文档全量对齐单文件现状**：README、`AGENTS.md`、`docs\architecture.md`、`docs\troubleshooting.md`、`docs\release-process.md`、`docs\roadmap.md`、`THIRD-PARTY-NOTICES.md`、`index.html` 与四语言落地页字典（`hero.statExeValue` 由 3 改为 1，键集仍为 124 且四种语言一致）、`.github\CONTRIBUTING.md` / `SECURITY.md` / `ISSUE_TEMPLATE\bug_report.yml` 全部改为「一枚 `rust-fancyzones.exe`、`--core` / `--editor` 角色、运行目录 3 个文件、约 0.75 MB」口径。
 - `src\lib.rs` 顶部模块说明改为 macOS 已完成原生界面与吸附后端（待真机验收）、Linux 仅有共享核心与 CLI；`src\macos\snap.rs` 补注 release 为 `panic="abort"`、`catch_unwind` 只是不把 unwinding 落进 C 栈的兜底；`.gitignore` 注释说明根目录前导 `/` 的历史坑。
 
+### 已知问题
+
+- **macOS 归档未随本版发布**：Release `v2.0.79` 只有 6 个资产（Windows x64/arm64、Linux x64/arm64、`SHA256SUMS.txt` 与 `.sig`），`rust-fancyzones-v2.0.79-macos-x64.zip` 与 `-macos-arm64.zip` 缺失。核实历史 Release（v2.0.28 / 44 / 46 / 57 / 76）的 macOS 资产数均为 0，属长期缺口而非本版回归。原因是 GitHub hosted macOS runner 供给不稳定（同日曾短暂可用，之后连续排队 30 分钟以上拿不到、`runner_name` 恒为空并 `cancelled`），叠加已修复的 `package.sh` 变量 bug 使 macOS 打包从来没能走完。资产会在任一成功的 macOS 构建后由 `Attach macOS assets` 自动补齐，跟踪项见 `docs\TASKS.md` 的 T-52。
+
 ### 版本
 
 - 版本升至 2.0.79（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。
