@@ -8,7 +8,7 @@ PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + FancyZones
 
 ## 基本规则
 
-- **只改本项目**：不要改 PowerToys 源码（`E:\Github\PowerToys`）。Rust 外壳与本体源码都在 `src\`（本体在 `src\fzcore\` 与 `src\bin\rust_fancyzones_core.rs`）。
+- **只改本项目**：不要改 PowerToys 源码（`E:\Github\PowerToys`）。Rust 外壳、本体与编辑器的源码都在 `src\`（本体在 `src\fzcore\`，编辑器在 `src\editor*.rs`，角色分发在 `src\role.rs`）。
 - **不引入新依赖**：本机直连 GitHub Releases 会超时，cargo 一律 `--offline`，只用 registry 缓存里已有的 crate（目前是 `windows 0.62` 与 `serde_json`）。
 - **保持零 warning**：改动提交前至少跑 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`，以及 `cargo check --offline` 与 `cargo build --release --offline`，全部零 error、零 warning。
 - **写配置只走专门的写入层**：`settings.json` 走 `store::Store`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`；它们负责 `.bak` 备份、临时文件替换、保留未知键、写后校验。绕过它们直接写文件会破坏 JSON 结构。

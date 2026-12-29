@@ -61,7 +61,8 @@ fn split_host_port(authority: &str, secure: bool) -> Result<(String, u16), Strin
     match authority.rsplit_once(':') {
         Some((host, port)) => Ok((
             host.to_string(),
-            port.parse::<u16>().map_err(|_| format!("无效端口：{port}"))?,
+            port.parse::<u16>()
+                .map_err(|_| format!("无效端口：{port}"))?,
         )),
         None => Ok((authority.to_string(), default_port)),
     }
@@ -123,7 +124,10 @@ mod tests {
         assert!(url.secure);
 
         let url = parse_url("http://127.0.0.1:8080/x").unwrap();
-        assert_eq!((url.host.as_str(), url.port, url.secure), ("127.0.0.1", 8080, false));
+        assert_eq!(
+            (url.host.as_str(), url.port, url.secure),
+            ("127.0.0.1", 8080, false)
+        );
 
         // IPv6 字面量：有端口与无端口都要能拆开，且主机名不含方括号
         let url = parse_url("https://[::1]/x").unwrap();

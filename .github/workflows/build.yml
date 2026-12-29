@@ -7,7 +7,7 @@ name: CI
 #      （Windows 为含托盘+本体+原生布局编辑器的完整独立版 -standalone.zip；Linux 为共享 CLI 归档）
 #   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
 # 所有第三方 Actions 固定到 commit SHA（Dependabot 周更）。
-# Windows CI 归档含 Rust 托盘、本体与原生布局编辑器三枚二进制与许可文件；
+# Windows CI 归档含单枚 rust-fancyzones.exe（托盘/本体/编辑器三角色）与两份许可文件，共 3 个文件；
 # 旧 WPF 编辑器及其 .NET 运行时已于 v2.0.73 移除，不再组装进 app\ 或随 CI 归档发布。
 
 on:

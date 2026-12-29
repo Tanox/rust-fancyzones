@@ -21,7 +21,8 @@ cargo test --offline --locked
 .\scripts\probe-t39.ps1
 ```
 
-- `build.ps1` 负责组装 `app\`（仅含三枚 Rust 产物 `rust-fancyzones.exe`、`rust-fancyzones-core.exe`、`rust-fancyzones-editor.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`（v2.0.75 起归档顶层嵌套同名目录，v2.0.78 起为 `rust-fancyzones-v<版本>-windows-x64-standalone/`，此前为 `FancyZonesTray-v<版本>-windows-x64-standalone/`；v2.0.76 起与 `scripts\package.ps1` 一样改用系统 `tar.exe -a -cf` 从父目录打包，避免 PowerShell 7 的 `Compress-Archive -Path <目录>` 摊平顶层目录）。
+- `build.ps1` 负责组装 `app\`（仅含单一 Rust 产物 `rust-fancyzones.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`（v2.0.75 起归档顶层嵌套同名目录，v2.0.78 起为 `rust-fancyzones-v<版本>-windows-x64-standalone/`，此前为 `FancyZonesTray-v<版本>-windows-x64-standalone/`；v2.0.76 起与 `scripts\package.ps1` 一样改用系统 `tar.exe -a -cf` 从父目录打包，避免 PowerShell 7 的 `Compress-Archive -Path <目录>` 摊平顶层目录）。
+- 本机缺 Windows 10 SDK 导入库时（报 `LNK1181: 无法打开输入文件“kernel32.lib”`），先跑 `.\scripts\prepare-msvc-libs.ps1` 生成应急库到 `.tmp\msvc-lib\`，`build.ps1` 会自动接入。
 - 源码单文件不得超过 200 行；`src\` 下不得散落临时文件，临时产物统一放 `.tmp\` 并在发布前清理（私钥不落 `.tmp\`，改存 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，见第 3 节）。
 
 ## 3. 发布前置：配置签名 Secret
@@ -44,18 +45,20 @@ git push origin vX.Y.Z
 
 3. `.github\workflows\build.yml` 在推送 `v*` 标签时运行：
    - `version`：校验 `Cargo.toml`、`Cargo.lock` 与标签版本一致；
-   - `check` / `build` / `audit`：Windows 与 Linux 的 fmt、clippy、test、构建打包（`scripts\package.ps1` / `package.sh`），以及 RustSec 依赖审计；
-   - `release`：依赖 `version`、`check`、`build`、`audit`，汇总产物生成 `SHA256SUMS.txt`，用 `UPDATE_SIGNING_KEY` 签出 `SHA256SUMS.txt.sig`，发布 GitHub Release。
+   - `check` / `build` / `audit`：Windows 与 Linux 的 fmt、clippy、test、构建打包（`scripts\package.ps1 -Standalone` / `package.sh`），以及 RustSec 依赖审计；
+   - `release`：依赖 `version`、`check`、`build`、`audit`，先用 `Check expected assets` 核对 6 个预期资产（Windows/Linux 缺失即失败，macOS 缺失只告警），再汇总产物生成 `SHA256SUMS.txt`，用 `UPDATE_SIGNING_KEY` 签出 `SHA256SUMS.txt.sig`，发布 GitHub Release。
    - macOS 作业（`check-macos` / `build-macos`）为 `continue-on-error`，不阻塞发布。
    - **判读提示**：`release` 作业带 `if: startsWith(github.ref, 'refs/tags/v')`，因此在 push 到 `main` 的运行中它显示 `skipped` 属正常语义，**不是失败**；只有 tag 运行里 `release` 因 `needs`（`version` / `check` / `build` / `audit`）中某项失败而被跳过时，才说明发布被阻塞。
 
 4. 失败标签不要复用：修复后删除远端失败 tag 与本地 tag，重新打在新提交上再推。
 
-## 5. 本机补传 Windows 完整独立版并重签
+## 5. 应急：手工补传 / 重打 Windows 独立版
 
-CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；完整独立版 `app\` 由本机组装后补传（v2.0.73 起两者内容一致，只差归档命名）。v2.0.75 起三种打包（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh`）的归档顶层都嵌套同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种结构。`scripts\smoke-p2.ps1` 断言 `app\` 恰好 5 个文件（三枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；`scripts\package.ps1` 打包前校验中转目录恰为这 5 个白名单文件（并用系统 `tar.exe -a -cf` 从父目录写 zip，v2.0.76 起），CI 的 `Verify Windows archive contains only 5 files` 步骤断言除顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/` 外无其它目录且去前缀后恰好 5 个文件（目录条目可选）；
+正常情况下 **CI 已经把 Windows 归档打成更新器认的 `-standalone.zip`**（`scripts\package.ps1 -Standalone`，内容与 `app\` 一致），本节只在 CI 归档损坏、缺失或需要人工重打时使用。
 
-1. 在干净提交上构建：`.\build.ps1`，产出 `dist\rust-fancyzones-vX.Y.Z-windows-x64-standalone.zip`（归档顶层目录 `rust-fancyzones-vX.Y.Z-windows-x64-standalone/` 内含 5 个文件、约 1.5 MB，脚本产物在 `dist\`）。
+v2.0.75 起三种打包（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh`）的归档顶层都嵌套同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种结构。`scripts\smoke-p2.ps1` 断言 `app\` 恰好 3 个文件（`rust-fancyzones.exe` + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；`scripts\package.ps1` 打包前校验中转目录恰为这 3 个白名单文件（并用系统 `tar.exe -a -cf` 从父目录写 zip，v2.0.76 起），CI 的 `Verify Windows archive contains only 3 files` 步骤断言除顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>-standalone/` 外无其它目录且去前缀后恰好 3 个文件（目录条目可选）；
+
+1. 在干净提交上构建：`.\build.ps1`，产出 `dist\rust-fancyzones-vX.Y.Z-windows-x64-standalone.zip`（归档顶层目录 `rust-fancyzones-vX.Y.Z-windows-x64-standalone/` 内含 3 个文件、约 0.75 MB，脚本产物在 `dist\`）。
 2. 上传 standalone 到对应 Release（可用 GitHub web 或 REST API：`POST https://uploads.github.com/repos/Tanox/rust-fancyzones/releases/<id>/assets?name=<文件名>`；同名替换需先 `DELETE /releases/assets/<id>`）。
 3. 重算并重签校验清单（需要 `GITHUB_TOKEN` 环境变量、`openssl` 与私钥 `-SigningKey` 或 `UPDATE_SIGNING_KEY` 环境变量）：
 
@@ -70,7 +73,7 @@ $env:GITHUB_TOKEN = '<token>'
 
 ## 6. 发布后验证与回滚
 
-- 核对 Release 资产齐全：Windows/Linux 归档、`rust-fancyzones-vX.Y.Z-windows-x64-standalone.zip`、`SHA256SUMS.txt`、`SHA256SUMS.txt.sig`。
-- 本机用 `SHA256SUMS.txt` 校验下载的归档；用 `scripts\smoke-p2.ps1` 验证新 `app\` 的 CLI、配置隔离与运行目录 5 文件白名单；必要时用隔离配置指向本地镜像验证 `--check-update` / `--update` 的验签链路。
+- 核对 Release 资产齐全：Windows/Linux 归档（Windows 为 `rust-fancyzones-vX.Y.Z-windows-x64-standalone.zip` 与 `...-windows-arm64-standalone.zip`）、macOS 归档、`SHA256SUMS.txt`、`SHA256SUMS.txt.sig`。
+- 本机用 `SHA256SUMS.txt` 校验下载的归档；用 `scripts\smoke-p2.ps1` 验证新 `app\` 的 CLI、配置隔离与运行目录 3 文件白名单；必要时用隔离配置指向本地镜像验证 `--check-update` / `--update` 的验签链路。
 - 已发布版本若发现严重问题：不要覆盖已有 tag 资产后静默重发；应发布新的 patch 版本并在 `CHANGELOG.md` 说明。若仅 standalone 补传/重签出错，重新执行第 5 节流程覆盖 `SHA256SUMS.txt` 与 `.sig` 即可，旧客户端下次检查更新会按新清单校验。
 - 私钥泄露或疑似泄露按 `docs\SIGNING-KEY-ROTATION.md` 第 5 节应急处理。

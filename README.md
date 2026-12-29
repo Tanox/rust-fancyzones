@@ -4,11 +4,11 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明这些二进制来自 PowerToys 源码。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-把 PowerToys 的 FancyZones 做成独立运行版：托盘外壳、设置面板、rust-fancyzones 本体（`rust-fancyzones-core.exe`，负责拖拽/键盘吸附、热键、分区覆盖层）与布局编辑器（`rust-fancyzones-editor.exe`）均为 **Rust + 原生 Win32**，无需 .NET 运行时。原版安装体积 678.9 MB，本版运行目录约 1.5 MB（三枚 exe + 两个许可文件）。
+把 PowerToys 的 FancyZones 做成独立运行版：托盘外壳、设置面板、吸附本体（拖拽/键盘吸附、热键、分区覆盖层）与布局编辑器全部是 **Rust + 原生 Win32**，编成**一枚 `rust-fancyzones.exe`**，无需 .NET 运行时。原版安装体积 678.9 MB，本版运行目录约 0.75 MB（一个 exe + 两个许可文件）。
 
-**布局编辑器现状**：Rust 原生 `rust-fancyzones-editor.exe`（T-39 最小闭环）已完全接管布局编辑；自 v2.0.73 起旧 `PowerToys.FancyZonesEditor.exe`（C# WPF）与 .NET 运行时已从 `app\`、更新包校验和打包流程中移除，`build.ps1` 会把 `app\` 里除三枚 exe 与许可文件外的旧残留清掉；自 v2.0.74 起支持在编辑器窗口内新建（默认 2×2 网格）与删除布局。详见「[原生布局编辑器进展](#原生布局编辑器进展)」。
+**单文件三角色**：同一枚 `rust-fancyzones.exe` 按首个参数切换角色——无参数是托盘，`--core` 是吸附本体，`--editor` 是布局编辑器（内部互相拉起时自带开关）。**布局编辑器现状**：Rust 原生实现已完全接管布局编辑；自 v2.0.73 起旧 `PowerToys.FancyZonesEditor.exe`（C# WPF）与 .NET 运行时已从 `app\`、更新包校验和打包流程中移除，`build.ps1` 会把 `app\` 里除 exe 与许可文件外的旧残留清掉；自 v2.0.74 起支持在编辑器窗口内新建（默认 2×2 网格）与删除布局。详见「[原生布局编辑器进展](#原生布局编辑器进展)」。
 
-本仓库包含外壳、本体与原生编辑器的全部 Rust 源码（`src\`，无 GUI 框架、零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 是构建产物，只含三枚本仓库编译的 exe 与许可文件。
+本仓库包含外壳、本体与原生编辑器的全部 Rust 源码（`src\`，无 GUI 框架、零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 是构建产物，只含这一枚本仓库编译的 exe 与两个许可文件。
 
 > **多平台进展**：Windows 版本功能完整；macOS 已完成原生界面（AppKit 菜单栏托盘 + 设置面板）与完整窗口吸附后端（Accessibility/Quartz，配置绑定独立存 `macos-layouts.json`），代码经本机特性模拟检查、**待 macOS 真机验收**；Linux 已建立平台分层骨架与共享配置核心（共享 CLI 可用），原生界面与后端待实现。详见「[多平台支持](#多平台支持)」。
 
@@ -98,31 +98,32 @@ app\rust-fancyzones.exe --update
 
 | 程序 | 参数 | 用途 |
 |---|---|---|
-| `rust-fancyzones-core.exe` | `--version` / `--dump-zones` / `--zone-at x,y` | 本体版本、分区转储、坐标命中查询 |
-| `rust-fancyzones-core.exe` | `--probe` | 只读探针：离屏覆盖层像素、几何重算、窗口重摆，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1 |
-| `rust-fancyzones-editor.exe` | `--version` / `--probe` | 原生编辑器诊断（`--probe` **会写配置**，务必在隔离配置目录运行；`scripts\probe-t39.ps1` 已封装） |
+| `rust-fancyzones.exe --core` | `--version` / `--dump-zones` / `--zone-at x,y` | 本体版本、分区转储、坐标命中查询 |
+| `rust-fancyzones.exe --core` | `--probe` | 只读探针：离屏覆盖层像素、几何重算、窗口重摆，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1 |
+| `rust-fancyzones.exe --editor` | `--version` / `--probe` | 原生编辑器诊断（`--probe` **会写配置**，务必在隔离配置目录运行；`scripts\probe-t39.ps1` 已封装） |
+
+三个角色都认 `--version`（分别打印 `rust-fancyzones` / `rust-fancyzones-core` / `rust-fancyzones-editor` 加版本号）。
 
 > **脚本化取输出**：托盘与本体是 GUI 子系统进程，PowerShell 里 `$x = exe --get`、`exe --get > file` 会得到空串/0 字节；需改用 `cmd /c "app\rust-fancyzones.exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。另外 `--` 开头的参数一律返回退出码 0，成败只能看输出内容。
 
 ## 原生布局编辑器进展
 
-Rust 原生编辑器（`src\editor*.rs`，产物 `rust-fancyzones-editor.exe`）自 v2.0.69 起在源码中实现、v2.0.71 完成最小闭环并接入打包，已替代 PowerToys 的 C# WPF 编辑器；运行时 `fzcore::editor::editor_path()` 只拉起程序目录下的 `rust-fancyzones-editor.exe`，旧 `PowerToys.FancyZonesEditor.exe` 回退已于 v2.0.73 移除。
+Rust 原生编辑器（`src\editor*.rs`，由 `rust-fancyzones.exe --editor` 启动）自 v2.0.69 起在源码中实现、v2.0.71 完成最小闭环并接入打包，已替代 PowerToys 的 C# WPF 编辑器；运行时 `fzcore::editor::editor_path()` 只以 `--editor` 拉起程序目录下的同一枚 `rust-fancyzones.exe`，旧 `PowerToys.FancyZonesEditor.exe` 回退已于 v2.0.73 移除。
 
 - **当前能力（最小闭环）**：列出已有自定义布局、查看分区预览、新建（默认 2×2 网格，自动命名「新布局 N」）/删除布局（先弹窗确认，删除时清理 `applied-layouts.json` 中引用它的已套用条目）、改名与改网格间距；保存后同步 `applied-layouts.json` 并触发本体热加载。支持 `--version` 与 `--probe`（五项探针由 `scripts\probe-t39.ps1` 断言）。
-- **打包状态**：`build.ps1` 把 `target\release\rust-fancyzones-editor.exe` 复制为 `app\rust-fancyzones-editor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求编辑器 exe（v2.0.78 起为 `rust-fancyzones-editor.exe`，此前为 `FancyZonesEditor.exe`），旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为三枚 exe + 两份许可文件（5 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层同名顶层目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`；`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 5 files` 步骤断言唯一顶层目录为该名且内含恰好 5 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
+- **打包状态**：`build.ps1` 只复制 `target\release\rust-fancyzones.exe` 为 `app\rust-fancyzones.exe`（本体与编辑器都是它的角色），`scripts\package.ps1` 的 Windows 归档与 `.github\workflows\build.yml` 的资源/版本校验均按这一枚 exe 处理；`update::validate_payload` 自 v2.0.73 起要求随包提供编辑器能力，v2.0.78 合并为同一枚 `rust-fancyzones.exe` 后校验只需该文件，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为 1 个 exe + 两份许可文件（3 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层同名顶层目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，Windows 完整独立版带 `-standalone` 后缀；此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`；`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 3 files` 步骤断言唯一顶层目录为该名且内含恰好 3 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
 - **尚未提供**：内置模板、画布布局编辑、快速切换热键录制。
-- **测试注意**：`rust-fancyzones-editor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录下运行**；先按下方方法把 `RUST_FANCYZONES_CONFIG_DIR` 指到 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`（自带合成 fixture 于 `.tmp\config-test-t39\`）。
+- **测试注意**：`rust-fancyzones.exe --editor --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录下运行**；先按下方方法把 `RUST_FANCYZONES_CONFIG_DIR` 指到 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`（自带合成 fixture 于 `.tmp\config-test-t39\`）。
 
 ## 目录结构
 
 ```
 app\                      可直接运行的独立版（双击 rust-fancyzones.exe），构建产物，不进版本库
 src\                      托盘 + 设置面板 + 本体 + 原生布局编辑器源码（Rust）
-  lib.rs                  共享库入口：统一声明全部模块，三个二进制复用同一份实现
-  entry.rs                托盘入口逻辑：更新助手提前分流、CLI 分流、单实例、comctl32 初始化
+  lib.rs                  共享库入口：统一声明全部模块，三个角色复用同一份实现
+  entry.rs                唯一二进制入口：角色分发（role::split）后的更新助手提前分流、CLI 分流、单实例、comctl32 初始化
+  role.rs                 --core / --editor 角色开关、窗口类名与分发测试
   main.rs                 托盘二进制薄入口（调用 rust_fancyzones::run_tray）
-  bin\rust_fancyzones_core.rs  本体二进制薄入口（调用 fzcore::app::run → rust-fancyzones-core.exe）
-  bin\rust_fancyzones_editor.rs  原生编辑器二进制薄入口（调用 run_editor → rust-fancyzones-editor.exe）
   editor.rs               原生编辑器入口与单实例互斥（--version / --probe 分流）
   editor_ui.rs            原生编辑器窗口过程、入口与消息循环（rust-fancyzones-editor-wnd）
   editor_ui_controls.rs   原生编辑器子控件创建/排布、预览自绘与窗口类注册
@@ -184,7 +185,7 @@ scripts\package.sh        macOS/Linux 发布归档（rust-fancyzones-v<版本>-<
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 scripts\sign-release.ps1  上传 standalone 后重算并重签 Release 的 SHA256SUMS.txt 与 SHA256SUMS.txt.sig
 scripts\signing-key.ps1   签名私钥的本机 DPAPI 加密保管与导出（-Save / -Export / -ToClipboard / -ShowStore）
-scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝、app\ 仅 5 个文件等）
+scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝、app\ 仅 3 个文件等）
 scripts\probe-t33.ps1     T-33 自动化探针：隔离配置运行 --probe，断言覆盖层像素、几何重算与窗口重摆
 scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --probe，断言读取/预览/保存写回/热加载/新增删除
 ```
@@ -199,7 +200,9 @@ scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --p
 .\build.ps1 -NoRestart           # 构建后不自动拉起托盘
 ```
 
-构建前必须没有托盘与本体在跑（运行中的实例会锁文件）：`build.ps1` 会先结束 `app\` 里起的托盘与本体、构建完再拉起，`-NoRestart` 可禁止重启。组装时会清掉 `app\` 里除三枚 exe 与 `LICENSE` / `THIRD-PARTY-NOTICES.md` 外的旧残留；rust-fancyzones 本体与 Rust 原生编辑器均由本仓库一起编译并复制进 `app\`，无需 VS 2026 / C++ 工具链或旧 WPF 编辑器构建脚本。打 zip 时归档内会嵌套一层同名顶层目录（`rust-fancyzones-v<版本>-windows-x64-standalone/`），与 `scripts\package.ps1` / `scripts\package.sh` 的 CI 归档结构一致。
+构建前必须没有托盘、本体与编辑器在跑（它们是同一枚 exe 的三个角色，运行中会锁文件）：`build.ps1` 会先结束 `app\` 里起的相关进程、构建完再拉起，`-NoRestart` 可禁止重启。组装时会清掉 `app\` 里除 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md` 外的旧残留；托盘、本体与原生编辑器由同一份 Rust 源码编成一枚 exe，无需 VS 2026 / C++ 工具链或旧 WPF 编辑器构建脚本。打 zip 时归档内会嵌套一层同名顶层目录（`rust-fancyzones-v<版本>-windows-x64-standalone/`），与 `scripts\package.ps1` / `scripts\package.sh` 的 CI 归档结构一致。
+
+> 本机缺 Windows 10 SDK 的导入库时会报 `LNK1181: 无法打开输入文件“kernel32.lib”` 或 `linker link.exe not found`：先跑 `.\scripts\prepare-msvc-libs.ps1` 生成应急库到 `.tmp\msvc-lib\`（`build.ps1` 会自动接入），手工跑 cargo 前先 `. .\.tmp\msvc-lib\env.ps1`。长期解法仍是装 Windows 10 SDK。
 
 提交前门禁（要求零 error 零 warning）：
 
@@ -209,7 +212,7 @@ cargo clippy --offline --locked --all-targets -- -D warnings
 cargo test --offline --locked
 ```
 
-单独调试可直接 `cargo build --release --offline`，产物为 `target\release\rust-fancyzones.exe`、`target\release\rust-fancyzones-core.exe` 与 `target\release\rust-fancyzones-editor.exe`；`build.ps1` 会分别复制为 `app\rust-fancyzones.exe`、`app\rust-fancyzones-core.exe` 与 `app\rust-fancyzones-editor.exe`。
+单独调试可直接 `cargo build --release --offline`，唯一产物是 `target\release\rust-fancyzones.exe`；`build.ps1` 把它复制为 `app\rust-fancyzones.exe`，本体与编辑器通过 `--core` / `--editor` 复用同一文件。
 
 ### 跨平台工作流（GitHub Actions + 本地打包）
 
@@ -221,11 +224,11 @@ cargo test --offline --locked
 - `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
 - `audit`：RustSec 依赖审计（`rustsec/audit-check`），与 `release` 联动，存在已知漏洞时不发布；
-- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内为顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，内含托盘/本体/编辑器三枚二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版 `app\` 仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过），先核对 6 个预期资产是否齐备（Windows/Linux 缺失即中止，macOS 缺失只告警）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内为顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，内含 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 归档由 CI 直接产出更新器认的 `-standalone.zip`，无需本机二次补传，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|
-| Windows x64 / ARM64 | `x86_64-pc-windows-msvc` / `aarch64-pc-windows-msvc` | `rust-fancyzones-v<版本>-windows-x64.zip` / `...-windows-arm64.zip` |
+| Windows x64 / ARM64 | `x86_64-pc-windows-msvc` / `aarch64-pc-windows-msvc` | `rust-fancyzones-v<版本>-windows-x64-standalone.zip` / `...-windows-arm64-standalone.zip` |
 | macOS x64 / Apple Silicon | `x86_64-apple-darwin` / `aarch64-apple-darwin` | `rust-fancyzones-v<版本>-macos-x64.zip` / `...-macos-arm64.zip` |
 | Linux x64 / ARM64 | `x86_64-unknown-linux-gnu` / `aarch64-unknown-linux-gnu` | `rust-fancyzones-v<版本>-linux-x64.tar.gz` / `...-linux-arm64.tar.gz` |
 
@@ -252,7 +255,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:RUST_FANCYZO
 
 | 平台 | 当前状态 | 界面 | 窗口布局 / 吸附后端 | 配置目录 |
 |---|---|---|---|---|
-| Windows | 完整可用 | 原生 Win32 托盘 + 设置面板 | `rust-fancyzones-core.exe`（Rust 本体：拖拽/键盘吸附、热键、覆盖层）；布局编辑器为 Rust 原生 `rust-fancyzones-editor.exe`（已随 `build.ps1` 复制进 `app\` 与 CI 归档） | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
+| Windows | 完整可用 | 原生 Win32 托盘 + 设置面板 | 同一枚 `rust-fancyzones.exe`：默认托盘、`--core` 为吸附本体（拖拽/键盘吸附、热键、覆盖层）、`--editor` 为 Rust 原生布局编辑器 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\` |
 | macOS | 原生界面与吸附后端代码完成，**待真机验收** | 原生 AppKit 菜单栏托盘 + 设置面板（`src\macos\`） | 自建 Accessibility + Quartz/CoreGraphics 吸附后端（`macos-layouts.json` 绑定） | `~/Library/Application Support/FancyZones/`（可用 `RUST_FANCYZONES_CONFIG_DIR` 覆盖） |
 | Linux | 共享核心 / 命令行可用 | 计划：原生桌面托盘与面板（X11/Wayland 分实现） | 计划：X11/Wayland 自建吸附后端 | `$XDG_CONFIG_HOME/fancyzones` 或 `~/.config/fancyzones/`（可用 `RUST_FANCYZONES_CONFIG_DIR` 覆盖） |
 
@@ -295,10 +298,10 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:RUST_FANCYZO
 
 ## 已知限制
 
-- **Rust 原生布局编辑器为最小闭环**：已随 `build.ps1` 复制进 `app\` 并由 CI Windows 归档分发，旧 C# WPF 编辑器与 .NET 运行时已移除；自 v2.0.74 起支持新建（默认 2×2 网格）与删除布局，暂不支持内置模板、画布布局编辑与快速切换热键录制，且 `--probe` 仅可在隔离配置目录运行。
+- **Rust 原生布局编辑器为最小闭环**：已编入同一枚 `rust-fancyzones.exe`（`--editor`）并由 CI Windows 归档分发，旧 C# WPF 编辑器与 .NET 运行时已移除；自 v2.0.74 起支持新建（默认 2×2 网格）与删除布局，暂不支持内置模板、画布布局编辑与快速切换热键录制，且 `--probe` 仅可在隔离配置目录运行。
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；rust-fancyzones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `rust-fancyzones.exe` 622,592 字节（约 608 KB），本体 `rust-fancyzones-core.exe` 512,000 字节，原生编辑器 `rust-fancyzones-editor.exe` 433,664 字节（v2.0.78 实测）。
+- **运行目录约 0.75 MB**：`app\` 只有一枚 `rust-fancyzones.exe` 与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除，v2.0.78 起托盘/本体/编辑器合并为单文件）；`rust-fancyzones.exe` 762,880 字节（约 745 KB）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `RUST_FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新；`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 
@@ -309,6 +312,6 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:RUST_FANCYZO
 ## 许可
 
 - **本仓库原创部分**（`src\`、`build.ps1`、`docs\`）：MIT，Copyright (c) 2026 Sutchan，见 [`LICENSE`](LICENSE)。
-- **`app\` 与发版 zip 里的全部二进制**：`rust-fancyzones.exe`、`rust-fancyzones-core.exe`、`rust-fancyzones-editor.exe` 均由本仓库 Rust 源码编译（旧 PowerToys WPF 编辑器与 .NET 运行时自 v2.0.73 起不再分发）；第三方依赖仅静态链接的 crate，说明见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
+- **`app\` 与发版 zip 里的二进制**：`rust-fancyzones.exe` 由本仓库 Rust 源码编译，托盘、本体与编辑器是它的三个角色（旧 PowerToys WPF 编辑器与 .NET 运行时自 v2.0.73 起不再分发）；第三方依赖仅静态链接的 crate，说明见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)，该文件随 zip 一同分发。
 - **第三方组件**：外壳、本体与编辑器用到的 `windows` / `serde_json` crate 为 MIT 或 Apache-2.0；v2.0.72 及更早版本的归档曾附带 Microsoft PowerToys WPF 编辑器与 .NET 11 运行时及其第三方库，历史版本的许可声明见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)「历史版本说明」。
 - **商标**：PowerToys、FancyZones、Microsoft 为 Microsoft Corporation 商标，本项目与其无关联、未获背书。

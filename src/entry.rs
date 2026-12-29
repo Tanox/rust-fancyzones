@@ -51,6 +51,13 @@ fn windows_entry(args: &[String]) {
         std::process::exit(update::install_win::helper_main(args));
     }
 
+    // 托盘角色也认 --version：三个角色统一由同一枚 exe 回答版本
+    if args.iter().any(|a| a == "--version") {
+        platform::setup_console();
+        platform::out(&format!("rust-fancyzones {}\n", env!("CARGO_PKG_VERSION")));
+        return;
+    }
+
     if args.iter().any(|a| a.starts_with("--")) {
         // GUI 子系统进程从命令行调用时要挂到父进程控制台才看得见输出
         platform::setup_console();
@@ -63,7 +70,7 @@ fn windows_entry(args: &[String]) {
             .find(|a| a.starts_with("--") && *a != "--settings")
         {
             platform::out(&format!(
-                "未知参数: {bad}\n支持：--get / --set / --sethotkey / --layouts / --monitors / --apply-layout / --restore-applied / --path / --check-update / --update / --settings\n"
+                "未知参数: {bad}\n支持：--version / --get / --set / --sethotkey / --layouts / --monitors / --apply-layout / --restore-applied / --path / --check-update / --update / --settings\n"
             ));
             return;
         }

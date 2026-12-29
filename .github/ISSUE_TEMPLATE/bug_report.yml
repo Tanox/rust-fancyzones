@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢报告问题。托盘、设置面板、命令行、配置读写、Rust 本体 `rust-fancyzones-core.exe` 的吸附与热键，以及原生布局编辑器 `rust-fancyzones-editor.exe` 的问题都属于本仓库。
+        感谢报告问题。托盘、设置面板、命令行、配置读写、吸附本体（`rust-fancyzones.exe --core`）的吸附与热键，以及原生布局编辑器（`rust-fancyzones.exe --editor`）的问题都属于本仓库。
   - type: textarea
     id: describe
     attributes:

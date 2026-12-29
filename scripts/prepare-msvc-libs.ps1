@@ -21,8 +21,8 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 function Find-ReadObj {
     $sysroot = & rustc --print sysroot
     $hostLine = & rustc -vV | Where-Object { $_ -like 'host:*' }
-    $host = ($hostLine -split ':\s*', 2)[1].Trim()
-    $candidate = Join-Path $sysroot "lib\rustlib\$host\bin\llvm-readobj.exe"
+    $hostTriple = ($hostLine -split ':\s*', 2)[1].Trim()
+    $candidate = Join-Path $sysroot "lib\rustlib\$hostTriple\bin\llvm-readobj.exe"
     if (-not (Test-Path -LiteralPath $candidate)) {
         throw "找不到 llvm-readobj.exe：$candidate（rustup component add llvm-tools-preview）"
     }

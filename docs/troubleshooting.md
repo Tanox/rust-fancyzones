@@ -1,6 +1,6 @@
 # 故障排查
 
-排障前先确认版本：`app\rust-fancyzones.exe`、`rust-fancyzones-core.exe` 与 `rust-fancyzones-editor.exe` 来自同一 `app\` 目录，可用 `--version`（本体/编辑器）或设置面板页脚确认；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `RUST_FANCYZONES_CONFIG_DIR` 临时指向副本）。
+排障前先确认版本：托盘、本体与编辑器是同一枚 `app\rust-fancyzones.exe` 的三个角色，`--version`（托盘）、`--core --version`、`--editor --version` 与设置面板页脚应给出同一版本号；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `RUST_FANCYZONES_CONFIG_DIR` 临时指向副本）。
 
 ## 托盘与启动
 
@@ -19,8 +19,8 @@
 
 ## 布局编辑器
 
-- **打不开编辑器或仍弹出旧版界面**：本体只拉起 `app\rust-fancyzones-editor.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.74 起支持新建/删除布局），确认该进程名在任务管理器出现，重复打开会被单实例互斥量 `Local\rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
-- **原生编辑器 `--probe` 写了配置**：`rust-fancyzones-editor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
+- **打不开编辑器或仍弹出旧版界面**：本体只以 `--editor` 拉起同一枚 `app\rust-fancyzones.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.74 起支持新建/删除布局），任务管理器里看到的仍是 `rust-fancyzones.exe`（不再是单独的 editor 进程名）；重复打开会被单实例互斥量 `Local\rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
+- **原生编辑器 `--probe` 写了配置**：`rust-fancyzones.exe --editor --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
 - **原生编辑器能力边界**：支持列出已有自定义布局、查看分区预览、改名与改网格间距，以及新建（默认 2×2 网格，自动命名「新布局 N」）与删除布局（先弹窗确认，同时清理 `applied-layouts.json` 中引用该布局的条目）；内置模板、画布布局编辑与快速切换热键录制尚未提供（旧 WPF 编辑器已随 v2.0.73 移除，需要这些操作时暂需手工编辑 `custom-layouts.json` 或等后续版本）。
 
 ## 热键与吸附
@@ -33,7 +33,7 @@
 ## 更新失败
 
 - **提示验签失败 / 缺少 `.sig`**：更新源必须同时提供 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`（官方发布由 CI 用 Secret `UPDATE_SIGNING_KEY` 签名）；`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 只在调试构建对回环地址有效，发布版恒强制 HTTPS 与验签。
-- **找不到可用更新包**：Windows 只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧版客户端仍认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`），CI 的外壳小归档与旧资产名会被忽略。v2.0.75 起的归档顶层带同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含必需的 5 个文件」或直接平铺，二者任选其一。
+- **找不到可用更新包**：Windows 只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧版客户端仍认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`），其它名字的归档（含旧的无 `-standalone` 归档）会被忽略。v2.0.75 起的归档顶层带同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含 `rust-fancyzones.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`」或直接平铺，二者任选其一。
 - **检查更新失败**：访问 GitHub API 受限流或断网影响，仅提示失败不影响使用；可稍后重试或手动到 Releases 下载。
 - **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\rust-fancyzones-update\work-<pid>`，新托盘启动后只清理超过 24 小时的旧目录。若提示残留错误现场，可保留 `.rust-fancyzones-failed-*` 供排障后手工删除。
 
@@ -41,7 +41,7 @@
 
 - **PowerShell 抓不到 `--get` 等输出**：托盘是 GUI 子系统进程，直接 `exe --get > file` 可能为空，请用 `cmd /c "app\rust-fancyzones.exe --get > .tmp\get.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；CLI 恒返回 0，成功与否看输出内容。未知参数会打印支持的命令清单而不再拉起托盘。
 - **`--set` 被拒绝**：只接受白名单内的键，并校验类型与范围（布尔 `True`/`False`、整数范围、颜色 `#RRGGBB`）；热键对象键请改用 `--sethotkey`；未知键不写入。
-- **需要更多现场**：`rust-fancyzones-core.exe --version` / `--dump-zones` / `--zone-at` / `--probe` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
+- **需要更多现场**：`rust-fancyzones.exe --core --version` / `--core --dump-zones` / `--core --zone-at` / `--core --probe` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
 
 ## 构建与本机开发
 

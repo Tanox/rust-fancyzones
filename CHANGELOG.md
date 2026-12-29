@@ -2,12 +2,39 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.79] - 2026-12-29
+
+### 修复
+
+- **单文件合并后未验证的编译错误**：`src\fzcore\editor.rs` 的 `Path::new(&platform::exe_dir())` 借用临时值（E0716，release 构建直接失败）；`src\ui_form_about.rs` 残留未使用的 `WindowsAndMessaging::*` 导入（挂 `clippy -D warnings`）；`src\role.rs` 单元测试对 `args(&[...])` 的返回值取切片造成四次 E0716（lib test 无法编译）。
+- **过时单元测试**：`src\update\archive_layout.rs` 的 `incomplete_or_multi_top_layout_is_rejected` 在单文件校验下不再成立（夹具里放的就是必需的 `rust-fancyzones.exe`），拆成 `incomplete_top_directory_is_rejected`（缺文件）与 `multiple_top_entries_are_rejected`（多顶层）。
+- **`parse_url` 不支持无端口 IPv6 字面量**：新增 `split_host_port`，支持 `https://[::1]/x` 与 `https://[::1]:8443/x`（`WinHttpConnect` 只接受裸地址，故返回去掉方括号的主机名），并补 `ftp://`、`https:///x`、`https://[::1/x` 的拒绝用例。
+- **`signature.rs` 在 debug 下空转的断言**：`production_build_never_disables_verification` 在非 release 分支改为校验 `verification_disabled()` 与环境变量口径一致。
+
+### 新增
+
+- **`scripts\prepare-msvc-libs.ps1`**：本机缺 Windows 10 SDK 导入库（`LNK1181: 无法打开输入文件“kernel32.lib”` 或 `linker link.exe not found`）时，用 rustup 自带 `llvm-readobj --coff-exports` 读 `System32` 导出表生成 `.def`，再用 MSVC `lib.exe` 生成导入库到 `.tmp\msvc-lib\`，并写出可直接 dot-source 的 `env.ps1`；`build.ps1` 检测到该文件会自动接入。`windows` crate 走 `raw-dylib` 不需要导入库，只补 Rust std 依赖的 kernel32 / ntdll / userenv / ws2_32 / dbghelp 与 CRT。
+- 托盘角色支持 `--version`（输出 `rust-fancyzones <版本>`），三个角色版本口径统一。
+- `scripts\package.ps1` 新增 `-Standalone` 开关，产出更新器识别的 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`。
+- CI `release` 新增 `Check expected assets` 步骤：按 6 个预期资产名核对产物，Windows/Linux 缺失即中止发布，macOS 缺失只 `::warning::`。
+
+### 变更
+
+- **CI 与更新器闭环**：`.github\workflows\build.yml` 的 Windows 打包改用 `scripts\package.ps1 -Standalone`，归档断言改为 3 文件；Windows 归档从此由 CI 直产，发布不再需要本机 `build.ps1` 补传重签（应急流程保留在 `docs\release-process.md` 第 5 节）。
+- **文档全量对齐单文件现状**：README、`AGENTS.md`、`docs\architecture.md`、`docs\troubleshooting.md`、`docs\release-process.md`、`docs\roadmap.md`、`THIRD-PARTY-NOTICES.md`、`index.html` 与四语言落地页字典（`hero.statExeValue` 由 3 改为 1，键集仍为 124 且四种语言一致）、`.github\CONTRIBUTING.md` / `SECURITY.md` / `ISSUE_TEMPLATE\bug_report.yml` 全部改为「一枚 `rust-fancyzones.exe`、`--core` / `--editor` 角色、运行目录 3 个文件、约 0.75 MB」口径。
+- `src\lib.rs` 顶部模块说明改为 macOS 已完成原生界面与吸附后端（待真机验收）、Linux 仅有共享核心与 CLI；`src\macos\snap.rs` 补注 release 为 `panic="abort"`、`catch_unwind` 只是不把 unwinding 落进 C 栈的兜底；`.gitignore` 注释说明根目录前导 `/` 的历史坑。
+
+### 版本
+
+- 版本升至 2.0.79（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。
+
 ## [2.0.78] - 2026-12-29
 
 ### 变更（全量重命名为 `rust-fancyzones`，破坏性）
 
-- **包与二进制**：`Cargo.toml` 包名改为 `rust-fancyzones`（库 `rust_fancyzones`），三枚二进制为 `rust-fancyzones`（`src\main.rs`）、`rust-fancyzones-core`（`src\bin\rust_fancyzones_core.rs`）、`rust-fancyzones-editor`（`src\bin\rust_fancyzones_editor.rs`），`app\` 运行目录产物改名为 `rust-fancyzones.exe` / `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`；`build\version_info.rs` 的 CompanyName / FileDescription / ProductName 与 `app.manifest` 名称同步为 `rust-fancyzones`（`2.0.78.0`）。原 `FancyZonesTray.exe` / `FancyZonesCore.exe` / `FancyZonesEditor.exe` 不再产出。
-- **发行归档与更新器**：发行归档与顶层目录改名为 `rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz`（Windows 完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`）；更新器 `update\feed.rs`、`archive.rs`（`validate_payload` 必需文件改为三枚 `rust-fancyzones*.exe`，非 Windows 为 `rust-fancyzones`）、`install_win.rs` / `install_unix.rs` / `helper_args.rs` / `workdir.rs` / `http_win.rs` 的更新助手（`rust-fancyzones-update.exe`）、临时目录（`%TEMP%\rust-fancyzones-update\`）、备份/回滚目录（`.rust-fancyzones-new-` / `-old-` / `-failed-`）与 User-Agent 全部同步；`src\update\drill_fixtures.rs` 的 `GOOD_ZIP` / `BAD_ZIP` / `SUMS` 重打包并重签 `GOOD_SIG_B64`。
+- **包与二进制**：`Cargo.toml` 包名改为 `rust-fancyzones`（库 `rust_fancyzones`），`app\` 运行目录产物改名为 `rust-fancyzones.exe`；重命名阶段曾按 `rust-fancyzones` / `rust-fancyzones-core` / `rust-fancyzones-editor` 三枚二进制拆分，同版内已合并为单枚 `rust-fancyzones.exe`（见下条）。`build\version_info.rs` 的 CompanyName / FileDescription / ProductName 与 `app.manifest` 名称同步为 `rust-fancyzones`（`2.0.78.0`）。原 `FancyZonesTray.exe` / `FancyZonesCore.exe` / `FancyZonesEditor.exe` 不再产出。
+- **单文件三角色（同版内完成）**：新增 `src\role.rs`，按首个参数分发角色——无参数=托盘、`--core`=吸附本体、`--editor`=布局编辑器，内部互相拉起时自带开关；删除 `src\bin\rust_fancyzones_core.rs` 与 `src\bin\rust_fancyzones_editor.rs`、`Cargo.toml` 的两条 `[[bin]]`，三个角色共用唯一入口 `src\main.rs` + `src\entry.rs`。`app\` 运行目录由 5 个文件缩到 3 个（`rust-fancyzones.exe` + `LICENSE` + `THIRD-PARTY-NOTICES.md`），exe 由 622 KB（仅托盘）+ 512 KB + 434 KB 变为单文件 762,880 字节；`build.ps1`、`scripts\package.ps1`、`scripts\package.sh`、`smoke-p2.ps1`、`probe-t33.ps1`、`probe-t39.ps1` 与 CI 的归档断言同步改为 3 文件口径。
+- **发行归档与更新器**：发行归档与顶层目录改名为 `rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz`（Windows 完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`）；更新器 `update\feed.rs`、`archive.rs`（`validate_payload` 必需文件为 `rust-fancyzones.exe`，非 Windows 为 `rust-fancyzones`）、`install_win.rs` / `install_unix.rs` / `helper_args.rs` / `workdir.rs` / `http_win.rs` 的更新助手（`rust-fancyzones-update.exe`）、临时目录（`%TEMP%\rust-fancyzones-update\`）、备份/回滚目录（`.rust-fancyzones-new-` / `-old-` / `-failed-`）与 User-Agent 全部同步；`src\update\drill_fixtures.rs` 的 `GOOD_ZIP` / `BAD_ZIP` / `SUMS` 重打包并重签 `GOOD_SIG_B64`。
 - **内部运行时标识**：单实例互斥量（`Local\rust-fancyzones_SingleInstance`、`Local\rust-fancyzones-core_InstanceMutex`、`Local\rust-fancyzones-editor_InstanceMutex`）、窗口类（`rust-fancyzones-host`、`rust-fancyzones-core-window`、`rust-fancyzones-editor-wnd`、`rust-fancyzones-settings-wnd`、`rust-fancyzones-zones-overlay` 等）、托盘提示与窗口标题、日志文件名（`Logs\rust-fancyzones-core.log`）、开机自启快捷方式（`rust-fancyzones.lnk`）统一改用 `rust-fancyzones` 命名。
 - **环境变量**：`RUST_FANCYZONES_CONFIG_DIR`、`RUST_FANCYZONES_LANG`、`RUST_FANCYZONES_UPDATE_URL`、`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE`；脚本、文档与 CI 同步。
 - **旧自启快捷方式迁移**：`src\shortcut.rs` 新增 `remove_legacy()` / `legacy_target_is_ours()`，仅当启动文件夹存在 `FancyZones.lnk` 且目标为旧 `FancyZonesTray.exe` 时删除；托盘启动 `ensure_autostart` 发现旧快捷方式被清理后重建 `rust-fancyzones.lnk`，保存面板自启设置同样清理旧快捷方式；新增单元测试 `legacy_target_only_matches_old_tray_exe`。
