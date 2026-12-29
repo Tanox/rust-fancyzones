@@ -1,5 +1,5 @@
 ﻿# T-39 自动化探针：Rust 原生布局编辑器（FancyZonesEditor.exe --probe）
-# 隔离配置下校验：读取自定义布局 → 预览分区绘制 → 保存写回 → 本体热加载。
+# 隔离配置下校验：读取自定义布局 → 预览分区绘制 → 保存写回 → 本体热加载 → 新增/删除布局。
 # 用法：scripts\probe-t39.ps1 [-ExpectedVersion <x.y.z>]
 param([string]$ExpectedVersion = '')
 
@@ -99,7 +99,8 @@ $expectedProbes = @(
     '编辑器读取自定义布局',
     '编辑器预览分区绘制',
     '编辑器保存写回保留未知字段',
-    '编辑器保存触发本体热加载'
+    '编辑器保存触发本体热加载',
+    '编辑器新增与删除布局'
 )
 
 try {
@@ -114,7 +115,7 @@ try {
     }
     $failedLines = @($lines | Where-Object { $_.StartsWith('PROBE FAIL') })
     Assert-Pass ($failedLines.Count -eq 0) '无 FAIL 项'
-    Assert-Pass ($probe.Text -match 'PROBE SUMMARY: 4 passed, 0 failed') '汇总 4 通过 0 失败'
+    Assert-Pass ($probe.Text -match 'PROBE SUMMARY: 5 passed, 0 failed') '汇总 5 通过 0 失败'
     Assert-Pass ($probe.Code -eq 0) '探针退出码 0'
     $bak = Join-Path $stage 'custom-layouts.json.bak'
     Assert-Pass ((Test-Path -LiteralPath $bak) -and ([System.IO.File]::ReadAllText($bak) -eq $fixtureBefore)) '保存前原文已备份为 .bak'

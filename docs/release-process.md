@@ -53,7 +53,7 @@ git push origin vX.Y.Z
 
 ## 5. 本机补传 Windows 完整独立版并重签
 
-CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；完整独立版 `app\` 由本机组装后补传（v2.0.73 起两者内容一致，只差归档命名）：
+CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；完整独立版 `app\` 由本机组装后补传（v2.0.73 起两者内容一致，只差归档命名）。`scripts\package.ps1`、CI 的 `Verify Windows archive contains only 5 files` 步骤与 `scripts\smoke-p2.ps1` 均断言归档/`app\` 恰好 5 个文件（三枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；
 
 1. 在干净提交上构建：`.\build.ps1`，产出 `dist\FancyZonesTray-vX.Y.Z-windows-x64-standalone.zip`（目录含 5 个文件、约 1.5 MB，脚本产物在 `dist\`）。
 2. 上传 standalone 到对应 Release（可用 GitHub web 或 REST API：`POST https://uploads.github.com/repos/Tanox/rust-fancyzones/releases/<id>/assets?name=<文件名>`；同名替换需先 `DELETE /releases/assets/<id>`）。
@@ -71,6 +71,6 @@ $env:GITHUB_TOKEN = '<token>'
 ## 6. 发布后验证与回滚
 
 - 核对 Release 资产齐全：Windows/Linux 归档、`FancyZonesTray-vX.Y.Z-windows-x64-standalone.zip`、`SHA256SUMS.txt`、`SHA256SUMS.txt.sig`。
-- 本机用 `SHA256SUMS.txt` 校验下载的归档；用 `scripts\smoke-p2.ps1` 验证新 `app\` 的 CLI 与配置隔离；必要时用隔离配置指向本地镜像验证 `--check-update` / `--update` 的验签链路。
+- 本机用 `SHA256SUMS.txt` 校验下载的归档；用 `scripts\smoke-p2.ps1` 验证新 `app\` 的 CLI、配置隔离与运行目录 5 文件白名单；必要时用隔离配置指向本地镜像验证 `--check-update` / `--update` 的验签链路。
 - 已发布版本若发现严重问题：不要覆盖已有 tag 资产后静默重发；应发布新的 patch 版本并在 `CHANGELOG.md` 说明。若仅 standalone 补传/重签出错，重新执行第 5 节流程覆盖 `SHA256SUMS.txt` 与 `.sig` 即可，旧客户端下次检查更新会按新清单校验。
 - 私钥泄露或疑似泄露按 `docs\SIGNING-KEY-ROTATION.md` 第 5 节应急处理。

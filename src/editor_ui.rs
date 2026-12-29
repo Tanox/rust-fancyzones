@@ -26,6 +26,8 @@ pub(super) const ID_NAME: usize = 1002;
 pub(super) const ID_SPACING: usize = 1003;
 pub(super) const ID_SAVE: usize = 1004;
 pub(super) const ID_CLOSE: usize = 1005;
+pub(super) const ID_NEW: usize = 1006;
+pub(super) const ID_DELETE: usize = 1007;
 
 const MAIN_STYLE: u32 = 0x00CE_0000 | 0x0200_0000; // WS_OVERLAPPEDWINDOW 去最大化 + WS_CLIPCHILDREN
 
@@ -43,6 +45,8 @@ pub(crate) struct Editor {
     pub(super) status: HWND,
     pub(super) btn_save: HWND,
     pub(super) btn_close: HWND,
+    pub(super) btn_new: HWND,
+    pub(super) btn_delete: HWND,
     pub(super) layouts: Vec<EditorLayout>,
     pub(super) selected: Option<usize>,
     pub(super) target: TargetMonitor,
@@ -143,6 +147,8 @@ pub(crate) fn run() -> i32 {
             status: HWND::default(),
             btn_save: HWND::default(),
             btn_close: HWND::default(),
+            btn_new: HWND::default(),
+            btn_delete: HWND::default(),
             layouts: Vec::new(),
             selected: None,
             target: params::load_target(),

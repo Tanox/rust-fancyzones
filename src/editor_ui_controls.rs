@@ -12,7 +12,7 @@ use crate::platform as p;
 use crate::w32;
 
 use super::preview;
-use super::{Editor, ID_CLOSE, ID_LIST, ID_NAME, ID_SAVE, ID_SPACING};
+use super::{Editor, ID_CLOSE, ID_DELETE, ID_LIST, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING};
 
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
 pub(super) fn register(inst: HINSTANCE) -> bool {
@@ -80,6 +80,24 @@ impl Editor {
             ID_CLOSE,
             inst,
         );
+        self.btn_new = p::child_window(
+            hwnd,
+            w!("BUTTON"),
+            i18n::t("editor_new"),
+            BUTTON_STYLE,
+            0,
+            ID_NEW,
+            inst,
+        );
+        self.btn_delete = p::child_window(
+            hwnd,
+            w!("BUTTON"),
+            i18n::t("editor_delete"),
+            BUTTON_STYLE,
+            0,
+            ID_DELETE,
+            inst,
+        );
         let controls = [
             self.list_label,
             self.preview_label,
@@ -92,6 +110,8 @@ impl Editor {
             self.spacing_edit,
             self.btn_save,
             self.btn_close,
+            self.btn_new,
+            self.btn_delete,
         ];
         for ctrl in controls {
             p::set_font(ctrl, self.font);
@@ -141,14 +161,19 @@ impl Editor {
         place(self.spacing_edit, spacing_x, edit_y, px(90.0), edit_h);
 
         let y2 = edit_y + edit_h + px(10.0);
-        let info_w = (client.right - preview_left - px(196.0)).max(px(160.0));
-        place(self.monitor_label, margin, y2, info_w, label_h);
-        place(self.status, margin, y2 + px(22.0), info_w, label_h);
+        let gap = px(8.0);
         let btn_w = px(80.0);
         let btn_h = px(28.0);
         let right = client.right - margin;
-        place(self.btn_close, right - btn_w, y2, btn_w, btn_h);
-        place(self.btn_save, right - btn_w * 2 - px(8.0), y2, btn_w, btn_h);
+        let buttons_w = btn_w * 4 + gap * 3;
+        let info_w = (right - buttons_w - margin - gap).max(px(160.0));
+        place(self.monitor_label, margin, y2, info_w, label_h);
+        place(self.status, margin, y2 + px(22.0), info_w, label_h);
+        let mut x = right - btn_w;
+        for hwnd in [self.btn_close, self.btn_save, self.btn_delete, self.btn_new] {
+            place(hwnd, x, y2, btn_w, btn_h);
+            x -= btn_w + gap;
+        }
     }
 
     pub(super) fn paint(&self, hdc: HDC) {

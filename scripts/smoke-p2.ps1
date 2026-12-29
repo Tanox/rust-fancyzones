@@ -50,6 +50,17 @@ function Assert-Contains([string]$Text, [string]$Needle, [string]$Label) {
 function Get-SettingsHash { return (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash }
 
 try {
+    # 运行目录白名单：只允许三枚 exe 与两份许可文件（旧 WPF 编辑器/.NET 运行时不得回流）
+    $appWhitelist = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+    $appEntries = @(Get-ChildItem -LiteralPath (Join-Path $root 'app') -Force)
+    $appDirs = @($appEntries | Where-Object { $_.PSIsContainer })
+    $appNames = @($appEntries | Where-Object { -not $_.PSIsContainer } | ForEach-Object Name | Sort-Object)
+    if ($appDirs.Count -ne 0 -or (Compare-Object $appWhitelist $appNames)) {
+        throw "FAIL [app 运行目录仅 5 个文件]：目录=$($appDirs.Name -join ',') 文件=$($appNames -join ',')"
+    }
+    Write-Host 'PASS [app 运行目录仅 5 个文件]：三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md，无子目录'
+    $pass++
+
     Assert-Contains (Invoke-Cli $core @('--version')) "FancyZonesCore $ExpectedVersion" '版本一致'
 
     $h0 = Get-SettingsHash

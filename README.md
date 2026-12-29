@@ -6,7 +6,7 @@
 
 把 PowerToys 的 FancyZones 做成独立运行版：托盘外壳、设置面板、FancyZones 本体（`FancyZonesCore.exe`，负责拖拽/键盘吸附、热键、分区覆盖层）与布局编辑器（`FancyZonesEditor.exe`）均为 **Rust + 原生 Win32**，无需 .NET 运行时。原版安装体积 678.9 MB，本版运行目录约 1.5 MB（三枚 exe + 两个许可文件）。
 
-**布局编辑器现状**：Rust 原生 `FancyZonesEditor.exe`（T-39 最小闭环）已完全接管布局编辑；自 v2.0.73 起旧 `PowerToys.FancyZonesEditor.exe`（C# WPF）与 .NET 运行时已从 `app\`、更新包校验和打包流程中移除，`build.ps1` 会把 `app\` 里除三枚 exe 与许可文件外的旧残留清掉。详见「[原生布局编辑器进展](#原生布局编辑器进展)」。
+**布局编辑器现状**：Rust 原生 `FancyZonesEditor.exe`（T-39 最小闭环）已完全接管布局编辑；自 v2.0.73 起旧 `PowerToys.FancyZonesEditor.exe`（C# WPF）与 .NET 运行时已从 `app\`、更新包校验和打包流程中移除，`build.ps1` 会把 `app\` 里除三枚 exe 与许可文件外的旧残留清掉；自 v2.0.74 起支持在编辑器窗口内新建（默认 2×2 网格）与删除布局。详见「[原生布局编辑器进展](#原生布局编辑器进展)」。
 
 本仓库包含外壳、本体与原生编辑器的全部 Rust 源码（`src\`，无 GUI 框架、零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 是构建产物，只含三枚本仓库编译的 exe 与许可文件。
 
@@ -108,9 +108,9 @@ app\FancyZonesTray.exe --update
 
 Rust 原生编辑器（`src\editor*.rs`，产物 `FancyZonesEditor.exe`）自 v2.0.69 起在源码中实现、v2.0.71 完成最小闭环并接入打包，已替代 PowerToys 的 C# WPF 编辑器；运行时 `fzcore::editor::editor_path()` 只拉起程序目录下的 `FancyZonesEditor.exe`，旧 `PowerToys.FancyZonesEditor.exe` 回退已于 v2.0.73 移除。
 
-- **当前能力（最小闭环）**：列出已有自定义布局、查看分区预览、改名与改网格间距；保存后同步 `applied-layouts.json` 并触发本体热加载。支持 `--version` 与 `--probe`（四项探针由 `scripts\probe-t39.ps1` 断言）。
-- **打包状态**：`build.ps1` 把 `target\release\fancyzones-editor.exe` 复制为 `app\FancyZonesEditor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求 `FancyZonesEditor.exe`，旧 WPF 编辑器与 .NET 运行时不再随包分发。
-- **尚未提供**：新增/删除布局、内置模板、画布布局编辑、快速切换热键录制。
+- **当前能力（最小闭环）**：列出已有自定义布局、查看分区预览、新建（默认 2×2 网格，自动命名「新布局 N」）/删除布局（先弹窗确认，删除时清理 `applied-layouts.json` 中引用它的已套用条目）、改名与改网格间距；保存后同步 `applied-layouts.json` 并触发本体热加载。支持 `--version` 与 `--probe`（五项探针由 `scripts\probe-t39.ps1` 断言）。
+- **打包状态**：`build.ps1` 把 `target\release\fancyzones-editor.exe` 复制为 `app\FancyZonesEditor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求 `FancyZonesEditor.exe`，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\package.ps1`、`scripts\smoke-p2.ps1` 与 CI 的 `Verify Windows archive contains only 5 files` 步骤均断言归档/运行目录恰好为三枚 exe + 两份许可文件（5 个文件，无子目录）。
+- **尚未提供**：内置模板、画布布局编辑、快速切换热键录制。
 - **测试注意**：`FancyZonesEditor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录下运行**；先按下方方法把 `FANCYZONES_CONFIG_DIR` 指到 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`（自带合成 fixture 于 `.tmp\config-test-t39\`）。
 
 ## 目录结构
@@ -127,7 +127,11 @@ src\                      托盘 + 设置面板 + 本体 + 原生布局编辑器
   editor_ui.rs            原生编辑器窗口过程、入口与消息循环（FancyZonesEditorWnd）
   editor_ui_controls.rs   原生编辑器子控件创建/排布、预览自绘与窗口类注册
   editor_commands.rs      列表选中、刷新与保存事件
-  editor_data.rs          custom-layouts.json 读写与 applied-layouts.json 间距同步
+  editor_commands_ops.rs  新建/删除布局按钮动作、默认名与删除确认框
+  editor_data.rs          布局列表读取与写操作重导出
+  editor_data_ops.rs      custom-layouts.json 保存/新增/删除写盘（write_verified）
+  editor_data_new.rs      新建布局默认 2×2 网格模板与 v4 GUID 生成
+  editor_data_applied.rs  applied-layouts.json 间距同步与删除后引用清理
   editor_params.rs        editor-parameters.json 目标显示器解析
   editor_preview.rs       按目标显示器等比缩放预览（复用本体 zones / overlay_render）
   editor_probe.rs         编辑器 --probe 探针入口与热加载校验（会写配置，仅用于隔离目录）
@@ -176,9 +180,9 @@ scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<o
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
 scripts\sign-release.ps1  上传 standalone 后重算并重签 Release 的 SHA256SUMS.txt 与 SHA256SUMS.txt.sig
 scripts\signing-key.ps1   签名私钥的本机 DPAPI 加密保管与导出（-Save / -Export / -ToClipboard / -ShowStore）
-scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝等）
+scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝、app\ 仅 5 个文件等）
 scripts\probe-t33.ps1     T-33 自动化探针：隔离配置运行 --probe，断言覆盖层像素、几何重算与窗口重摆
-scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --probe，断言读取/预览/保存写回/热加载
+scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --probe，断言读取/预览/保存写回/热加载/新增删除
 ```
 
 ## 构建与验证
@@ -282,10 +286,10 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 ## 已知限制
 
-- **Rust 原生布局编辑器为最小闭环**：已随 `build.ps1` 复制进 `app\` 并由 CI Windows 归档分发，旧 C# WPF 编辑器与 .NET 运行时已移除；新编辑器暂不支持新增/删除布局、内置模板、画布布局编辑与快速切换热键录制，且 `--probe` 仅可在隔离配置目录运行。
+- **Rust 原生布局编辑器为最小闭环**：已随 `build.ps1` 复制进 `app\` 并由 CI Windows 归档分发，旧 C# WPF 编辑器与 .NET 运行时已移除；自 v2.0.74 起支持新建（默认 2×2 网格）与删除布局，暂不支持内置模板、画布布局编辑与快速切换热键录制，且 `--probe` 仅可在隔离配置目录运行。
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `FancyZonesTray.exe` 615,424 字节（约 601 KB），本体 `FancyZonesCore.exe` 510,464 字节，原生编辑器 `FancyZonesEditor.exe` 411,648 字节（v2.0.73 实测）。
+- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `FancyZonesTray.exe` 617,472 字节（约 603 KB），本体 `FancyZonesCore.exe` 512,512 字节，原生编辑器 `FancyZonesEditor.exe` 434,176 字节（v2.0.74 实测）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 

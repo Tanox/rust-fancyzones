@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.74] - 2026-12-29
+
+### 新增（编辑器支持新建/删除布局；更新 README 头图；CI 断言 `app\` 仅 5 个文件）
+
+- **原生布局编辑器支持新建/删除布局**：编辑器窗口底部新增「新建」「删除」按钮（`ID_NEW=1006` / `ID_DELETE=1007`，与保存/关闭同排右对齐）。「新建」追加一个默认 2×2 网格布局（`rows`/`columns`=2、百分比各 `[5000,5000]`、`cell-child-map` `[[0,1],[2,3]]`、`spacing` 16、`sensitivity-radius` 20），名称按当前语言自动编号「新布局 N」并避开重名，生成 RFC 4122 v4 形式 GUID（大写带花括号，不引入额外随机数依赖），新增后自动选中并提示改名保存；「删除」先弹窗确认（默认按钮「否」），确认后移除布局并清理 `applied-layouts.json` 中引用该布局的已套用条目，选中相邻项。数据层拆分为 `editor_data_ops.rs`（保存/新增/删除写盘，均走 `store::write_verified` 并保留未知字段与 `.bak`）、`editor_data_new.rs`（默认模板与 GUID）、`editor_data_applied.rs`（间距同步与删除清理）、`editor_data_test_support.rs` 与 `editor_data_ops_tests.rs`（6 个新单测）；命令层新增 `editor_commands_ops.rs`（按钮动作、默认名与确认框）；四语言各补 8 个词条（`editor_new`/`editor_delete`/`editor_delete_confirm`/`editor_deleted`/`editor_delete_failed`/`editor_added`/`editor_add_failed`/`editor_new_name`），`editor_no_layouts` 文案改为提示点击「新建」；`--probe` 新增第 5 项「编辑器新增与删除布局」（`scripts\probe-t39.ps1` 同步为 5 项探针 / 14 项断言）。
+- **README 头图更新**：`docs\banner.png` 右侧旧版设置面板截屏换成 v2.0.73 实测的常规页滚到底截屏（展示「启动」分组与已勾选的「开机自启」），画布尺寸 1280×320 与左侧标题区保持不变。
+- **`app\` 5 文件白名单断言进入 CI 与脚本**：`scripts\smoke-p2.ps1` 新增「app 运行目录仅 5 个文件」断言（三枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；`scripts\package.ps1` 打包前校验中转目录恰为这 5 个文件；`.github\workflows\build.yml` 的 Windows 构建在打包后新增 `Verify Windows archive contains only 5 files` 步骤，断言 zip 条目恰为该 5 个文件。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零警告；`cargo test --offline --locked` 115 passed（新增 6 个编辑器数据层单测）。
+- `build.ps1 -NoZip -NoRestart` 组装 `app\`：1.5 MB / 5 个文件；三个 exe 版本资源均为 `2.0.74.0`：`FancyZonesTray.exe` 617,472 字节、`FancyZonesCore.exe` 512,512 字节、`FancyZonesEditor.exe` 434,176 字节；`FancyZonesCore.exe --version` 与 `FancyZonesEditor.exe --version` 均为 2.0.74。
+- 隔离配置实窗实测编辑器：点击「新建」追加「新布局 1」（2×2 网格、v4 GUID），删除弹出确认框（文案含布局名与回退说明），确认后布局移除，配置副本操作前后与列表一致；真实配置未被改写。
+- `scripts\smoke-p2.ps1` 9/9、`scripts\probe-t39.ps1` 14/14、`scripts\probe-t33.ps1` 13/13（v2.0.74 产物）；`src\` 196 个 `.rs` / 21,039 行，全部 ≤200 行。
+
 ## [2.0.73] - 2026-12-29
 
 ### 变更（切换更新校验并移除旧 WPF 编辑器；更新 README 面板截图）

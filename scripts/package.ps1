@@ -51,6 +51,15 @@ foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     Copy-Item -LiteralPath $src -Destination (Join-Path $stage $doc) -Force
 }
 
+# 归档白名单：只允许三枚 exe 与两份许可文件（与 smoke-p2.ps1 的 app 目录断言一致）
+$allowed = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+$entries = @(Get-ChildItem -LiteralPath $stage -Force)
+$dirs = @($entries | Where-Object { $_.PSIsContainer })
+$names = @($entries | Where-Object { -not $_.PSIsContainer } | ForEach-Object Name | Sort-Object)
+if ($dirs.Count -ne 0 -or (Compare-Object $allowed $names)) {
+    throw "归档内容不符（应恰好 5 个文件）：目录=$($dirs.Name -join ',') 文件=$($names -join ',')"
+}
+
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $zip = Join-Path $dist "$name.zip"

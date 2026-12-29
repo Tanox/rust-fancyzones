@@ -269,6 +269,25 @@ jobs:
         shell: pwsh
         run: '& ./scripts/package.ps1 -Target ''${{ matrix.target }}'' -Version ''${{ needs.version.outputs.version }}'''
 
+      # 归档白名单：与 scripts\package.ps1、scripts\smoke-p2.ps1 的 app\ 断言一致，确保旧编辑器/.NET 不回流。
+      - name: Verify Windows archive contains only 5 files
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = "dist/FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
+          try {
+            $names = @($archive.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+          } finally {
+            $archive.Dispose()
+          }
+          $want = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+          if ($names.Count -ne 5 -or (Compare-Object $want $names)) {
+            throw "Windows 归档应恰好 5 个文件：期望 $($want -join ', ')，实际 $($names -join ', ')"
+          }
+          Write-Output 'Windows 归档内容校验通过：5 个文件（三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md）'
+
       - name: Package (macOS / Linux)
         if: runner.os != 'Windows'
         shell: bash

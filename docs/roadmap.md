@@ -14,6 +14,6 @@
 
 ## 明确不做
 
-- **不再把布局编辑交给 PowerToys 的 C# WPF 编辑器**：布局增删改由本仓库 Rust 原生编辑器（`src\editor*.rs`、产物 `FancyZonesEditor.exe`）接管；旧 `PowerToys.FancyZonesEditor.exe` 与 .NET 运行时已于 v2.0.73 从运行目录、更新校验与打包流程移除。
+- **不再把布局编辑交给 PowerToys 的 C# WPF 编辑器**：布局增删改由本仓库 Rust 原生编辑器（`src\editor*.rs`、产物 `FancyZonesEditor.exe`）接管，窗口内已支持改名/改间距与新建/删除布局（v2.0.74）；旧 `PowerToys.FancyZonesEditor.exe` 与 .NET 运行时已于 v2.0.73 从运行目录、更新校验与打包流程移除。
 - **不修改 PowerToys 业务源码**：仅允许 `build-fancyzones.ps1` 与编辑器发布参数等构建侧改动。
 - **不附带安装程序**：解压即用，卸载即删除目录并清掉启动文件夹快捷方式。

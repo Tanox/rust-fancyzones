@@ -1,11 +1,12 @@
 //! 编辑器自动化探针（`FancyZonesEditor.exe --probe`）：隔离配置下校验
-//! 读取自定义布局 → 预览缩放绘制像素 → 保存写回（保留未知字段、同步已套用条目）→ 本体热加载。
+//! 读取自定义布局 → 预览缩放绘制像素 → 保存写回（保留未知字段、同步已套用条目）→ 本体热加载 → 新增/删除布局。
 //! 校验子步骤见 `editor_probe_checks.rs`；由 `scripts\probe-t39.ps1` 断言输出。
 
 #[path = "editor_probe_checks.rs"]
 mod checks;
 
 use std::fs;
+use std::path::Path;
 
 use crate::fzcore::state;
 use crate::fzcore::watch::Watcher;
@@ -70,6 +71,41 @@ fn pick_applied_layout(layouts: &[EditorLayout]) -> Option<EditorLayout> {
     None
 }
 
+/// 在隔离子目录里校验新增（文件缺失自动初始化 2×2 网格）与删除（回到空列表）闭环。
+fn check_add_delete(dir: &Path) -> ProbeResult {
+    let name = "编辑器新增与删除布局";
+    let sub = dir.join("ops-check");
+    if let Err(err) = fs::create_dir_all(&sub) {
+        return result(name, false, err.to_string());
+    }
+    let added = match data::add_layout_in(&sub, "ProbeAdded") {
+        Ok(layout) => layout,
+        Err(err) => {
+            let _ = fs::remove_dir_all(&sub);
+            return result(name, false, err);
+        }
+    };
+    let list = data::load_layouts_in(&sub).unwrap_or_default();
+    let present = list.len() == 1
+        && list[0].uuid.eq_ignore_ascii_case(&added.uuid)
+        && list[0].name == "ProbeAdded"
+        && list[0].kind == "grid";
+    let removed = data::delete_layout_in(&sub, &added.uuid);
+    let left = data::load_layouts_in(&sub).unwrap_or_default();
+    let _ = fs::remove_dir_all(&sub);
+    let ok = present && removed.is_ok() && left.is_empty();
+    result(
+        name,
+        ok,
+        format!(
+            "新建后布局数={}（名称/类型匹配={present}） 删除结果={} 删除后布局数={}",
+            list.len(),
+            removed.is_ok(),
+            left.len()
+        ),
+    )
+}
+
 pub(crate) fn run() -> usize {
     let mut results = Vec::new();
     let dir = store::config_dir();
@@ -114,6 +150,7 @@ pub(crate) fn run() -> usize {
         )),
         Err(err) => results.push(result("编辑器读取自定义布局", false, err)),
     }
+    results.push(check_add_delete(&dir));
 
     let failed = results.iter().filter(|item| !item.ok).count();
     for item in &results {

@@ -1,4 +1,5 @@
-//! 布局编辑器控件事件：列表选中、保存写回（名称/间距）与状态提示。
+//! 布局编辑器控件事件：列表选中、保存写回（名称/间距）与状态提示；
+//! 新增/删除布局的按钮动作见 `editor_commands_ops.rs`。
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -10,7 +11,7 @@ use crate::platform as p;
 use crate::w32;
 
 use super::data;
-use super::ui::{Editor, ID_CLOSE, ID_LIST, ID_SAVE};
+use super::ui::{Editor, ID_CLOSE, ID_DELETE, ID_LIST, ID_NEW, ID_SAVE};
 
 const LBN_SELCHANGE: u32 = 1;
 const LB_RESETCONTENT: u32 = 0x0184;
@@ -42,7 +43,7 @@ impl Editor {
         }
     }
 
-    fn set_status(&self, text: &str) {
+    pub(super) fn set_status(&self, text: &str) {
         self.set_text(self.status, text);
     }
 
@@ -54,6 +55,10 @@ impl Editor {
             if sel >= 0 {
                 self.select_index(sel as usize);
             }
+        } else if id == ID_NEW && code == w32::BN_CLICKED {
+            self.add_layout();
+        } else if id == ID_DELETE && code == w32::BN_CLICKED {
+            self.delete_layout();
         } else if id == ID_SAVE && code == w32::BN_CLICKED {
             self.save();
         } else if id == ID_CLOSE && code == w32::BN_CLICKED {
@@ -98,10 +103,11 @@ impl Editor {
         self.set_text(self.spacing_edit, "");
         unsafe {
             let _ = EnableWindow(self.spacing_edit, false);
+            let _ = EnableWindow(self.btn_delete, false);
         }
     }
 
-    fn select_index(&mut self, index: usize) {
+    pub(super) fn select_index(&mut self, index: usize) {
         let Some(layout) = self.layouts.get(index).cloned() else {
             return;
         };
@@ -110,6 +116,7 @@ impl Editor {
         self.set_text(self.spacing_edit, &layout.spacing.to_string());
         unsafe {
             let _ = EnableWindow(self.spacing_edit, layout.kind == "grid");
+            let _ = EnableWindow(self.btn_delete, true);
         }
         self.set_status("");
         w32::invalidate(self.hwnd);

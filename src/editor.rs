@@ -8,6 +8,8 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use crate::platform;
 
+#[path = "editor_commands_ops.rs"]
+mod command_ops;
 #[path = "editor_commands.rs"]
 mod commands;
 #[path = "editor_data.rs"]
