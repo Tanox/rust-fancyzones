@@ -80,7 +80,8 @@ pub(super) fn show_overlays_data(
     settings: &Settings,
 ) {
     let (all, _, _, _) = flags(settings);
-    if all {
+    // 跨显示器分区只有一个合成工作区，其它显示器不再单独画覆盖层
+    if all && !crate::fzcore::viewport::enabled() {
         for m in monitor::all() {
             if m.handle == monitor.handle {
                 overlay::show_for(&m, zones, highlighted, settings);

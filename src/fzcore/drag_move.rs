@@ -48,7 +48,7 @@ fn update(
 ) -> Option<(monitor::MonitorGeom, Vec<PixelZone>, Vec<usize>, Settings)> {
     let hwnd = hwnd_of(session.hwnd);
     let cursor = window::cursor_pos();
-    let monitor = monitor::of_point(cursor)?;
+    let monitor = crate::fzcore::viewport::for_point(cursor)?;
     let (_, _, _, shift_drag) = flags(&session.settings);
     let want_snapping = snapping_state(shift_drag, window::shift_pressed(), session.secondary);
     if want_snapping && !session.snapping {

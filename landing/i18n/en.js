@@ -13,6 +13,7 @@ window.FZ_I18N['en'] = {
   'nav.platforms': 'Platforms',
   'nav.download': 'Download',
   'nav.langLabel': 'Choose language',
+  'theme.toggle': 'Toggle light or dark theme',
   'hero.badge': 'Rust · Native Win32 · Zero .NET dependencies',
   'hero.titleLead': 'Snap every window',
   'hero.titleAccent': 'exactly where you want it.',

@@ -131,6 +131,15 @@
     display: none;
   }
 
+  .header-actions {
+    gap: 8px;
+  }
+
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+  }
+
   .features-grid {
     grid-template-columns: 1fr;
   }
@@ -155,6 +164,12 @@
   .desk-keys {
     left: 8px;
     bottom: 8px;
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .brand-name {
     display: none;
   }
 }

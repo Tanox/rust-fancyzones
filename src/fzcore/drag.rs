@@ -65,7 +65,10 @@ pub fn on_movesize_start(hwnd_raw: isize) {
         return;
     }
     let cursor = window::cursor_pos();
-    let Some(monitor) = monitor::of_point(cursor).or_else(|| monitor::of_window(hwnd)) else {
+    // 跨显示器分区时按合成工作区处理（对齐上游 MoveSizeStart 把 monitor 置空取合并工作区）
+    let Some(monitor) = crate::fzcore::viewport::for_point(cursor)
+        .or_else(|| crate::fzcore::viewport::for_window(hwnd))
+    else {
         return;
     };
     let (zones, sensitivity) = zones_for(&monitor);

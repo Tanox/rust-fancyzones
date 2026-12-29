@@ -10,7 +10,7 @@
   padding: 5px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(16, 26, 46, 0.75);
+  background: var(--tabs-bg);
 }
 
 .shot-tab {
@@ -28,7 +28,7 @@
 }
 
 .shot-tab:hover {
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .shot-tab[aria-selected="true"] {
@@ -58,7 +58,7 @@
   padding: 12px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, rgba(24, 38, 66, 0.8), rgba(10, 18, 34, 0.8));
+  background: var(--frame-bg);
   box-shadow: var(--shadow);
 }
 
@@ -140,7 +140,7 @@
   padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(148, 180, 255, 0.06);
+  background: var(--note-bg);
   color: var(--faint);
   font-size: 13.5px;
 }
@@ -148,8 +148,8 @@
 .editor-mock {
   border-radius: var(--radius-lg);
   border: 1px solid var(--line-strong);
-  background: linear-gradient(165deg, #14233f 0%, #0b152a 55%, #070e1c 100%);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: var(--editor-bg);
+  box-shadow: var(--shadow), var(--mock-inset);
   overflow: hidden;
 }
 
@@ -159,11 +159,11 @@
   gap: 9px;
   height: 42px;
   padding: 0 16px;
-  border-bottom: 1px solid rgba(148, 180, 255, 0.12);
-  background: rgba(7, 12, 22, 0.5);
+  border-bottom: 1px solid var(--mock-title-border);
+  background: var(--mock-title-bg);
   font-size: 13px;
   font-weight: 600;
-  color: #dce8ff;
+  color: var(--mock-title-color);
 }
 
 .mock-titlebar img {
@@ -182,8 +182,8 @@
 .mock-side,
 .mock-main {
   border-radius: 12px;
-  border: 1px solid rgba(148, 180, 255, 0.12);
-  background: rgba(7, 13, 26, 0.55);
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
   padding: 12px;
 }
 
@@ -206,9 +206,9 @@
 }
 
 .mock-item.is-active {
-  color: #fff;
-  background: rgba(79, 141, 255, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(124, 196, 255, 0.35);
+  color: var(--mock-active-color);
+  background: var(--mock-active-bg);
+  box-shadow: inset 0 0 0 1px var(--mock-active-ring);
 }
 
 .mock-mini-btns {
@@ -224,7 +224,7 @@
   width: 26px;
   height: 24px;
   border-radius: 7px;
-  border: 1px solid rgba(148, 180, 255, 0.22);
+  border: 1px solid var(--mini-border);
   color: var(--accent-soft);
   font-size: 14px;
   line-height: 1;
@@ -269,8 +269,8 @@
 .mock-fields span {
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(148, 180, 255, 0.18);
-  background: rgba(148, 180, 255, 0.06);
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
 }
 
 .mock-actions {
@@ -289,8 +289,8 @@
 }
 
 .mock-btn.ghost {
-  background: rgba(148, 180, 255, 0.1);
-  border: 1px solid rgba(148, 180, 255, 0.24);
+  background: var(--ghost-bg);
+  border: 1px solid var(--line-strong);
   color: var(--muted);
 }
 

@@ -13,6 +13,7 @@ window.FZ_I18N['ja'] = {
   'nav.platforms': '対応OS',
   'nav.download': 'ダウンロード',
   'nav.langLabel': '言語を選択',
+  'theme.toggle': 'ライト／ダークテーマを切り替え',
   'hero.badge': 'Rust · ネイティブ Win32 · .NET 依存ゼロ',
   'hero.titleLead': 'ウィンドウを、',
   'hero.titleAccent': '思いどおりの配置に。',

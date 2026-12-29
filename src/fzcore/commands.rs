@@ -11,6 +11,7 @@ use super::layout_label;
 use super::monitor::{self, MonitorGeom};
 use super::new_window;
 use super::state::{self, Assignment};
+use super::viewport;
 use super::window;
 use super::window_corner;
 use super::zones::{self, PixelZone};
@@ -48,7 +49,7 @@ pub fn snap_by_keyboard(vk: u32, across_monitors: bool) -> bool {
     if !window::is_processable(hwnd, &settings) {
         return false;
     }
-    let Some(monitor) = monitor::of_window(hwnd) else {
+    let Some(monitor) = viewport::for_window(hwnd) else {
         return false;
     };
     let (zones, sensitivity) = zones_for(&monitor);
@@ -60,7 +61,8 @@ pub fn snap_by_keyboard(vk: u32, across_monitors: bool) -> bool {
     if let Some(target) = zones::zone_in_direction(&zones, &rect, current, vk) {
         return snap_to(hwnd, &monitor, &zones, target);
     }
-    if !across_monitors {
+    if !across_monitors || viewport::enabled() {
+        // 跨显示器分区时合成工作区已覆盖全部显示器，无需再拼其它显示器分区
         return false;
     }
     // 当前显示器该方向没有分区：在全部显示器分区里按方向找下一个
@@ -116,7 +118,7 @@ fn snap_to(hwnd: HWND, monitor: &MonitorGeom, zones: &[PixelZone], zone_id: usiz
 /// 快速布局切换（`Win+Ctrl+Alt+数字`）：把指定自定义布局套用到光标所在显示器。
 pub fn apply_layout_hotkey(uuid: &str) -> bool {
     let cursor = window::cursor_pos();
-    let Some(monitor) = monitor::of_point(cursor) else {
+    let Some(monitor) = viewport::for_point(cursor) else {
         return false;
     };
     let Some(view) = list_views()

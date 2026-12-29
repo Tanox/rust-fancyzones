@@ -24,7 +24,11 @@ fn dist_sq(a: (i32, i32), b: (i32, i32)) -> i64 {
     dx * dx + dy * dy
 }
 
-fn select_by(zones: &[PixelZone], captured: &[usize], better: impl Fn(&RECT, &RECT) -> bool) -> usize {
+fn select_by(
+    zones: &[PixelZone],
+    captured: &[usize],
+    better: impl Fn(&RECT, &RECT) -> bool,
+) -> usize {
     let mut chosen = 0;
     for i in 1..captured.len() {
         if better(&zones[captured[i]].rect, &zones[captured[chosen]].rect) {

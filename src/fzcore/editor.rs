@@ -49,13 +49,18 @@ fn monitor_json(m: &monitor::MonitorGeom, serial: &str, selected: bool) -> Value
 
 /// 生成并写入 `editor-parameters.json`。
 pub fn save_parameters() -> Result<(), String> {
-    let monitors = monitor::all();
-    let (settings, serials): (super::settings::Settings, Vec<String>) = state::with(|s| {
-        let serials = monitors
+    let settings = state::with(|s| s.settings.clone());
+    // 跨显示器分区：编辑器只看到一个合并工作区（上游 EditorParameters 同理）
+    let monitors: Vec<monitor::MonitorGeom> = if settings.span_zones_across_monitors {
+        super::viewport::combined().into_iter().collect()
+    } else {
+        monitor::all()
+    };
+    let serials: Vec<String> = state::with(|s| {
+        monitors
             .iter()
             .map(|m| super::applied::serial_for(&s.applied, m))
-            .collect();
-        (s.settings.clone(), serials)
+            .collect()
     });
     let cursor = super::window::cursor_pos();
     let cursor_monitor = monitor::of_point(cursor).map(|m| m.handle);
@@ -63,7 +68,10 @@ pub fn save_parameters() -> Result<(), String> {
         .iter()
         .find(|m| m.monitor.primary)
         .map(|m| m.handle);
-    let target = if settings.use_cursorpos_editor_startupscreen {
+    let target = if settings.span_zones_across_monitors {
+        // 合并工作区是唯一视口，直接选中
+        monitors.first().map(|m| m.handle)
+    } else if settings.use_cursorpos_editor_startupscreen {
         cursor_monitor.or(primary)
     } else {
         primary.or(cursor_monitor)

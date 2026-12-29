@@ -45,7 +45,7 @@ pub fn reapply_snapped(reason: ReapplyReason) {
         let Some(assignment) = assignment else {
             continue;
         };
-        let Some(monitor) = crate::fzcore::monitor::by_handle(assignment.monitor) else {
+        let Some(monitor) = crate::fzcore::viewport::by_handle(assignment.monitor) else {
             continue;
         };
         let layout =

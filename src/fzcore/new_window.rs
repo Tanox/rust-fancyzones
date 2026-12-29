@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
-use super::monitor::{self, MonitorGeom};
+use super::monitor::MonitorGeom;
 use super::rect::RectExt;
 use super::state::{self, Assignment};
 use super::window;
@@ -46,7 +46,7 @@ pub(super) fn post_created(raw: isize) {
 
 /// 前台窗口变化时调用：更新活动显示器，并把该窗口所在分区记为「上次分区」。
 pub fn track_foreground(hwnd: HWND) {
-    if let Some(m) = monitor::of_window(hwnd) {
+    if let Some(m) = crate::fzcore::viewport::for_window(hwnd) {
         ACTIVE_MONITOR.store(m.handle, Ordering::Release);
     }
     let raw = hwnd.0 as isize;
@@ -62,7 +62,7 @@ pub fn active_monitor() -> Option<MonitorGeom> {
     if raw == 0 {
         return None;
     }
-    monitor::by_handle(raw)
+    crate::fzcore::viewport::by_handle(raw)
 }
 
 /// 手动记录最近吸附的分区（拖拽或键盘吸附成功后调用）。
@@ -90,7 +90,7 @@ fn move_to_monitor(hwnd: HWND, target: &MonitorGeom) {
 
 /// 把窗口吸附到上次聚焦过的分区。
 fn snap_to_last_zone(hwnd: HWND, last: &Assignment) {
-    let Some(monitor) = monitor::by_handle(last.monitor) else {
+    let Some(monitor) = crate::fzcore::viewport::by_handle(last.monitor) else {
         return;
     };
     let layout = state::with(|s| super::applied::find_for_monitor(&s.applied, &monitor));
@@ -124,7 +124,8 @@ pub fn handle(hwnd: HWND) {
     }
     if settings.open_window_on_active_monitor {
         if let Some(target) = active_monitor() {
-            let same = monitor::of_window(hwnd).map(|m| m.handle) == Some(target.handle);
+            let same =
+                crate::fzcore::viewport::for_window(hwnd).map(|m| m.handle) == Some(target.handle);
             if !same {
                 move_to_monitor(hwnd, &target);
             }

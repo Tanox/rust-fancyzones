@@ -13,6 +13,7 @@ window.FZ_I18N['zh-CN'] = {
   'nav.platforms': '平台支持',
   'nav.download': '下载',
   'nav.langLabel': '选择语言',
+  'theme.toggle': '切换深浅色主题',
   'hero.badge': 'Rust · 原生 Win32 · 零 .NET 依赖',
   'hero.titleLead': '把窗口，',
   'hero.titleAccent': '排成你要的样子。',

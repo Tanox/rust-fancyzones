@@ -3,7 +3,7 @@
 
 use crate::applied::apply_layout;
 use crate::fzcore::applied::find_for_monitor;
-use crate::fzcore::{layout_label, monitor, state, window};
+use crate::fzcore::{layout_label, state, viewport, window};
 use crate::layouts;
 
 /// 滚轮循环候选：有快速切换热键的自定义布局（按热键 0–9 顺序）；
@@ -61,7 +61,7 @@ pub(super) fn current_cycle_ids() -> Vec<String> {
 /// 执行一次滚轮布局切换：光标所在显示器套用下一个候选布局，拖拽中重算高亮，显示布局名标签。
 pub(super) fn switch_layout(reverse: bool) {
     let cursor = window::cursor_pos();
-    let Some(monitor) = monitor::of_point(cursor) else {
+    let Some(monitor) = viewport::for_point(cursor) else {
         return;
     };
     let ids = {

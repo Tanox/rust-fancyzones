@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
-use super::monitor;
 use super::overlay;
 use super::settings::Settings;
 use super::state;
@@ -31,7 +30,7 @@ pub(super) fn should_flash(quick_switch: bool, flash_enabled: bool) -> bool {
 
 /// 闪现各显示器当前生效的分区，并在 `FLASH_MS` 毫秒后自动隐藏。
 pub fn show_zones(settings: &Settings) {
-    for m in monitor::all() {
+    for m in super::viewport::all() {
         let layout = state::with(|s| super::applied::find_for_monitor(&s.applied, &m));
         let current = zones::zones_for(&m, &layout);
         if current.is_empty() {
