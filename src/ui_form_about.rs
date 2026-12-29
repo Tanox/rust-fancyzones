@@ -2,7 +2,6 @@
 
 use windows::core::w;
 use windows::Win32::Foundation::HINSTANCE;
-use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
 use crate::platform as p;

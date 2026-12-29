@@ -34,6 +34,12 @@ if ($CleanTmp) {
 New-Item -ItemType Directory -Force -Path $app | Out-Null
 # 预建 .tmp\，保证后续命令可以直接往里写
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+# 本机若缺 Windows SDK 的导入库，先跑 scripts\prepare-msvc-libs.ps1 生成应急库，这里自动接入
+$msvcEnv = Join-Path $tmp 'msvc-lib\env.ps1'
+if (Test-Path -LiteralPath $msvcEnv) {
+    . $msvcEnv
+    Write-Host '      已接入应急导入库（.tmp\msvc-lib）'
+}
 
 # 正在运行的托盘/本体/编辑器共用同一枚 rust-fancyzones.exe，会锁住 app\rust-fancyzones.exe，
 # 覆盖不了（报错是拒绝访问，看不出根因），所以先停机。只动从 app\ 里起来的进程，别的目录的副本一概不碰。

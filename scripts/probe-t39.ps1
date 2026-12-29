@@ -1,4 +1,4 @@
-﻿# T-39 自动化探针：Rust 原生布局编辑器（rust-fancyzones-editor.exe --probe）
+# T-39 自动化探针：Rust 原生布局编辑器（`rust-fancyzones.exe --editor --probe`）
 # 隔离配置下校验：读取自定义布局 → 预览分区绘制 → 保存写回 → 本体热加载 → 新增/删除布局。
 # 用法：scripts\probe-t39.ps1 [-ExpectedVersion <x.y.z>]
 param([string]$ExpectedVersion = '')

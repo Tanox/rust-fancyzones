@@ -1,10 +1,13 @@
-﻿# 组装 Windows CI 归档（单一独立可执行文件）：rust-fancyzones-v<版本>-windows-<x64|arm64>.zip
-# 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
-# 归档内容：顶层目录 rust-fancyzones-v<版本>-windows-<x64|arm64>/，内含 rust-fancyzones.exe + LICENSE + THIRD-PARTY-NOTICES.md，
-# 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，与更新源下载的完整独立版资产区分。
+﻿# 组装 Windows 归档（单一可执行文件）：rust-fancyzones-v<版本>-windows-<x64|arm64>[-standalone].zip
+# 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>] [-Standalone]
+# 归档内容：顶层目录 rust-fancyzones-v<版本>-windows-<x64|arm64>[-standalone]/，
+# 内含 rust-fancyzones.exe + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp\package\。
+# 单 exe 之后 `app\` 与 CI 归档内容完全一致，所以 CI 直接产 `-standalone.zip`（更新器只认这个名字），
+# 发布时不再需要本机 build.ps1 另打一份同名包补传。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
-    [string]$Version = ''
+    [string]$Version = '',
+    [switch]$Standalone
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +37,7 @@ if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) {
 }
 
 $name = "rust-fancyzones-v$Version-windows-$arch"
+if ($Standalone) { $name = "$name-standalone" }
 $stage_parent = Join-Path $root ".tmp\package\$Target"
 # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
 $stage = Join-Path $stage_parent $name

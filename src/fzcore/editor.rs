@@ -91,7 +91,8 @@ pub fn save_parameters() -> Result<(), String> {
 
 /// 切换编辑器：已在运行则结束它，否则写参数并拉起。
 pub fn toggle() {
-    let dir = Path::new(&platform::exe_dir());
+    let exe_dir = platform::exe_dir();
+    let dir = Path::new(&exe_dir);
     if !platform::pids_by_class(role::EDITOR_WINDOW_CLASS).is_empty() {
         platform::kill_class_in_dir(role::EDITOR_WINDOW_CLASS, dir);
         return;

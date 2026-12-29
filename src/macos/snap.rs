@@ -52,6 +52,8 @@ pub fn start() -> bool {
 }
 
 /// 事件 tap 回调：只在左键松开时处理，且绝不把 panic 展开到 C 栈。
+/// 注意 release 构建为 `panic = "abort"`（见 `Cargo.toml`），panic 会直接终止进程，
+/// `catch_unwind` 在此只起「不把 unwinding 落进 C 栈」的兜底作用；真正的防线是回调内不 panic。
 extern "C" fn on_event(
     _proxy: ffi::CGEventTapProxy,
     event_type: u32,

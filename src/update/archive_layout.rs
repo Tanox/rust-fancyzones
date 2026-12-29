@@ -84,11 +84,24 @@ mod tests {
     }
 
     #[test]
-    fn incomplete_or_multi_top_layout_is_rejected() {
+    fn incomplete_top_directory_is_rejected() {
         let root = temp_root("missing");
+        // 单可执行文件版只要求 rust-fancyzones.exe；这里留空目录，验证归一化前先校验过
         let top = root.join("pkg");
         std::fs::create_dir_all(&top).unwrap();
-        std::fs::write(top.join("rust-fancyzones.exe"), b"x").unwrap();
+        let err = normalize_payload_layout(&root).unwrap_err();
+        assert!(err.contains("缺少必要文件"), "实际错误：{err}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn multiple_top_entries_are_rejected() {
+        let root = temp_root("multi");
+        let a = root.join("a");
+        let b = root.join("b");
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join(FILES[0]), b"x").unwrap();
         let err = normalize_payload_layout(&root).unwrap_err();
         assert!(err.contains("缺少必要文件"), "实际错误：{err}");
         let _ = std::fs::remove_dir_all(&root);

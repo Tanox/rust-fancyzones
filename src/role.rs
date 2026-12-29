@@ -38,19 +38,23 @@ mod tests {
 
     #[test]
     fn role_flag_only_counts_as_first_argument() {
-        let (role, rest) = split(&args(&["--core", "--version"]));
+        let core_args = args(&["--core", "--version"]);
+        let (role, rest) = split(&core_args);
         assert_eq!(role, Role::Core);
         assert_eq!(rest, args(&["--version"]).as_slice());
 
-        let (role, rest) = split(&args(&["--editor", "--probe"]));
+        let editor_args = args(&["--editor", "--probe"]);
+        let (role, rest) = split(&editor_args);
         assert_eq!(role, Role::Editor);
         assert_eq!(rest, args(&["--probe"]).as_slice());
 
-        let (role, rest) = split(&args(&["--get"]));
+        let only_get = args(&["--get"]);
+        let (role, rest) = split(&only_get);
         assert_eq!(role, Role::Tray);
         assert_eq!(rest.len(), 1);
 
-        let (role, rest) = split(&args(&["--core"]));
+        let only_core = args(&["--core"]);
+        let (role, rest) = split(&only_core);
         assert_eq!(role, Role::Core);
         assert!(rest.is_empty());
 

@@ -121,7 +121,9 @@ mod tests {
     #[test]
     fn production_build_never_disables_verification() {
         if cfg!(debug_assertions) {
-            assert!(!verification_disabled());
+            // 调试构建：开关严格跟随环境变量（与 `policy::insecure_test_mode_from_env` 同口径）
+            let expect = std::env::var("RUST_FANCYZONES_UPDATE_ALLOW_INSECURE").as_deref() == Ok("1");
+            assert_eq!(verification_disabled(), expect);
         } else {
             std::env::set_var("RUST_FANCYZONES_UPDATE_ALLOW_INSECURE", "1");
             assert!(!verification_disabled());

@@ -2,7 +2,8 @@
 //!
 //! 平台分层：`platform` 提供各平台基础能力，`backend` 定义窗口布局后端接口。
 //! 配置读写、热键、布局解析与 CLI 跨平台共享；Windows 走 Win32 外壳 + rust-fancyzones 本体，
-//! macOS/Linux 只有共享核心与平台骨架（原生 UI 与窗口后端待实现）。
+//! macOS 有原生 AppKit 托盘/面板与 Accessibility/Quartz 吸附后端（待真机验收），
+//! Linux 目前只有共享核心、CLI 与窗口后端骨架。
 //! 托盘、本体与布局编辑器合并为单一 `rust-fancyzones.exe`，由入口按 `role` 分发复用同一份模块。
 
 mod backend;

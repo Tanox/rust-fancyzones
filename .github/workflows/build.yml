@@ -4,7 +4,7 @@ name: CI
 #   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
 #   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）+ Windows 资源与版本信息校验 + RustSec 依赖审计；macOS 检查与构建独立为非阻塞作业
 #   3. build：Windows / Linux 4 目标 release 构建并打包
-#      （Windows 为含托盘+本体+原生布局编辑器的 CI 归档，Linux 为共享 CLI 归档；完整独立版 -standalone.zip 由本机 build.ps1 产出）
+#      （Windows 为含托盘+本体+原生布局编辑器的完整独立版 -standalone.zip；Linux 为共享 CLI 归档）
 #   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
 # 所有第三方 Actions 固定到 commit SHA（Dependabot 周更）。
 # Windows CI 归档含 Rust 托盘、本体与原生布局编辑器三枚二进制与许可文件；
@@ -267,14 +267,15 @@ jobs:
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: '& ./scripts/package.ps1 -Target ''${{ matrix.target }}'' -Version ''${{ needs.version.outputs.version }}'''
+        run: '& ./scripts/package.ps1 -Target ''${{ matrix.target }}'' -Version ''${{ needs.version.outputs.version }}'' -Standalone'
 
       # 归档白名单：与 scripts\package.ps1、scripts\smoke-p2.ps1 的 app\ 断言一致，确保旧编辑器/.NET 不回流。
+      # 单 exe 后 CI 归档与 build.ps1 的 standalone 内容相同，直接产 -standalone.zip 供更新器识别。
       - name: Verify Windows archive contains only 3 files
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $top = "rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}"
+          $top = "rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}-standalone"
           $zip = "dist/$top.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
@@ -369,6 +370,33 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Check expected assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          missing=0
+          for f in \
+            "rust-fancyzones-v$version-windows-x64-standalone.zip" \
+            "rust-fancyzones-v$version-windows-arm64-standalone.zip" \
+            "rust-fancyzones-v$version-linux-x64.tar.gz" \
+            "rust-fancyzones-v$version-linux-arm64.tar.gz" \
+            "rust-fancyzones-v$version-macos-arm64.zip" \
+            "rust-fancyzones-v$version-macos-x64.zip"; do
+            if [[ -f "dist/$f" ]]; then
+              echo "OK   $f"
+            else
+              # macOS 作业是非阻塞的（runner 容易排队被取消），缺包只警告，不拦发布
+              echo "::warning::缺少资产 $f（若为 macOS 平台属已知的非阻塞缺口）"
+              missing=$((missing + 1))
+            fi
+          done
+          echo "缺失 $missing 个资产"
+          if [[ $missing -ge 5 ]]; then
+            echo "::error::Windows/Linux 归档缺失过多，已中止发布"
+            exit 1
+          fi
 
       - name: Generate checksums
         shell: bash

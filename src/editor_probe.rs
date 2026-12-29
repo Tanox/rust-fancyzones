@@ -1,4 +1,4 @@
-//! 编辑器自动化探针（`rust-fancyzones-editor.exe --probe`）：隔离配置下校验
+//! 编辑器自动化探针（`rust-fancyzones.exe --editor --probe`）：隔离配置下校验
 //! 读取自定义布局 → 预览缩放绘制像素 → 保存写回（保留未知字段、同步已套用条目）→ 本体热加载 → 新增/删除布局。
 //! 校验子步骤见 `editor_probe_checks.rs`；由 `scripts\probe-t39.ps1` 断言输出。
 
