@@ -13,7 +13,8 @@ use super::window;
 use super::zones;
 
 /// 主窗口消息：收到后处理新窗口策略。
-pub(super) const WM_APP_NEW_WINDOW: u32 = WM_APP + 4;
+/// 同一主窗口已占用 `WM_APP + 3`（键盘钩子投递）与 `WM_APP + 4`（拖拽鼠标钩子投递），此处顺延到 +5。
+pub(super) const WM_APP_NEW_WINDOW: u32 = WM_APP + 5;
 
 /// 上一次前台窗口所在的显示器句柄（0 表示未知）。
 static ACTIVE_MONITOR: AtomicIsize = AtomicIsize::new(0);
@@ -145,5 +146,12 @@ mod tests {
     fn active_monitor_is_unknown_before_tracking() {
         // 未跟踪过前台窗口时不应给出活动显示器
         assert!(active_monitor().is_none() || ACTIVE_MONITOR.load(Ordering::Acquire) != 0);
+    }
+
+    #[test]
+    fn message_id_does_not_collide_with_other_host_messages() {
+        // 新窗口消息与键盘/拖拽鼠标投递消息共用主窗口消息循环，消息号必须互不相同
+        assert_ne!(WM_APP_NEW_WINDOW, super::super::keyboard::WM_APP_KB_KEY);
+        assert_ne!(WM_APP_NEW_WINDOW, super::super::drag::WM_APP_DRAG_MOUSE);
     }
 }

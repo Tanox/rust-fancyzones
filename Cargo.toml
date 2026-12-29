@@ -1,6 +1,6 @@
 [package]
 name = "rust-fancyzones"
-version = "2.0.83"
+version = "2.0.84"
 edition = "2021"
 rust-version = "1.88"
 description = "rust-fancyzones：托盘宿主、设置面板与本体（Rust 重构版）"

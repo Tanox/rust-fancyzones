@@ -2,6 +2,13 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.84] - 2026-12-29
+
+### 修复
+
+- **新窗口策略消息号冲突**：`new_window::WM_APP_NEW_WINDOW` 原与 `drag_mouse::WM_APP_DRAG_MOUSE` 同为 `WM_APP + 4`，主窗口消息循环中鼠标分支排在前面，新建窗口事件被误当作拖拽鼠标消息消费，导致 `openWindowOnActiveMonitor` 与 `appLastZone_moveWindows` 实际不生效。现将新窗口消息顺延为 `WM_APP + 5`（主窗口已占用 `+3` 键盘钩子、`+4` 拖拽鼠标），并新增单测断言三个消息号互不相同。
+- 同步上游对比（PowerToys `2817242`）结论记录于本次会话报告，未改动其它功能。
+
 ## [2.0.83] - 2026-12-29
 
 ### 新增
