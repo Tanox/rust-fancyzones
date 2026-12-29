@@ -35,10 +35,19 @@ fn resolve_prefers_uuid_then_name_case_insensitive() {
         view("{BBBB}", "Game"),
         view("{CCCC}", "Work"),
     ];
-    assert_eq!(resolve(&views, "{bbbb}").map(|v| v.uuid.as_str()), Some("{BBBB}"));
-    assert_eq!(resolve(&views, "game").map(|v| v.uuid.as_str()), Some("{BBBB}"));
+    assert_eq!(
+        resolve(&views, "{bbbb}").map(|v| v.uuid.as_str()),
+        Some("{BBBB}")
+    );
+    assert_eq!(
+        resolve(&views, "game").map(|v| v.uuid.as_str()),
+        Some("{BBBB}")
+    );
     // 重名时取第一个
-    assert_eq!(resolve(&views, "work").map(|v| v.uuid.as_str()), Some("{AAAA}"));
+    assert_eq!(
+        resolve(&views, "work").map(|v| v.uuid.as_str()),
+        Some("{AAAA}")
+    );
     assert!(resolve(&views, "missing").is_none());
 }
 

@@ -101,6 +101,7 @@ impl Editor {
     fn clear_fields(&mut self) {
         self.set_text(self.name_edit, "");
         self.set_text(self.spacing_edit, "");
+        self.show_hotkey(None);
         unsafe {
             let _ = EnableWindow(self.spacing_edit, false);
             let _ = EnableWindow(self.btn_delete, false);
@@ -114,6 +115,10 @@ impl Editor {
         self.selected = Some(index);
         self.set_text(self.name_edit, &layout.name);
         self.set_text(self.spacing_edit, &layout.spacing.to_string());
+        let key = crate::layout_hotkeys::map()
+            .get(&layout.uuid.to_ascii_lowercase())
+            .copied();
+        self.show_hotkey(key);
         unsafe {
             let _ = EnableWindow(self.spacing_edit, layout.kind == "grid");
             let _ = EnableWindow(self.btn_delete, true);
@@ -141,12 +146,39 @@ impl Editor {
                 return;
             }
         };
-        match data::save_edit(&layout.uuid, &name, spacing) {
-            Ok(()) => {
-                self.reload_layouts(Some(index));
-                self.set_status(i18n::t("editor_saved"));
+        let hotkey_text = self.read_hotkey().trim().to_string();
+        let hotkey = if hotkey_text.is_empty() {
+            None
+        } else {
+            match hotkey_text.parse::<i32>() {
+                Ok(k) if (0..=9).contains(&k) => Some(k),
+                _ => {
+                    self.set_status(i18n::t("editor_invalid_hotkey"));
+                    return;
+                }
             }
-            Err(err) => self.set_status(&i18n::tf("editor_save_failed", &[&err])),
+        };
+        if let Some(k) = hotkey {
+            let taken = crate::layout_hotkeys::map()
+                .into_iter()
+                .any(|(uuid, v)| v == k && !uuid.eq_ignore_ascii_case(&layout.uuid));
+            if taken {
+                self.set_status(&i18n::tf("editor_hotkey_taken", &[&k.to_string()]));
+                return;
+            }
         }
+        match data::save_edit(&layout.uuid, &name, spacing) {
+            Ok(()) => {}
+            Err(err) => {
+                self.set_status(&i18n::tf("editor_save_failed", &[&err]));
+                return;
+            }
+        }
+        if let Err(err) = crate::layout_hotkeys::set(&layout.uuid, hotkey) {
+            self.set_status(&i18n::tf("editor_save_failed", &[&err]));
+            return;
+        }
+        self.reload_layouts(Some(index));
+        self.set_status(i18n::t("editor_saved"));
     }
 }

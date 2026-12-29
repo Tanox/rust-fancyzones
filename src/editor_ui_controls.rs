@@ -62,6 +62,7 @@ impl Editor {
         self.list = p::child_window(hwnd, w!("LISTBOX"), "", LIST_STYLE, 0, ID_LIST, inst);
         self.name_edit = p::child_window(hwnd, w!("EDIT"), "", EDIT_STYLE, 0, ID_NAME, inst);
         self.spacing_edit = p::child_window(hwnd, w!("EDIT"), "", EDIT_STYLE, 0, ID_SPACING, inst);
+        self.build_hotkey(inst);
         self.btn_save = p::child_window(
             hwnd,
             w!("BUTTON"),
@@ -157,8 +158,9 @@ impl Editor {
         let spacing_x = margin + name_w + px(16.0);
         place(self.name_label, margin, y1, name_w, label_h);
         place(self.name_edit, margin, edit_y, name_w, edit_h);
-        place(self.spacing_label, spacing_x, y1, px(150.0), label_h);
+        place(self.spacing_label, spacing_x, y1, px(98.0), label_h);
         place(self.spacing_edit, spacing_x, edit_y, px(90.0), edit_h);
+        self.layout_hotkey(spacing_x + px(102.0), y1, edit_y, edit_h);
 
         let y2 = edit_y + edit_h + px(10.0);
         let gap = px(8.0);

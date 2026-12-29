@@ -150,7 +150,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_layouts", "カスタム レイアウト"),
     ("editor_preview", "ゾーン プレビュー"),
     ("editor_name", "レイアウト名"),
-    ("editor_quick_hotkey", "クイック切り替えホットキー (0–9)"),
+    ("editor_quick_hotkey", "クイックキー (0–9)"),
     ("editor_hotkey_none", "未設定"),
     ("editor_invalid_hotkey", "クイック切り替えホットキーは 0～9 または空にしてください"),
     ("editor_hotkey_taken", "数字 {0} は他のレイアウトで使用されています"),

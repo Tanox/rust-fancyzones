@@ -3,6 +3,8 @@
 
 #[path = "editor_ui_controls.rs"]
 mod controls;
+#[path = "editor_hotkey.rs"]
+mod hotkey;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -39,8 +41,10 @@ pub(crate) struct Editor {
     preview_label: HWND,
     name_label: HWND,
     spacing_label: HWND,
+    hotkey_label: HWND,
     pub(super) name_edit: HWND,
     pub(super) spacing_edit: HWND,
+    pub(super) hotkey_edit: HWND,
     pub(super) monitor_label: HWND,
     pub(super) status: HWND,
     pub(super) btn_save: HWND,
@@ -141,8 +145,10 @@ pub(crate) fn run() -> i32 {
             preview_label: HWND::default(),
             name_label: HWND::default(),
             spacing_label: HWND::default(),
+            hotkey_label: HWND::default(),
             name_edit: HWND::default(),
             spacing_edit: HWND::default(),
+            hotkey_edit: HWND::default(),
             monitor_label: HWND::default(),
             status: HWND::default(),
             btn_save: HWND::default(),

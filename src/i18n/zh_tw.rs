@@ -150,7 +150,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_layouts", "自訂配置"),
     ("editor_preview", "分區預覽"),
     ("editor_name", "配置名稱"),
-    ("editor_quick_hotkey", "快速切換快捷鍵 (0–9)"),
+    ("editor_quick_hotkey", "切換熱鍵 (0–9)"),
     ("editor_hotkey_none", "未設定"),
     ("editor_invalid_hotkey", "快速切換快捷鍵需為 0–9 或留空"),
     ("editor_hotkey_taken", "數字 {0} 已被其他配置占用"),

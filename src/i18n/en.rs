@@ -150,7 +150,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_layouts", "Custom layouts"),
     ("editor_preview", "Zone preview"),
     ("editor_name", "Layout name"),
-    ("editor_quick_hotkey", "Quick switch hotkey (0–9)"),
+    ("editor_quick_hotkey", "Quick key (0–9)"),
     ("editor_hotkey_none", "Not set"),
     ("editor_invalid_hotkey", "Quick switch hotkey must be 0–9 or empty"),
     ("editor_hotkey_taken", "Digit {0} is already used by another layout"),

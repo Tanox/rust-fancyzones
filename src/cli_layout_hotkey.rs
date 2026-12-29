@@ -82,7 +82,9 @@ pub fn run(args: &[String]) -> bool {
                 .find(|v| v.uuid.eq_ignore_ascii_case(&other))
                 .map(|v| v.name.clone())
                 .unwrap_or(other);
-            out(&format!("数字 {k} 已被布局「{name}」占用，请换一个或先移除\n"));
+            out(&format!(
+                "数字 {k} 已被布局「{name}」占用，请换一个或先移除\n"
+            ));
             return true;
         }
     }

@@ -165,7 +165,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_layouts", "自定义布局"),
     ("editor_preview", "分区预览"),
     ("editor_name", "布局名称"),
-    ("editor_quick_hotkey", "快速切换热键 (0–9)"),
+    ("editor_quick_hotkey", "切换热键 (0–9)"),
     ("editor_hotkey_none", "未设置"),
     ("editor_invalid_hotkey", "快速切换热键需为 0–9 或留空"),
     ("editor_hotkey_taken", "数字 {0} 已被其它布局占用"),
