@@ -4,6 +4,8 @@
 
 ## 上轮停在哪
 
+**第 72 轮（2026-12-29）**：T-61——用户要求在仓库根创建 `PROMPT.md`（项目接力执行指令）并按本项目适配：明确唯一任务清单 `docs\TASKS.md`、交接 `docs/STATE.md`、硬约束（不改 PowerToys 源码、`--offline --locked`、配置走 `store`/`applied` 写层、`.tmp/` 卫生、源码 ≤200 行、四语言 i18n 键集一致、跨平台 `cfg` 隔离、并行会话未提交改动勿回退）、每轮流程与停止条件，并填入本项目验收命令（fmt、三平台 clippy、test、`build.ps1 -NoZip -NoRestart` 与版本核对、`probe-t33/t39`）。版本升 2.0.87（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md`）；仅文档与版本号改动，未触碰并行会话在 `src\` 的未提交改动。
+
 **第 71 轮（2026-12-29）**：T-60——用户反馈 Vercel 构建失败（`[BUILD_FAILED] cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu`、`could not find Cargo.toml in /vercel/build`）。定位为 Vercel 项目侧配置问题：根 `Cargo.toml` 让项目被识别为 Rust 预设，而 `.vercelignore` 白名单只上传 `index.html` 与 `landing\`，构建容器无 `Cargo.toml`；`vercel.json` schema 无 `framework`/`buildCommand` 顶层字段，只能控制台改 Framework Preset 为 `Other` 再 Redeploy。改动：`docs\landing-page.md`「约束与排查」补该条目，版本升 2.0.86（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` / `docs\TASKS.md`）。未改 Rust 源码，未重跑 cargo 门禁（需用户到 Vercel 控制台改设置后重新部署验证）。
 
 **第 70 轮（2026-12-29）**：T-59——修复 CI 在 Linux 上 `cargo clippy --all-targets -- -D warnings` 失败（v2.0.84 引入）：`src\cli_tests.rs` 的 `windows` 导入、`PROBE_HOLD_ID`、夹具与三条依赖 `check_hotkey` 的测试加 `#[cfg(windows)]`；`layout_hotkeys::prune_in` 与 `layouts::custom_layout_ids` 加 `#[cfg_attr(not(windows), allow(dead_code))]`。验证：Windows fmt / clippy / test **148 passed**，Linux 与 macOS 目标 clippy 均零告警，版本升 2.0.85。

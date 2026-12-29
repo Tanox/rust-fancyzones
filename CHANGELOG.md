@@ -2,6 +2,13 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.87] - 2026-12-29
+
+### 文档
+
+- **新增根目录 `PROMPT.md`（项目接力执行指令）**：面向后续接力会话，明确唯一任务清单 `docs/TASKS.md`、交接状态 `docs/STATE.md`、项目硬约束（不改 PowerToys 源码、`--offline --locked`、配置走专属写层、`.tmp/` 卫生、源码 ≤200 行、四语言 i18n 键集一致、跨平台 `cfg` 隔离）、每轮开始/结束流程与停止条件，并填入本项目验收命令（fmt、三平台 clippy、test、产物版本核对、探针脚本）。
+- 版本升至 2.0.87（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`），仅文档与版本号改动。
+
 ## [2.0.86] - 2026-12-29
 
 ### 文档
