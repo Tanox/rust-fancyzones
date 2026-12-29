@@ -10,6 +10,7 @@
 - **过时单元测试**：`src\update\archive_layout.rs` 的 `incomplete_or_multi_top_layout_is_rejected` 在单文件校验下不再成立（夹具里放的就是必需的 `rust-fancyzones.exe`），拆成 `incomplete_top_directory_is_rejected`（缺文件）与 `multiple_top_entries_are_rejected`（多顶层）。
 - **`parse_url` 不支持无端口 IPv6 字面量**：新增 `split_host_port`，支持 `https://[::1]/x` 与 `https://[::1]:8443/x`（`WinHttpConnect` 只接受裸地址，故返回去掉方括号的主机名），并补 `ftp://`、`https:///x`、`https://[::1/x` 的拒绝用例。
 - **`signature.rs` 在 debug 下空转的断言**：`production_build_never_disables_verification` 在非 release 分支改为校验 `verification_disabled()` 与环境变量口径一致。
+- **CI `Upload artifact` 找不到产物**：Windows 作业的上传路径漏了 `-standalone` 后缀，而打包步骤已改为产 `...-standalone.zip`，导致 `Build (x86_64/aarch64-pc-windows-msvc)` 在 `Upload artifact` 一步失败（`No files were found with the provided path`），`release` 被整体跳过。改法：matrix 增加 `suffix` 字段（Windows `-standalone`，Linux / macOS 为空），上传路径按 `${{ matrix.suffix }}` 拼装，与 `src\update\version.rs` 的 `expected_asset_name_for` 保持一致。
 
 ### 新增
 

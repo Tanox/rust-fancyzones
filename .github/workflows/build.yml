@@ -217,25 +217,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # suffix 参与归档名拼装：Windows 直产更新器唯一认可的 -standalone.zip，Linux 无后缀。
+          # 改 suffix / archive 时必须同步 src\update\version.rs 的 expected_asset_name_for。
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             platform: windows
             arch: x64
+            suffix: -standalone
             archive: zip
           - os: windows-latest
             target: aarch64-pc-windows-msvc
             platform: windows
             arch: arm64
+            suffix: -standalone
             archive: zip
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             platform: linux
             arch: x64
+            suffix: ''
             archive: tar.gz
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
             platform: linux
             arch: arm64
+            suffix: ''
             archive: tar.gz
     env:
       # Linux ARM64 交叉链接器（仅 aarch64-unknown-linux-gnu 构建使用）
@@ -304,7 +310,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rust-fancyzones-${{ matrix.target }}
-          path: dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
+          path: dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.suffix }}.${{ matrix.archive }}
           if-no-files-found: error
           retention-days: 14
 
@@ -322,10 +328,12 @@ jobs:
           - target: aarch64-apple-darwin
             platform: macos
             arch: arm64
+            suffix: ''
             archive: zip
           - target: x86_64-apple-darwin
             platform: macos
             arch: x64
+            suffix: ''
             archive: zip
     steps:
       - name: Checkout
@@ -352,7 +360,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rust-fancyzones-${{ matrix.target }}
-          path: dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
+          path: dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.suffix }}.${{ matrix.archive }}
           if-no-files-found: error
           retention-days: 14
 
