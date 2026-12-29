@@ -2,6 +2,25 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.89] - 2026-12-29
+
+### 新增
+
+- **跨显示器分区运行时支持（`fancyzones_span_zones_across_monitors`）**：新增 `src\fzcore\viewport.rs`（`combined()` 用全部显示器工作区的最小包围矩形合成虚拟工作区，设备身份 `FancyZones` / `MultiMonitorDevice`，虚拟句柄 -1；`for_point` / `for_window` / `by_handle` / `all` 在跨屏开启时统一返回合并视口）。拖拽开始与移动、覆盖层（跨屏时不再给其它显示器单独画层）、键盘吸附（跨屏时不再拼其它显示器分区）、闪现分区、新窗口策略、重排、滚轮切换、快速布局热键、编辑器参数（只输出合并工作区并标为选中）全部改用合并视口；`union_rects` 带单测。
+- **按应用分区历史 `app-zone-history.json`**：新增 `src\fzcore\app_history.rs`（对齐上游 `AppZoneHistory` 字段：`app-path` / `history` / `zoneset-uuid` / `zone-index-set` / `device`），以进程完整路径为键、按显示器设备身份与布局 uuid 记录分区集合，写盘走 `.bak` + 回读校验；拖拽吸附与键盘吸附成功后记录；`fancyzones_appLastZone_moveWindows` 改为查该应用在当前工作区与布局下的历史分区（不再用全局 `last_zone`）。
+- **默认排除规则与标题匹配**：`window_info` 补上游 `IsExcludedByDefault`——桌面/外壳窗口、路径含 `SystemApps`、类名 `MsoSplash`/`SysListView32`、默认应用 `POWERTOYS.FANCYZONESEDITOR.EXE`/`WINDOWS.UI.COREWINDOW`/`SEARCHUI.EXE`；用户排除列表新增窗口标题包含回退（`Settings::is_excluded_by_title`，判定方法拆到 `src\fzcore\settings_excluded.rs` 以满足 ≤200 行）。
+
+### 修复
+
+- **重叠分区命中对齐上游 `Layout::ZonesFromPoint`**：`zones_hit::zones_at` 改为按灵敏度半径全量扩边捕获、只命中一个且非严格包含视为未命中、命中分区互不重叠时全部返回；新增 `src\fzcore\zones_algo.rs` 实现 4 种选择算法（0 最小面积 / 1 最大面积 / **2 按位置：交叠区按长短边等分取光标子区** / 3 最近中心：中心距离平方 ≤75 退化为比面积）。拖拽高亮改用 `zones_at`，可直接命中小间隙两侧的多个分区。
+- **拖拽期间按/松 Shift 即时切换**：键盘钩子收到 Shift 按下/松开且拖拽进行中时投递 `KIND_REFRESH`，主线程立即重算吸附状态与高亮（不再等鼠标移动）。
+- **拖拽中快速切换布局不再闪现分区**：`apply_layout_hotkey` 的闪现条件补 `!drag::is_active()`（对齐上游 `FlashZones` 的 `!dragging` 判断）。
+
+### 文档
+
+- `docs\settings-reference.md` 更新 `appLastZone_moveWindows`、`span_zones_across_monitors`、`excluded_apps`、`overlappingZonesAlgorithm` 的实际语义。
+- 版本升至 2.0.89（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.88] - 2026-12-29
 
 ### 新增

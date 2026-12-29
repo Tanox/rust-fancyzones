@@ -31,11 +31,11 @@
 |---|---|---|---|---|
 | `fancyzones_zoneSetChange_moveWindows` | 换布局后重排窗口 | bool | false | ✅ |
 | `fancyzones_displayOrWorkAreaChange_moveWindows` | 分辨率/工作区变化后重排 | bool | true | ✅ |
-| `fancyzones_appLastZone_moveWindows` | 新窗口回到上次分区 | bool | false | ✅ 已实现|
+| `fancyzones_appLastZone_moveWindows` | 新窗口按应用回到上次分区：吸附成功后写入 `app-zone-history.json`（按进程路径 + 工作区设备 + 布局记录分区集合），新窗口出现时查同应用在本工作区与当前布局下的记录并吸附 | bool | false | ✅ 已实现|
 | `fancyzones_openWindowOnActiveMonitor` | 新窗口开在活动显示器 | bool | false | ✅ 已实现|
 | `fancyzones_restoreSize` | 移动时恢复窗口原大小 | bool | false | ✅ |
 | `fancyzones_moveWindowAcrossMonitors` | 跨显示器移动窗口 | bool | false | ✅ |
-| `fancyzones_span_zones_across_monitors` | 分区横跨多显示器 | bool | false | ✅ |
+| `fancyzones_span_zones_across_monitors` | 分区横跨多显示器：开启时把所有显示器工作区并成一个虚拟工作区（设备 `FancyZones` / `MultiMonitorDevice`，布局条目按该身份读写），拖拽吸附、键盘吸附、覆盖层/闪现、滚轮与热键切换布局、新窗口策略、编辑器参数统一走合并工作区 | bool | false | ✅ |
 | `fancyzones_show_on_all_monitors` | 所有显示器同一布局 | bool | false | ✅ |
 | `fancyzones_moveWindowsBasedOnPosition` | 按窗口位置而非鼠标位置判定 | bool | false | ✅ |
 
@@ -112,9 +112,9 @@
 
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
-| `fancyzones_excluded_apps` | 排除的进程名，`\r` 分隔 | string | 空 | ✅（每行一个） |
+| `fancyzones_excluded_apps` | 排除的进程名，`\r`/`\n` 分隔，每行一个；按进程文件名匹配（忽略大小写、兼容带不带 `.exe`），窗口标题包含排除项也排除。另有对齐上游的默认排除：路径含 `SystemApps`、窗口类 `MsoSplash`/`SysListView32`/`Progman`/`WorkerW`/`Shell_TrayWnd`/`Shell_SecondaryTrayWnd` 等系统窗口，以及 `POWERTOYS.FANCYZONESEDITOR.EXE`、`WINDOWS.UI.COREWINDOW`、`SEARCHUI.EXE` | string | 空 | ✅（每行一个） |
 | `use_cursorpos_editor_startupscreen` | 编辑器开在鼠标所在屏 | bool | true | ✅ |
-| `fancyzones_overlappingZonesAlgorithm` | 重叠分区判定 0–3 | int | 0 | ✅ |
+| `fancyzones_overlappingZonesAlgorithm` | 重叠分区命中算法：0=最小面积、1=最大面积、2=按位置（交叠区按长短边等分取光标所在子区）、3=最近中心（两中心距离平方 ≤75 时退化为比面积）；按灵敏度半径全量扩边捕获，只命中一个且非严格包含视为未命中，命中分区互不重叠时全部返回 | int | 0 | ✅ |
 
 ## 命令行
 
