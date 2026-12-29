@@ -2,7 +2,7 @@
 //! 保存时的合法性/占用校验与写盘见 `editor_commands.rs`。
 
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{HINSTANCE, HWND};
+use windows::Win32::Foundation::HINSTANCE;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;

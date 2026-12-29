@@ -103,14 +103,30 @@ pub fn set_in(dir: &Path, uuid: &str, key: Option<i32>) -> Result<(), String> {
         }
     };
     let before = items.len();
-    items.retain(|node| {
+    let mut found = false;
+    items.retain_mut(|node| {
         let same_layout = text(node.get("layout-id")).eq_ignore_ascii_case(trimmed);
-        let same_key = key == Some(number(node.get("key"), -1));
-        !(same_layout || same_key)
+        if same_layout {
+            let Some(k) = key else {
+                return false;
+            };
+            // 同一布局改键：原地更新 key，保留条目里的未知字段
+            if let Some(obj) = node.as_object_mut() {
+                obj.insert("key".into(), Value::Number(k.into()));
+            } else {
+                *node = serde_json::json!({ "layout-id": trimmed, "key": k });
+            }
+            found = true;
+            return true;
+        }
+        // 移除占用目标数字键的其它布局条目
+        key != Some(number(node.get("key"), -1))
     });
     let removed = before - items.len();
     if let Some(k) = key {
-        items.push(serde_json::json!({ "layout-id": trimmed, "key": k }));
+        if !found {
+            items.push(serde_json::json!({ "layout-id": trimmed, "key": k }));
+        }
     } else if removed == 0 {
         return Ok(());
     }
