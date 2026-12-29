@@ -222,8 +222,9 @@ cargo test --offline --locked
 - `check`：`windows-latest` / `ubuntu-latest` 跑 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`、`cargo build --locked`，并在 Windows 上校验 exe 资源与版本信息；
 - `check-macos`：独立的 macOS 检查作业（`continue-on-error: true`，非阻塞，含 `--version` 冒烟），runner 容量不足被取消时不影响门禁与发布；
 - `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
-- `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
+- `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），`needs: [version, check-macos]` + `always()` + `max-parallel: 1` 串行排队，runner 可用时产出 macOS 归档；**GitHub hosted macOS runner 供给不稳定**，截至 v2.0.79 还没有任何 Release 带 macOS 归档（同日可能短暂可用、随后连续排队被取消）；
 - `audit`：RustSec 依赖审计（`rustsec/audit-check`），与 `release` 联动，存在已知漏洞时不发布；
+- `attach-macos`：`needs: [version, build-macos, release]`、`if: needs.build-macos.result == 'success'`——macOS 构建若晚于 `release` 完成，就拉回已发布资产与新归档合并、重算覆盖全部资产的 `SHA256SUMS.txt`、用同一私钥重签后 `gh release upload --clobber`，因此 macOS 归档哪次构建成功就自动补进对应 Release，无需人工补传；macOS 作业被取消时该作业自动跳过。
 - `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过），先核对 6 个预期资产是否齐备（Windows/Linux 缺失即中止，macOS 缺失只告警）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内为顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，内含 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 归档由 CI 直接产出更新器认的 `-standalone.zip`，无需本机二次补传，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
@@ -231,6 +232,8 @@ cargo test --offline --locked
 | Windows x64 / ARM64 | `x86_64-pc-windows-msvc` / `aarch64-pc-windows-msvc` | `rust-fancyzones-v<版本>-windows-x64-standalone.zip` / `...-windows-arm64-standalone.zip` |
 | macOS x64 / Apple Silicon | `x86_64-apple-darwin` / `aarch64-apple-darwin` | `rust-fancyzones-v<版本>-macos-x64.zip` / `...-macos-arm64.zip` |
 | Linux x64 / ARM64 | `x86_64-unknown-linux-gnu` / `aarch64-unknown-linux-gnu` | `rust-fancyzones-v<版本>-linux-x64.tar.gz` / `...-linux-arm64.tar.gz` |
+
+macOS 两个归档的命名与更新器完全对齐（`src\update\version.rs::expected_asset_name_for` 是唯一事实源），但**当前最新 Release 里还没有它们**：GitHub hosted macOS runner 长期排不到，`scripts\package.sh` 的打包 bug 已修、`attach-macos` 也已在位，等下一次 macOS 构建成功即自动补齐（跟踪项 T-52，见 `docs\TASKS.md`）。需要 macOS 二进制时先看 Release 资产列表，不要假定存在。
 
 本地复用同一套打包脚本（归档写到 `dist\`，中转目录 `.tmp\package\`）。Linux ARM64 交叉编译需安装 `gcc-aarch64-linux-gnu` 并设 `CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc`（CI 已自动配置）：
 

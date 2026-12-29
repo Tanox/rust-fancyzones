@@ -53,4 +53,5 @@
 ## 平台限制
 
 - **macOS**：已有原生托盘/面板与吸附后端代码，但本机未做真机链接与辅助功能授权验收；归档依赖 `macos-latest` CI runner（当前非阻塞）。
+- **Release 里找不到 macOS 归档**：正常现象，不是漏传。截至 v2.0.79，所有历史 Release 的 macOS 资产数都是 0——GitHub hosted macOS runner 长期排不到（`runner_name` 恒为空、排队 30 分钟以上被 `cancelled`），叠加 `scripts\package.sh` 里 `$var` 紧跟全角括号导致 `unbound variable` 的打包 bug（v2.0.79 已改为 `${var}`）。修复后无需人工补传：`build.yml` 的 `attach-macos` 会在任一次 macOS 构建成功后自动合并资产、重算并重签 `SHA256SUMS.txt`。主动重试只能网页点 Re-run（本机 PAT 无 `actions:write`）或 push 提交触发；若长期拿不到，可换付费 macOS 大机型或自托管 Mac runner（见 `docs\TASKS.md` T-52）。
 - **Linux**：仅共享配置核心与 CLI，无托盘、面板与窗口吸附；`--monitors` / `--apply-layout` 返回未实现提示。
