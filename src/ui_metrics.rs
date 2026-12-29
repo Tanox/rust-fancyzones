@@ -1,0 +1,82 @@
+//! 设置面板布局度量：默认窗口尺寸、行距与分组高度（供构建/排布与单测共用）。
+
+/// 默认窗口外框尺寸（逻辑像素）与底部按钮栏高度。
+pub(super) const WINDOW_W: i32 = 660;
+pub(super) const WINDOW_H: i32 = 700;
+pub(super) const BAR_H: i32 = 52;
+/// 内容区内边距与分组间距。
+pub(super) const PAD_X: i32 = 14;
+pub(super) const PAD_Y: i32 = 10;
+pub(super) const GAP: i32 = 10;
+/// 复选框行距与分组框标题区高度。
+pub(super) const ROW_STEP: i32 = 26;
+pub(super) const GROUP_HEAD: i32 = 40;
+
+pub(super) const fn rows_height(count: i32) -> i32 {
+    GROUP_HEAD + count * ROW_STEP
+}
+
+/// 分组高度表（下标与 `ui_form_build` 的分组定义一一对应）。
+pub(super) const GROUP_HEIGHTS: [i32; 10] = [
+    rows_height(7), // 0 拖动与吸附
+    rows_height(9), // 1 窗口行为
+    rows_height(5), // 2 布局切换
+    230,            // 3 外观
+    262,            // 4 布局
+    152,            // 5 排除的应用
+    222,            // 6 布局名标签
+    rows_height(1), // 7 其它
+    rows_height(1), // 8 编辑器热键
+    rows_height(1), // 9 启动
+];
+
+#[cfg(test)]
+mod tests {
+    use super::super::tabs::{PageDef, PAGES, TAB_BAR_H};
+    use super::*;
+
+    /// 非客户区（标题栏 + 边框）近似高度。
+    const FRAME_H: i32 = 39;
+
+    /// 行内并排分组取最高者，按页累加得到内容总高度。
+    fn page_content_height(rows: &[&[usize]]) -> i32 {
+        if rows.is_empty() {
+            return 0;
+        }
+        let mut y = PAD_Y;
+        for row in rows {
+            let h = row
+                .iter()
+                .filter_map(|&group| GROUP_HEIGHTS.get(group))
+                .copied()
+                .max()
+                .unwrap_or(0);
+            y += h + GAP;
+        }
+        y - GAP + PAD_Y
+    }
+
+    #[test]
+    fn default_window_fits_every_page_without_scroll() {
+        let view = WINDOW_H - FRAME_H - BAR_H - TAB_BAR_H;
+        assert_eq!(view, 577);
+        for (index, page) in PAGES.iter().enumerate() {
+            let content = page_content_height(page.rows);
+            assert!(
+                content <= view,
+                "第 {index} 页内容 {content} 超过默认可视高度 {view}"
+            );
+        }
+        assert_eq!(page_content_height(&[]), 0);
+    }
+
+    #[test]
+    fn pages_cover_all_groups_exactly_once() {
+        let mut seen: Vec<usize> = PAGES
+            .iter()
+            .flat_map(|page: &PageDef| page.rows.iter().flat_map(|row| row.iter().copied()))
+            .collect();
+        seen.sort_unstable();
+        assert_eq!(seen, (0..GROUP_HEIGHTS.len()).collect::<Vec<_>>());
+    }
+}

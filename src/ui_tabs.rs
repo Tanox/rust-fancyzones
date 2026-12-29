@@ -11,38 +11,48 @@ use crate::w32;
 use super::widgets::child;
 use super::Form;
 
-/// 一个标签页：标题词条 + 该页包含的分组下标（分组下标对应 `group_defs` 顺序）。
+/// 一个标签页：标题词条 + 竖排分组行；每行可并排放多个分组下标（下标对应 `group_defs` 顺序）。
 pub(super) struct PageDef {
     pub title: &'static str,
-    pub groups: &'static [usize],
+    pub rows: &'static [&'static [usize]],
 }
 
-/// 四个标签页：常规（行为开关）/ 布局（布局切换与列表）/ 外观（配色与标签）/ 高级（热键与排除应用）。
+const ROW_DRAG: &[usize] = &[0, 1];
+const ROW_STARTUP: &[usize] = &[9];
+const ROW_SWITCH: &[usize] = &[2];
+const ROW_LAYOUT: &[usize] = &[4];
+const ROW_APPEARANCE: &[usize] = &[3];
+const ROW_LABEL: &[usize] = &[6];
+const ROW_HOTKEY: &[usize] = &[8];
+const ROW_EXCLUDED: &[usize] = &[5];
+const ROW_MISC: &[usize] = &[7];
+
+/// 四个标签页：常规（行为开关，拖动与窗口行为并排双列）/ 布局 / 外观 / 高级（热键与排除应用）。
 pub(super) const PAGES: [PageDef; 4] = [
     PageDef {
         title: "tab_general",
-        groups: &[0, 1, 9],
+        rows: &[ROW_DRAG, ROW_STARTUP],
     },
     PageDef {
         title: "tab_layouts",
-        groups: &[2, 4],
+        rows: &[ROW_SWITCH, ROW_LAYOUT],
     },
     PageDef {
         title: "tab_appearance",
-        groups: &[3, 6],
+        rows: &[ROW_APPEARANCE, ROW_LABEL],
     },
     PageDef {
         title: "tab_advanced",
-        groups: &[8, 5, 7],
+        rows: &[ROW_HOTKEY, ROW_EXCLUDED, ROW_MISC],
     },
 ];
 
 /// 标签栏高度（逻辑像素，按 DPI 缩放）。
 pub(super) const TAB_BAR_H: i32 = 32;
 
-/// 取某页包含的分组下标。
-pub(super) fn page_groups(page: usize) -> &'static [usize] {
-    PAGES.get(page).map(|def| def.groups).unwrap_or(&[])
+/// 取某页的分组行定义。
+pub(super) fn page_rows(page: usize) -> &'static [&'static [usize]] {
+    PAGES.get(page).map(|def| def.rows).unwrap_or(&[])
 }
 
 /// 把滚动偏移钳制在当前页可用范围内。

@@ -9,6 +9,7 @@ use crate::platform as p;
 use crate::shortcut;
 use crate::w32;
 
+use super::metrics::ROW_STEP;
 use super::widgets::{child, hinst};
 use super::{Form, Placement, ID_AUTOSTART_TOGGLE, WS_TABSTOP_BIT};
 
@@ -30,7 +31,7 @@ impl Form {
             hwnd,
             group,
             x: 14,
-            y: 20 + row as i32 * 28,
+            y: 20 + row as i32 * ROW_STEP,
             w: 200,
             h: 22,
             stretch: true,

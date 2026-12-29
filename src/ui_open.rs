@@ -44,8 +44,8 @@ pub fn open() -> bool {
             w32::style(0x00CE_0000), // WS_OVERLAPPEDWINDOW 去掉 WS_MAXIMIZEBOX
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            600,
-            560,
+            super::metrics::WINDOW_W,
+            super::metrics::WINDOW_H,
             None,
             None,
             Some(inst),
@@ -144,15 +144,12 @@ pub fn open() -> bool {
     SETTINGS_HWND.store(hwnd.0 as isize, Ordering::SeqCst);
 
     unsafe {
-        let width = (600.0 * dpi as f32 / 96.0) as i32;
-        let height = (560.0 * dpi as f32 / 96.0) as i32;
-        let screen_w = GetSystemMetrics(SM_CXSCREEN);
-        let screen_h = GetSystemMetrics(SM_CYSCREEN);
+        let (x, y, width, height) = super::open_size::window_rect(dpi);
         let _ = SetWindowPos(
             hwnd,
             None,
-            (screen_w - width) / 2,
-            (screen_h - height) / 2,
+            x,
+            y,
             width,
             height,
             SWP_NOZORDER | SWP_NOACTIVATE,

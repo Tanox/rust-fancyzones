@@ -43,7 +43,7 @@ impl Form {
             x: 10,
             y: 22,
             w: 400,
-            h: 180,
+            h: 160,
             stretch: true,
         });
 
@@ -90,7 +90,7 @@ impl Form {
             hwnd: monitor_label,
             group: 4,
             x: 10,
-            y: 216,
+            y: 198,
             w: 80,
             h: 20,
             stretch: false,
@@ -121,9 +121,9 @@ impl Form {
             hwnd: monitor_list,
             group: 4,
             x: 90,
-            y: 208,
+            y: 190,
             w: 190,
-            h: 70,
+            h: 62,
             stretch: false,
         });
 
@@ -142,7 +142,7 @@ impl Form {
             hwnd: apply_button,
             group: 4,
             x: 292,
-            y: 208,
+            y: 192,
             w: 140,
             h: 28,
             stretch: false,
@@ -185,7 +185,7 @@ impl Form {
             x: 10,
             y: 22,
             w: 400,
-            h: 140,
+            h: 120,
             stretch: true,
         });
     }

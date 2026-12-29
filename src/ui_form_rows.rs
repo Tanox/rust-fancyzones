@@ -8,6 +8,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
+use super::metrics::ROW_STEP;
 use super::swatch::SwatchState;
 use super::widgets::{child, hinst, parse_color};
 use super::{
@@ -43,7 +44,7 @@ impl Form {
             hwnd,
             group,
             x: 14,
-            y: 20 + row as i32 * 28,
+            y: 20 + row as i32 * ROW_STEP,
             w: 200,
             h: 22,
             stretch: true,

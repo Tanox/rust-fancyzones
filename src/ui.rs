@@ -174,8 +174,12 @@ mod form_save;
 mod form_window;
 #[path = "ui_hotkey.rs"]
 mod hotkey;
+#[path = "ui_metrics.rs"]
+mod metrics;
 #[path = "ui_open.rs"]
 mod open;
+#[path = "ui_open_size.rs"]
+mod open_size;
 #[path = "ui_scroll.rs"]
 mod scroll;
 #[path = "ui_swatch.rs"]

@@ -1,6 +1,6 @@
 ﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
-# 归档内容：FancyZonesTray.exe + FancyZonesCore.exe + FancyZonesEditor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
+# 归档内容：顶层目录 FancyZonesTray-v<版本>-windows-<x64|arm64>/，内含 FancyZonesTray.exe + FancyZonesCore.exe + FancyZonesEditor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
 # 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，与更新源下载的完整独立版资产区分。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
@@ -38,8 +38,10 @@ foreach ($item in @($bin, $core, $editor)) {
 }
 
 $name = "FancyZonesTray-v$Version-windows-$arch"
-$stage = Join-Path $root ".tmp\package\$Target"
-if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+$stage_parent = Join-Path $root ".tmp\package\$Target"
+# 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
+$stage = Join-Path $stage_parent $name
+if (Test-Path -LiteralPath $stage_parent) { Remove-Item -LiteralPath $stage_parent -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # crate 名是 fancyzones-tray / fancyzones-core / fancyzones-editor，对外仍叫 FancyZonesTray.exe / FancyZonesCore.exe / FancyZonesEditor.exe
 Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'FancyZonesTray.exe') -Force
@@ -64,5 +66,5 @@ $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $zip = Join-Path $dist "$name.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+Compress-Archive -Path $stage -DestinationPath $zip -Force
 Write-Host ("已打包：{0}（{1} 字节）" -f $zip, (Get-Item -LiteralPath $zip).Length)

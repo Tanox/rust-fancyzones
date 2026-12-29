@@ -3,7 +3,8 @@
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use super::tabs::{clamp_scroll, page_groups, TAB_BAR_H};
+use super::metrics::{BAR_H, GAP, PAD_X, PAD_Y};
+use super::tabs::{clamp_scroll, page_rows, TAB_BAR_H};
 use super::Form;
 
 impl Form {
@@ -14,7 +15,7 @@ impl Form {
         };
         let width = rect.right - rect.left;
         let height = rect.bottom - rect.top;
-        let bar = self.px(52);
+        let bar = self.px(BAR_H);
         let tab_h = self.px(TAB_BAR_H);
         let view_h = (height - bar - tab_h).max(0);
         self.view_h = view_h;
@@ -91,30 +92,46 @@ impl Form {
         }
     }
 
-    /// 只排当前标签页的分组并定位控件，滚动高度与范围按当前页重算。
+    /// 只排当前标签页的分组并定位控件：同行的分组并排等宽，滚动高度与范围按当前页重算。
     fn layout_groups(&mut self, width: i32, view_h: i32) {
-        let padx = self.px(14);
-        let pady = self.px(10);
-        let gap = self.px(10);
+        let padx = self.px(PAD_X);
+        let pady = self.px(PAD_Y);
+        let gap = self.px(GAP);
         let content_w = (width - padx * 2).max(self.px(220));
 
         // 只排当前标签页的分组：其余分组的框与控件隐藏，滚动高度只按当前页算。
-        let active = page_groups(self.tab_index);
+        let rows = page_rows(self.tab_index);
         let mut visible = vec![false; self.group_defs.len()];
-        for &group in active {
+        for &group in rows.iter().flat_map(|row| row.iter()) {
             visible[group] = true;
         }
 
         let mut group_tops = vec![0i32; self.group_defs.len()];
+        let mut group_lefts = vec![0i32; self.group_defs.len()];
+        let mut group_widths = vec![0i32; self.group_defs.len()];
         let mut group_heights = vec![0i32; self.group_defs.len()];
         let mut y = pady;
-        for &group in active {
-            let (_, height) = self.group_defs[group];
-            group_heights[group] = self.px(height);
-            group_tops[group] = y;
-            y += group_heights[group] + gap;
+        for row in rows {
+            let cols = row.len().max(1) as i32;
+            let col_w = (content_w - gap * (cols - 1)) / cols;
+            let mut row_h = 0;
+            for (col, &group) in row.iter().enumerate() {
+                let col = col as i32;
+                let (_, height) = self.group_defs[group];
+                group_heights[group] = self.px(height);
+                group_tops[group] = y;
+                group_lefts[group] = padx + col * (col_w + gap);
+                // 最后一列吃掉整除余数，避免右侧留下缝隙
+                group_widths[group] = if col == cols - 1 {
+                    content_w - col * (col_w + gap)
+                } else {
+                    col_w
+                };
+                row_h = row_h.max(group_heights[group]);
+            }
+            y += row_h + gap;
         }
-        self.content_h = if active.is_empty() { 0 } else { y - gap + pady };
+        self.content_h = if rows.is_empty() { 0 } else { y - gap + pady };
 
         // 切页 / 改尺寸 / DPI 缩放后内容高度会变，滚动位置必须按当前页可用范围钳制
         self.scroll_y = clamp_scroll(self.scroll_y, self.content_h, view_h);
@@ -134,9 +151,9 @@ impl Form {
                 let _ = SetWindowPos(
                     *hwnd,
                     None,
-                    padx,
+                    group_lefts[index],
                     top,
-                    content_w,
+                    group_widths[index],
                     group_heights[index],
                     SWP_NOZORDER | SWP_NOACTIVATE,
                 );
@@ -152,9 +169,9 @@ impl Form {
                 continue;
             }
             let top = group_tops[item.group] - self.scroll_y + self.px(item.y);
-            let x = padx + self.px(item.x);
+            let x = group_lefts[item.group] + self.px(item.x);
             let w = if item.stretch {
-                content_w - self.px(item.x) * 2
+                (group_widths[item.group] - self.px(item.x) * 2).max(0)
             } else {
                 self.px(item.w)
             };

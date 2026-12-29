@@ -8,6 +8,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
+use super::metrics;
 use super::widgets::{child, hinst};
 use super::{
     Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE, LABEL_TOGGLE,
@@ -33,19 +34,16 @@ impl Form {
         let scroll = self.scroll;
 
         let defs: Vec<(&'static str, i32)> = vec![
-            (i18n::t("group_drag"), 42 + DRAG.len() as i32 * 28),
-            (
-                i18n::t("group_window"),
-                42 + WINDOW_BEHAVIOR.len() as i32 * 28,
-            ),
-            (i18n::t("group_switch"), 42 + SWITCH.len() as i32 * 28),
-            (i18n::t("group_appearance"), 250),
-            (i18n::t("group_layout"), 294),
-            (i18n::t("group_excluded"), 170),
-            (i18n::t("group_label_name"), 42 + 7 * 30),
-            (i18n::t("group_misc"), 42 + 2 * 30),
-            (i18n::t("group_hotkey"), 42 + 30),
-            (i18n::t("group_startup"), 42 + 30),
+            (i18n::t("group_drag"), metrics::GROUP_HEIGHTS[0]),
+            (i18n::t("group_window"), metrics::GROUP_HEIGHTS[1]),
+            (i18n::t("group_switch"), metrics::GROUP_HEIGHTS[2]),
+            (i18n::t("group_appearance"), metrics::GROUP_HEIGHTS[3]),
+            (i18n::t("group_layout"), metrics::GROUP_HEIGHTS[4]),
+            (i18n::t("group_excluded"), metrics::GROUP_HEIGHTS[5]),
+            (i18n::t("group_label_name"), metrics::GROUP_HEIGHTS[6]),
+            (i18n::t("group_misc"), metrics::GROUP_HEIGHTS[7]),
+            (i18n::t("group_hotkey"), metrics::GROUP_HEIGHTS[8]),
+            (i18n::t("group_startup"), metrics::GROUP_HEIGHTS[9]),
         ];
 
         // 先建分组框，保证它们垫在控件下面

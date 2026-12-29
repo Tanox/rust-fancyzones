@@ -274,19 +274,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $zip = "dist/FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.zip"
+          $top = "FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}"
+          $zip = "dist/$top.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
           try {
-            $names = @($archive.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+            $entries = @($archive.Entries | ForEach-Object { $_.FullName })
           } finally {
             $archive.Dispose()
           }
+          $dirs = @($entries | Where-Object { $_.EndsWith('/') } | ForEach-Object { $_.TrimEnd('/') } | Sort-Object -Unique)
+          $files = @($entries | Where-Object { -not $_.EndsWith('/') })
+          $prefix = "$top/"
+          $got = @($files | ForEach-Object { if ($_.StartsWith($prefix)) { $_.Substring($prefix.Length) } else { "OUTSIDE:$_" } } | Sort-Object)
           $want = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
-          if ($names.Count -ne 5 -or (Compare-Object $want $names)) {
-            throw "Windows 归档应恰好 5 个文件：期望 $($want -join ', ')，实际 $($names -join ', ')"
+          if ($dirs.Count -ne 1 -or $dirs[0] -ne $top -or $files.Count -ne 5 -or (Compare-Object $want $got)) {
+            throw "Windows 归档应为顶层目录 $top/ 且内含恰好 5 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
           }
-          Write-Output 'Windows 归档内容校验通过：5 个文件（三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md）'
+          Write-Output "Windows 归档内容校验通过：顶层目录 $top/，内含 5 个文件（三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md）"
 
       - name: Package (macOS / Linux)
         if: runner.os != 'Windows'

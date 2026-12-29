@@ -106,9 +106,16 @@ Write-Host ("完成：{0}  （{1} MB / {2} 个文件）" -f $app, [math]::Round(
 if (-not $NoZip) {
     $dist = Join-Path $root 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $zip = Join-Path $dist "FancyZonesTray-v$version-windows-x64-standalone.zip"
-    Compress-Archive -Path (Join-Path $app '*') -DestinationPath $zip -Force
-    Write-Host ("发版包：{0}（{1} MB）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1))
+    $zipName = "FancyZonesTray-v$version-windows-x64-standalone"
+    $zip = Join-Path $dist "$zipName.zip"
+    # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
+    $stage = Join-Path $tmp "zip\$zipName"
+    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $stage | Out-Null
+    Copy-Item -Path (Join-Path $app '*') -Destination $stage -Recurse -Force
+    if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+    Compress-Archive -Path $stage -DestinationPath $zip -Force
+    Write-Host ("发版包：{0}（{1} MB，顶层目录 {2}/）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1), $zipName)
 }
 
 # 构建前要是停过托盘，把新版本起回来，别让用户机器上少个托盘图标

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 组装 macOS/Linux 发布归档（仅外壳）：FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz
 # 用法：scripts/package.sh <rust-target-triple> [版本]
-# 归档内容：fancyzones-tray + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp/package/。
+# 归档内容：顶层目录 FancyZonesTray-v<版本>-<os>-<arch>/，内含 fancyzones-tray + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp/package/。
 set -euo pipefail
 
 target="${1:?用法: scripts/package.sh <rust-target-triple> [版本]}"
@@ -26,8 +26,11 @@ esac
 bin="$root/target/$target/release/fancyzones-tray"
 [[ -f "$bin" ]] || { echo "缺少编译产物：$bin（先运行 cargo build --release --locked --target $target）" >&2; exit 1; }
 
-stage="$root/.tmp/package/$target"
-rm -rf "$stage"
+name="FancyZonesTray-v${version}-${os}-${arch}"
+# 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
+parent="$root/.tmp/package/$target"
+stage="$parent/$name"
+rm -rf "$parent"
 mkdir -p "$stage" "$root/dist"
 cp "$bin" "$stage/fancyzones-tray"
 chmod 0755 "$stage/fancyzones-tray"
@@ -36,13 +39,12 @@ for doc in LICENSE THIRD-PARTY-NOTICES.md; do
   cp "$root/$doc" "$stage/$doc"
 done
 
-name="FancyZonesTray-v${version}-${os}-${arch}"
 archive="$root/dist/${name}.${ext}"
 rm -f "$archive"
 if [[ "$ext" == "zip" ]]; then
-  # macOS 自带 zip；压缩包内文件位于根目录，与 Windows 归档结构一致
-  (cd "$stage" && zip -q -r "$archive" fancyzones-tray LICENSE THIRD-PARTY-NOTICES.md)
+  # macOS 自带 zip；压缩包内顶层为同名目录，与 Windows 归档结构一致
+  (cd "$parent" && zip -q -r "$archive" "$name")
 else
-  tar -czf "$archive" -C "$stage" fancyzones-tray LICENSE THIRD-PARTY-NOTICES.md
+  tar -czf "$archive" -C "$parent" "$name"
 fi
 echo "已打包：$archive（$(wc -c < "$archive" | tr -d ' ') 字节）"
