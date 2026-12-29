@@ -138,7 +138,8 @@ mod window_state;
 #[cfg(test)]
 use window_state::transparency_map;
 pub use window_state::{
-    forget_window, has_saved_size, restore_window_size, save_window_size, set_drag_transparency,
+    forget_window, has_saved_size, restore_window_rect, restore_window_size, save_window_size,
+    set_drag_transparency,
 };
 
 #[cfg(test)]

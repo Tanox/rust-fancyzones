@@ -89,7 +89,7 @@ pub(super) fn on_key_message(vk: u32, mods: u32) {
         && !drag::is_active()
         && is_snap_chord(vk, mods, settings.move_windows_based_on_position)
     {
-        let _ = commands::snap_by_keyboard(vk, settings.move_window_across_monitors);
+        let _ = commands::snap_by_keyboard(vk, mods & MOD_ALT != 0);
     }
 }
 

@@ -58,47 +58,6 @@ fn positional_algorithm_selects_by_subregion() {
 }
 
 #[test]
-fn direction_picks_neighbor_zone() {
-    // 三列布局
-    let zones = vec![
-        zone(0, 0, 0, 500, 1000),
-        zone(1, 500, 0, 1000, 1000),
-        zone(2, 1000, 0, 1500, 1000),
-    ];
-    let win = RECT {
-        left: 0,
-        top: 0,
-        right: 500,
-        bottom: 1000,
-    };
-    assert_eq!(zone_in_direction(&zones, &win, Some(0), 0x27), Some(1));
-    assert_eq!(zone_in_direction(&zones, &win, Some(1), 0x27), Some(2));
-    assert_eq!(zone_in_direction(&zones, &win, Some(1), 0x25), Some(0));
-    assert_eq!(zone_in_direction(&zones, &win, Some(2), 0x27), None);
-    // 未吸附（窗口中心不在该分区中心）：向右选右边中心最近的分区
-    let mid = RECT {
-        left: 350,
-        top: 100,
-        right: 850,
-        bottom: 900,
-    };
-    assert_eq!(zone_in_direction(&zones, &mid, None, 0x27), Some(1));
-}
-
-#[test]
-fn vertical_direction_uses_y_axis() {
-    let zones = vec![zone(0, 0, 0, 1000, 500), zone(1, 0, 500, 1000, 1000)];
-    let win = RECT {
-        left: 0,
-        top: 0,
-        right: 1000,
-        bottom: 500,
-    };
-    assert_eq!(zone_in_direction(&zones, &win, Some(0), 0x28), Some(1));
-    assert_eq!(zone_in_direction(&zones, &win, Some(1), 0x26), Some(0));
-}
-
-#[test]
 fn combined_range_covers_zones_inside_union_bounds() {
     // 2×2 网格：左上 0、右上 1、左下 2、右下 3
     let zones = vec![

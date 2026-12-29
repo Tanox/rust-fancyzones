@@ -8,19 +8,17 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use super::{move_window_to, window_rect};
 
-static RESTORE_SIZES: OnceLock<Mutex<HashMap<isize, (i32, i32)>>> = OnceLock::new();
+static RESTORE_SIZES: OnceLock<Mutex<HashMap<isize, RECT>>> = OnceLock::new();
 
-fn restore_map() -> &'static Mutex<HashMap<isize, (i32, i32)>> {
+fn restore_map() -> &'static Mutex<HashMap<isize, RECT>> {
     RESTORE_SIZES.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// 吸附前记录窗口原始尺寸（每窗口只在首次吸附时记录）。
+/// 吸附前记录窗口原始位置与尺寸（每窗口只在首次吸附时记录）。
 pub fn save_window_size(hwnd: HWND) {
     let mut map = restore_map().lock().unwrap_or_else(|e| e.into_inner());
-    map.entry(hwnd.0 as isize).or_insert_with(|| {
-        let r = window_rect(hwnd);
-        (r.right - r.left, r.bottom - r.top)
-    });
+    map.entry(hwnd.0 as isize)
+        .or_insert_with(|| window_rect(hwnd));
 }
 
 pub fn has_saved_size(hwnd: HWND) -> bool {
@@ -34,17 +32,28 @@ pub fn restore_window_size(hwnd: HWND) {
         let mut map = restore_map().lock().unwrap_or_else(|e| e.into_inner());
         map.remove(&(hwnd.0 as isize))
     };
-    if let Some((w, h)) = saved {
+    if let Some(saved) = saved {
         let r = window_rect(hwnd);
         move_window_to(
             hwnd,
             RECT {
                 left: r.left,
                 top: r.top,
-                right: r.left + w,
-                bottom: r.top + h,
+                right: r.left + (saved.right - saved.left),
+                bottom: r.top + (saved.bottom - saved.top),
             },
         );
+    }
+}
+
+/// 按记录恢复窗口原始位置与尺寸（键盘路径 `restoreSize`），并清除记录。
+pub fn restore_window_rect(hwnd: HWND) {
+    let saved = {
+        let mut map = restore_map().lock().unwrap_or_else(|e| e.into_inner());
+        map.remove(&(hwnd.0 as isize))
+    };
+    if let Some(rect) = saved {
+        move_window_to(hwnd, rect);
     }
 }
 
