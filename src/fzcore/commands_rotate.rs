@@ -168,7 +168,7 @@ mod tests {
             monitor: Monitor {
                 monitor: format!("M{handle}"),
                 instance: String::new(),
-                number: handle as u32,
+                number: handle as i32,
                 serial: String::new(),
                 virtual_desktop: String::new(),
                 device_name: format!("M{handle}"),
