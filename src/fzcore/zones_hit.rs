@@ -4,20 +4,6 @@ use windows::Win32::Foundation::{POINT, RECT};
 
 use super::PixelZone;
 
-fn area(rect: &RECT) -> i64 {
-    let w = (rect.right - rect.left).max(0) as i64;
-    let h = (rect.bottom - rect.top).max(0) as i64;
-    w * h
-}
-
-fn center_distance(rect: &RECT, pt: POINT) -> i64 {
-    let cx = (rect.left + rect.right) / 2;
-    let cy = (rect.top + rect.bottom) / 2;
-    let dx = (pt.x - cx) as i64;
-    let dy = (pt.y - cy) as i64;
-    dx * dx + dy * dy
-}
-
 fn inside(rect: &RECT, pt: POINT, expand: i32) -> bool {
     pt.x >= rect.left - expand
         && pt.x <= rect.right + expand
@@ -25,53 +11,71 @@ fn inside(rect: &RECT, pt: POINT, expand: i32) -> bool {
         && pt.y <= rect.bottom + expand
 }
 
-/// 光标在屏幕坐标 `pt` 命中哪个分区。
-/// `algorithm`：0=最小面积、1=最大面积、2=按位置（返回包含点的最小分区）、3=最近中心。
+/// 严格包含（上游 `strictlyCapturedZones` 判定，右/下边界为开区间）。
+fn strictly_inside(rect: &RECT, pt: POINT) -> bool {
+    pt.x >= rect.left && pt.x < rect.right && pt.y >= rect.top && pt.y < rect.bottom
+}
+
+/// 多个命中分区是否算「重叠」：交集在宽高上都大于灵敏度半径才重叠（对齐上游）。
+fn overlapping(zones: &[PixelZone], captured: &[usize], radius: i32) -> bool {
+    for i in 0..captured.len() {
+        for j in (i + 1)..captured.len() {
+            let a = &zones[captured[i]].rect;
+            let b = &zones[captured[j]].rect;
+            if a.top.max(b.top) + radius < a.bottom.min(b.bottom)
+                && a.left.max(b.left) + radius < a.right.min(b.right)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// 光标在屏幕坐标 `pt` 命中的所有分区（对齐上游 `Layout::ZonesFromPoint`）：
+/// 按灵敏度半径全量扩边捕获；只命中一个且非严格包含时视为未命中；
+/// 命中的分区互不重叠时返回全部，重叠时按 `algorithm` 选一个。
+/// `algorithm`：0=最小面积、1=最大面积、2=按位置（子区域等分）、3=最近中心。
+pub fn zones_at(
+    zones: &[PixelZone],
+    pt: POINT,
+    sensitivity_radius: i32,
+    algorithm: i32,
+) -> Vec<usize> {
+    if zones.is_empty() {
+        return Vec::new();
+    }
+    let radius = sensitivity_radius.max(0);
+    let mut captured: Vec<usize> = Vec::new();
+    let mut strict = 0usize;
+    for (i, zone) in zones.iter().enumerate() {
+        if inside(&zone.rect, pt, radius) {
+            captured.push(i);
+        }
+        if strictly_inside(&zone.rect, pt) {
+            strict += 1;
+        }
+    }
+    if captured.is_empty() || (captured.len() == 1 && strict == 0) {
+        return Vec::new();
+    }
+    if !overlapping(zones, &captured, radius) {
+        return captured.iter().map(|&i| zones[i].id).collect();
+    }
+    let chosen = super::zones_algo::pick(zones, &captured, pt, radius, algorithm);
+    vec![zones[chosen].id]
+}
+
+/// 单分区版本（键盘吸附与诊断用）：取 `zones_at` 的首个结果。
 pub fn zone_at(
     zones: &[PixelZone],
     pt: POINT,
     sensitivity_radius: i32,
     algorithm: i32,
 ) -> Option<usize> {
-    if zones.is_empty() {
-        return None;
-    }
-    let radius = sensitivity_radius.max(0);
-    let mut captured: Vec<usize> = Vec::new();
-    for (i, zone) in zones.iter().enumerate() {
-        if inside(&zone.rect, pt, radius / 2) {
-            captured.push(i);
-        }
-    }
-    if captured.is_empty() {
-        return None;
-    }
-    let pick = |cmp: &dyn Fn(&PixelZone, &PixelZone) -> bool| -> usize {
-        let mut chosen = captured[0];
-        for &idx in captured.iter().skip(1) {
-            let (a, b) = (&zones[idx], &zones[chosen]);
-            if cmp(a, b) {
-                chosen = idx;
-            }
-        }
-        chosen
-    };
-    let chosen = match algorithm {
-        1 => pick(&|a, b| area(&a.rect) > area(&b.rect)),
-        3 => pick(&|a, b| center_distance(&a.rect, pt) < center_distance(&b.rect, pt)),
-        // Smallest / Positional：优先包含点的最小分区
-        0 | 2 => pick(&|a, b| {
-            let a_in = inside(&a.rect, pt, 0);
-            let b_in = inside(&b.rect, pt, 0);
-            match (a_in, b_in) {
-                (true, false) => true,
-                (false, true) => false,
-                _ => area(&a.rect) < area(&b.rect),
-            }
-        }),
-        _ => pick(&|a, b| area(&a.rect) < area(&b.rect)),
-    };
-    Some(zones[chosen].id)
+    zones_at(zones, pt, sensitivity_radius, algorithm)
+        .into_iter()
+        .next()
 }
 
 /// 多选区间（对齐上游 `Layout::GetCombinedZoneRange`）：取 `initial` 与 `current`

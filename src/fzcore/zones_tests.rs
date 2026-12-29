@@ -20,17 +20,41 @@ fn hit_picks_smallest_and_respects_sensitivity() {
     assert_eq!(zone_at(&zones, pt, 0, 0), Some(1));
     let pt2 = POINT { x: 800, y: 800 };
     assert_eq!(zone_at(&zones, pt2, 0, 0), Some(0));
+    // 最大面积算法
+    assert_eq!(zone_at(&zones, pt, 0, 1), Some(0));
 
-    // 间隙内（半径 20 → 扩 10px）能命中相邻分区
+    // 间隙内只命中一个分区且非严格包含：按上游规则视为未命中
     let split = vec![zone(10, 0, 0, 400, 1000), zone(11, 600, 0, 1000, 1000)];
-    assert_eq!(zone_at(&split, POINT { x: 405, y: 500 }, 20, 0), Some(10));
-    assert_eq!(zone_at(&split, POINT { x: 595, y: 500 }, 20, 0), Some(11));
+    assert_eq!(zone_at(&split, POINT { x: 405, y: 500 }, 20, 0), None);
+    assert_eq!(zone_at(&split, POINT { x: 595, y: 500 }, 20, 0), None);
     // 超出灵敏度不命中
     assert_eq!(zone_at(&split, POINT { x: 500, y: 500 }, 20, 0), None);
-    // 最大面积算法
-    assert_eq!(zone_at(&split, POINT { x: 405, y: 500 }, 20, 1), Some(10));
+    // 严格包含（右边界为开区间）
+    assert_eq!(zone_at(&split, POINT { x: 399, y: 500 }, 20, 0), Some(10));
+    assert_eq!(zone_at(&split, POINT { x: 400, y: 500 }, 20, 0), None);
+    // 窄间隙同时被两个分区灵敏度覆盖且不重叠：返回全部分区
+    let narrow = vec![zone(10, 0, 0, 400, 1000), zone(11, 430, 0, 1000, 1000)];
+    assert_eq!(
+        zones_at(&narrow, POINT { x: 415, y: 500 }, 20, 0),
+        vec![10, 11]
+    );
     // 最近中心
-    assert_eq!(zone_at(&split, POINT { x: 595, y: 500 }, 20, 3), Some(11));
+    assert_eq!(zone_at(&zones, POINT { x: 450, y: 450 }, 0, 3), Some(0));
+}
+
+#[test]
+fn positional_algorithm_selects_by_subregion() {
+    // 两个重叠分区（500×500 落在 1000×1000 内），Positional 按命中交叠区沿 x 等分
+    let zones = vec![zone(0, 0, 0, 1000, 1000), zone(1, 0, 0, 500, 500)];
+    assert_eq!(zone_at(&zones, POINT { x: 100, y: 100 }, 0, 2), Some(0));
+    assert_eq!(zone_at(&zones, POINT { x: 450, y: 450 }, 0, 2), Some(1));
+    // 最小面积算法两点都选小分区，说明 2 与 0 不再等价
+    assert_eq!(zone_at(&zones, POINT { x: 100, y: 100 }, 0, 0), Some(1));
+    assert_eq!(zone_at(&zones, POINT { x: 450, y: 450 }, 0, 0), Some(1));
+
+    // 中心几乎重合（距离平方 ≤ 75）时最近中心退化为比较面积（不按到光标距离）
+    let near = vec![zone(0, 0, 0, 100, 100), zone(1, 0, 0, 110, 110)];
+    assert_eq!(zone_at(&near, POINT { x: 95, y: 95 }, 0, 3), Some(0));
 }
 
 #[test]

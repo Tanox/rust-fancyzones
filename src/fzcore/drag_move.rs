@@ -74,14 +74,12 @@ fn update(
         }
         monitor_changed = true;
     }
-    let current = zones::zone_at(
+    let current = zones::zones_at(
         &session.zones,
         cursor,
         session.sensitivity,
         session.algorithm,
-    )
-    .map(|id| vec![id])
-    .unwrap_or_default();
+    );
     let select_many = window::ctrl_pressed() || session.middle;
     let highlight = if select_many {
         // 多选：首次命中记为起点，之后取起点与当前命中的包围区间内全部分区

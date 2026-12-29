@@ -6,6 +6,7 @@
   <title>rust-fancyzones — 轻量、原生的 Windows 窗口分区工具</title>
   <meta name="description" content="rust-fancyzones用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 1.5 MB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
   <meta name="theme-color" content="#070c16">
+  <meta name="color-scheme" content="dark light">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="rust-fancyzones">
   <meta property="og:title" content="rust-fancyzones">
@@ -19,6 +20,7 @@
   <link rel="stylesheet" href="landing/showcase.css">
   <link rel="stylesheet" href="landing/sections.css">
   <link rel="stylesheet" href="landing/responsive.css">
+  <script src="landing/theme.js"></script>
   <script src="landing/i18n/zh-cn.js" defer></script>
   <script src="landing/i18n/zh-tw.js" defer></script>
   <script src="landing/i18n/en.js" defer></script>
@@ -42,6 +44,10 @@
         <a href="#download" data-i18n="nav.download">下载</a>
       </nav>
       <div class="header-actions">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题" aria-pressed="false" data-i18n-family="theme" data-i18n-attr="aria-label:theme.toggle;title:theme.toggle">
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
         <select class="lang-select" id="lang-select" aria-label="选择语言" data-i18n-attr="aria-label:nav.langLabel">
           <option value="zh-CN" lang="zh-CN">简体中文</option>
           <option value="zh-TW" lang="zh-TW">繁體中文</option>
