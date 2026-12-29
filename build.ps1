@@ -21,6 +21,7 @@ foreach ($line in Get-Content -LiteralPath $crate) {
 if (-not $version) { throw '无法从 Cargo.toml 读取版本号' }
 $bin = Join-Path $root 'target\release\fancyzones-tray.exe'
 $coreBin = Join-Path $root 'target\release\fancyzones-core.exe'
+$editorBin = Join-Path $root 'target\release\fancyzones-editor.exe'
 $appExe = Join-Path $app 'FancyZonesTray.exe'
 # 临时文件统一入口（规范见 docs/temp-files.md）：脚本中间产物、测试输出一律进这里
 $tmp = Join-Path $root '.tmp'
@@ -69,16 +70,19 @@ finally {
 }
 if (-not (Test-Path -LiteralPath $bin)) { throw "没有产物：$bin" }
 if (-not (Test-Path -LiteralPath $coreBin)) { throw "没有产物：$coreBin" }
+if (-not (Test-Path -LiteralPath $editorBin)) { throw "没有产物：$editorBin" }
 
 # crate 名是 fancyzones-tray，对外仍叫 FancyZonesTray.exe（自启快捷方式、旧配置都按这个名字找）
 Copy-Item -LiteralPath $bin -Destination $appExe -Force
 # Rust 本体：cargo 产物 fancyzones-core.exe → 发行名 FancyZonesCore.exe
 Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'FancyZonesCore.exe') -Force
+# Rust 原生布局编辑器：cargo 产物 fancyzones-editor.exe → 发行名 FancyZonesEditor.exe
+Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'FancyZonesEditor.exe') -Force
 # 旧 C++ 本体已被 Rust 本体替代，不再随包分发
 $legacyCore = Join-Path $app 'PowerToys.FancyZones.exe'
 if (Test-Path -LiteralPath $legacyCore) { Remove-Item -LiteralPath $legacyCore -Force }
 
-# 编辑器（WPF）不在这里编译，缺失时从已有独立版目录补
+# 旧 WPF 编辑器与 .NET 运行时暂留 app\（更新校验仍要求 PowerToys.FancyZonesEditor.exe），缺失时从已有独立版目录补
 $required = @('PowerToys.FancyZonesEditor.exe')
 $missing = $required | Where-Object { -not (Test-Path (Join-Path $app $_)) }
 
@@ -101,8 +105,8 @@ if ($missing) {
         Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {
             $relative = $_.FullName.Substring($src.Length).TrimStart('\')
             if ([string]::IsNullOrWhiteSpace($relative)) { return }
-            # 外壳与 Rust 本体不许被源目录覆盖；旧 C++ 本体也不再复制
-            if ($relative -ieq 'FancyZonesTray.exe' -or $relative -ieq 'FancyZonesCore.exe' -or $relative -ieq 'PowerToys.FancyZones.exe') { return }
+            # 外壳、Rust 本体与原生编辑器不许被源目录覆盖；旧 C++ 本体也不再复制
+            if ($relative -ieq 'FancyZonesTray.exe' -or $relative -ieq 'FancyZonesCore.exe' -or $relative -ieq 'FancyZonesEditor.exe' -or $relative -ieq 'PowerToys.FancyZones.exe') { return }
             $target = Join-Path $app $relative
             $targetFull = [System.IO.Path]::GetFullPath($target)
             if (-not $targetFull.StartsWith([System.IO.Path]::GetFullPath($app), [StringComparison]::OrdinalIgnoreCase)) {

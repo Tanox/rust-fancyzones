@@ -1,8 +1,6 @@
 //! 自动化探针：覆盖层高亮像素级校验、换分辨率后的布局重算与已吸附窗口重摆。
 //! 由 `FancyZonesCore.exe --probe` 触发，`scripts\probe-t33.ps1` 断言其输出。
 
-#[path = "probe_canvas.rs"]
-mod canvas;
 #[path = "probe_client.rs"]
 mod client;
 #[path = "probe_layout.rs"]
@@ -14,6 +12,7 @@ mod window_check;
 
 use windows::Win32::Foundation::RECT;
 
+use super::probe_canvas as canvas;
 use crate::fzcore::applied::AppliedLayout;
 use crate::fzcore::monitor::MonitorGeom;
 use crate::fzcore::settings::Settings;

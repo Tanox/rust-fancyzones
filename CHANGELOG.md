@@ -2,6 +2,24 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.71] - 2026-12-29
+
+### 完成（T-39 Rust 原生布局编辑器最小闭环收尾）
+
+- **修复编译错误与警告**：`editor_ui.rs` 补 `windows::core::w` 导入（`w!` 宏）；`editor_commands.rs` 导入 `EnableWindow`、移除未用 `ID_SPACING` 与多余的 `unsafe` 包裹；`editor_probe.rs` 移除未用导入与参数。
+- **拆分超 200 行文件**：`editor_ui.rs`（335 行）拆出 `editor_ui_controls.rs`（控件创建/尺寸排布/预览自绘 + 窗口类注册，父模块 `editor_proc` 由子模块引用）；`editor_probe.rs`（301 行）拆出 `editor_probe_checks.rs`（读取/像素/保存写回校验子步骤）；拆分后两者分别为 182 / 131 行，全仓库无超 200 行源码文件。
+- **离屏画布复用**：`fzcore\probe_canvas.rs` 由 `fzcore::probe` 私有子模块提升为顶层模块 `crate::fzcore::probe_canvas`（`Canvas` 与四个方法改 `pub(crate)`），`fzcore\probe.rs` 改 `use super::probe_canvas as canvas;`，编辑器探针直接复用同一离屏画布，消除 clippy `duplicate_mod` 错误。
+- **构建与 CI 接入**：`build.ps1` 复制 `target\release\fancyzones-editor.exe` 为 `app\FancyZonesEditor.exe`（产物缺失即报错；`-RuntimeSource` 补齐旧 WPF 运行时不再覆盖新编辑器）；`scripts\package.ps1` 的 Windows CI 归档纳入 `FancyZonesEditor.exe`；`.github\workflows\build.yml` 的 exe 资源/版本校验 `$binaries` 纳入 `fancyzones-editor`。
+- **新增 `scripts\probe-t39.ps1`**：在 `.tmp\config-test-t39\` 写入合成 fixture（2×2 网格自定义布局 + 指向它的已套用条目），运行 `FancyZonesEditor.exe --version` / `--probe`，断言版本一致、四项探针全部 `PROBE PASS`、无 `PROBE FAIL`、`PROBE SUMMARY: 4 passed, 0 failed`、退出码 0、`.bak` 为保存前原文、保存已落盘，并校验真实配置目录三个文件 SHA256 未变。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零警告；`cargo test --offline --locked` 108 passed（含编辑器数据层 5 项、预览几何 3 项）。
+- `build.ps1 -NoZip -NoRestart` 组装 `app\`：215.4 MB / 647 文件；三个 exe 版本资源均为 `2.0.71.0`：`FancyZonesTray.exe` 613,376 字节、`FancyZonesCore.exe` 509,440 字节、`FancyZonesEditor.exe` 410,112 字节。
+- `scripts\probe-t39.ps1` 13/13、`scripts\probe-t33.ps1` 13/13、`scripts\smoke-p2.ps1` 8/8、`FancyZonesEditor.exe --version` 输出 `FancyZonesEditor 2.0.71`。
+- `src\` 189 个 `.rs` / 20,343 行，全部 ≤200 行。
+- 说明：v2.0.69 小节所列「未完成（T-39 剩余）」均已在 v2.0.71 补齐；`update::validate_payload` 暂仍要求 `PowerToys.FancyZonesEditor.exe`，旧 WPF 编辑器与 .NET 运行时仍留在 `app\`（待后续任务切换）。
+
 ## [2.0.70] - 2026-12-28
 
 ### 文档

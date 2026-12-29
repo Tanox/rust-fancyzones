@@ -1,7 +1,7 @@
-﻿# 组装 Windows CI 归档（托盘 + Rust 本体，不含布局编辑器运行时）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
+﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器，不含旧 WPF 编辑器 .NET 运行时）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
-# 归档内容：FancyZonesTray.exe + FancyZonesCore.exe + LICENSE + THIRD-PARTY-NOTICES.md，
-# 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，避免被默认更新源选中后删掉本机编辑器。
+# 归档内容：FancyZonesTray.exe + FancyZonesCore.exe + FancyZonesEditor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
+# 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，避免被默认更新源选中后删掉本机旧编辑器运行时。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
     [string]$Version = ''
@@ -30,7 +30,8 @@ if (-not $Version) {
 
 $bin = Join-Path $root "target\$Target\release\fancyzones-tray.exe"
 $core = Join-Path $root "target\$Target\release\fancyzones-core.exe"
-foreach ($item in @($bin, $core)) {
+$editor = Join-Path $root "target\$Target\release\fancyzones-editor.exe"
+foreach ($item in @($bin, $core, $editor)) {
     if (-not (Test-Path -LiteralPath $item -PathType Leaf)) {
         throw "缺少编译产物：$item（先运行 cargo build --release --locked --target $Target）"
     }
@@ -40,9 +41,10 @@ $name = "FancyZonesTray-v$Version-windows-$arch"
 $stage = Join-Path $root ".tmp\package\$Target"
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-# crate 名是 fancyzones-tray / fancyzones-core，对外仍叫 FancyZonesTray.exe / FancyZonesCore.exe
+# crate 名是 fancyzones-tray / fancyzones-core / fancyzones-editor，对外仍叫 FancyZonesTray.exe / FancyZonesCore.exe / FancyZonesEditor.exe
 Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'FancyZonesTray.exe') -Force
 Copy-Item -LiteralPath $core -Destination (Join-Path $stage 'FancyZonesCore.exe') -Force
+Copy-Item -LiteralPath $editor -Destination (Join-Path $stage 'FancyZonesEditor.exe') -Force
 foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     $src = Join-Path $root $doc
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "缺少合规文件：$src" }

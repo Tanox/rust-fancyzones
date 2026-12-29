@@ -4,11 +4,11 @@ name: CI
 #   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
 #   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）+ Windows 资源与版本信息校验 + RustSec 依赖审计；macOS 检查与构建独立为非阻塞作业
 #   3. build：Windows / Linux 4 目标 release 构建并打包
-#      （Windows 为含托盘+本体的 CI 归档，Linux 为共享 CLI 归档；完整独立版 -standalone.zip 由本机 build.ps1 产出）
+#      （Windows 为含托盘+本体+原生布局编辑器的 CI 归档，Linux 为共享 CLI 归档；完整独立版 -standalone.zip 由本机 build.ps1 产出）
 #   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
 # 所有第三方 Actions 固定到 commit SHA（Dependabot 周更）。
-# Windows CI 归档含 Rust 托盘与本体两枚二进制，满足 update::validate_payload；
-# 布局编辑器的 .NET 自包含运行时仍由本机 build.ps1 组装进 app\，不随 CI 归档发布。
+# Windows CI 归档含 Rust 托盘、本体与原生布局编辑器三枚二进制；
+# 旧 WPF 编辑器的 .NET 自包含运行时仍由本机 build.ps1 组装进 app\（update::validate_payload 暂仍要求），不随 CI 归档发布。
 
 on:
   push:
@@ -103,7 +103,7 @@ jobs:
         shell: pwsh
         run: |
           $expected = "${{ needs.version.outputs.version }}.0"
-          $binaries = 'fancyzones-tray', 'fancyzones-core'
+          $binaries = 'fancyzones-tray', 'fancyzones-core', 'fancyzones-editor'
           foreach ($name in $binaries) {
             $exe = (Resolve-Path (Join-Path 'target/debug' "$name.exe")).Path
             $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)

@@ -5,10 +5,10 @@
 PowerToys 的 FancyZones 分成三块：
 
 - **模块本体**：拖拽吸附、键盘吸附、注册热键、分区覆盖层（原 `PowerToys.FancyZones.exe` C++，本仓库已按 T-13 全面用 Rust 重写为 `FancyZonesCore.exe`）
-- **布局编辑器**：`PowerToys.FancyZonesEditor.exe`（C# WPF，仍来自 PowerToys 源码构建，自带 .NET 运行时）
-- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 596 KB 单文件 Rust 托盘 + 设置面板实现）
+- **布局编辑器**：本仓库 Rust 原生 `FancyZonesEditor.exe`（v2.0.71 最小闭环，Win32 原生控件 + GDI 分区预览）；旧 `PowerToys.FancyZonesEditor.exe`（C# WPF，来自 PowerToys 源码构建，自带 .NET 运行时）仍在 `app\` 作回退，原生编辑器缺失时才拉起
+- **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 599 KB 单文件 Rust 托盘 + 设置面板实现）
 
-本仓库包含外壳与本体的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有布局编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
+本仓库包含外壳、本体与原生编辑器的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有旧布局编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
 
 ## 进程与文件
 
@@ -22,12 +22,13 @@ FancyZonesCore.exe            模块本体（本项目，Rust）
 ├─ 单实例互斥量、隐藏消息窗口、WinEvent 拖拽事件、低层键盘钩子
 ├─ 拖拽吸附、覆盖层、键盘吸附、编辑器/布局/切换热键、配置热加载
 ├─ 诊断：--version / --dump-zones / --zone-at x,y / --probe（自动化探针）
-└─ 拉起 → PowerToys.FancyZonesEditor.exe（工作目录固定为程序目录）
+└─ 拉起 → FancyZonesEditor.exe（优先，工作目录固定为程序目录；缺失回退 PowerToys.FancyZonesEditor.exe）
 
-PowerToys.FancyZonesEditor.exe 布局编辑器（C# WPF，来自 PowerToys 源码）
+FancyZonesEditor.exe          布局编辑器（本项目 Rust 原生：Win32 控件 + GDI 分区预览，--version / --probe）
+PowerToys.FancyZonesEditor.exe 旧布局编辑器（C# WPF，来自 PowerToys 源码，仅作回退）
 ```
 
-`PowerToys.FancyZonesEditor.exe` 是 WPF，按 self-contained 发布自带 .NET 11 运行时（T-3，v2.0.20）。Rust 本体模块见 `src\bin\fancyzones_core.rs`（入口）与 `src\fzcore\`（`app` 生命周期、`settings`、`monitor`、`applied`/`zones`、`overlay`、`drag`、`window`、`keyboard`、`editor`、`watch`、`diag`）。
+`FancyZonesEditor.exe` 的最小闭环：读取 `custom-layouts.json` 列出布局 → 分区预览（复用本体 `zones::zones_for` 与 `overlay_render::paint_zones`）→ 编辑名称/网格间距并走 `store::write_verified` 写盘、同步 `applied-layouts.json` → 本体 `watch` 热加载生效。旧 `PowerToys.FancyZonesEditor.exe` 是 WPF，按 self-contained 发布自带 .NET 11 运行时（T-3，v2.0.20），暂留 `app\`（`update::validate_payload` 仍要求它）。Rust 本体模块见 `src\bin\fancyzones_core.rs`（入口）与 `src\fzcore\`（`app` 生命周期、`settings`、`monitor`、`applied`/`zones`、`overlay`、`drag`、`window`、`keyboard`、`editor`、`watch`、`diag`）。
 
 ## 设置热加载链路
 
@@ -64,7 +65,8 @@ Rust 版没有 GUI 框架，全部是 Win32：
 |---|---|
 | `lib.rs` / `main.rs` / `entry.rs` | 共享库 `fancyzones_tray`（`lib.rs`）统一声明全部模块；`main.rs` 仅调用 `run_tray()`；`entry.rs` 承载单实例互斥量、更新助手 `--apply-update` 提前分流、`--xxx` 分流到 `cli`、`Comctl32` 初始化（含进度条控件类）、启动托盘消息循环（非 Windows 走 `cross_platform`） |
 | `bin\fancyzones_core.rs` | Rust 本体二进制薄入口（`fancyzones-core` → `FancyZonesCore.exe`）：加载共享库后调用 `fzcore::app::run(&args)`（诊断参数与本体消息循环在 `fzcore`）；不再 `#[path]` 重复声明共享模块 |
-| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`overlay_render`（覆盖层与离屏探针共用的绘制原语与 `client_rects` 客户区换算）、`app_reapply`（按 `ReapplyReason` 重排已吸附窗口）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI）、`probe*`（`--probe` 自动化探针：离屏像素、布局重算、真实窗口重摆） |
+| `bin\fancyzones_editor.rs` / `editor*.rs` | Rust 原生布局编辑器入口与实现（`fancyzones-editor` → `FancyZonesEditor.exe`）：`editor_ui`（窗口 `FancyZonesEditorWnd`/消息循环/单实例）、`editor_ui_controls`（控件创建排布、预览自绘、窗口类注册）、`editor_commands`（列表选中/保存）、`editor_data`（`custom-layouts.json` 读写 + `applied-layouts.json` 间距同步）、`editor_params`（`editor-parameters.json` 目标显示器）、`editor_preview`（等比缩放预览）、`editor_probe`/`editor_probe_checks`（`--probe` 四项探针） |
+| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`overlay_render`（覆盖层与离屏探针共用的绘制原语与 `client_rects` 客户区换算）、`app_reapply`（按 `ReapplyReason` 重排已吸附窗口）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI）、`probe*`（`--probe` 自动化探针：离屏像素、布局重算、真实窗口重摆；`probe_canvas` 为顶层模块，同时供编辑器探针复用） |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；拉起/结束/重启 `FancyZonesCore.exe`；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理；拆分出 `tray_menu.rs`（菜单/命令分发）、`tray_actions.rs`（进程操作与开机自启）、`tray_wnd.rs`（窗口过程） |
 | `ui.rs` | 设置面板：一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 20 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、热键与色块子类、滚动容器、窗口过程、打开与通知分发）；未实现消费的开关在面板中禁用并在标题标注「未实现」 |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
@@ -122,7 +124,7 @@ lib.rs（共享库 fancyzones_tray，统一声明并编译全部模块）
 - **当前平台能力**：Windows 完整；macOS 共享 CLI + 原生 AppKit 托盘/设置面板 + Accessibility/Quartz 吸附后端与 `macos-layouts.json`（代码完成，本机仅特性模拟检查，待真机验收）；Linux 共享 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），`--monitors` / `--apply-layout` 返回未实现提示，无托盘/面板/吸附。
 - **macOS 实现要点**：直接通过 `objc_msgSend` / `extern "C"` 调 AppKit、CoreFoundation、CoreGraphics、ApplicationServices，不引入 crate；托盘为 `NSStatusItem` 菜单栏图标，面板为 `NSWindow`；`CGEventTapCreate` 监听左键抬起，`AXUIElementCopyElementAtPosition` + 父链找 `AXWindow`，按 `zone_at`/`zone_pixel_rect` 写 `AXPosition`/`AXSize`；未获辅助功能权限（`AXIsProcessTrusted` 为假）时打开系统设置对应页面。
 - **后续阶段**：Linux 用桌面原生托盘与面板（X11/Wayland 分别处理）+ X11/EWMH 自建吸附后端；共享配置格式与布局解析逻辑，不依赖 FancyZones 本体二进制。
-- **CI**（`.github\workflows\build.yml`）：`version` 作业从 `Cargo.toml` 读取版本号并校验 `Cargo.lock` 一致、tag `v<版本>` 一致；`check` 在 `windows-latest` / `ubuntu-latest` 跑 fmt、clippy `-D warnings`、test、debug build；`build` 矩阵构建 Windows x64/ARM64 与 Linux x64/ARM64 4 个目标（Linux ARM64 用 `gcc-aarch64-linux-gnu` + `libc6-dev-arm64-cross` 交叉链接）并调用 `scripts\package.ps1` / `scripts\package.sh` 打包 `FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`（外壳二进制 + `LICENSE` + `THIRD-PARTY-NOTICES.md`），上传 Artifacts；macOS 的 `check-macos` / `build-macos` 为独立非阻塞作业（`continue-on-error: true`，runner 可用时产出 macOS x64/ARM64 归档），不被 `release` 依赖；推送 `v*` tag 时 `release` 作业（依赖 `version` / `check` / `build` / `audit`）汇总已有产物、生成 `SHA256SUMS.txt`，再用 `secrets.UPDATE_SIGNING_KEY` 签名生成 `SHA256SUMS.txt.sig`（`Sign checksums` 步骤，Secret 缺失即失败）并发布 GitHub Release。
+- **CI**（`.github\workflows\build.yml`）：`version` 作业从 `Cargo.toml` 读取版本号并校验 `Cargo.lock` 一致、tag `v<版本>` 一致；`check` 在 `windows-latest` / `ubuntu-latest` 跑 fmt、clippy `-D warnings`、test、debug build；`build` 矩阵构建 Windows x64/ARM64 与 Linux x64/ARM64 4 个目标（Linux ARM64 用 `gcc-aarch64-linux-gnu` + `libc6-dev-arm64-cross` 交叉链接）并调用 `scripts\package.ps1` / `scripts\package.sh` 打包 `FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz`（Windows 为托盘/本体/原生编辑器三枚二进制，Linux 为共享 CLI；并附 `LICENSE` + `THIRD-PARTY-NOTICES.md`），上传 Artifacts；macOS 的 `check-macos` / `build-macos` 为独立非阻塞作业（`continue-on-error: true`，runner 可用时产出 macOS x64/ARM64 归档），不被 `release` 依赖；推送 `v*` tag 时 `release` 作业（依赖 `version` / `check` / `build` / `audit`）汇总已有产物、生成 `SHA256SUMS.txt`，再用 `secrets.UPDATE_SIGNING_KEY` 签名生成 `SHA256SUMS.txt.sig`（`Sign checksums` 步骤，Secret 缺失即失败）并发布 GitHub Release。
 
 ## 为什么启动时要指定工作目录
 

@@ -1,6 +1,6 @@
 # 故障排查
 
-排障前先确认版本：`app\FancyZonesTray.exe` 与 `FancyZonesCore.exe` 来自同一 `app\` 目录，可用 `--version`（本体）或设置面板页脚确认；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `FANCYZONES_CONFIG_DIR` 临时指向副本）。
+排障前先确认版本：`app\FancyZonesTray.exe`、`FancyZonesCore.exe` 与 `FancyZonesEditor.exe` 来自同一 `app\` 目录，可用 `--version`（本体/编辑器）或设置面板页脚确认；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `FANCYZONES_CONFIG_DIR` 临时指向副本）。
 
 ## 托盘与启动
 
@@ -14,7 +14,13 @@
 - **`settings.json` 损坏**：主文件解析失败时自动从 `settings.json.bak` 恢复并写回；主备都损坏时保留现场、面板保存会拒绝覆盖并提示，需手工修复或删除损坏文件后重建。手改配置建议先备份。
 - **改了配置不生效**：本体每 400ms 按内容指纹检查设置与布局文件，正常无需重启；用面板保存可避免手写 JSON 语法错误。`--apply-layout` / `--restore-applied` 写入 `applied-layouts.json` 后同样由热加载生效。
 - **套用布局显示未匹配显示器**：显示器身份按 `monitor` + `monitor-instance` 精确匹配，失败时退回 `monitor-number`；换显卡驱动/接口后实例 ID 可能变化，重新在面板选择显示器并套用一次即可。
-- **未实现开关**：设置面板中标题带「（未实现）」的开关（布局名标签、新窗口回到上次分区、切换时闪现分区等）本体尚未消费，面板已禁用，属于已知限制而非故障。
+- **看到「（未实现）」标注**：43 个设置键均已有消费逻辑（v2.0.58–v2.0.62 补齐最后 11 个），当前面板不再禁用任何开关；若仍见到该标注说明运行的是旧版本面板，请更新。
+
+## 布局编辑器
+
+- **打不开编辑器或仍弹出旧版界面**：本体优先拉起 `app\FancyZonesEditor.exe`（Rust 原生，v2.0.71 最小闭环），缺失时才回退 `PowerToys.FancyZonesEditor.exe`；确认两个进程名之一在任务管理器出现，重复打开会被单实例互斥量 `Local\FancyZonesEditor_InstanceMutex` 抑制。保存布局名称/间距后由本体热加载生效，无需重启。
+- **原生编辑器 `--probe` 写了配置**：`FancyZonesEditor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
+- **原生编辑器能力边界**：目前仅支持列出已有自定义布局、查看分区预览、改名与改网格间距；新增/删除布局、内置模板、画布布局编辑与快速切换热键录制尚未提供，需要这些操作时仍可用旧 WPF 编辑器（或后续版本）。
 
 ## 热键与吸附
 
@@ -41,7 +47,7 @@
 - **`build.ps1` 报语法错**：脚本必须以 UTF-8 BOM 保存（Windows PowerShell 5.1 会按 GBK 解析无 BOM 文件）。
 - **`cargo build` 报文件占用**：先结束运行中的 `FancyZonesTray` / `FancyZonesCore`（`build.ps1` 会自动处理）；若仍报 `target\release\.fingerprint` 拒绝访问，确认没有残留的 `cargo`/`rustc` 进程后重试。
 - **测试不要写真实配置**：设 `FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 下的副本，或直接跑 `scripts\smoke-p2.ps1`；临时产物统一放 `.tmp\`，会话结束清理（见 `docs/temp-files.md`）。
-- **常见验证命令**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`.\build.ps1 -NoZip -NoRestart`、`.\scripts\smoke-p2.ps1`、`.\scripts\probe-t33.ps1`。
+- **常见验证命令**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`.\build.ps1 -NoZip -NoRestart`、`.\scripts\smoke-p2.ps1`、`.\scripts\probe-t33.ps1`、`.\scripts\probe-t39.ps1`。
 
 ## 平台限制
 

@@ -29,10 +29,7 @@ pub fn run(args: &[String]) -> i32 {
             return if probe::run() == 0 { 0 } else { 1 };
         }
         if args.iter().any(|a| a == "--version") {
-            platform::out(&format!(
-                "FancyZonesEditor {}\n",
-                env!("CARGO_PKG_VERSION")
-            ));
+            platform::out(&format!("FancyZonesEditor {}\n", env!("CARGO_PKG_VERSION")));
             return 0;
         }
     }

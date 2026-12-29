@@ -39,14 +39,18 @@ pub(crate) fn load_layouts_in(dir: &Path) -> Result<Vec<EditorLayout>, String> {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(err) => return Err(format!("读取 custom-layouts.json 失败：{err}")),
     };
-    let root: Value =
-        serde_json::from_str(&raw).map_err(|err| format!("解析 custom-layouts.json 失败：{err}"))?;
+    let root: Value = serde_json::from_str(&raw)
+        .map_err(|err| format!("解析 custom-layouts.json 失败：{err}"))?;
     let items = root
         .get("custom-layouts")
         .and_then(|v| v.as_array())
         .cloned()
         .unwrap_or_default();
-    Ok(items.iter().filter(|v| !v.is_null()).map(parse_layout).collect())
+    Ok(items
+        .iter()
+        .filter(|v| !v.is_null())
+        .map(parse_layout)
+        .collect())
 }
 
 fn parse_layout(node: &Value) -> EditorLayout {
@@ -68,12 +72,7 @@ pub(crate) fn save_edit(uuid: &str, name: &str, spacing: i32) -> Result<(), Stri
     save_edit_in(&store::config_dir(), uuid, name, spacing)
 }
 
-pub(crate) fn save_edit_in(
-    dir: &Path,
-    uuid: &str,
-    name: &str,
-    spacing: i32,
-) -> Result<(), String> {
+pub(crate) fn save_edit_in(dir: &Path, uuid: &str, name: &str, spacing: i32) -> Result<(), String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
         return Err("布局名称不能为空".to_string());
@@ -84,9 +83,10 @@ pub(crate) fn save_edit_in(
         ));
     }
     let file = layouts_file_in(dir);
-    let raw = fs::read_to_string(&file).map_err(|err| format!("读取 custom-layouts.json 失败：{err}"))?;
-    let mut root: Value =
-        serde_json::from_str(&raw).map_err(|err| format!("解析 custom-layouts.json 失败：{err}"))?;
+    let raw =
+        fs::read_to_string(&file).map_err(|err| format!("读取 custom-layouts.json 失败：{err}"))?;
+    let mut root: Value = serde_json::from_str(&raw)
+        .map_err(|err| format!("解析 custom-layouts.json 失败：{err}"))?;
     let kind = {
         let node = find_layout(&mut root, uuid).ok_or_else(|| format!("找不到布局：{uuid}"))?;
         if let Some(obj) = node.as_object_mut() {
@@ -124,12 +124,17 @@ fn sync_applied_spacing(dir: &Path, uuid: &str, spacing: i32) -> Result<(), Stri
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(err) => return Err(format!("读取 applied-layouts.json 失败：{err}")),
     };
-    let mut root: Value =
-        serde_json::from_str(&raw).map_err(|err| format!("解析 applied-layouts.json 失败：{err}"))?;
+    let mut root: Value = serde_json::from_str(&raw)
+        .map_err(|err| format!("解析 applied-layouts.json 失败：{err}"))?;
     let mut changed = false;
-    if let Some(items) = root.get_mut("applied-layouts").and_then(|v| v.as_array_mut()) {
+    if let Some(items) = root
+        .get_mut("applied-layouts")
+        .and_then(|v| v.as_array_mut())
+    {
         for node in items.iter_mut() {
-            let Some(applied) = node.get_mut("applied-layout").and_then(|v| v.as_object_mut())
+            let Some(applied) = node
+                .get_mut("applied-layout")
+                .and_then(|v| v.as_object_mut())
             else {
                 continue;
             };

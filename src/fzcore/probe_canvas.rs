@@ -10,7 +10,7 @@ use windows::Win32::Graphics::Gdi::*;
 use crate::fzcore::overlay_render::{paint_zones, ZoneStyle, KEY_COLOR};
 
 /// 离屏画布：32bpp DIB + 兼容 DC。析构时按顺序释放资源。
-pub(super) struct Canvas {
+pub(crate) struct Canvas {
     dc: HDC,
     bitmap: HBITMAP,
     previous: HGDIOBJ,
@@ -21,7 +21,7 @@ pub(super) struct Canvas {
 
 impl Canvas {
     /// 创建 `width` × `height` 的离屏画布；失败返回 `None`。
-    pub(super) fn new(width: i32, height: i32) -> Option<Canvas> {
+    pub(crate) fn new(width: i32, height: i32) -> Option<Canvas> {
         if width <= 0 || height <= 0 {
             return None;
         }
@@ -67,7 +67,7 @@ impl Canvas {
     }
 
     /// 用色键色铺满背景（与真实覆盖层的抠透明底色一致）。
-    pub(super) fn fill_key_color(&self) {
+    pub(crate) fn fill_key_color(&self) {
         unsafe {
             let brush = CreateSolidBrush(KEY_COLOR);
             let rect = RECT {
@@ -82,12 +82,12 @@ impl Canvas {
     }
 
     /// 渲染分区底色/边框/编号（高亮索引在 `highlighted` 中）。
-    pub(super) fn paint(&self, zones: &[RECT], highlighted: &[usize], style: &ZoneStyle) {
+    pub(crate) fn paint(&self, zones: &[RECT], highlighted: &[usize], style: &ZoneStyle) {
         paint_zones(self.dc, zones, highlighted, style);
     }
 
     /// 读取像素颜色（`COLORREF` 序：`0x00BBGGRR`）。
-    pub(super) fn pixel(&self, x: i32, y: i32) -> Option<u32> {
+    pub(crate) fn pixel(&self, x: i32, y: i32) -> Option<u32> {
         if x < 0 || y < 0 || x >= self.width || y >= self.height {
             return None;
         }

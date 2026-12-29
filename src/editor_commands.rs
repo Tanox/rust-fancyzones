@@ -2,6 +2,7 @@
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
@@ -9,7 +10,7 @@ use crate::platform as p;
 use crate::w32;
 
 use super::data;
-use super::ui::{Editor, ID_CLOSE, ID_LIST, ID_SAVE, ID_SPACING};
+use super::ui::{Editor, ID_CLOSE, ID_LIST, ID_SAVE};
 
 const LBN_SELCHANGE: u32 = 1;
 const LB_RESETCONTENT: u32 = 0x0184;
@@ -49,7 +50,7 @@ impl Editor {
         let id = wparam.0 & 0xFFFF;
         let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
         if id == ID_LIST && code == LBN_SELCHANGE {
-            let sel = unsafe { w32::send(self.list, w32::LB_GETCURSEL, 0, 0) };
+            let sel = w32::send(self.list, w32::LB_GETCURSEL, 0, 0);
             if sel >= 0 {
                 self.select_index(sel as usize);
             }
@@ -69,22 +70,16 @@ impl Editor {
                 self.layouts.clear();
                 self.selected = None;
                 self.clear_fields();
-                unsafe {
-                    w32::send(self.list, LB_RESETCONTENT, 0, 0);
-                }
+                w32::send(self.list, LB_RESETCONTENT, 0, 0);
                 self.set_status(&i18n::tf("editor_save_failed", &[&err]));
                 w32::invalidate(self.hwnd);
                 return;
             }
         }
-        unsafe {
-            w32::send(self.list, LB_RESETCONTENT, 0, 0);
-        }
+        w32::send(self.list, LB_RESETCONTENT, 0, 0);
         for layout in &self.layouts {
             let wide = p::wide(&layout_text(layout));
-            unsafe {
-                w32::send(self.list, w32::LB_ADDSTRING, 0, wide.as_ptr() as isize);
-            }
+            w32::send(self.list, w32::LB_ADDSTRING, 0, wide.as_ptr() as isize);
         }
         if self.layouts.is_empty() {
             self.selected = None;
@@ -94,9 +89,7 @@ impl Editor {
             return;
         }
         let index = keep.unwrap_or(0).min(self.layouts.len() - 1);
-        unsafe {
-            w32::send(self.list, w32::LB_SETCURSEL, index, 0);
-        }
+        w32::send(self.list, w32::LB_SETCURSEL, index, 0);
         self.select_index(index);
     }
 

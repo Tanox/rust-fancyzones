@@ -83,7 +83,8 @@ fn save_updates_grid_and_preserves_unknown_fields() {
     assert!(raw.contains("extra-node"), "顶层未知字段应保留：{raw}");
     assert!(raw.contains("unknown-info"), "info 未知字段应保留：{raw}");
     assert!(raw.contains("\"rows\": 2"), "rows 应保留：{raw}");
-    let bak = fs::read_to_string(format!("{}.bak", dir.join("custom-layouts.json").display())).unwrap();
+    let bak =
+        fs::read_to_string(format!("{}.bak", dir.join("custom-layouts.json").display())).unwrap();
     assert_eq!(bak, before, "备份应为保存前原文");
     let _ = fs::remove_dir_all(&dir);
 }
@@ -123,7 +124,10 @@ fn canvas_layout_only_updates_name() {
     let raw = fs::read_to_string(dir.join("custom-layouts.json")).unwrap();
     assert!(!raw.contains("\"spacing\""), "画布布局不应写入间距：{raw}");
     let applied = fs::read_to_string(dir.join("applied-layouts.json")).unwrap();
-    assert!(applied.contains("\"spacing\": 16"), "画布布局不应改动已套用间距");
+    assert!(
+        applied.contains("\"spacing\": 16"),
+        "画布布局不应改动已套用间距"
+    );
     let _ = fs::remove_dir_all(&dir);
 }
 
