@@ -1,6 +1,14 @@
 /* FancyZones 独立版落地页 — 响应式与动效偏好 */
 
 @media (max-width: 1040px) {
+  .nav {
+    display: none;
+  }
+
+  .header-actions {
+    margin-left: auto;
+  }
+
   .hero-grid {
     grid-template-columns: 1fr;
     gap: 44px;
@@ -23,14 +31,6 @@
 }
 
 @media (max-width: 880px) {
-  .nav {
-    display: none;
-  }
-
-  .header-actions {
-    margin-left: auto;
-  }
-
   .section {
     padding: 72px 0;
   }

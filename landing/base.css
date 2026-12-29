@@ -119,7 +119,7 @@ p {
 .header-inner {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   height: 68px;
 }
 
@@ -148,16 +148,17 @@ p {
 .nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin-left: auto;
 }
 
 .nav a {
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 999px;
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.18s ease, background 0.18s ease;
 }
 
@@ -284,6 +285,7 @@ p {
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .section-head p {
