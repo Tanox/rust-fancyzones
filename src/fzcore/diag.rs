@@ -103,7 +103,10 @@ fn zone_at_point(text: &str) -> bool {
 /// 处理诊断参数；返回 `true` 表示已处理、应直接退出。
 pub fn run(args: &[String]) -> bool {
     if args.iter().any(|a| a == "--version") {
-        platform::out(&format!("rust-fancyzones-core {}\n", env!("CARGO_PKG_VERSION")));
+        platform::out(&format!(
+            "rust-fancyzones-core {}\n",
+            env!("CARGO_PKG_VERSION")
+        ));
         return true;
     }
     if args.iter().any(|a| a == "--dump-zones") {

@@ -154,9 +154,13 @@ mod tests {
 
     #[test]
     fn legacy_target_only_matches_old_tray_exe() {
-        assert!(legacy_target_is_ours(r"C:\Apps\FancyZones\FancyZonesTray.exe"));
+        assert!(legacy_target_is_ours(
+            r"C:\Apps\FancyZones\FancyZonesTray.exe"
+        ));
         assert!(legacy_target_is_ours("C:/x/fancyzonesTRAY.EXE"));
-        assert!(!legacy_target_is_ours(r"C:\Apps\rust-fancyzones\rust-fancyzones.exe"));
+        assert!(!legacy_target_is_ours(
+            r"C:\Apps\rust-fancyzones\rust-fancyzones.exe"
+        ));
         assert!(!legacy_target_is_ours(r"C:\Apps\other.exe"));
         assert!(!legacy_target_is_ours(""));
     }
