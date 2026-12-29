@@ -19,6 +19,7 @@
 - 托盘角色支持 `--version`（输出 `rust-fancyzones <版本>`），三个角色版本口径统一。
 - `scripts\package.ps1` 新增 `-Standalone` 开关，产出更新器识别的 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`。
 - CI `release` 新增 `Check expected assets` 步骤：按 6 个预期资产名核对产物，Windows/Linux 缺失即中止发布，macOS 缺失只 `::warning::`。
+- **CI 新增 `Attach macOS assets` 作业**：macOS 归档常因 runner 排队晚于 `release` 完成，过去只能靠人工补传。新作业以 `needs: [version, build-macos, release]` + `if: needs.build-macos.result == 'success'` 在 macOS 构建成功后就地补齐——拉回已发布资产与新归档合并、重算覆盖全部资产的 `SHA256SUMS.txt`、用同一私钥重签、`gh release upload --clobber` 覆盖上传，避免清单只含部分资产导致 macOS 自动更新找不到条目。
 
 ### 变更
 

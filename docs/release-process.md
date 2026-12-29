@@ -47,7 +47,8 @@ git push origin vX.Y.Z
    - `version`：校验 `Cargo.toml`、`Cargo.lock` 与标签版本一致；
    - `check` / `build` / `audit`：Windows 与 Linux 的 fmt、clippy、test、构建打包（`scripts\package.ps1 -Standalone` / `package.sh`），以及 RustSec 依赖审计；
    - `release`：依赖 `version`、`check`、`build`、`audit`，先用 `Check expected assets` 核对 6 个预期资产（Windows/Linux 缺失即失败，macOS 缺失只告警），再汇总产物生成 `SHA256SUMS.txt`，用 `UPDATE_SIGNING_KEY` 签出 `SHA256SUMS.txt.sig`，发布 GitHub Release。
-   - macOS 作业（`check-macos` / `build-macos`）为 `continue-on-error`，不阻塞发布。
+   - macOS 作业（`check-macos` / `build-macos`）为 `continue-on-error`，不阻塞发布。`build-macos` 若晚于 `release` 完成，由 `Attach macOS assets` 作业追加资产：`needs: [version, build-macos, release]`、`if: needs.build-macos.result == 'success'`，步骤为拉回已发布资产与新 zip 合并、重算覆盖全量资产的 `SHA256SUMS.txt`、用同一私钥重签、`gh release upload --clobber`；macOS 作业排队被取消时该作业自动跳过，发布仍只含 Windows/Linux。
+   - 注意 `scripts\package.sh` 里引用变量必须写 `${var}`：`$var` 紧跟中文或全角字符时，CI 的 bash 在 `set -u` + C locale 下会把 UTF-8 首字节并进变量名，报 `unbound variable`（v2.0.79 的 macOS 打包就是这样失败的）。
    - **判读提示**：`release` 作业带 `if: startsWith(github.ref, 'refs/tags/v')`，因此在 push 到 `main` 的运行中它显示 `skipped` 属正常语义，**不是失败**；只有 tag 运行里 `release` 因 `needs`（`version` / `check` / `build` / `audit`）中某项失败而被跳过时，才说明发布被阻塞。
 
 4. 失败标签不要复用：修复后删除远端失败 tag 与本地 tag，重新打在新提交上再推。
