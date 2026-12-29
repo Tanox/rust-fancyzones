@@ -51,7 +51,7 @@ mod tests {
             "PowerToys.FancyZones"
         ));
         assert!(!exe_name_matches(
-            "PowerToys.rust-rust-fancyzones-editor.exe",
+            "PowerToys.FancyZonesEditor.exe",
             "PowerToys.FancyZones"
         ));
         assert!(!exe_name_matches(

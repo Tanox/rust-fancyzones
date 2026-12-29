@@ -96,7 +96,7 @@ pub fn run(args: &[String]) -> bool {
         }
 
         match store.save() {
-            Ok(()) => out("已保存，FancyZones 会自动重载。\n"),
+            Ok(()) => out("已保存，rust-fancyzones 会自动重载。\n"),
             Err(err) => out(&format!("保存失败：{err}\n")),
         }
         return true;

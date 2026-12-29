@@ -40,7 +40,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 
     unsafe {
-        let mutex_name = platform::wide("Local\\rust-rust-fancyzones-core_InstanceMutex");
+        let mutex_name = platform::wide("Local\\rust-fancyzones-core_InstanceMutex");
         let mutex = match CreateMutexW(None, true, PCWSTR(mutex_name.as_ptr())) {
             Ok(handle) => handle,
             Err(_) => return 1,
@@ -52,8 +52,8 @@ pub fn run(args: &[String]) -> i32 {
         let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
             return 1;
         };
-        let class = platform::wide("rust-rust-fancyzones-core-window");
-        let title = platform::wide("rust-rust-fancyzones-core");
+        let class = platform::wide("rust-fancyzones-core-window");
+        let title = platform::wide("rust-fancyzones-core");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(core_wnd_proc),
             hInstance: HINSTANCE(module.0),

@@ -4,7 +4,7 @@ param([string]$ExpectedVersion = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$core = Join-Path $root 'app\rust-rust-fancyzones-core.exe'
+$core = Join-Path $root 'app\rust-fancyzones-core.exe'
 if (-not (Test-Path -LiteralPath $core -PathType Leaf)) { throw "缺少产物：$core（先运行 build.ps1 -NoRestart）" }
 
 if (-not $ExpectedVersion) {
@@ -70,7 +70,7 @@ $expectedProbes = @(
 
 try {
     $version = Invoke-Core @('--version')
-    Assert-Pass ($version.Code -eq 0 -and $version.Text.Contains("rust-rust-fancyzones-core $ExpectedVersion")) '版本一致'
+    Assert-Pass ($version.Code -eq 0 -and $version.Text.Contains("rust-fancyzones-core $ExpectedVersion")) '版本一致'
 
     $probe = Invoke-Core @('--probe')
     $lines = @($probe.Text -split "`r?`n" | Where-Object { $_ -ne '' })

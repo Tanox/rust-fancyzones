@@ -1,5 +1,5 @@
 //! 自动化探针：覆盖层高亮像素级校验、换分辨率后的布局重算与已吸附窗口重摆。
-//! 由 `rust-rust-fancyzones-core.exe --probe` 触发，`scripts\probe-t33.ps1` 断言其输出。
+//! 由 `rust-fancyzones-core.exe --probe` 触发，`scripts\probe-t33.ps1` 断言其输出。
 
 #[path = "probe_client.rs"]
 mod client;

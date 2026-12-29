@@ -1,8 +1,8 @@
-//! FancyZones 本体（Rust 重写）：Windows 专用，随 `rust-rust-fancyzones-core.exe` 发布。
+//! rust-fancyzones 本体（Rust 重写）：Windows 专用，随 `rust-fancyzones-core.exe` 发布。
 //! 子模块：设置模型、显示器/工作区、布局像素几何、拖拽吸附、覆盖层、
 //! 键盘钩子、编辑器拉起、配置热加载与诊断命令行。
 
-// 本体入口：仅 `app` 供第二二进制 `rust-rust-fancyzones-core.exe` 调用，其余模块限 crate 内。
+// 本体入口：仅 `app` 供第二二进制 `rust-fancyzones-core.exe` 调用，其余模块限 crate 内。
 pub mod app;
 pub(crate) mod app_reapply;
 pub(crate) mod applied;

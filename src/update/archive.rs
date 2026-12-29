@@ -107,8 +107,8 @@ pub(super) fn validate_payload(extracted: &Path) -> Result<(), String> {
     #[cfg(windows)]
     let required = [
         "rust-fancyzones.exe",
-        "rust-rust-fancyzones-core.exe",
-        "rust-rust-fancyzones-editor.exe",
+        "rust-fancyzones-core.exe",
+        "rust-fancyzones-editor.exe",
     ];
     #[cfg(not(windows))]
     let required = ["rust-fancyzones"];

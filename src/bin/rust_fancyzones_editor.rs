@@ -13,6 +13,6 @@ fn main() {
     }
     #[cfg(not(windows))]
     {
-        println!("rust-rust-fancyzones-editor is only available on Windows");
+        println!("rust-fancyzones-editor is only available on Windows");
     }
 }

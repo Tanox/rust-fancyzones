@@ -1,11 +1,11 @@
 # 故障排查
 
-排障前先确认版本：`app\rust-fancyzones.exe`、`rust-rust-fancyzones-core.exe` 与 `rust-rust-fancyzones-editor.exe` 来自同一 `app\` 目录，可用 `--version`（本体/编辑器）或设置面板页脚确认；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `RUST_FANCYZONES_CONFIG_DIR` 临时指向副本）。
+排障前先确认版本：`app\rust-fancyzones.exe`、`rust-fancyzones-core.exe` 与 `rust-fancyzones-editor.exe` 来自同一 `app\` 目录，可用 `--version`（本体/编辑器）或设置面板页脚确认；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `RUST_FANCYZONES_CONFIG_DIR` 临时指向副本）。
 
 ## 托盘与启动
 
-- **托盘图标不显示**：确认没有同名进程残留（任务管理器或 `Get-Process rust-fancyzones, rust-rust-fancyzones-core`）。托盘是单实例（互斥量 `Local\rust-fancyzones_SingleInstance`），重复启动只会退出；资源管理器重启后由 `TaskbarCreated` 消息重新添加图标，若仍无图标请重启托盘。双击图标打开设置面板，右键菜单可重启本体/编辑器、切换开机自启、检查更新、退出。
-- **本体不启动或频繁退出**：看日志 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\Logs\rust-rust-fancyzones-core.log`（超过 1 MiB 轮转为 `.old`）。本体单实例互斥量为 `Local\rust-rust-fancyzones-core_InstanceMutex`；父进程退出时本体随之退出，请从托盘「重启本体重启」而不是直接结束托盘进程。
+- **托盘图标不显示**：确认没有同名进程残留（任务管理器或 `Get-Process rust-fancyzones, rust-fancyzones-core`）。托盘是单实例（互斥量 `Local\rust-fancyzones_SingleInstance`），重复启动只会退出；资源管理器重启后由 `TaskbarCreated` 消息重新添加图标，若仍无图标请重启托盘。双击图标打开设置面板，右键菜单可重启本体/编辑器、切换开机自启、检查更新、退出。
+- **本体不启动或频繁退出**：看日志 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\Logs\rust-fancyzones-core.log`（超过 1 MiB 轮转为 `.old`）。本体单实例互斥量为 `Local\rust-fancyzones-core_InstanceMutex`；父进程退出时本体随之退出，请从托盘「重启本体重启」而不是直接结束托盘进程。
 - **与原版 PowerToys 冲突**：两者共用配置目录和部分单实例资源，不能同时运行；退出其一后重启另一方。
 - **开机自启失效**：自启状态以启动文件夹里的 `rust-fancyzones.lnk` 为唯一事实源（不写入 `settings.json`）。托盘启动时仅在快捷方式已存在但指向旧目录时自动重建，缺失则保持关闭；可在设置面板「常规 → 启动」勾选「开机自启」并点保存，或在托盘菜单重新勾选。
 
@@ -19,8 +19,8 @@
 
 ## 布局编辑器
 
-- **打不开编辑器或仍弹出旧版界面**：本体只拉起 `app\rust-rust-fancyzones-editor.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.74 起支持新建/删除布局），确认该进程名在任务管理器出现，重复打开会被单实例互斥量 `Local\rust-rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
-- **原生编辑器 `--probe` 写了配置**：`rust-rust-fancyzones-editor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
+- **打不开编辑器或仍弹出旧版界面**：本体只拉起 `app\rust-fancyzones-editor.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.74 起支持新建/删除布局），确认该进程名在任务管理器出现，重复打开会被单实例互斥量 `Local\rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
+- **原生编辑器 `--probe` 写了配置**：`rust-fancyzones-editor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
 - **原生编辑器能力边界**：支持列出已有自定义布局、查看分区预览、改名与改网格间距，以及新建（默认 2×2 网格，自动命名「新布局 N」）与删除布局（先弹窗确认，同时清理 `applied-layouts.json` 中引用该布局的条目）；内置模板、画布布局编辑与快速切换热键录制尚未提供（旧 WPF 编辑器已随 v2.0.73 移除，需要这些操作时暂需手工编辑 `custom-layouts.json` 或等后续版本）。
 
 ## 热键与吸附
@@ -41,12 +41,12 @@
 
 - **PowerShell 抓不到 `--get` 等输出**：托盘是 GUI 子系统进程，直接 `exe --get > file` 可能为空，请用 `cmd /c "app\rust-fancyzones.exe --get > .tmp\get.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；CLI 恒返回 0，成功与否看输出内容。未知参数会打印支持的命令清单而不再拉起托盘。
 - **`--set` 被拒绝**：只接受白名单内的键，并校验类型与范围（布尔 `True`/`False`、整数范围、颜色 `#RRGGBB`）；热键对象键请改用 `--sethotkey`；未知键不写入。
-- **需要更多现场**：`rust-rust-fancyzones-core.exe --version` / `--dump-zones` / `--zone-at` / `--probe` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
+- **需要更多现场**：`rust-fancyzones-core.exe --version` / `--dump-zones` / `--zone-at` / `--probe` 可输出诊断信息；本体日志见上文路径。托盘自身没有日志文件，界面报错以弹窗或气泡为准。
 
 ## 构建与本机开发
 
 - **`build.ps1` 报语法错**：脚本必须以 UTF-8 BOM 保存（Windows PowerShell 5.1 会按 GBK 解析无 BOM 文件）。
-- **`cargo build` 报文件占用**：先结束运行中的 `rust-fancyzones` / `rust-rust-fancyzones-core`（`build.ps1` 会自动处理）；若仍报 `target\release\.fingerprint` 拒绝访问，确认没有残留的 `cargo`/`rustc` 进程后重试。
+- **`cargo build` 报文件占用**：先结束运行中的 `rust-fancyzones` / `rust-fancyzones-core`（`build.ps1` 会自动处理）；若仍报 `target\release\.fingerprint` 拒绝访问，确认没有残留的 `cargo`/`rustc` 进程后重试。
 - **测试不要写真实配置**：设 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 下的副本，或直接跑 `scripts\smoke-p2.ps1`；临时产物统一放 `.tmp\`，会话结束清理（见 `docs/temp-files.md`）。
 - **常见验证命令**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`.\build.ps1 -NoZip -NoRestart`、`.\scripts\smoke-p2.ps1`、`.\scripts\probe-t33.ps1`、`.\scripts\probe-t39.ps1`。
 

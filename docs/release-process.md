@@ -21,7 +21,7 @@ cargo test --offline --locked
 .\scripts\probe-t39.ps1
 ```
 
-- `build.ps1` 负责组装 `app\`（仅含三枚 Rust 产物 `rust-fancyzones.exe`、`rust-rust-fancyzones-core.exe`、`rust-rust-fancyzones-editor.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`（v2.0.75 起归档顶层嵌套同名目录 `rust-fancyzones-v<版本>-windows-x64-standalone/`；v2.0.76 起与 `scripts\package.ps1` 一样改用系统 `tar.exe -a -cf` 从父目录打包，避免 PowerShell 7 的 `Compress-Archive -Path <目录>` 摊平顶层目录）。
+- `build.ps1` 负责组装 `app\`（仅含三枚 Rust 产物 `rust-fancyzones.exe`、`rust-fancyzones-core.exe`、`rust-fancyzones-editor.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`（v2.0.75 起归档顶层嵌套同名目录 `rust-fancyzones-v<版本>-windows-x64-standalone/`；v2.0.76 起与 `scripts\package.ps1` 一样改用系统 `tar.exe -a -cf` 从父目录打包，避免 PowerShell 7 的 `Compress-Archive -Path <目录>` 摊平顶层目录）。
 - 源码单文件不得超过 200 行；`src\` 下不得散落临时文件，临时产物统一放 `.tmp\` 并在发布前清理（私钥不落 `.tmp\`，改存 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，见第 3 节）。
 
 ## 3. 发布前置：配置签名 Secret

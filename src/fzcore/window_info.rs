@@ -73,7 +73,7 @@ pub fn is_cloaked(hwnd: HWND) -> bool {
     }
 }
 
-/// 窗口是否可被 FancyZones 吸附（手动拖拽 / 键盘吸附共用）。
+/// 窗口是否可被 rust-fancyzones 吸附（手动拖拽 / 键盘吸附共用）。
 pub fn is_processable(hwnd: HWND, settings: &Settings) -> bool {
     if hwnd.0.is_null() {
         return false;

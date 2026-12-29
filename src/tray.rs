@@ -110,7 +110,7 @@ pub fn run(open_settings: bool) {
             Err(_) => return,
         };
 
-        let class_name = p::wide("rust-rust-fancyzones-host");
+        let class_name = p::wide("rust-fancyzones-host");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW,

@@ -5,7 +5,7 @@
 ## 这是什么
 
 PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + 本体全部为 **Rust + 原生 Win32**（无常驻 GUI 框架、无 .NET 依赖）。
-FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore\`，产物 `rust-rust-fancyzones-core.exe`）；布局编辑器自 v2.0.69 起也有本仓库的 Rust 原生实现（`src\bin\fancyzones_editor.rs` + `src\editor*.rs`，产物 `rust-rust-fancyzones-editor.exe`，v2.0.71 完成最小闭环并由 `build.ps1` 复制进 `app\`，v2.0.74 起支持新建/删除布局），自 v2.0.73 起旧 C# WPF 编辑器 `PowerToys.rust-rust-fancyzones-editor.exe` 与 .NET 运行时已从运行目录、更新校验与打包流程中移除，运行时只拉起 `rust-rust-fancyzones-editor.exe`。
+rust-fancyzones 本体已由 Rust 重写（`src\bin\rust_fancyzones_core.rs` + `src\fzcore\`，产物 `rust-fancyzones-core.exe`）；布局编辑器自 v2.0.69 起也有本仓库的 Rust 原生实现（`src\bin\rust_fancyzones_editor.rs` + `src\editor*.rs`，产物 `rust-fancyzones-editor.exe`，v2.0.71 完成最小闭环并由 `build.ps1` 复制进 `app\`，v2.0.74 起支持新建/删除布局），自 v2.0.73 起旧 C# WPF 编辑器 `PowerToys.FancyZonesEditor.exe` 与 .NET 运行时已从运行目录、更新校验与打包流程中移除，运行时只拉起 `rust-fancyzones-editor.exe`。
 重写前的 C#/WinForms 实现已按用户确认删除（原 `legacy\csharp\`），仓库只保留 Rust 实现。
 
 ## 命令
@@ -16,16 +16,16 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 .\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
 
-- 编译：`cargo build --release --offline`（产物 `target\release\rust-fancyzones.exe`、`target\release\rust-fancyzones-core.exe` 与 `target\release\rust-fancyzones-editor.exe`；`build.ps1` 分别复制为 `app\rust-fancyzones.exe`、`app\rust-rust-fancyzones-core.exe` 与 `app\rust-rust-fancyzones-editor.exe`）
+- 编译：`cargo build --release --offline`（产物 `target\release\rust-fancyzones.exe`、`target\release\rust-fancyzones-core.exe` 与 `target\release\rust-fancyzones-editor.exe`；`build.ps1` 分别复制为 `app\rust-fancyzones.exe`、`app\rust-fancyzones-core.exe` 与 `app\rust-fancyzones-editor.exe`）
 - 静态检查：`cargo check --offline`；要求零 error 零 warning 再提交
-- 冒烟：`cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\rust-rust-fancyzones-core.exe --version` / `--dump-zones` / `--zone-at x,y` / `--probe`（自动化探针，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1，只读配置，`scripts\probe-t33.ps1` 断言）；原生编辑器诊断：`app\rust-rust-fancyzones-editor.exe --version` / `--probe`（输出同样的 `PROBE` 行，会写配置，隔离配置下由 `scripts\probe-t39.ps1` 断言）
+- 冒烟：`cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\rust-fancyzones-core.exe --version` / `--dump-zones` / `--zone-at x,y` / `--probe`（自动化探针，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1，只读配置，`scripts\probe-t33.ps1` 断言）；原生编辑器诊断：`app\rust-fancyzones-editor.exe --version` / `--probe`（输出同样的 `PROBE` 行，会写配置，隔离配置下由 `scripts\probe-t39.ps1` 断言）
 - 编辑器只有本仓库的 Rust 原生实现（`src\editor*.rs`）；旧 WPF 编辑器及其构建脚本（`E:\Github\PowerToys\build-fancyzones.ps1`）已退役，不再引入或复制旧运行时
 
 ## 目录约定
 
 | 路径 | 说明 |
 |---|---|
-| `src\` | Rust 源码。入口与库：`lib.rs`（共享库 `rust_fancyzones`，统一声明并编译全部模块，三个二进制复用）、`entry.rs`（托盘入口逻辑：更新助手/CLI 分流、单实例、comctl32）、`main.rs` 与 `bin\fancyzones_core.rs` / `bin\fancyzones_editor.rs`（三个薄入口）；共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`bin\fancyzones_core.rs` 调 `fzcore\`（Rust 本体：生命周期/设置/显示器/几何/覆盖层/拖拽/键盘/编辑器/热加载/诊断，子模块含 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint` 等）、`editor.rs` + 子模块 `editor_ui`（`rust-rust-fancyzones-editor-wnd` 窗口过程与入口）/`editor_ui_controls`（控件创建排布、预览自绘与窗口类注册）/`editor_commands`（列表选中与保存）/`editor_commands_ops`（新建/删除布局按钮动作、默认名与确认框）/`editor_data`（布局列表读取与写操作重导出）/`editor_data_ops`（`custom-layouts.json` 保存/新增/删除写盘 + `applied-layouts.json` 同步）/`editor_data_new`（默认 2×2 网格模板与 v4 GUID）/`editor_data_applied`（已套用条目同步与删除清理）/`editor_params`（目标显示器）/`editor_preview`（等比缩放预览）/`editor_probe`（`--probe` 入口与热加载校验）/`editor_probe_checks`（探针校验子步骤）即 Rust 原生布局编辑器、`tray.rs`（+ `tray_menu`/`tray_actions`/`tray_wnd`）、`ui.rs`（+ 23 个 `ui_*.rs` 表单/控件/事件子模块，含布局度量 `ui_metrics.rs` 与窗口定位 `ui_open_size.rs`）、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`hotkey_probe.rs`（保存前热键冲突预检）、`i18n\`（简中/繁中/英文/日文词条与系统语言检测）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`windows_shell.rs`/`win_process.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
+| `src\` | Rust 源码。入口与库：`lib.rs`（共享库 `rust_fancyzones`，统一声明并编译全部模块，三个二进制复用）、`entry.rs`（托盘入口逻辑：更新助手/CLI 分流、单实例、comctl32）、`main.rs` 与 `bin\rust_fancyzones_core.rs` / `bin\rust_fancyzones_editor.rs`（三个薄入口）；共享核心（全平台编译）：`store.rs`（配置读写，`config_dir` 委托平台层）、`hotkey.rs`/`keycode.rs`、`json_util.rs`、`layout_parse.rs`、`layouts.rs`（纯布局列表）、`applied_io.rs`、`cli.rs`/`cli_layout.rs`、`ids.rs`、`zone_geometry\`（分区解析/命中/像素换算）、`layout_assignments\`（`macos-layouts.json` 绑定）。Windows 专属：`bin\rust_fancyzones_core.rs` 调 `fzcore\`（Rust 本体：生命周期/设置/显示器/几何/覆盖层/拖拽/键盘/编辑器/热加载/诊断，子模块含 `window_info`/`window_move`/`drag_snap`/`app_runtime`/`overlay_paint` 等）、`editor.rs` + 子模块 `editor_ui`（`rust-fancyzones-editor-wnd` 窗口过程与入口）/`editor_ui_controls`（控件创建排布、预览自绘与窗口类注册）/`editor_commands`（列表选中与保存）/`editor_commands_ops`（新建/删除布局按钮动作、默认名与确认框）/`editor_data`（布局列表读取与写操作重导出）/`editor_data_ops`（`custom-layouts.json` 保存/新增/删除写盘 + `applied-layouts.json` 同步）/`editor_data_new`（默认 2×2 网格模板与 v4 GUID）/`editor_data_applied`（已套用条目同步与删除清理）/`editor_params`（目标显示器）/`editor_preview`（等比缩放预览）/`editor_probe`（`--probe` 入口与热加载校验）/`editor_probe_checks`（探针校验子步骤）即 Rust 原生布局编辑器、`tray.rs`（+ `tray_menu`/`tray_actions`/`tray_wnd`）、`ui.rs`（+ 23 个 `ui_*.rs` 表单/控件/事件子模块，含布局度量 `ui_metrics.rs` 与窗口定位 `ui_open_size.rs`）、`monitors.rs`、`layout_apply.rs`（显示器匹配与 `--apply-layout`）、`hotkey_probe.rs`（保存前热键冲突预检）、`i18n\`（简中/繁中/英文/日文词条与系统语言检测）、`applied.rs`、`icon.rs`、`shortcut.rs`、`w32.rs`/`w32_types.rs`。macOS 专属：`macos\`（`app`/`window`/`panel`/`controls`/`state` AppKit 托盘面板、`displays`/`ax`/`snap` CoreGraphics+Accessibility 吸附、`ffi`/`msg`/`objc` 直接 FFI；仅 `cfg(target_os = "macos")` 编译）。多平台：`platform\`（`mod.rs` + `windows.rs`/`windows_shell.rs`/`win_process.rs`/`macos.rs`/`linux.rs`）、`backend\`（`WindowBackend` 与三平台实现，macOS 已实现、Linux 骨架）、`cross_platform.rs`（非 Windows 入口） |
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |
 | `docs\` | 架构、设置项对照、路线图、截图 |
@@ -37,7 +37,7 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 1. **不要改 PowerToys 源码**。要改行为只能在外壳层做；本体行为靠写配置文件驱动。
 2. **不要联网拉依赖**。本机 GitHub Releases 超时；cargo 一律加 `--offline`，只用本机 registry 缓存里已有的 crate（目前只有 `windows 0.62` 与 `serde_json`）。
 3. **写配置必须走专门的写入层**：`settings.json` 走 `store::Store`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`。两者都负责备份（`.bak`）、临时文件替换、写后校验；`Store` 另保留未知键（`preserve_order` 的 `Map` + 只改 `properties.<id>.value`）。绕过它们直接写文件会破坏 JSON 结构。注意 `applied-layouts.json` 必须用 `fs::copy` 覆盖目标文件（`rename` 不触发本体 FileWatcher 热加载）。
-4. **构建前必须没有托盘与本体在跑**：复制到 `app\rust-fancyzones.exe` / `app\rust-rust-fancyzones-core.exe` 时运行中的实例会锁文件。`build.ps1` 会先结束 `app\` 里起的托盘与本体、构建完再拉起；`-NoRestart` 可禁止重启。发行归档（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh`）内嵌同名顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`；更新器 `src\update\archive_layout.rs` 在校验前把唯一顶层目录归一到根（兼容旧平铺包），改归档结构须同步两处与 `.github\workflows\build.yml` 的顶层目录断言。
+4. **构建前必须没有托盘与本体在跑**：复制到 `app\rust-fancyzones.exe` / `app\rust-fancyzones-core.exe` 时运行中的实例会锁文件。`build.ps1` 会先结束 `app\` 里起的托盘与本体、构建完再拉起；`-NoRestart` 可禁止重启。发行归档（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh`）内嵌同名顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`；更新器 `src\update\archive_layout.rs` 在校验前把唯一顶层目录归一到根（兼容旧平铺包），改归档结构须同步两处与 `.github\workflows\build.yml` 的顶层目录断言。
 5. **CLI 输出在 PowerShell 里抓不到**：外壳是 GUI 子系统进程（`#![windows_subsystem = "windows"]`），`$x = exe --get`、`exe --get > file` 都会得到空串/0 字节。要脚本化取值必须走 `cmd /c "exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`。另外 `--` 开头的参数一律返回退出码 0，成败只能看输出内容。
 6. **面板是手写 Win32 布局，别引入"看起来更省事"的捷径**：
    - Win32 新建子窗口压在同级上层，所以后建的复选框会被先建的 `BS_GROUPBOX` 盖住。`ui.rs` 的 `build()` 末尾把所有分组框 `SetWindowPos(.., HWND_BOTTOM, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)` 压到底解决。
@@ -48,7 +48,7 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
    - **滚动容器必须转发子控件通知**：分组框和控件都挂在 `FZScroll` 下，`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 会先到 `scroll_proc`，必须 `SendMessageW(parent, …)` 转给主窗体；否则取色器、套用布局按钮、列表双击/灰显绘制、编辑框脏标记与滑块标签同步都会失效（v2.0.16 修复）。
    - 颜色取色按钮命令 id 为 `ID_COLOR_BASE + colors 下标`（160 起），整数编辑框为 `ID_INT_BASE + ints 下标`（170 起），开关为 `ID_TOGGLE_BASE + 下标`（200 起）；新增同类控件必须沿用区间并补 `form_proc` 的 `WM_COMMAND` 分支。
 7. **多行编辑框只认 `\r\n`**：配置文件里存的是 `\r` 分隔，读出来必须转换，否则内容被吞成一行。
-8. **启动本体必须指定工作目录**：`platform::shell_open` 拉起 `rust-rust-fancyzones-core.exe` 时工作目录为程序目录，本体拉起编辑器（`fzcore::editor::editor_path()` 返回程序目录下的 `rust-rust-fancyzones-editor.exe`）时同样以程序目录为工作目录，否则编辑器按相对路径找不到资源。
+8. **启动本体必须指定工作目录**：`platform::shell_open` 拉起 `rust-fancyzones-core.exe` 时工作目录为程序目录，本体拉起编辑器（`fzcore::editor::editor_path()` 返回程序目录下的 `rust-fancyzones-editor.exe`）时同样以程序目录为工作目录，否则编辑器按相对路径找不到资源。
 9. **热键对象的 `win` 不在键盘消息的修饰位里**：录制时用 `GetAsyncKeyState(VK_LWIN/VK_RWIN)` 补查，只靠 `WM_KEYDOWN` 拿不到 Win 键。
 10. **许可文件必须进产物**：MIT 要求版权与许可声明随副本附带。`build.ps1` 打包前会把 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 拷进 `app\`；加新 crate 时必须同步补进 `THIRD-PARTY-NOTICES.md`。
 11. **`windows` 0.62 的函数散落在不同模块**，找错命名空间会白折腾：`InvalidateRect`/`RedrawWindow` 在 `Graphics::Gdi`；`SetScrollInfo`/`NMHDR` 在 `UI::Controls`；`SetFocus` 在 `UI::Input::KeyboardAndMouse`；`ScrollWindowEx`/`PostMessageW` 在 `WindowsAndMessaging`；`GetParent` 返回 `Result<HWND>` 要 `.unwrap_or_default()`；`SB_LINEUP.0` 是 `i32`。查签名直接 Grep `C:\Users\<user>\.cargo\registry\src\*\windows-0.62.*\src\Windows\Win32\**\mod.rs`。
@@ -79,8 +79,8 @@ FzCli '--get' | Select-Object -First 1   # 应输出当前配置文件路径
 
 ## 相关路径
 
-- Rust 本体产物：`app\rust-rust-fancyzones-core.exe`（`cargo build --release` → `target\release\rust-fancyzones-core.exe`，由 `build.ps1` 复制）；旧 C++ 本体 `PowerToys.FancyZones.exe` 已移除
-- 编辑器产物：Rust 原生 `app\rust-rust-fancyzones-editor.exe`（`cargo build --release` → `target\release\rust-fancyzones-editor.exe`，由 `build.ps1` 复制）；`app\` 只保留三枚 Rust 产物与许可文件，旧 `PowerToys.rust-rust-fancyzones-editor.exe` 运行时已不再随包分发
+- Rust 本体产物：`app\rust-fancyzones-core.exe`（`cargo build --release` → `target\release\rust-fancyzones-core.exe`，由 `build.ps1` 复制）；旧 C++ 本体 `PowerToys.FancyZones.exe` 已移除
+- 编辑器产物：Rust 原生 `app\rust-fancyzones-editor.exe`（`cargo build --release` → `target\release\rust-fancyzones-editor.exe`，由 `build.ps1` 复制）；`app\` 只保留三枚 Rust 产物与许可文件，旧 `PowerToys.FancyZonesEditor.exe` 运行时已不再随包分发
 - 旧版运行目录（已废弃）：`$PT\FancyZones-Standalone`
 - 配置目录：`%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones`
 - 自启快捷方式：`[Environment]::GetFolderPath('Startup')\rust-fancyzones.lnk`（该目录可能被系统重定向，不要假定在 `%APPDATA%` 下）

@@ -41,8 +41,8 @@ mod tests {
 
     const FILES: [&str; 4] = [
         "rust-fancyzones.exe",
-        "rust-rust-fancyzones-core.exe",
-        "rust-rust-fancyzones-editor.exe",
+        "rust-fancyzones-core.exe",
+        "rust-fancyzones-editor.exe",
         "rust-fancyzones",
     ];
 

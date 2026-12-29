@@ -1,4 +1,4 @@
-//! FancyZones 本体二进制（Rust 重写版）：入口委托共享库中的 `fzcore::app`。
+//! rust-fancyzones 本体二进制（Rust 重写版）：入口委托共享库中的 `fzcore::app`。
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -13,6 +13,6 @@ fn main() {
     }
     #[cfg(not(windows))]
     {
-        println!("rust-rust-fancyzones-core is only available on Windows");
+        println!("rust-fancyzones-core is only available on Windows");
     }
 }

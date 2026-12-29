@@ -144,7 +144,7 @@ unsafe fn build_status_item(delegate: Id) {
     msg_void1_id(
         button,
         "setToolTip:",
-        nsstring("FancyZones：打开设置 / 重新载入设置 / 退出"),
+        nsstring("rust-fancyzones：打开设置 / 重新载入设置 / 退出"),
     );
     let menu = msg0_id(msg0_id(cls("NSMenu") as Id, "alloc"), "init");
     add_menu_item(menu, "打开设置…", "openSettings:", delegate);

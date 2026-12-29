@@ -42,7 +42,7 @@ pub fn run(args: &[String]) {
     #[cfg(not(target_os = "macos"))]
     {
         platform::out(&format!(
-            "FancyZones 外壳 {}（{}）\n",
+            "rust-fancyzones 外壳 {}（{}）\n",
             env!("CARGO_PKG_VERSION"),
             backend::platform_backend().platform()
         ));

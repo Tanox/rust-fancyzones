@@ -1,5 +1,5 @@
 //! Windows 后端适配骨架：显示器枚举复用现有 `monitors` 模块；
-//! 布局写入仍由 Win32 面板 / `--apply-layout`（FancyZones 本体链路）负责。
+//! 布局写入仍由 Win32 面板 / `--apply-layout`（rust-fancyzones 本体链路）负责。
 
 use super::{DisplayInfo, LayoutSpec, WindowBackend};
 

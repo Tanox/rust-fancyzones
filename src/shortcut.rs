@@ -12,6 +12,34 @@ pub fn shortcut_path() -> String {
     format!("{}\\rust-fancyzones.lnk", startup_dir())
 }
 
+/// 旧版快捷方式文件名（v2.0.77 及更早版本创建）。
+const LEGACY_SHORTCUT_NAME: &str = "FancyZones.lnk";
+
+fn legacy_shortcut_path() -> String {
+    format!("{}\\{LEGACY_SHORTCUT_NAME}", startup_dir())
+}
+
+/// 旧版快捷方式是否由本程序创建：目标文件名必须是旧托盘 `FancyZonesTray.exe`。
+fn legacy_target_is_ours(target: &str) -> bool {
+    target
+        .rsplit(['\\', '/'])
+        .next()
+        .is_some_and(|name| name.eq_ignore_ascii_case("FancyZonesTray.exe"))
+}
+
+/// 清理旧版 `Startup\FancyZones.lnk`；仅当它指向旧托盘 exe 时删除，避免误删同名手工快捷方式。
+/// 返回是否确实删除了旧快捷方式，供托盘启动时迁移自启状态。
+pub fn remove_legacy() -> bool {
+    let path = legacy_shortcut_path();
+    if !std::path::Path::new(&path).exists() {
+        return false;
+    }
+    if !read_target(&path).is_some_and(|target| legacy_target_is_ours(&target)) {
+        return false;
+    }
+    std::fs::remove_file(&path).is_ok()
+}
+
 /// 主线程初始化一次；托盘进程活多久 COM 就用多久。
 pub fn init_com() {
     unsafe {
@@ -49,7 +77,7 @@ pub fn create(exe: &str, working_dir: &str) -> bool {
     let exe_w = wide(exe);
     let dir_w = wide(working_dir);
     let icon_w = wide(&format!("{exe},0"));
-    let desc_w = wide("FancyZones");
+    let desc_w = wide("rust-fancyzones");
 
     with_link(|link, file| unsafe {
         if link.SetPath(PCWSTR(exe_w.as_ptr())).is_err() {
@@ -98,6 +126,8 @@ pub fn plan(enabled: bool, exists: bool, target_matches: bool) -> AutostartOp {
 
 /// 面板与托盘共用：把勾选状态落到快捷方式（唯一事实源），成功返回 true。
 pub fn apply(enabled: bool, exe: &str, working_dir: &str) -> bool {
+    // 保存自启设置时顺带清掉旧版快捷方式残留
+    let _ = remove_legacy();
     let exists = exists();
     let matches = exists
         && read_target(&shortcut_path()).is_some_and(|target| target.eq_ignore_ascii_case(exe));
@@ -120,5 +150,14 @@ mod tests {
         assert_eq!(plan(false, true, true), AutostartOp::Delete);
         assert_eq!(plan(false, true, false), AutostartOp::Delete);
         assert_eq!(plan(false, false, false), AutostartOp::Keep);
+    }
+
+    #[test]
+    fn legacy_target_only_matches_old_tray_exe() {
+        assert!(legacy_target_is_ours(r"C:\Apps\FancyZones\FancyZonesTray.exe"));
+        assert!(legacy_target_is_ours("C:/x/fancyzonesTRAY.EXE"));
+        assert!(!legacy_target_is_ours(r"C:\Apps\rust-fancyzones\rust-fancyzones.exe"));
+        assert!(!legacy_target_is_ours(r"C:\Apps\other.exe"));
+        assert!(!legacy_target_is_ours(""));
     }
 }

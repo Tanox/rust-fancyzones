@@ -37,7 +37,7 @@ pub unsafe fn build_settings_window() {
     if win.is_null() {
         return;
     }
-    msg_void1_id(win, "setTitle:", nsstring("FancyZones 设置（macOS）"));
+    msg_void1_id(win, "setTitle:", nsstring("rust-fancyzones 设置（macOS）"));
     msg_void1_bool(win, "setReleasedWhenClosed:", false);
     msg_void0(win, "center");
     let content = msg0_id(win, "contentView");
@@ -45,7 +45,7 @@ pub unsafe fn build_settings_window() {
     let mut st = UiState::default();
 
     let header = make_label(
-        "FancyZones 设置（macOS 原生面板）",
+        "rust-fancyzones 设置（macOS 原生面板）",
         rect_top(20.0, 12.0, 620.0, 24.0),
     );
     msg_void1_id(content, "addSubview:", header);

@@ -1,6 +1,6 @@
 //! 跨平台窗口布局后端抽象（骨架）。
 //!
-//! Windows 继续由现有 FancyZones 本体 + Win32 外壳承载；macOS 计划接
+//! Windows 继续由现有 rust-fancyzones 本体 + Win32 外壳承载；macOS 计划接
 //! Accessibility/Quartz，Linux 计划接 X11/Wayland。本模块只固定接口与
 //! 模块边界，具体平台实现分任务推进。
 

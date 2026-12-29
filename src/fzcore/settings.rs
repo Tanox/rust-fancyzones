@@ -1,4 +1,4 @@
-//! 本体设置模型：从 `settings.json`（`store::Store`）读取 FancyZones 本体需要的设置项。
+//! 本体设置模型：从 `settings.json`（`store::Store`）读取 rust-fancyzones 本体需要的设置项。
 
 use crate::hotkey::Hotkey;
 

@@ -69,13 +69,13 @@ fn payload_requires_editor_to_protect_installed_runtime() {
             .unwrap_or(0)
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    for name in ["rust-fancyzones.exe", "rust-rust-fancyzones-core.exe"] {
+    for name in ["rust-fancyzones.exe", "rust-fancyzones-core.exe"] {
         std::fs::write(dir.join(name), b"stub").unwrap();
     }
     // 仅含托盘与本体的归档不得通过校验，否则会整体替换掉本机编辑器
     let err = super::archive::validate_payload(&dir).unwrap_err();
-    assert!(err.contains("rust-rust-fancyzones-editor.exe"), "{err}");
-    std::fs::write(dir.join("rust-rust-fancyzones-editor.exe"), b"stub").unwrap();
+    assert!(err.contains("rust-fancyzones-editor.exe"), "{err}");
+    std::fs::write(dir.join("rust-fancyzones-editor.exe"), b"stub").unwrap();
     assert!(super::archive::validate_payload(&dir).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }

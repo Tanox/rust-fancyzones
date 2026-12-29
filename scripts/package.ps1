@@ -1,6 +1,6 @@
 ﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器）：rust-fancyzones-v<版本>-windows-<x64|arm64>.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
-# 归档内容：顶层目录 rust-fancyzones-v<版本>-windows-<x64|arm64>/，内含 rust-fancyzones.exe + rust-rust-fancyzones-core.exe + rust-rust-fancyzones-editor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
+# 归档内容：顶层目录 rust-fancyzones-v<版本>-windows-<x64|arm64>/，内含 rust-fancyzones.exe + rust-fancyzones-core.exe + rust-fancyzones-editor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
 # 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，与更新源下载的完整独立版资产区分。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
@@ -43,10 +43,10 @@ $stage_parent = Join-Path $root ".tmp\package\$Target"
 $stage = Join-Path $stage_parent $name
 if (Test-Path -LiteralPath $stage_parent) { Remove-Item -LiteralPath $stage_parent -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-# crate 名是 rust-fancyzones / rust-fancyzones-core / rust-fancyzones-editor，对外仍叫 rust-fancyzones.exe / rust-rust-fancyzones-core.exe / rust-rust-fancyzones-editor.exe
+# 三枚 cargo 产物与发行 exe 同名（rust-fancyzones*.exe）
 Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'rust-fancyzones.exe') -Force
-Copy-Item -LiteralPath $core -Destination (Join-Path $stage 'rust-rust-fancyzones-core.exe') -Force
-Copy-Item -LiteralPath $editor -Destination (Join-Path $stage 'rust-rust-fancyzones-editor.exe') -Force
+Copy-Item -LiteralPath $core -Destination (Join-Path $stage 'rust-fancyzones-core.exe') -Force
+Copy-Item -LiteralPath $editor -Destination (Join-Path $stage 'rust-fancyzones-editor.exe') -Force
 foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     $src = Join-Path $root $doc
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "缺少合规文件：$src" }
@@ -54,7 +54,7 @@ foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
 }
 
 # 归档白名单：只允许三枚 exe 与两份许可文件（与 smoke-p2.ps1 的 app 目录断言一致）
-$allowed = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+$allowed = @('rust-fancyzones.exe', 'rust-fancyzones-core.exe', 'rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
 $entries = @(Get-ChildItem -LiteralPath $stage -Force)
 $dirs = @($entries | Where-Object { $_.PSIsContainer })
 $names = @($entries | Where-Object { -not $_.PSIsContainer } | ForEach-Object Name | Sort-Object)

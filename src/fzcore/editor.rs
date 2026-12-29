@@ -1,5 +1,5 @@
 //! 编辑器拉起：按本体格式写 `editor-parameters.json`，以程序目录为工作目录启动
-//! Rust 原生编辑器 `rust-rust-fancyzones-editor.exe`；
+//! Rust 原生编辑器 `rust-fancyzones-editor.exe`；
 //! 编辑器已运行时再次按热键会关闭它（对齐本体切换语义）。
 
 use std::fs;
@@ -14,7 +14,7 @@ use super::monitor;
 use super::rect::RectExt;
 use super::state;
 
-const EDITOR_EXE: &str = "rust-rust-fancyzones-editor";
+const EDITOR_EXE: &str = "rust-fancyzones-editor";
 
 /// 返回程序目录下的 Rust 原生编辑器路径（调用方自行判断存在性）。
 pub fn editor_path() -> String {

@@ -288,7 +288,7 @@ jobs:
           $files = @($entries | Where-Object { -not $_.EndsWith('/') })
           $prefix = "$top/"
           $got = @($files | ForEach-Object { if ($_.StartsWith($prefix)) { $_.Substring($prefix.Length) } else { "OUTSIDE:$_" } } | Sort-Object)
-          $want = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+          $want = @('rust-fancyzones.exe', 'rust-fancyzones-core.exe', 'rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
           if ($badDirs.Count -ne 0 -or $files.Count -ne 5 -or (Compare-Object $want $got)) {
             throw "Windows 归档应位于顶层目录 $top/ 下且恰含 5 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
           }

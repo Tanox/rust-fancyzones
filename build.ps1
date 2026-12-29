@@ -1,4 +1,4 @@
-﻿# 编译 FancyZones 托盘外壳（Rust），并组装运行目录 app\
+﻿# 编译 rust-fancyzones 托盘外壳（Rust），并组装运行目录 app\
 # 用法：.\build.ps1 [-NoZip] [-NoRestart] [-CleanTmp]
 param(
     [switch]$NoZip,
@@ -50,10 +50,10 @@ if ($running.Count -gt 0) {
 else {
     Write-Host '      没有需要结束的托盘实例'
 }
-$coreRunning = @(Get-Process -Name 'rust-rust-fancyzones-core' -ErrorAction SilentlyContinue |
+$coreRunning = @(Get-Process -Name 'rust-fancyzones-core' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
 if ($coreRunning.Count -gt 0) {
-    Write-Host ("      结束 {0} 个本体进程（构建要替换 app\rust-rust-fancyzones-core.exe）" -f $coreRunning.Count)
+    Write-Host ("      结束 {0} 个本体进程（构建要替换 app\rust-fancyzones-core.exe）" -f $coreRunning.Count)
     foreach ($p in $coreRunning) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
     Start-Sleep -Milliseconds 300
 }
@@ -71,15 +71,15 @@ if (-not (Test-Path -LiteralPath $bin)) { throw "没有产物：$bin" }
 if (-not (Test-Path -LiteralPath $coreBin)) { throw "没有产物：$coreBin" }
 if (-not (Test-Path -LiteralPath $editorBin)) { throw "没有产物：$editorBin" }
 
-# crate 名是 rust-fancyzones，对外仍叫 rust-fancyzones.exe（自启快捷方式、旧配置都按这个名字找）
+# cargo 产物 rust-fancyzones.exe 直接作为发行名复制进 app\（自启快捷方式指向它）
 Copy-Item -LiteralPath $bin -Destination $appExe -Force
-# Rust 本体：cargo 产物 rust-fancyzones-core.exe → 发行名 rust-rust-fancyzones-core.exe
-Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'rust-rust-fancyzones-core.exe') -Force
-# Rust 原生布局编辑器：cargo 产物 rust-fancyzones-editor.exe → 发行名 rust-rust-fancyzones-editor.exe
-Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'rust-rust-fancyzones-editor.exe') -Force
+# Rust 本体（cargo 产物与发行名同为 rust-fancyzones-core.exe）
+Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'rust-fancyzones-core.exe') -Force
+# Rust 原生布局编辑器（cargo 产物与发行名同为 rust-fancyzones-editor.exe）
+Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'rust-fancyzones-editor.exe') -Force
 # 旧 WPF 编辑器与 .NET 运行时已退役：清掉 app\ 里不在白名单内的残留文件与子目录
 Write-Host '[3/4] 清理旧运行时残留'
-$keep = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
+$keep = @('rust-fancyzones.exe', 'rust-fancyzones-core.exe', 'rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
 Get-ChildItem -LiteralPath $app -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
     Remove-Item -LiteralPath $_.FullName -Recurse -Force
 }
