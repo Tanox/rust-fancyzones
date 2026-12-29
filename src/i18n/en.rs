@@ -95,6 +95,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("apply_failed", "Apply failed: {0}"),
     ("apply_ok", "Applied \"{0}\" to {1} #{2} ({3})"),
     ("hotkey_conflict", "Hotkey {0} is already in use by the system or another program; settings were not saved.\nChoose a different combination."),
+    ("hotkey_duplicate", "Hotkey {0} is assigned to more than one action; settings were not saved.\nChoose a different combination."),
     ("tray_menu_update", "Check for Updates…"),
     ("btn_check_update", "Check for Updates"),
     ("update_title", "rust-fancyzones Update"),

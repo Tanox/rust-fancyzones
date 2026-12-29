@@ -49,7 +49,7 @@ pub(crate) const SETTINGS_KEYS: [&str; 43] = [
 ];
 
 /// 值为热键对象（JSON 对象）的键，不能用 `--set` 的字符串/数字语义写入。
-const HOTKEY_KEYS: [&str; 4] = [
+pub(crate) const HOTKEY_KEYS: [&str; 4] = [
     "fancyzones_editor_hotkey",
     "fancyzones_nextTab_hotkey",
     "fancyzones_prevTab_hotkey",

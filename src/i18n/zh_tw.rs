@@ -95,6 +95,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("apply_failed", "套用失敗：{0}"),
     ("apply_ok", "已套用「{0}」至 {1} #{2}（{3}）"),
     ("hotkey_conflict", "快捷鍵 {0} 已被系統或其他程式占用，設定未儲存。\n請換一個按鍵組合後再儲存。"),
+    ("hotkey_duplicate", "快捷鍵 {0} 與其他快捷鍵重複，設定未儲存。\n請換一個按鍵組合後再儲存。"),
     ("tray_menu_update", "檢查更新…"),
     ("btn_check_update", "檢查更新"),
     ("update_title", "rust-fancyzones 更新"),

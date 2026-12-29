@@ -1,9 +1,5 @@
 //! 命令行模式：脚本化查看/修改设置、列出布局。
 
-// Hotkey 仅用于 Windows 的编辑器热键冲突预检（check_editor_hotkey），其它平台不用。
-#[cfg(windows)]
-use crate::hotkey::Hotkey;
-use crate::keycode::parse_hotkey_spec;
 use crate::layouts;
 use crate::platform::out;
 use crate::store::{self, Store};
@@ -102,44 +98,7 @@ pub fn run(args: &[String]) -> bool {
         return true;
     }
 
-    let sethotkey = args
-        .iter()
-        .position(|a| a == "--sethotkey" || a.starts_with("--sethotkey="));
-    if let Some(arg) = sethotkey {
-        let arg_text = &args[arg];
-        let value = if let Some(idx) = arg_text.find('=') {
-            arg_text[idx + 1..].to_string()
-        } else {
-            args.get(arg + 1).cloned().unwrap_or_default()
-        };
-
-        if value.trim().is_empty() {
-            out("用法：--sethotkey win+shift+192  或  --sethotkey=ctrl+alt+K\n");
-            return true;
-        }
-
-        let hotkey = match parse_hotkey_spec(&value) {
-            Ok(hotkey) => hotkey,
-            Err(err) => {
-                out(&format!("{err}，示例：--sethotkey win+shift+`\n"));
-                return true;
-            }
-        };
-
-        #[cfg(windows)]
-        if let Err(conflict) = check_editor_hotkey(&store, &hotkey) {
-            out(&format!("{conflict}\n"));
-            return true;
-        }
-
-        store.set_hotkey("fancyzones_editor_hotkey", &hotkey);
-        match store.save() {
-            Ok(()) => out(&format!(
-                "编辑器热键已设为 {}\n",
-                store.describe_hotkey("fancyzones_editor_hotkey")
-            )),
-            Err(err) => out(&format!("保存失败：{err}\n")),
-        }
+    if crate::cli_hotkey::run(args) {
         return true;
     }
 
@@ -184,14 +143,3 @@ fn parse_bool(raw: &str) -> Option<bool> {
         _ => None,
     }
 }
-
-/// 保存前校验编辑器热键：与当前配置相同放行，否则试注册探测占用。
-#[cfg(windows)]
-fn check_editor_hotkey(store: &Store, next: &Hotkey) -> Result<(), String> {
-    let current = store.get_hotkey("fancyzones_editor_hotkey");
-    crate::hotkey_probe::check_change(&current, next)
-}
-
-#[cfg(all(test, windows))]
-#[path = "cli_tests.rs"]
-mod tests;

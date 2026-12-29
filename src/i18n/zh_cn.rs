@@ -101,6 +101,10 @@ pub const PAIRS: &[(&str, &str)] = &[
         "hotkey_conflict",
         "热键 {0} 已被系统或其他程序占用，设置未保存。\n请换一个组合键后再保存。",
     ),
+    (
+        "hotkey_duplicate",
+        "热键 {0} 与其它热键重复，设置未保存。\n请换一个组合键后再保存。",
+    ),
     ("tray_menu_update", "检查更新…"),
     ("btn_check_update", "检查更新"),
     ("update_title", "rust-fancyzones 更新"),
