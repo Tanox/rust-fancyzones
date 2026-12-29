@@ -2,6 +2,23 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.73] - 2026-12-29
+
+### 变更（切换更新校验并移除旧 WPF 编辑器；更新 README 面板截图）
+
+- **更新包校验切换到原生编辑器**：`src\update\archive.rs::validate_payload` 的 Windows 必需文件由 `PowerToys.FancyZonesEditor.exe` 改为 `FancyZonesEditor.exe`；`src\update\tests.rs` 的 `payload_requires_editor_to_protect_installed_runtime` 与 `src\update\drill_tests.rs` 同步断言新文件名。`src\update\drill_fixtures.rs` 的 `GOOD_ZIP` / `BAD_ZIP` 重新打包（三条目为 `FancyZonesTray.exe`、`FancyZonesCore.exe`、`FancyZonesEditor.exe`），`SUMS` 与 `GOOD_SIG_B64` 用本机加密保管的发布签名私钥重签（私钥临时导出到 `.tmp\signing\`，用后立即删除）。
+- **移除旧编辑器回退**：`src\fzcore\editor.rs` 删除 `LEGACY_EDITOR_EXE`，`editor_path()` 只返回程序目录下的 `FancyZonesEditor.exe`，`toggle()` 只识别并结束该进程的实例。
+- **清理构建脚本与运行目录**：`build.ps1` 移除 `-RuntimeSource` 参数、旧编辑器补齐段与旧 C++ 本体删除分支，改为白名单清理 `app\`（只保留三枚 exe 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，其余文件与子目录一律删除）；`app\` 从 647 个文件 / 215.5 MB 缩到 **5 个文件 / 1.5 MB**（旧 WPF 编辑器、.NET 11 运行时与语言资源目录全部清掉）。`scripts\package.ps1` 注释同步。
+- **文档与许可**：`THIRD-PARTY-NOTICES.md` 重写为只列静态链接的两个 crate，并加「历史版本说明」注记 v2.0.72 及更早归档曾附带 PowerToys WPF 编辑器；`README.md`、`AGENTS.md`、`docs\architecture.md`、`docs\roadmap.md`、`docs\release-process.md`、`docs\troubleshooting.md`、`.github\CONTRIBUTING.md`、Issue 模板与 `.github\workflows\build.yml` 注释同步移除旧编辑器描述与 `-RuntimeSource` 用法。
+- **README 面板截图更新**：`docs\settings-general.png` / `settings-layouts.png` / `settings-appearance.png` / `settings-advanced.png` 用隔离配置下的 v2.0.73 面板重拍（600×560，`PrintWindow`），常规页滚到底部展示新增的「启动」分组与「开机自启」复选框；README 截图说明改为 v2.0.73 实测。
+- **实测自启切换（v2.0.72 产物）**：隔离配置 + 真实启动文件夹（`SHGetFolderPathW(CSIDL_STARTUP)` → `E:\Users\Admin\Start Menu\Programs\Startup\FancyZones.lnk`）下实测面板「开机自启」勾选/取消并逐次点保存：初始勾选态与快捷方式一致、勾选创建/取消删除、再次勾选重建且目标为 `FancyZonesTray.exe`、提示文案正常，共 10/10 通过；测后已还原原始 `.lnk`（SHA256 `4864D3C8…`）并清理新增进程。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零警告；`cargo test --offline --locked` 109 passed（含重签后的演练四场景与更新载荷校验）。
+- `build.ps1 -NoZip -NoRestart` 组装 `app\`：1.5 MB / 5 个文件；三个 exe 的版本资源均为 `2.0.73.0`：`FancyZonesTray.exe` 615,424 字节、`FancyZonesCore.exe` 510,464 字节、`FancyZonesEditor.exe` 411,648 字节；`FancyZonesCore.exe --version` 与 `FancyZonesEditor.exe --version` 均为 2.0.73。
+- `scripts\smoke-p2.ps1` 8/8、`scripts\probe-t39.ps1` 13/13、`scripts\probe-t33.ps1` 13/13（v2.0.73 产物）；`src\` 190 个 `.rs` / 20,441 行，全部 ≤200 行。
+
 ## [2.0.72] - 2026-12-29
 
 ### 新增（T-40 设置面板「启动」分组开机自启开关）

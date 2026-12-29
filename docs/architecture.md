@@ -5,10 +5,10 @@
 PowerToys 的 FancyZones 分成三块：
 
 - **模块本体**：拖拽吸附、键盘吸附、注册热键、分区覆盖层（原 `PowerToys.FancyZones.exe` C++，本仓库已按 T-13 全面用 Rust 重写为 `FancyZonesCore.exe`）
-- **布局编辑器**：本仓库 Rust 原生 `FancyZonesEditor.exe`（v2.0.71 最小闭环，Win32 原生控件 + GDI 分区预览）；旧 `PowerToys.FancyZonesEditor.exe`（C# WPF，来自 PowerToys 源码构建，自带 .NET 运行时）仍在 `app\` 作回退，原生编辑器缺失时才拉起
+- **布局编辑器**：本仓库 Rust 原生 `FancyZonesEditor.exe`（v2.0.71 最小闭环，Win32 原生控件 + GDI 分区预览）；旧 `PowerToys.FancyZonesEditor.exe`（C# WPF）与 .NET 运行时自 v2.0.73 起已移除，不再随包分发
 - **外壳**：托盘图标、设置界面、模块开关（原在 `PowerToys.exe` / `Settings.exe`，本仓库用约 599 KB 单文件 Rust 托盘 + 设置面板实现）
 
-本仓库包含外壳、本体与原生编辑器的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有旧布局编辑器及其 .NET 运行时来自 microsoft/PowerToys 源码。
+本仓库包含外壳、本体与原生编辑器的全部 Rust 源码（零新增依赖，仅 `windows 0.62` + `serde_json`）；`app\` 里只有三枚本仓库编译的 exe 与许可文件，不含来自 microsoft/PowerToys 的二进制。
 
 ## 进程与文件
 
@@ -22,13 +22,12 @@ FancyZonesCore.exe            模块本体（本项目，Rust）
 ├─ 单实例互斥量、隐藏消息窗口、WinEvent 拖拽事件、低层键盘钩子
 ├─ 拖拽吸附、覆盖层、键盘吸附、编辑器/布局/切换热键、配置热加载
 ├─ 诊断：--version / --dump-zones / --zone-at x,y / --probe（自动化探针）
-└─ 拉起 → FancyZonesEditor.exe（优先，工作目录固定为程序目录；缺失回退 PowerToys.FancyZonesEditor.exe）
+└─ 拉起 → FancyZonesEditor.exe（工作目录固定为程序目录）
 
 FancyZonesEditor.exe          布局编辑器（本项目 Rust 原生：Win32 控件 + GDI 分区预览，--version / --probe）
-PowerToys.FancyZonesEditor.exe 旧布局编辑器（C# WPF，来自 PowerToys 源码，仅作回退）
 ```
 
-`FancyZonesEditor.exe` 的最小闭环：读取 `custom-layouts.json` 列出布局 → 分区预览（复用本体 `zones::zones_for` 与 `overlay_render::paint_zones`）→ 编辑名称/网格间距并走 `store::write_verified` 写盘、同步 `applied-layouts.json` → 本体 `watch` 热加载生效。旧 `PowerToys.FancyZonesEditor.exe` 是 WPF，按 self-contained 发布自带 .NET 11 运行时（T-3，v2.0.20），暂留 `app\`（`update::validate_payload` 仍要求它）。Rust 本体模块见 `src\bin\fancyzones_core.rs`（入口）与 `src\fzcore\`（`app` 生命周期、`settings`、`monitor`、`applied`/`zones`、`overlay`、`drag`、`window`、`keyboard`、`editor`、`watch`、`diag`）。
+`FancyZonesEditor.exe` 的最小闭环：读取 `custom-layouts.json` 列出布局 → 分区预览（复用本体 `zones::zones_for` 与 `overlay_render::paint_zones`）→ 编辑名称/网格间距并走 `store::write_verified` 写盘、同步 `applied-layouts.json` → 本体 `watch` 热加载生效。旧 C# WPF 编辑器与 .NET 11 运行时已于 v2.0.73 移除（`update::validate_payload` 改为要求 `FancyZonesEditor.exe`，`build.ps1` 清理 `app\` 中除三枚 exe 与许可文件外的残留）。Rust 本体模块见 `src\bin\fancyzones_core.rs`（入口）与 `src\fzcore\`（`app` 生命周期、`settings`、`monitor`、`applied`/`zones`、`overlay`、`drag`、`window`、`keyboard`、`editor`、`watch`、`diag`）。
 
 ## 设置热加载链路
 

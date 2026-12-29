@@ -4,7 +4,7 @@
 
 ## 本项目是什么
 
-PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + FancyZones 本体均用 Rust + 原生 Win32 写成，不依赖 .NET。只有布局编辑器（`PowerToys.FancyZonesEditor.exe`，C# WPF self-contained）仍从 PowerToys 源码树构建。更多背景见 [`README.md`](../README.md) 与 [`docs/architecture.md`](../docs/architecture.md)。
+PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + FancyZones 本体 + 原生布局编辑器全部用 Rust + 原生 Win32 写成，不依赖 .NET。更多背景见 [`README.md`](../README.md) 与 [`docs/architecture.md`](../docs/architecture.md)。
 
 ## 基本规则
 
@@ -26,7 +26,6 @@ cargo check --offline            # 静态检查
 cargo build --release --offline  # 产物 target\release\fancyzones-tray.exe
 
 .\build.ps1 -NoZip -NoRestart    # 组装 app\（推荐构建入口）
-.\build.ps1 -RuntimeSource <已有独立版目录>  # 顺便补齐运行时文件
 ```
 
 冒烟 CLI：

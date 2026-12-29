@@ -7,8 +7,8 @@ name: CI
 #      （Windows 为含托盘+本体+原生布局编辑器的 CI 归档，Linux 为共享 CLI 归档；完整独立版 -standalone.zip 由本机 build.ps1 产出）
 #   4. release：仅在推送 v* tag 时汇总产物 + SHA256SUMS.txt 发布 GitHub Release（不被 macOS runner 阻塞）
 # 所有第三方 Actions 固定到 commit SHA（Dependabot 周更）。
-# Windows CI 归档含 Rust 托盘、本体与原生布局编辑器三枚二进制；
-# 旧 WPF 编辑器的 .NET 自包含运行时仍由本机 build.ps1 组装进 app\（update::validate_payload 暂仍要求），不随 CI 归档发布。
+# Windows CI 归档含 Rust 托盘、本体与原生布局编辑器三枚二进制与许可文件；
+# 旧 WPF 编辑器及其 .NET 运行时已于 v2.0.73 移除，不再组装进 app\ 或随 CI 归档发布。
 
 on:
   push:

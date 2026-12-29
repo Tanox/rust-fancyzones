@@ -21,7 +21,7 @@ cargo test --offline --locked
 .\scripts\probe-t39.ps1
 ```
 
-- `build.ps1` 负责组装 `app\`（含 Rust 原生编辑器 `FancyZonesEditor.exe`、`FancyZonesCore.exe`、仍暂留的旧自包含 WPF 布局编辑器运行时、`LICENSE`、`THIRD-PARTY-NOTICES.md`）；需要 zip 时去掉 `-NoZip`。
+- `build.ps1` 负责组装 `app\`（仅含三枚 Rust 产物 `FancyZonesTray.exe`、`FancyZonesCore.exe`、`FancyZonesEditor.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`。
 - 源码单文件不得超过 200 行；`src\` 下不得散落临时文件，临时产物统一放 `.tmp\` 并在发布前清理（私钥不落 `.tmp\`，改存 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，见第 3 节）。
 
 ## 3. 发布前置：配置签名 Secret
@@ -53,9 +53,9 @@ git push origin vX.Y.Z
 
 ## 5. 本机补传 Windows 完整独立版并重签
 
-CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；带旧自包含 WPF 布局编辑器运行时的 `app\` 完整版由本机组装后补传：
+CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；完整独立版 `app\` 由本机组装后补传（v2.0.73 起两者内容一致，只差归档命名）：
 
-1. 在干净提交上构建：`.\build.ps1`，产出 `dist\FancyZonesTray-vX.Y.Z-windows-x64-standalone.zip`（目录含 647 个文件、约 215.4 MB，脚本产物在 `dist\`）。
+1. 在干净提交上构建：`.\build.ps1`，产出 `dist\FancyZonesTray-vX.Y.Z-windows-x64-standalone.zip`（目录含 5 个文件、约 1.5 MB，脚本产物在 `dist\`）。
 2. 上传 standalone 到对应 Release（可用 GitHub web 或 REST API：`POST https://uploads.github.com/repos/Tanox/rust-fancyzones/releases/<id>/assets?name=<文件名>`；同名替换需先 `DELETE /releases/assets/<id>`）。
 3. 重算并重签校验清单（需要 `GITHUB_TOKEN` 环境变量、`openssl` 与私钥 `-SigningKey` 或 `UPDATE_SIGNING_KEY` 环境变量）：
 

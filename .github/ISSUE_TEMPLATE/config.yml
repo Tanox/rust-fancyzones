@@ -3,6 +3,3 @@ contact_links:
   - name: 提问 / 使用帮助
     url: https://github.com/Tanox/rust-fancyzones/issues/new
     about: 使用中遇到问题？先看 SUPPORT.md，再提一个「Bug 报告」或普通 Issue。
-  - name: 上游 PowerToys（仅布局编辑器）
-    url: https://github.com/microsoft/PowerToys
-    about: 布局编辑器 PowerToys.FancyZonesEditor.exe 及其 .NET 运行时的问题请报告给微软 PowerToys 仓库；本仓库的吸附、热键、托盘与面板问题请直接在这里提。

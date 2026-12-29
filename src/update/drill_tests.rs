@@ -64,7 +64,7 @@ fn prepare_verifies_signature_before_checksum() {
     let extracted = ok.unwrap_or_else(|e| panic!("ok 场景失败：{e}"));
     assert!(extracted.join("FancyZonesTray.exe").is_file());
     assert!(extracted.join("FancyZonesCore.exe").is_file());
-    assert!(extracted.join("PowerToys.FancyZonesEditor.exe").is_file());
+    assert!(extracted.join("FancyZonesEditor.exe").is_file());
 
     let (err, _work) = run(&mirror, "tampered_sig", true);
     let e = err.unwrap_err();

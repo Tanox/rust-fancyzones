@@ -1,5 +1,5 @@
-//! 编辑器拉起：按本体格式写 `editor-parameters.json`，以程序目录为工作目录优先启动
-//! Rust 原生编辑器 `FancyZonesEditor.exe`，缺失时回退旧的 `PowerToys.FancyZonesEditor.exe`；
+//! 编辑器拉起：按本体格式写 `editor-parameters.json`，以程序目录为工作目录启动
+//! Rust 原生编辑器 `FancyZonesEditor.exe`；
 //! 编辑器已运行时再次按热键会关闭它（对齐本体切换语义）。
 
 use std::fs;
@@ -15,16 +15,10 @@ use super::rect::RectExt;
 use super::state;
 
 const EDITOR_EXE: &str = "FancyZonesEditor";
-const LEGACY_EDITOR_EXE: &str = "PowerToys.FancyZonesEditor";
 
-/// 优先返回程序目录下的 Rust 原生编辑器，缺失时回退旧 WPF 编辑器路径（调用方自行判断存在性）。
+/// 返回程序目录下的 Rust 原生编辑器路径（调用方自行判断存在性）。
 pub fn editor_path() -> String {
-    let dir = platform::exe_dir();
-    let native = format!("{dir}\\{EDITOR_EXE}.exe");
-    if Path::new(&native).is_file() {
-        return native;
-    }
-    format!("{dir}\\{LEGACY_EDITOR_EXE}.exe")
+    format!("{}\\{EDITOR_EXE}.exe", platform::exe_dir())
 }
 
 fn monitor_json(m: &monitor::MonitorGeom, serial: &str, selected: bool) -> Value {
@@ -87,13 +81,11 @@ pub fn save_parameters() -> Result<(), String> {
     Ok(())
 }
 
-/// 切换编辑器：已在运行（新编辑器或旧 WPF 编辑器）则结束它，否则写参数并拉起。
+/// 切换编辑器：已在运行则结束它，否则写参数并拉起。
 pub fn toggle() {
-    for name in [EDITOR_EXE, LEGACY_EDITOR_EXE] {
-        if !platform::pids_by_name(name).is_empty() {
-            platform::kill_in_dir(name, Path::new(&platform::exe_dir()));
-            return;
-        }
+    if !platform::pids_by_name(EDITOR_EXE).is_empty() {
+        platform::kill_in_dir(EDITOR_EXE, Path::new(&platform::exe_dir()));
+        return;
     }
     if let Err(err) = save_parameters() {
         eprintln!("{err}");

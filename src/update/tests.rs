@@ -72,10 +72,10 @@ fn payload_requires_editor_to_protect_installed_runtime() {
     for name in ["FancyZonesTray.exe", "FancyZonesCore.exe"] {
         std::fs::write(dir.join(name), b"stub").unwrap();
     }
-    // 仅含两枚 exe 的 CI 归档不得通过校验，否则会整体替换掉本机编辑器与运行时
+    // 仅含托盘与本体的归档不得通过校验，否则会整体替换掉本机编辑器
     let err = super::archive::validate_payload(&dir).unwrap_err();
-    assert!(err.contains("PowerToys.FancyZonesEditor.exe"), "{err}");
-    std::fs::write(dir.join("PowerToys.FancyZonesEditor.exe"), b"stub").unwrap();
+    assert!(err.contains("FancyZonesEditor.exe"), "{err}");
+    std::fs::write(dir.join("FancyZonesEditor.exe"), b"stub").unwrap();
     assert!(super::archive::validate_payload(&dir).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }

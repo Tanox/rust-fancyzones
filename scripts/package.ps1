@@ -1,7 +1,7 @@
-﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器，不含旧 WPF 编辑器 .NET 运行时）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
+﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
 # 归档内容：FancyZonesTray.exe + FancyZonesCore.exe + FancyZonesEditor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
-# 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，避免被默认更新源选中后删掉本机旧编辑器运行时。
+# 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，与更新源下载的完整独立版资产区分。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
     [string]$Version = ''

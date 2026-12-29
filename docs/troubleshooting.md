@@ -18,9 +18,9 @@
 
 ## 布局编辑器
 
-- **打不开编辑器或仍弹出旧版界面**：本体优先拉起 `app\FancyZonesEditor.exe`（Rust 原生，v2.0.71 最小闭环），缺失时才回退 `PowerToys.FancyZonesEditor.exe`；确认两个进程名之一在任务管理器出现，重复打开会被单实例互斥量 `Local\FancyZonesEditor_InstanceMutex` 抑制。保存布局名称/间距后由本体热加载生效，无需重启。
+- **打不开编辑器或仍弹出旧版界面**：本体只拉起 `app\FancyZonesEditor.exe`（Rust 原生，v2.0.71 最小闭环），确认该进程名在任务管理器出现，重复打开会被单实例互斥量 `Local\FancyZonesEditor_InstanceMutex` 抑制。保存布局名称/间距后由本体热加载生效，无需重启。
 - **原生编辑器 `--probe` 写了配置**：`FancyZonesEditor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
-- **原生编辑器能力边界**：目前仅支持列出已有自定义布局、查看分区预览、改名与改网格间距；新增/删除布局、内置模板、画布布局编辑与快速切换热键录制尚未提供，需要这些操作时仍可用旧 WPF 编辑器（或后续版本）。
+- **原生编辑器能力边界**：目前仅支持列出已有自定义布局、查看分区预览、改名与改网格间距；新增/删除布局、内置模板、画布布局编辑与快速切换热键录制尚未提供（旧 WPF 编辑器已随 v2.0.73 移除，需要这些操作时暂需手工编辑 `custom-layouts.json` 或等后续版本）。
 
 ## 热键与吸附
 

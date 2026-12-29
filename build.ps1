@@ -1,7 +1,6 @@
 ﻿# 编译 FancyZones 托盘外壳（Rust），并组装运行目录 app\
-# 用法：.\build.ps1 [-RuntimeSource <已有的独立版目录>] [-NoZip] [-NoRestart] [-CleanTmp]
+# 用法：.\build.ps1 [-NoZip] [-NoRestart] [-CleanTmp]
 param(
-    [string]$RuntimeSource = '',
     [switch]$NoZip,
     [switch]$NoRestart,
     [switch]$CleanTmp
@@ -78,50 +77,11 @@ Copy-Item -LiteralPath $bin -Destination $appExe -Force
 Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'FancyZonesCore.exe') -Force
 # Rust 原生布局编辑器：cargo 产物 fancyzones-editor.exe → 发行名 FancyZonesEditor.exe
 Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'FancyZonesEditor.exe') -Force
-# 旧 C++ 本体已被 Rust 本体替代，不再随包分发
-$legacyCore = Join-Path $app 'PowerToys.FancyZones.exe'
-if (Test-Path -LiteralPath $legacyCore) { Remove-Item -LiteralPath $legacyCore -Force }
-
-# 旧 WPF 编辑器与 .NET 运行时暂留 app\（更新校验仍要求 PowerToys.FancyZonesEditor.exe），缺失时从已有独立版目录补
-$required = @('PowerToys.FancyZonesEditor.exe')
-$missing = $required | Where-Object { -not (Test-Path (Join-Path $app $_)) }
-
-if ($missing) {
-    # 复制源必须是明确给出、真实存在、且不是盘符根/上级目录的绝对路径
-    $src = $null
-    if ($RuntimeSource.Trim().Length -gt 0) {
-        $candidate = [System.IO.Path]::GetFullPath($RuntimeSource.Trim())
-        if (-not [System.IO.Path]::IsPathRooted($candidate)) { throw "RuntimeSource 必须是绝对路径" }
-        if (Test-Path -LiteralPath $candidate -PathType Container) { $src = (Resolve-Path -LiteralPath $candidate).Path }
-        else { throw "RuntimeSource 不存在或不是目录：$candidate" }
-        if ($src -eq [System.IO.Path]::GetPathRoot($src)) { throw "拒绝以盘符根目录作为复制源：$src" }
-        if (-not (Test-Path -LiteralPath (Join-Path $src 'PowerToys.FancyZonesEditor.exe'))) {
-            throw "RuntimeSource 里没有 PowerToys.FancyZonesEditor.exe，看起来不是独立版目录：$src"
-        }
-    }
-
-    if ($src) {
-        Write-Host "[3/4] 从 $src 补齐运行时文件"
-        Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {
-            $relative = $_.FullName.Substring($src.Length).TrimStart('\')
-            if ([string]::IsNullOrWhiteSpace($relative)) { return }
-            # 外壳、Rust 本体与原生编辑器不许被源目录覆盖；旧 C++ 本体也不再复制
-            if ($relative -ieq 'FancyZonesTray.exe' -or $relative -ieq 'FancyZonesCore.exe' -or $relative -ieq 'FancyZonesEditor.exe' -or $relative -ieq 'PowerToys.FancyZones.exe') { return }
-            $target = Join-Path $app $relative
-            $targetFull = [System.IO.Path]::GetFullPath($target)
-            if (-not $targetFull.StartsWith([System.IO.Path]::GetFullPath($app), [StringComparison]::OrdinalIgnoreCase)) {
-                throw "目标路径越界：$targetFull"
-            }
-            New-Item -ItemType Directory -Force -Path (Split-Path $targetFull) | Out-Null
-            Copy-Item -LiteralPath $_.FullName -Destination $targetFull -Force
-        }
-    }
-    else {
-        Write-Warning ("缺少 {0}；用 -RuntimeSource 指定已有独立版目录，或先把编辑器放进来" -f ($missing -join ', '))
-    }
-}
-else {
-    Write-Host '[3/4] 运行时文件已就绪'
+# 旧 WPF 编辑器与 .NET 运行时已退役：清掉 app\ 里不在白名单内的残留文件与子目录
+Write-Host '[3/4] 清理旧运行时残留'
+$keep = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
+Get-ChildItem -LiteralPath $app -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
+    Remove-Item -LiteralPath $_.FullName -Recurse -Force
 }
 
 Write-Host '[4/4] 清理与统计'

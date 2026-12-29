@@ -102,13 +102,13 @@ pub(super) fn validate_extracted(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// 校验解压产物是否包含运行所需文件（Windows 必须含编辑器，防止整体替换时删掉编辑器运行时）。
+/// 校验解压产物是否包含运行所需文件（Windows 必须含托盘、本体与原生编辑器）。
 pub(super) fn validate_payload(extracted: &Path) -> Result<(), String> {
     #[cfg(windows)]
     let required = [
         "FancyZonesTray.exe",
         "FancyZonesCore.exe",
-        "PowerToys.FancyZonesEditor.exe",
+        "FancyZonesEditor.exe",
     ];
     #[cfg(not(windows))]
     let required = ["fancyzones-tray"];
