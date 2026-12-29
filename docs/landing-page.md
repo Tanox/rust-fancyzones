@@ -77,6 +77,7 @@ Vercel 项目 → **Settings → Domains** 添加域名并按页面提示到 DNS
 - `vercel.json` 的 CSP 为 `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'`：**不能在 `index.html` 写内联 `<script>` 或 `style="..."` 属性**，新增脚本请放到 `landing\` 下的外部文件；CSS 内联 SVG 的 `data:` 图片已放行。
 - `.vercelignore` 是白名单（`/*` 后只放行 `/index.html` 与 `/landing/`）：新增静态资源必须放进 `landing\`，否则部署后会 404。
 - 页面 404：确认 Root Directory 是仓库根目录、Output Directory 留空。
+- 构建日志报 `[BUILD_FAILED] ... cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu` 与 `could not find Cargo.toml in /vercel/build`：说明 Vercel 项目被识别成 **Rust** 框架预设（仓库根有 `Cargo.toml`，自动探测容易选错），而 `.vercelignore` 白名单只上传了 `index.html` 与 `landing\`，构建容器里自然没有 `Cargo.toml`。修复：Vercel 项目 → **Settings → Build and Deployment → Framework Preset** 改为 `Other`，确认 Build Command / Output Directory / Install Command 均留空并 Save，再到 **Deployments** 对最新部署点 **Redeploy**。该设置属于 Vercel 项目配置，不能通过 `vercel.json` 覆盖（schema 不含 `framework` / `buildCommand` 顶层字段，写了会被拒绝）。
 - 样式 / 脚本 404：确认资源用相对路径 `landing/...` 引用，且文件位于 `landing\` 内。
 - 语言不切换或控制台报 CSP 错误：检查是否误加了内联脚本 / 内联样式。
 - 部署后仍是旧样式：`/landing/*` 有 1 天缓存，可强刷或重新部署；`index.html` 本身不缓存。

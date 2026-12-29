@@ -2,6 +2,13 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.86] - 2026-12-29
+
+### 文档
+
+- **Vercel 部署排查条目**：`docs\landing-page.md`「约束与排查」补充构建日志出现 `cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu` / `could not find Cargo.toml in /vercel/build` 的原因与处置——仓库根有 `Cargo.toml` 时 Vercel 项目可能被识别为 Rust 框架预设，而 `.vercelignore` 白名单只上传 `index.html` 与 `landing\`，构建容器内没有 `Cargo.toml`；需在 Vercel 控制台把 Framework Preset 改为 `Other`、Build/Output/Install Command 留空后 Redeploy（`vercel.json` schema 不含 `framework`/`buildCommand` 顶层字段，无法在仓库侧覆盖）。
+- 版本升至 2.0.86（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`），仅文档与版本号改动。
+
 ## [2.0.85] - 2026-12-29
 
 ### 修复
