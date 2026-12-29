@@ -14,3 +14,6 @@ dist/
 *.user
 .vs/
 *.suo
+
+# Vercel CLI 本地关联与构建缓存（落地页静态部署不需要提交）
+.vercel/

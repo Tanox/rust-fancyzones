@@ -171,7 +171,11 @@ src\                      托盘 + 设置面板 + 本体 + 原生布局编辑器
   layout_assignments\     macOS 布局绑定存储（macos-layouts.json，复用 store 的校验写入与 .bak）
   cross_platform.rs       非 Windows 入口（macOS 启动原生面板，Linux 共享 CLI + 占位提示）
   w32.rs / w32_types.rs   控件常量与结构体的收口层
-docs\                     架构、设置项对照、路线图、签名密钥轮换、故障排查、发布流程、任务与接力状态、截图
+docs\                     架构、设置项对照、路线图、签名密钥轮换、故障排查、发布流程、落地页部署、任务与接力状态、截图
+index.html                应用落地页入口（仓库根目录，Vercel 部署的纯静态单页，默认内嵌简体中文）
+landing\                  落地页资源：5 个 CSS（base/hero/showcase/sections/responsive）、i18n.js（语言切换与截图标签页）、i18n\ 四语言字典（各 124 键）、assets\ 图标/头图/四张面板截图
+vercel.json               Vercel 静态部署配置：cleanUrls、安全响应头（含 CSP）与 /landing/* 缓存
+.vercelignore             Vercel 上传白名单：只发布 index.html 与 landing\，Rust 源码/文档/产物不进入部署
 assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
 build.rs                  构建脚本：把图标、版本信息与清单资源链进 Windows exe（资源装配见 build\icon_obj.rs，版本资源 build\version_info.rs，COFF 写出 build\coff.rs）
 dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内顶层为同名目录、内含 5 个文件，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
@@ -268,6 +272,10 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 ![设置面板：高级](docs/settings-advanced.png)
 
+## 落地页（Vercel）
+
+仓库根目录的 `index.html` 与 `landing\` 是应用落地页：纯静态 HTML/CSS/JS、无构建步骤，四语言（简体中文默认内嵌，繁体中文 / 英文 / 日文可切换，`?lang=zh-TW|en|ja` 可直接指定）。已附带 `vercel.json`（`cleanUrls`、安全响应头含 CSP、`/landing/*` 缓存）与 `.vercelignore`（只上传 `index.html` 与 `landing\`）。部署时在 Vercel 导入本仓库：Root Directory 保持仓库根目录，Framework Preset 选 `Other`，Build / Output / Install Command 全部留空，无需环境变量，点击 Deploy 即可。完整步骤、CLI 用法、自定义域名、内容维护与排查见 `docs\landing-page.md`。
+
 ## 文档
 
 | 文件 | 内容 |
@@ -281,6 +289,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 | `docs\SIGNING-KEY-ROTATION.md` | 更新签名密钥的生成、Secret 配置、轮换步骤与泄露应急 |
 | `docs\troubleshooting.md` | 常见故障排查：托盘/配置/热键/吸附/更新/CLI/构建与平台限制 |
 | `docs\release-process.md` | 发布流程：版本同步、本地门禁、Secret、打标签、CI 签名与 standalone 补传重签 |
+| `docs\landing-page.md` | 落地页结构、四语言维护与 Vercel 部署步骤 |
 | `AGENTS.md` | 给 AI 代理的约定、验收命令与踩坑清单 |
 | `.github\` | 贡献指南、行为准则、安全策略、Issue/PR 模板 |
 

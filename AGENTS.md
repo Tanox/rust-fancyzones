@@ -29,6 +29,8 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 | `app\` | **构建产物**，不要手工改里面的文件，会被 `build.ps1` 覆盖 |
 | `dist\` | 发版 zip |
 | `docs\` | 架构、设置项对照、路线图、截图 |
+| `index.html` + `landing\` | 应用落地页，纯静态 HTML/CSS/JS、无构建步骤：`landing\i18n\{zh-cn,zh-tw,en,ja}.js` 四语言字典（各 124 键，键集必须一致）、`landing\i18n.js`（语言切换与截图标签页）、`landing\assets\` 为 `assets\app.ico` 与 `docs\*.png` 的副本；`index.html` 默认内嵌简体中文文案 |
+| `vercel.json` + `.vercelignore` | Vercel 静态部署配置（`cleanUrls`、CSP 等安全头、`/landing/*` 缓存）与上传白名单（只含 `index.html` 与 `landing\`）；部署步骤见 `docs\landing-page.md` |
 
 ## 硬约束
 
@@ -51,6 +53,7 @@ FancyZones 本体已由 Rust 重写（`src\bin\fancyzones_core.rs` + `src\fzcore
 10. **许可文件必须进产物**：MIT 要求版权与许可声明随副本附带。`build.ps1` 打包前会把 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 拷进 `app\`；加新 crate 时必须同步补进 `THIRD-PARTY-NOTICES.md`。
 11. **`windows` 0.62 的函数散落在不同模块**，找错命名空间会白折腾：`InvalidateRect`/`RedrawWindow` 在 `Graphics::Gdi`；`SetScrollInfo`/`NMHDR` 在 `UI::Controls`；`SetFocus` 在 `UI::Input::KeyboardAndMouse`；`ScrollWindowEx`/`PostMessageW` 在 `WindowsAndMessaging`；`GetParent` 返回 `Result<HWND>` 要 `.unwrap_or_default()`；`SB_LINEUP.0` 是 `i32`。查签名直接 Grep `C:\Users\<user>\.cargo\registry\src\*\windows-0.62.*\src\Windows\Win32\**\mod.rs`。
 12. **测试不要写真实配置**：设 `$env:FANCYZONES_CONFIG_DIR` 指向 `.tmp\config-test\` 的副本，测完清理；动开机自启前先备份 `FancyZones.lnk`，测完还原并把旧目录的托盘重新拉起（同机只能有一个托盘，互斥量 `Local\FancyZonesTray_SingleInstance`）。
+13. **落地页是纯静态文件，不引入构建步骤**：改文案同步 `landing\i18n\` 四语言字典（键集一致）与 `index.html` 默认简中文本；`vercel.json` 的 CSP 禁止内联脚本与内联样式，脚本只能放外部文件；`.vercelignore` 为白名单（仅 `index.html` 与 `landing\`），新增静态资源必须放进 `landing\`。
 
 临时文件（脚本中间产物、日志、测试输出、取证文件）**只放 `.tmp/`**，用完即删，不要写到仓库根目录；完整规范见 `docs/temp-files.md`（统一入口、自动创建、`build.ps1 -CleanTmp` 清理、测试副本放 `.tmp\config-test\`）。需要长期留存的证据并入 `docs/` 或测试断言。
 

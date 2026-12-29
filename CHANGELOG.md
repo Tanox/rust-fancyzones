@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.77] - 2026-12-29
+
+### 新增（应用落地页，纯静态部署 Vercel）
+
+- **纯静态四语言落地页**：仓库根目录新增 `index.html`（内嵌简体中文默认文案，无 JS 也可完整阅读），样式与脚本放在 `landing\`：5 个样式表（`base.css` 设计令牌/页头/按钮/卡片、`hero.css` 首屏与分区示意图、`showcase.css` 设置面板截图标签页与原生编辑器示意、`sections.css` 功能/步骤/平台/下载/页脚、`responsive.css` 1040/880/720/560 断点与 `prefers-reduced-motion`）。`landing\i18n.js` 负责语言切换（优先级 `?lang=` → `localStorage['fz-landing-lang']` → `navigator.language` → 默认 `zh-CN`；支持 `zh-CN` / `zh-TW` / `en` / `ja`，同步 `<html lang>`、`document.title`、description 与 og meta）和设置截图标签页（`role=tablist/tab/tabpanel`、左右方向键/Home/End、`aria-selected` + `tabindex` + `hidden` 同步）。`landing\i18n\{zh-cn,zh-tw,en,ja}.js` 各 124 键（4 个 meta 键 + 120 个 `data-i18n` / `data-i18n-attr` 键），`landing\assets\` 复制 `assets\app.ico`、`docs\banner.png` 与四张 `docs\settings-*.png`。
+- **Vercel 配置**：根目录 `vercel.json`（`cleanUrls`、`trailingSlash: false`、全站安全响应头 `X-Content-Type-Options` / `Referrer-Policy` / `X-Frame-Options` / `Permissions-Policy` / CSP `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'`，`/landing/*` 缓存 `public, max-age=86400, stale-while-revalidate=604800`）与 `.vercelignore`（白名单只上传 `index.html` 与 `landing/**`，Rust 源码、文档与产物不进入部署）；`.gitignore` 补 `.vercel/`。
+- **文档**：新增 `docs\landing-page.md`（文件组成、本地预览、Vercel Git 集成与 CLI 部署、自定义域名、内容维护、CSP 与排查）；README 补「落地页（Vercel）」小节、目录树与文档表；AGENTS 补目录约定与硬约束第 13 条。
+
+### 验证
+
+- 字典键集校验：四语言各 124 键，缺失 / 多余均为 0；`index.html` 引用的 120 个 `data-i18n` / `data-i18n-attr` 键全部命中字典且无未使用键；`landing\i18n.js` 通过 `node --check`；`vercel.json` 通过 `JSON.parse`；HTML 无内联 `style` 与内联 `<script>`，id 唯一、`aria-controls` / `aria-labelledby` 目标齐全、关键标签配对。
+- 本地静态服务器 + 内置浏览器实测：默认简中正常渲染、无控制台报错；切换 English / 日本語 后标题、正文、`aria-label` 与 `<html lang>` 同步；`?lang=ja` 生效；点击与 `ArrowRight` 切换截图标签页时 `aria-selected`、`hidden`、`.is-active` 面板与焦点同步正确。
+- 无头 Chrome 检查 1280 宽四语言首屏与简中整页：页头导航在 1280 / 1152 / 1041 宽均单行（收紧页头间距并缩短日文导航词条），1040px 及以下隐藏导航；1041 / 720 / 420 宽四语言无横向滚动溢出；`text-wrap: balance` 改善长标题换行；日文导航原词条过长导致竖排换行的问题已修正。
+- 本轮未改 Rust 源码，未重跑 `cargo fmt` / `clippy` / `test` / `build.ps1`（仅版本三处、文档、静态页与 `.gitignore` 变更）。
+
 ## [2.0.76] - 2026-12-29
 
 ### 修复（Windows 归档顶层目录在 PowerShell 7 下丢失；CI Check 缺 llvm-tools）

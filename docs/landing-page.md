@@ -1,0 +1,82 @@
+# 落地页与 Vercel 部署
+
+应用落地页部署在 Vercel：纯静态 HTML/CSS/JS，没有构建步骤、不跑 npm / cargo、不需要任何环境变量。默认显示简体中文，支持简中 / 繁中 / 英文 / 日文四种语言。
+
+## 文件组成
+
+| 路径 | 说明 |
+|---|---|
+| `index.html` | 入口页（仓库根目录）。内嵌简体中文文案，无 JS 时也能完整阅读；`data-i18n` / `data-i18n-attr` 标记可替换文本与属性 |
+| `landing\base.css` | 设计令牌、重置、页头、按钮、章节标题、卡片 |
+| `landing\hero.css` | 首屏排版、统计栏与桌面分区示意图 |
+| `landing\showcase.css` | 设置面板截图标签页与原生编辑器示意 |
+| `landing\sections.css` | 功能、三步上手、平台支持、下载 CTA、页脚 |
+| `landing\responsive.css` | 1040 / 880 / 720 / 560 断点与 `prefers-reduced-motion` |
+| `landing\i18n.js` | 语言切换（探测、应用字典、持久化）与截图标签页（点击 / 方向键 / `aria-selected` / `hidden`） |
+| `landing\i18n\zh-cn.js` 等 4 个 | 四语言字典：`window.FZ_I18N['zh-CN' \| 'zh-TW' \| 'en' \| 'ja']`，各 124 键，键集必须完全一致 |
+| `landing\assets\` | 站点资源：`app.ico`（来自 `assets\app.ico`）、`banner.png` 与四张 `settings-*.png`（来自 `docs\`） |
+| `vercel.json` | `cleanUrls`、`trailingSlash: false`、全站安全响应头（含 CSP）、`/landing/*` 长缓存 |
+| `.vercelignore` | 白名单：只上传 `index.html` 与 `landing\**`，Rust 源码、文档与构建产物不进入部署 |
+
+## 本地预览
+
+任选一种把仓库根目录当作站点根：
+
+```powershell
+# 直接双击打开 index.html 也可以（资源均为相对路径）
+# 或者起一个本地静态服务器，例如 Python 3：
+python -m http.server 8000
+# 然后访问 http://localhost:8000/ ，?lang=en / ?lang=zh-TW / ?lang=ja 可直接预览对应语言
+```
+
+修改样式或脚本后请强刷页面（`Ctrl+F5`），`landing\*.css` 与 `landing\i18n\*` 在 Vercel 上带 1 天缓存。
+
+## 部署到 Vercel（Git 集成）
+
+1. 把仓库推送到 GitHub（`origin/main`）。不需要额外分支或流水线，本仓库的 GitHub Actions 只负责桌面应用构建发布。
+2. 登录 [vercel.com](https://vercel.com) → **Add New… → Project** → **Import Git Repository**，选择 `Tanox/rust-fancyzones`。
+3. 导入页按下面填写（关键项不要改错）：
+
+   | 配置项 | 取值 | 说明 |
+   |---|---|---|
+   | Root Directory | 仓库根目录（留空 / `./`） | `index.html`、`vercel.json`、`.vercelignore` 都在根目录 |
+   | Framework Preset | `Other` | 纯静态站点，不启用框架预设 |
+   | Build Command | 留空 | 无构建步骤 |
+   | Output Directory | 留空 | 直接发布上传的静态文件 |
+   | Install Command | 留空 | 不执行 npm install |
+   | Environment Variables | 不配置 | 站点没有后端与环境变量依赖 |
+
+4. 点击 **Deploy**，等待数秒即可得到 `https://<项目名>.vercel.app/`。
+5. 之后推送 `main` 默认触发 Production 部署，其他分支 / PR 生成 Preview 链接；不需要在本仓库配置 Vercel 的 GitHub Actions 工作流。
+
+## 可选：Vercel CLI 部署
+
+```powershell
+npm i -g vercel
+cd E:\Github\rust-fancyzones
+vercel            # 首次会引导登录并关联项目（生成 .vercel/，已 gitignore）
+vercel --prod     # 发布到生产地址
+```
+
+CLI 会读取根目录的 `vercel.json` 与 `.vercelignore`，上传内容与 Git 集成方式一致。
+
+## 自定义域名
+
+Vercel 项目 → **Settings → Domains** 添加域名并按页面提示到 DNS 服务商配置记录（HTTPS 证书自动签发）。`vercel.json` 只使用相对路径资源，换域名不需要改代码。
+
+## 内容维护
+
+- **改文案**：同步修改 `landing\i18n\` 四个字典中同一个键，并更新 `index.html` 中对应的默认简体中文（无 JS 回退与未切换前首屏）。四个字典键集必须完全一致；新增键时在 `index.html` 用 `data-i18n="键名"`（替换文本）或 `data-i18n-attr="属性:键名"`（多个用 `;` 分隔）引用。`meta.title` / `meta.description` / `meta.ogTitle` / `meta.ogDescription` 由 `landing\i18n.js` 直接写入文档标题与 meta，不在 HTML 上挂 `data-i18n`。
+- **换截图**：替换 `landing\assets\settings-*.png`（默认面板 646×693，与 `docs\` 同名图一致）或 `banner.png`；四张面板截图更新后记得到 `docs\` 同步源图与 `docs\STATE.md` 的截图基线。
+- **换图标**：`assets\app.ico` 更新后复制到 `landing\assets\app.ico`。
+- **改样式**：按职责放入对应 CSS，改完在 1280 / 1152 / 1041 / 720 / 560 / 420 宽度与四语言下检查无横向溢出、页头导航不换行（1040px 及以下隐藏导航）。
+- **语言优先级**：`?lang=` 查询参数 → `localStorage['fz-landing-lang']` → `navigator.language` → 默认 `zh-CN`；URL 参数只覆盖当前访问、不写回存储，下拉选择会持久化。
+
+## 约束与排查
+
+- `vercel.json` 的 CSP 为 `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'`：**不能在 `index.html` 写内联 `<script>` 或 `style="..."` 属性**，新增脚本请放到 `landing\` 下的外部文件；CSS 内联 SVG 的 `data:` 图片已放行。
+- `.vercelignore` 是白名单（`/*` 后只放行 `/index.html` 与 `/landing/`）：新增静态资源必须放进 `landing\`，否则部署后会 404。
+- 页面 404：确认 Root Directory 是仓库根目录、Output Directory 留空。
+- 样式 / 脚本 404：确认资源用相对路径 `landing/...` 引用，且文件位于 `landing\` 内。
+- 语言不切换或控制台报 CSP 错误：检查是否误加了内联脚本 / 内联样式。
+- 部署后仍是旧样式：`/landing/*` 有 1 天缓存，可强刷或重新部署；`index.html` 本身不缓存。
