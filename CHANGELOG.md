@@ -11,6 +11,7 @@
 - **`parse_url` 不支持无端口 IPv6 字面量**：新增 `split_host_port`，支持 `https://[::1]/x` 与 `https://[::1]:8443/x`（`WinHttpConnect` 只接受裸地址，故返回去掉方括号的主机名），并补 `ftp://`、`https:///x`、`https://[::1/x` 的拒绝用例。
 - **`signature.rs` 在 debug 下空转的断言**：`production_build_never_disables_verification` 在非 release 分支改为校验 `verification_disabled()` 与环境变量口径一致。
 - **CI `Upload artifact` 找不到产物**：Windows 作业的上传路径漏了 `-standalone` 后缀，而打包步骤已改为产 `...-standalone.zip`，导致 `Build (x86_64/aarch64-pc-windows-msvc)` 在 `Upload artifact` 一步失败（`No files were found with the provided path`），`release` 被整体跳过。改法：matrix 增加 `suffix` 字段（Windows `-standalone`，Linux / macOS 为空），上传路径按 `${{ matrix.suffix }}` 拼装，与 `src\update\version.rs` 的 `expected_asset_name_for` 保持一致。
+- **macOS 归档打包脚本在 CI 上必然失败**：`scripts\package.sh` 里 `echo "已打包：$archive（…）"` 的 `$archive` 紧跟全角括号，CI 的 `bash` 在 `set -u` 且 locale 为 C 时把全角括号的 UTF-8 首字节并入变量名，报 `archive?: unbound variable`（`Build (x86_64-apple-darwin)` 的 `Package (macOS)` 步骤退出码 1，`Upload artifact` 因此 skipped）。同类隐患还有 `"缺少编译产物：$bin（…"` 与 `--target $target）`，一并改为 `${archive}` / `${bin}` / `${target}`。此前 v2.0.75–v2.0.79 的 macOS 作业都在排队阶段被取消，从未跑到该步骤，故一直未暴露。
 
 ### 新增
 
