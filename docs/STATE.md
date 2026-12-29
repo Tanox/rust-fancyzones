@@ -4,15 +4,22 @@
 
 ## 上轮停在哪
 
-**第 57 轮（2026-12-29）**：T-42 / T-43 / T-44——原生编辑器支持新建/删除布局、更新 README 头图 `docs\banner.png`、CI 与脚本断言 `app\` 仅 5 个文件，升版 v2.0.74。要点：
+**第 58 轮（2026-12-29）**：T-45 / T-46——发行归档嵌套同名顶层目录（更新器兼容平铺与嵌套）、设置面板四页免滚动布局，升版 v2.0.75。要点：
+
+- **归档嵌套同名顶层目录（T-45）**：`build.ps1` 打 standalone zip 时先把 `app\*` 暂存到 `.tmp\zip\FancyZonesTray-v$version-windows-x64-standalone\` 再 `Compress-Archive -Path $stage`（传目录本身才带顶层目录）；`scripts\package.ps1` 暂存 `.tmp\package\$Target\$name\`、`scripts\package.sh` 暂存 `.tmp/package/$target/$name/`，分别用 `Compress-Archive -Path $stage`、`(cd "$parent" && zip -q -r "$archive" "$name")`、`tar -czf "$archive" -C "$parent" "$name"` 打包；`.github\workflows\build.yml` 的 `Verify Windows archive contains only 5 files` 步骤改为断言唯一目录为 `FancyZonesTray-v<版本>-<os>-<arch>/` 且去前缀后恰为 5 个白名单文件。新增 `src\update\archive_layout.rs`：`normalize_payload_layout` 先 `validate_payload`，不通过且根目录恰有唯一子目录（且该子目录校验通过）时把内容 `fs::rename` 上移到根并删空目录，再校验；`update\mod.rs::verify_and_extract` 末尾接入，旧平铺归档与验签演练不受影响；3 个新单测（嵌套归一化、平铺保留、缺文件/多顶层拒绝）。
+- **设置面板免滚动布局（T-46）**：默认窗口 600×560 → **660×700**；新增 `src\ui_metrics.rs`（`WINDOW_W/H=660/700`、`BAR_H=52`、`PAD_X/Y=14/10`、`GAP=10`、`ROW_STEP=26`、`GROUP_HEAD=40`、`rows_height(n)=40+n*26`、`GROUP_HEIGHTS[10]`）与 `src\ui_open_size.rs`（`window_rect` 按 DPI 缩放、`SPI_GETWORKAREA` 工作区钳制最小高 320 并居中）；`ui_tabs.rs` 的 `PageDef.rows` 支持同行并排多组（常规页 `[拖动与吸附, 窗口行为]` 双列 + `[启动]`），`ui_form_layout.rs::layout_groups` 按行等宽并排（最后一列吃余量）并按列定位/拉伸控件；行距 28→26 并收紧组内间距（外观颜色行 y 140/168/196、标签行 y 48..188；布局列表高 160、显示器列表高 62；排除应用编辑框高 120；高级「其它」复选框 + y=48 的重叠判定输入框，组高 `rows_height(2)`）；滚动容器保留兜底。新增 `ui_metrics` 2 个单测（默认可视高度 577 覆盖四页、10 个分组恰好各出现一次）。
+- **验证**：fmt 通过 / clippy `-D warnings` 零警告 / test **120 passed**（+5）/ `build.ps1 -NoRestart` 组装 `app\` 1.5 MB / 5 文件（三 exe 版本资源 `2.0.75.0`：Tray 619,008 / Core 512,512 / Editor 434,176 字节；`Core --version` 与 `Editor --version` 均 2.0.75）；`dist\FancyZonesTray-v2.0.75-windows-x64-standalone.zip` 624,581 字节（顶层目录 `FancyZonesTray-v2.0.75-windows-x64-standalone/` 内 5 文件）；`scripts\package.ps1` / `scripts\package.sh` 本地实跑通过；`smoke-p2.ps1` 9/9、`probe-t39.ps1` 14/14、`probe-t33.ps1` 13/13；隔离配置实窗逐页点击页签（96 DPI，外框 660×700、客户区 644×661）：`nMax/nPage` 常规 370/371、布局 462/463、外观 482/483、高级 350/351，四页可滚动量均为 0；四张 `docs\settings-*.png` 重拍 646×693 并目视确认，`docs\banner.png` 重新合成；`src\` 199 个 `.rs` / 21,293 行全部 ≤200 行。
+- **提交/推送**：v2.0.75 本地提交 `e356723`（功能）+ `aa15d35`（「其它」分组重叠分区算法输入框下移与组高调整）+ `cf80bb4`（截图与更新器归一化）+ 本轮文档同步提交；`48e0b39`（v2.0.74 推送记录）与上述提交一并待推送 `origin/main`（GitHub REST API Git Data API）；未打 tag、未发布（暂不发布）。
+
+**上一轮（第 57 轮，v2.0.74）**：T-42 / T-43 / T-44——原生编辑器支持新建/删除布局、更新 README 头图 `docs\banner.png`、CI 与脚本断言 `app\` 仅 5 个文件。要点摘要：
 
 - **编辑器新建/删除布局（T-42）**：`editor_data.rs` 拆出 `editor_data_ops.rs`（`save_edit_in`/`add_layout_in`/`delete_layout_in`，写盘走 `store::write_verified` 并保留未知字段与 `.bak`）、`editor_data_new.rs`（默认 2×2 网格模板与 RFC 4122 v4 GUID，无新增依赖）、`editor_data_applied.rs`（间距同步与删除后清理 `applied-layouts.json` 引用条目）；单测夹具抽到 `editor_data_test_support.rs`，新增 `editor_data_ops_tests.rs` 6 项。UI：`editor_ui.rs` 增 `ID_NEW=1006`/`ID_DELETE=1007` 与 `btn_new`/`btn_delete`，`editor_ui_controls.rs` 底部 4 枚按钮右对齐（新建/删除/保存/关闭），`editor_commands.rs` 补 `WM_COMMAND` 分支与删除按钮灰显，新增 `editor_commands_ops.rs`（默认名「新布局 N」避重名、新增后选中并提示保存、删除弹窗确认默认「否」、删除后选中相邻项）；四语言各补 8 个词条并更新 `editor_no_layouts`，`zh_tw.rs` 合并 3 条多行词条以守 200 行。`--probe` 新增第 5 项「编辑器新增与删除布局」（隔离子目录 `ops-check`，不动主 fixture），`scripts\probe-t39.ps1` 期望 5 项探针、14 项断言。
 - **README 头图（T-43）**：`docs\banner.png` 右侧旧面板截屏区域（907..1210, 17..303）替换为 v2.0.73 实测 `docs\settings-general.png`（600×560，常规页滚到底含「启动」分组与已勾选「开机自启」）等比缩放合成；1280×320 画布与左侧标题区不变。
 - **`app\` 5 文件断言（T-44）**：`scripts\smoke-p2.ps1` 新增「app 运行目录仅 5 个文件」断言（三 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；`scripts\package.ps1` 打包前校验中转目录恰为 5 个白名单文件；`.github\workflows\build.yml` 的 Windows 构建在 `Package (Windows)` 后新增 `Verify Windows archive contains only 5 files` 步骤（`ZipFile.OpenRead` 断言 zip 条目恰为 5 个）。
 - **验证**：fmt 通过 / clippy `-D warnings` 零警告 / test 115 passed / `build.ps1 -NoZip -NoRestart` 组装 `app\` 1.5 MB / 5 文件（三 exe 版本资源 `2.0.74.0`：Tray 617,472 / Core 512,512 / Editor 434,176 字节；`Core --version` 与 `Editor --version` 均 2.0.74）；`smoke-p2.ps1` 9/9、`probe-t39.ps1` 14/14、`probe-t33.ps1` 13/13；另以隔离配置实窗操作编辑器（新建 → 2×2「新布局 1」+ v4 GUID；删除 → 确认框文案正确 → 确认后移除）通过；`src\` 196 个 `.rs` / 21,039 行全部 ≤200 行。
-- **提交/推送**：v2.0.74 改动已提交 `2eb3199`（功能）+ `8605997`（文档补记）并已推送 `origin/main`（GitHub REST API Git Data API，远端 SHA 与本地一致）；未打 tag、未发布（用户选择暂不发布）；`scripts\package.ps1` 白名单校验与 CI 归档 5 文件步骤待下次 Windows CI / 打包实跑确认。
+- **提交/推送**：v2.0.74 改动已提交 `2eb3199`（功能）+ `8605997`（文档补记）并已推送 `origin/main`（GitHub REST API Git Data API，远端 SHA 与本地一致）；未打 tag、未发布（用户选择暂不发布）；`scripts\package.ps1` 已在 v2.0.75 轮本地实跑通过，CI 的归档断言待远端运行确认（见本轮）。
 
-**上一里程碑**：第 56 轮 T-41 切换更新校验到 `FancyZonesEditor.exe`、移除旧 WPF 编辑器并清掉 `app\` 旧运行时、重拍 README 四张面板截图（v2.0.73，提交 `7bdbdf2` + 文档补记 `d287b7b` 已推送 `origin/main`）；第 55 轮 T-40 设置面板「启动」分组开机自启开关（v2.0.72，提交 `619cf72` 已推送；真实启动文件夹切换实测 10/10）；第 54 轮 T-39 收尾（v2.0.71，Rust 原生布局编辑器最小闭环完成、接入构建与 CI、`probe-t39.ps1`）；第 53 轮 T-33 收尾（v2.0.68，探针窗口改不遮挡桌面的工具窗口、拆分超长文件）；第 51 轮托盘图标改用内嵌资源、exe 版本信息资源、README 四标签页截图（v2.0.66，T-37）；第 50 轮给应用加入图标并从 exe 内嵌资源加载（v2.0.65，T-35）与 `--settings` 转发（T-36）；第 49 轮 README 按 v2.0.63 当前状态校正（v2.0.64，T-34）；第 48 轮实现本体未消费的 11 个设置键并拆分超长文件（v2.0.63）；第 47 轮本机签名私钥加密保管与导出工具（v2.0.57）；第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录环境坑（v2.0.55）；第 42 轮审查 P3 修复（v2.0.52）；第 41 轮审查 P2 修复（v2.0.51）；第 40 轮全项目审查 P0+P1 修复（v2.0.50）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取值），再打 `v2.0.74` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.74-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.74` 重签。
+**更早里程碑**：第 56 轮 T-41 切换更新校验到 `FancyZonesEditor.exe`、移除旧 WPF 编辑器并清掉 `app\` 旧运行时、重拍 README 四张面板截图（v2.0.73，提交 `7bdbdf2` + 文档补记 `d287b7b` 已推送 `origin/main`）；第 55 轮 T-40 设置面板「启动」分组开机自启开关（v2.0.72，提交 `619cf72` 已推送；真实启动文件夹切换实测 10/10）；第 54 轮 T-39 收尾（v2.0.71，Rust 原生布局编辑器最小闭环完成、接入构建与 CI、`probe-t39.ps1`）；第 53 轮 T-33 收尾（v2.0.68，探针窗口改不遮挡桌面的工具窗口、拆分超长文件）；第 51 轮托盘图标改用内嵌资源、exe 版本信息资源、README 四标签页截图（v2.0.66，T-37）；第 50 轮给应用加入图标并从 exe 内嵌资源加载（v2.0.65，T-35）与 `--settings` 转发（T-36）；第 49 轮 README 按 v2.0.63 当前状态校正（v2.0.64，T-34）；第 48 轮实现本体未消费的 11 个设置键并拆分超长文件（v2.0.63）；第 47 轮本机签名私钥加密保管与导出工具（v2.0.57）；第 46 轮 CI 实证与结论纠偏（v2.0.56 发布前）；第 45 轮修复 Linux/macOS 目标编译失败（v2.0.56）；第 44 轮记录环境坑（v2.0.55）；第 42 轮审查 P3 修复（v2.0.52）；第 41 轮审查 P2 修复（v2.0.51）；第 40 轮全项目审查 P0+P1 修复（v2.0.50）；第 38 轮完成 T-18 更新签名验签。**发布前置**：先在 GitHub 配置 Secret `UPDATE_SIGNING_KEY`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取值），再打 `v2.0.75` tag 触发 CI 自动签名发布，然后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.75-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.75` 重签。
 
 ## 里程碑摘要
 
@@ -40,24 +47,26 @@
 | v2.0.72 | T-40 设置面板「启动」分组开机自启开关（`ui_form_autostart.rs`，`Startup\FancyZones.lnk` 为唯一事实源、不写 `settings.json`、随保存生效）；`shortcut::plan/apply` 统一自启判断，托盘启动缺失时不再重建快捷方式；提交 `619cf72` 已推送并实测真实启动文件夹切换 10/10 |
 | v2.0.73 | T-41 切换更新校验到 `FancyZonesEditor.exe` 并重签演练夹具；`fzcore::editor` 移除旧 WPF 回退；`build.ps1` 删 `-RuntimeSource` 并白名单清理 `app\`（5 文件 / 1.5 MB）；`THIRD-PARTY-NOTICES.md` 重写；README 四张面板截图以 v2.0.73 重拍 |
 | v2.0.74 | T-42 原生编辑器新建/删除布局（2×2 默认模板、v4 GUID、删除确认与清理 `applied-layouts.json` 引用、四语言 8 词条、第 5 项探针）；T-43 README 头图换 v2.0.73 含「启动」分组的面板截屏；T-44 `smoke-p2.ps1` / `package.ps1` / CI 断言 `app\` 与 Windows 归档仅 5 个文件 |
+| v2.0.75 | T-45 发行归档嵌套同名顶层目录（standalone / CI / macOS / Linux 一致，CI 断言顶层目录 + 5 文件，更新器 `archive_layout::normalize_payload_layout` 兼容平铺与嵌套）；T-46 设置面板默认 660×700、常规页双列并排、紧凑行距，四页免滚动（`ui_metrics.rs` / `ui_open_size.rs`），四张面板截图重拍与头图重合成 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.74`（`app.manifest` = `2.0.74.0`）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）已推送 `origin/main`；T-42/T-43/T-44（v2.0.74，提交 `2eb3199` + `8605997`）已推送 `origin/main`（未打 tag、未发布）。
-- 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`）；`v2.0.47` 起的版本均未发布。Windows CI 归档自 v2.0.71 起包含 `FancyZonesEditor.exe`，自 v2.0.73 起不再含旧 WPF 编辑器运行时，自 v2.0.74 起打包后断言归档恰为 5 个文件。
-- 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub；CI 新增的归档 5 文件断言与 `scripts\package.ps1` 白名单校验待 GitHub runner / 本地打包实跑确认。
-- 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-10（macOS 等 CI runner）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 `v2.0.74` tag）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.75`（`app.manifest` = `2.0.75.0`）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）已推送 `origin/main`；T-42/T-43/T-44（v2.0.74，提交 `2eb3199` + `8605997`）已推送 `origin/main`；T-45/T-46（v2.0.75，提交 `e356723` + `aa15d35` + `cf80bb4` + 本轮文档提交）待推送 `origin/main`（未打 tag、未发布）。
+- 远端：最新 tag / GitHub Release 仍为 `v2.0.46`（Release id `499642544`，CI 运行 `52123067003` 的 `Release` 作业为 `success`）；`v2.0.47` 起的版本均未发布。Windows CI 归档自 v2.0.71 起包含 `FancyZonesEditor.exe`，自 v2.0.73 起不再含旧 WPF 编辑器运行时；自 v2.0.75 起归档唯一顶层目录为 `FancyZonesTray-v<版本>-<os>-<arch>/` 且内含恰好 5 个文件（`build.ps1` standalone zip 与 Linux tar.gz 同样嵌套同名顶层目录，更新器兼容平铺旧包）。
+- 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队（`check-macos` / `build-macos` 已设为非阻塞）；`UPDATE_SIGNING_KEY` 待发布者配置到 GitHub；CI 的 `Package (Windows)`（`scripts\package.ps1`）与 `Verify Windows archive contains only 5 files` 顶层目录断言待 GitHub runner 首次运行确认（本地 `package.ps1` / `package.sh` 已实跑通过）。
+- 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-10（macOS 等 CI runner）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境）；T-18 代码已完成、待发布前置（Secret 配置 + 打 `v2.0.75` tag）。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.74 已跑 `build.ps1 -NoZip -NoRestart`（`cargo build --release --offline`；本机链接需 `LIB`/`PATH` 指向 MSVC 与 `.tmp\sdk-lib`，见已知坑；PowerShell 工具直接调用 `build.ps1` 时不要加 `2>&1`/管道）：`app\` **1.5 MB / 5 个文件**（仅 `FancyZonesTray.exe`、`FancyZonesCore.exe`、`FancyZonesEditor.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`，旧 WPF 编辑器与 .NET 运行时已清除）；`dist\` 已清空，发布前需重跑 `build.ps1` 生成 `FancyZonesTray-v2.0.74-windows-x64-standalone.zip` |
-| 外壳二进制 | `app\FancyZonesTray.exe` 617,472 字节（约 603 KB，v2.0.74 产物；含图标/版本/清单资源与 `--settings` 转发），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 512,512 字节（Rust 本体，v2.0.74 产物；含内嵌图标与版本资源、`--probe` 探针） |
-| 编辑器二进制 | `app\FancyZonesEditor.exe` 434,176 字节（Rust 原生布局编辑器，v2.0.74 产物；Win32 原生控件 + GDI 分区预览，含新建/删除布局与 `--version` / `--probe` 五项探针；旧 `PowerToys.FancyZonesEditor.exe` 已移除） |
-| 源码规模 | `src\` 196 个 `.rs` / 21,039 行；**无文件超过 200 行**（最大 `src\i18n\zh_cn.rs` 199 行、`src\i18n\zh_tw.rs` 196、`src\editor_ui_controls.rs` 196、`src\editor_ui.rs` 192、`src\editor_probe_checks.rs` 186、`src\cli.rs` 197、`src\ui_form_rows.rs` 192、`src\ui_form_panes.rs` 192、`src\tray.rs` 192、`src\ui.rs` 190）；构建脚本 `build.rs` + `build\coff.rs` (92) + `build\icon_obj.rs` (111) + `build\version_info.rs` (104)（不属 `src\`）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`/`bin\fancyzones_editor.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`；Windows 专属 `fzcore\`（含提升为顶层模块的 `probe_canvas.rs`）/`tray*`/`ui*`（含 `ui_form_autostart.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`/`editor.rs` + `editor_*.rs`（`editor_ui`/`editor_ui_controls`/`editor_commands`/`editor_commands_ops`/`editor_data`/`editor_data_ops`/`editor_data_new`/`editor_data_applied`/`editor_data_test_support`/`editor_data_tests`/`editor_data_ops_tests`/`editor_params`/`editor_preview`/`editor_preview_tests`/`editor_probe`/`editor_probe_checks`）；macOS 专属 `macos\`；`assets\app.ico` 112,492 字节 |
-| 面板结构 | 4 个标签页（常规 / 布局 / 外观 / 高级），10 个分组框按页归属：常规=拖动与吸附+窗口行为+启动（开机自启复选框，读写 `Startup\FancyZones.lnk`，不写 `settings.json`）；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它 |
+| 构建 | v2.0.75 已跑 `build.ps1 -NoRestart`（`cargo build --release --offline`；本机链接需 `LIB`/`PATH` 指向 MSVC 与 `.tmp\sdk-lib`，见已知坑；PowerShell 工具直接调用 `build.ps1` 时不要加 `2>&1`/管道）：`app\` **1.5 MB / 5 个文件**（仅 `FancyZonesTray.exe`、`FancyZonesCore.exe`、`FancyZonesEditor.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`）；`dist\FancyZonesTray-v2.0.75-windows-x64-standalone.zip`（624,581 字节，顶层目录 `FancyZonesTray-v2.0.75-windows-x64-standalone/` 内 5 文件；另残留旧 `FancyZonesTray-v2.0.65-windows-x64-standalone.zip`） |
+| 归档结构 | 顶层目录 `FancyZonesTray-v<版本>-<os>-<arch>/`（Windows standalone/CI 归档内 5 个文件；macOS/Linux 归档内 `fancyzones-tray` + 两份许可）；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容旧平铺归档与嵌套归档 |
+| 外壳二进制 | `app\FancyZonesTray.exe` 619,008 字节（约 605 KB，v2.0.75 产物；含图标/版本/清单资源与 `--settings` 转发），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\FancyZonesCore.exe` 512,512 字节（Rust 本体，v2.0.75 产物；含内嵌图标与版本资源、`--probe` 探针） |
+| 编辑器二进制 | `app\FancyZonesEditor.exe` 434,176 字节（Rust 原生布局编辑器，v2.0.75 产物；Win32 原生控件 + GDI 分区预览，含新建/删除布局与 `--version` / `--probe` 五项探针；旧 `PowerToys.FancyZonesEditor.exe` 已移除） |
+| 源码规模 | `src\` 199 个 `.rs` / 21,293 行；**无文件超过 200 行**（最大 `src\i18n\zh_cn.rs` 199 行、`src\cli.rs` 197、`src\i18n\zh_tw.rs` 196、`src\editor_ui_controls.rs` 196、`src\ui.rs` 194、`src\ui_form_rows.rs` 193、`src\ui_form_panes.rs` 192、`src\tray.rs` 192、`src\editor_ui.rs` 192、`src\update\archive.rs` 191）；构建脚本 `build.rs` + `build\coff.rs` (92) + `build\icon_obj.rs` (111) + `build\version_info.rs` (104)（不属 `src\`）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`/`bin\fancyzones_editor.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`（含 `archive_layout.rs`）；Windows 专属 `fzcore\`（含提升为顶层模块的 `probe_canvas.rs`）/`tray*`/`ui*`（含 `ui_metrics.rs` 布局度量、`ui_open_size.rs` 窗口定位、`ui_form_autostart.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`/`editor.rs` + `editor_*.rs`（`editor_ui`/`editor_ui_controls`/`editor_commands`/`editor_commands_ops`/`editor_data`/`editor_data_ops`/`editor_data_new`/`editor_data_applied`/`editor_data_test_support`/`editor_data_tests`/`editor_data_ops_tests`/`editor_params`/`editor_preview`/`editor_preview_tests`/`editor_probe`/`editor_probe_checks`）；macOS 专属 `macos\`；`assets\app.ico` 112,492 字节 |
+| 面板结构 | 默认窗口 660×700（`ui_metrics.rs`；`ui_open_size.rs` 按 DPI 缩放、`SPI_GETWORKAREA` 工作区钳制最小高 320 并居中）；4 个标签页（常规 / 布局 / 外观 / 高级）、10 个分组框：常规页「拖动与吸附」「窗口行为」双列并排 + 下方「启动」（开机自启复选框，读写 `Startup\FancyZones.lnk`，不写 `settings.json`）；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它；四页内容高 370/462/482/350 均 ≤ 可视 577，默认免滚动（滚动容器保留兜底） |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（写回保持 43 不变，少于 43 说明写坏了） |
 | 面板控件 | 25 个开关 + 1 个开机自启复选框（不写入 `settings.json`，读写 `Startup\FancyZones.lnk`）+ 6 个颜色取色器 + 5 个整数输入 + 滑块/排除应用/热键录制/布局列表/目标显示器下拉/检查更新按钮 |
@@ -65,9 +74,9 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 115 passed（含编辑器数据层 5 项 + 新增/删除布局 6 项、预览几何 3 项、四语言词条键集一致、base64、验签开关、`update::policy` 3 项、真实 RSA 验签、四场景验签演练、键盘状态、环形切换、网格解析、严格绑定解析、布局名标签锚点 2 项、闪现判定 1 项、圆角偏好 1 项、活动显示器初值 1 项、`--settings` 转发 1 项、重排开关真值表 2 项、`client_rects`/`rgb` 4 项、自启 `shortcut::plan` 1 项与 CLI 校验）；二进制目标 0 个 |
-| 隔离冒烟 | v2.0.74 产物复跑 `scripts\smoke-p2.ps1` 9/9（含 app 运行目录仅 5 个文件）、`scripts\probe-t39.ps1` 14/14（5 项探针）、`scripts\probe-t33.ps1` 13/13；`app\FancyZonesCore.exe --version` 与 `app\FancyZonesEditor.exe --version` 均输出 2.0.74 |
-| 面板截图 | `docs\settings-*.png` 四张为 v2.0.73 面板实测截图（600×560，隔离配置 + `PrintWindow`；常规页滚到底展示「启动」分组）；`docs\banner.png` 右侧截屏区域已换成该常规页截图（v2.0.74） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 120 passed（v2.0.74 的 115 项 + `ui_metrics` 2 项：默认可视高度 577 覆盖四页免滚动、10 个分组恰各出现一次 + `update\archive_layout` 3 项：嵌套顶层归一化、平铺保留、缺文件/多顶层拒绝；沿用编辑器数据层 5 项 + 新增/删除布局 6 项、预览几何 3 项、四语言词条键集一致、base64、验签开关、`update::policy` 3 项、真实 RSA 验签、四场景验签演练、键盘状态、环形切换、网格解析、严格绑定解析、布局名标签锚点 2 项、闪现判定 1 项、圆角偏好 1 项、活动显示器初值 1 项、`--settings` 转发 1 项、重排开关真值表 2 项、`client_rects`/`rgb` 4 项、自启 `shortcut::plan` 1 项与 CLI 校验）；二进制目标 0 个 |
+| 隔离冒烟 | v2.0.75 产物复跑 `scripts\smoke-p2.ps1` 9/9（含 app 运行目录仅 5 个文件）、`scripts\probe-t39.ps1` 14/14（5 项探针）、`scripts\probe-t33.ps1` 13/13；`app\FancyZonesCore.exe --version` 与 `app\FancyZonesEditor.exe --version` 均输出 2.0.75；`scripts\package.ps1` 与 `scripts\package.sh` 本地实跑打包成功（归档带顶层目录） |
+| 面板截图 | `docs\settings-*.png` 四张为 v2.0.75 面板实测截图（646×693，隔离配置 + `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` 按可见边界裁剪，四页免滚动）；`docs\banner.png` 右侧截屏区域已换成新版常规页截图（v2.0.75） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
 ## 已知坑
@@ -101,6 +110,9 @@
 ### 面板与多语言
 
 - **面板 Win32 坑**：分组框会盖住后建复选框（要 `SetWindowPos HWND_BOTTOM`）；滚动容器不能 `WS_CLIPCHILDREN`，否则残影；`WM_CTLCOLORSTATIC` 必须 `OPAQUE`，否则表头叠字；`WS_EX_COMPOSITED` 会毁 `SysListView32` 渲染；多行 Edit 只认 `\r\n`。
+- **面板尺寸/行距/分组高度统一改 `ui_metrics.rs`**：默认窗口 `WINDOW_W/H=660/700`、`BAR_H=52`、`PAD_X/Y=14/10`、`GAP=10`、`ROW_STEP=26`、`GROUP_HEAD=40`、`rows_height(n)=40+n*26` 与 `GROUP_HEIGHTS[10]`（下标与 `ui_form_build` 的 `group_defs` 顺序一一对应）；`ui_tabs.rs` 的 `PAGES` 用「分组行」定义，同行多组在 `ui_form_layout.rs::layout_groups` 中等宽并排（最后一列吃余量），控件按所在列定位与拉伸；增删分组或调高须同步 `ui_metrics.rs`/`ui_tabs.rs`/`ui_form_build.rs`，`ui_metrics` 单测（四页内容 ≤ 可视 577、10 个分组恰各出现一次）通过后再实窗核对。
+- **自动化点击页签避开跨进程 `TCM_GETITEMRECT`**：页签是跨进程 `SysTabControl32`，`SendMessageW(TCM_GETITEMRECT)` 的 RECT 指针在面板进程无效；用 `SetCursorPos` + `mouse_event` 真实点击，命中偏移（窗口左边界起算，`y = top + 50`）实测：常规 16–56、布局 64–104、外观 112–152、高级 160–216；对应滚动条 `nMax/nPage` 370/371、462/463、482/483、350/351，可滚动量均为 0。
+- **归档嵌套顶层目录的压缩写法**：`Compress-Archive -Path $stage` 必须传目录本身（传 `$stage\*` 会把文件摊到根）；tar 用 `-C "$parent" "$name"`、zip 用 `(cd "$parent" && zip -q -r "$archive" "$name")`；改归档结构须同步 `src\update\archive_layout.rs` 归一化、`build.yml` 顶层目录断言与 `package.ps1`/`package.sh`。
 - **控件都挂在 `FZScroll` 下，通知必须由 `scroll_proc` 转发给主窗体**：`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 需 `SendMessageW(parent, …)` 转交 `form_proc`，否则取色器、套用按钮、列表双击/灰显、编辑框脏标记与滑块标签同步全部失效。
 - **控件 ID 区间**：取色按钮 `ID_COLOR_BASE=160+下标`、整数框 `ID_INT_BASE=170+下标`、开关 `ID_TOGGLE_BASE=200+下标`；新增同类控件沿用并在 `form_proc` 的 `WM_COMMAND` 加分支。
 - **界面文案一律走 `i18n::t` / `i18n::tf`**（`src\i18n\`）：可见文案必须在 `zh_cn/zh_tw/en/ja.rs` 四表同时补键，键集一致性测试会拦截缺漏；`FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 可覆盖，切换后需重启托盘。
@@ -113,6 +125,7 @@
 ### 应用内更新
 
 - Windows 只认完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`；旧无版本号 `fancyzones-standalone.zip` 与 CI 外壳小归档都不会被选中。
+- 更新包支持两种归档结构（v2.0.75 起发行归档顶层为同名目录 `FancyZonesTray-v<版本>-<os>-<arch>/`，旧包为平铺）：`verify_and_extract` 解压后调用 `archive_layout::normalize_payload_layout`——先 `validate_payload`，不通过且根目录恰有唯一子目录（该子目录校验通过）时把内容 `fs::rename` 上移到根并删空目录后再校验；多顶层或仍缺文件照旧拒绝。改必需文件清单只动 `validate_payload` 一处。
 - 发布构建仅允许 HTTPS 更新地址；本地 `FANCYZONES_UPDATE_URL=http://...` 端到端测试需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`（debug 构建自动放行 HTTP）。Windows 生产强制验签 `SHA256SUMS.txt`（CryptoAPI + 内嵌公钥，见 `update\signature.rs`），验签失败或缺少 `.sig` 一律中止更新；仅 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 可跳过验签供测试。
 - 更新包受 1.5 GB 体积上限、20,000 条目上限与解压后总大小限制；`tar -tf` 查路径、`tar -tvf` 拒绝符号链接/硬链接/设备，解压后再次遍历拒绝符号链接；下载大小需与 Release 声明一致。
 - WinHTTP 需显式允许 302 重定向，且传给 WinHTTP 的宽字符串必须以 NUL 结尾（统一用 `platform::wide`）；`WinHttpAddRequestHeaders` 的切片不能带结尾 NUL。
@@ -139,13 +152,13 @@
 
 ## 下一步
 
-- **T-18 发布前置（代码已完成，v2.0.74 待发布）**：私钥已加密保管到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取明文）；剩配置 GitHub Secret `UPDATE_SIGNING_KEY` 后打 `v2.0.74` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.74-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.74` 重签 `SHA256SUMS.txt` 与 `.sig`。推送本地领先的提交优先走 GitHub REST API Git Data API（`git push` 直连与代理均失败，见已知坑）。
-- **CI 校验步骤待远端首次运行**：`build.yml` 的 exe 资源/版本校验已纳入 `fancyzones-editor`（三二进制），v2.0.74 新增 Windows 归档 5 文件断言（`Verify Windows archive contains only 5 files`）与 `scripts\package.ps1` 白名单校验；本地仅在 v2.0.74 产物上跑通 `smoke-p2.ps1` 9/9、`probe-t39.ps1` 14/14、`probe-t33.ps1` 13/13。v2.0.74 推送 `origin/main` 后待观察 `Check (windows-latest)` 与 `Build (x86_64-pc-windows-msvc)` 的结果。
+- **T-18 发布前置（代码已完成，v2.0.75 待发布）**：私钥已加密保管到 `%USERPROFILE%\.secrets\update-signing-key.dpapi`（用 `.\scripts\signing-key.ps1 -ToClipboard` 取明文）；剩配置 GitHub Secret `UPDATE_SIGNING_KEY` 后打 `v2.0.75` tag；CI 发布后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.75-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.75` 重签 `SHA256SUMS.txt` 与 `.sig`。推送本地领先的提交优先走 GitHub REST API Git Data API（`git push` 直连与代理均失败，见已知坑）。
+- **CI 校验步骤待远端首次运行**：`build.yml` 的 exe 资源/版本校验已纳入 `fancyzones-editor`（三二进制），v2.0.75 起 Windows 归档校验改为断言顶层目录 `FancyZonesTray-v<版本>-<os>-<arch>/` + 去前缀后恰 5 个文件（步骤名仍为 `Verify Windows archive contains only 5 files`）；本地已在 v2.0.75 产物跑通 `scripts\package.ps1`、`scripts\package.sh`、`smoke-p2.ps1` 9/9、`probe-t39.ps1` 14/14、`probe-t33.ps1` 13/13。v2.0.75 推送 `origin/main` 后待观察 `Check (windows-latest)` 与 `Build (x86_64-pc-windows-msvc)` 的结果。
 - **T-13 / T-1 人工真机验收（自动化部分已完成）**：隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；覆盖层高亮像素级校验、换分辨率后的分区重算与已吸附窗口重排已由 `FancyZonesCore.exe --probe`（`scripts\probe-t33.ps1` 13/13）自动覆盖，编辑器读取/预览/保存写回/热加载/新增删除由 `FancyZonesEditor.exe --probe`（`scripts\probe-t39.ps1` 14/14）自动覆盖，编辑器新建/删除按钮与确认框另经隔离配置实窗操作验证；剩人工真机确认面板实际操作流程（选布局并套到指定显示器）。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，等待 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-11（Linux 原生界面与吸附后端）**：待提供 Linux 桌面环境（X11/Wayland）与工具链后再启动。
 
 ## 待用户决策
 
-- 是否配置 `UPDATE_SIGNING_KEY` Secret 并打 `v2.0.74` tag 发布（用户 2026-12-29 选择暂不发布，v2.0.74 已推送 `origin/main`）。
+- 是否配置 `UPDATE_SIGNING_KEY` Secret 并打 `v2.0.75` tag 发布（用户 2026-12-29 在 v2.0.74 选择暂不发布；v2.0.75 改动待推送 `origin/main`，沿用未打 tag、未发布）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。

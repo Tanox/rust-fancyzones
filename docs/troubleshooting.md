@@ -15,6 +15,7 @@
 - **改了配置不生效**：本体每 400ms 按内容指纹检查设置与布局文件，正常无需重启；用面板保存可避免手写 JSON 语法错误。`--apply-layout` / `--restore-applied` 写入 `applied-layouts.json` 后同样由热加载生效。
 - **套用布局显示未匹配显示器**：显示器身份按 `monitor` + `monitor-instance` 精确匹配，失败时退回 `monitor-number`；换显卡驱动/接口后实例 ID 可能变化，重新在面板选择显示器并套用一次即可。
 - **看到「（未实现）」标注**：43 个设置键均已有消费逻辑（v2.0.58–v2.0.62 补齐最后 11 个），当前面板不再禁用任何开关；若仍见到该标注说明运行的是旧版本面板，请更新。
+- **面板出现滚动条**：默认窗口 660×700 下四页内容均放得下（常规页「拖动与吸附」「窗口行为」双列并排）；窗口尺寸会按当前显示器工作区高度钳制（`ui_open_size.rs`，最小高 320），若屏幕较小或 DPI 缩放较高，面板自动退回滚动（每页独立记忆滚动位置），属预期行为。
 
 ## 布局编辑器
 
@@ -32,7 +33,7 @@
 ## 更新失败
 
 - **提示验签失败 / 缺少 `.sig`**：更新源必须同时提供 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`（官方发布由 CI 用 Secret `UPDATE_SIGNING_KEY` 签名）；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 只在调试构建对回环地址有效，发布版恒强制 HTTPS 与验签。
-- **找不到可用更新包**：Windows 只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，CI 的外壳小归档与旧资产名会被忽略。
+- **找不到可用更新包**：Windows 只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，CI 的外壳小归档与旧资产名会被忽略。v2.0.75 起的归档顶层带同名目录 `FancyZonesTray-v<版本>-<os>-<arch>/`，更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含必需的 5 个文件」或直接平铺，二者任选其一。
 - **检查更新失败**：访问 GitHub API 受限流或断网影响，仅提示失败不影响使用；可稍后重试或手动到 Releases 下载。
 - **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\FancyZonesTrayUpdate\work-<pid>`，新托盘启动后只清理超过 24 小时的旧目录。若提示残留错误现场，可保留 `.FancyZonesTray-failed-*` 供排障后手工删除。
 

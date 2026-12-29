@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.75] - 2026-12-29
+
+### 新增（发行包嵌套同名顶层目录；设置面板四页免滚动）
+
+- **发行包再嵌套一层同名顶层目录**：`build.ps1` 打完整独立版 zip 时先把 `app\*` 暂存到 `.tmp\zip\FancyZonesTray-v<版本>-windows-x64-standalone\`，再对该目录本身压缩（`Compress-Archive -Path $stage`），归档顶层目录与压缩包同名、内含 5 个文件；`scripts\package.ps1`（Windows CI 归档）与 `scripts\package.sh`（macOS/Linux）同样在 `.tmp\package\<target>\` 下建同名顶层目录后打包（zip 用 `cd "$parent" && zip -q -r`，tar.gz 用 `tar -czf -C "$parent"`）。`.github\workflows\build.yml` 的 `Verify Windows archive contains only 5 files` 步骤改为断言归档唯一目录为 `FancyZonesTray-v<版本>-<os>-<arch>/`、且去掉该前缀后恰为 5 个白名单文件。更新器兼容旧平铺归档与嵌套归档：新增 `src\update\archive_layout.rs` 的 `normalize_payload_layout`，在 `verify_and_extract` 解压后先试 `validate_payload`，不通过且根目录恰有唯一子目录（且该子目录校验通过）时把内容上移并删除空目录后再校验；新增 3 个单测（嵌套归一化、平铺保留、缺文件/多顶层拒绝）。
+- **设置面板改为免滚动布局**：默认窗口尺寸由 600×560 调整为 **660×700**（`src\ui_metrics.rs` 统一定义 `WINDOW_W/H`、`BAR_H`、`PAD_X/Y`、`GAP`、`ROW_STEP=26`、`GROUP_HEAD=40`、`rows_height(n)=40+n*26` 与 `GROUP_HEIGHTS`；`src\ui_open_size.rs` 按 DPI 缩放、按 `SPI_GETWORKAREA` 工作区钳制（最小高度 320）并居中）；`ui_tabs.rs` 页定义由「分组列表」改为「分组行」，常规页「拖动与吸附」「窗口行为」双列并排、其下「启动」（`ui_form_layout.rs` 的 `layout_groups` 按行等宽并排，最后一列吃余量，控件按所在分组列定位与拉伸）；同步收紧行距与组内间距（外观颜色行 y 140/168/196、标签行 y 48..188；布局列表高 160、显示器列表高 62；排除应用编辑框高 120；高级页「其它」分组为复选框 + y=48 的「重叠判定 (0–3)」输入框，组高 `rows_height(2)`）；滚动容器保留为小屏/高缩放下的兜底。新增 `ui_metrics` 2 个单测：断言默认可视高度 577 覆盖四页内容高度且 10 个分组恰各出现一次。四张 `docs\settings-*.png` 用 v2.0.75 面板重拍（646×693，按 DWM 可见边界裁剪），`docs\banner.png` 右侧截屏区域同步换成新版常规页。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零警告；`cargo test --offline --locked` 120 passed（新增 `ui_metrics` 2 项 + `archive_layout` 3 项）。
+- `build.ps1 -NoRestart` 组装 `app\`：1.5 MB / 5 个文件；三 exe 版本资源均为 `2.0.75.0`：`FancyZonesTray.exe` 619,008 字节、`FancyZonesCore.exe` 512,512 字节、`FancyZonesEditor.exe` 434,176 字节；`FancyZonesCore.exe --version` 与 `FancyZonesEditor.exe --version` 均输出 2.0.75；`dist\FancyZonesTray-v2.0.75-windows-x64-standalone.zip`（624,581 字节）顶层目录 `FancyZonesTray-v2.0.75-windows-x64-standalone/` 内 5 个文件。
+- `scripts\package.ps1 -Target x86_64-pc-windows-msvc` 与 `scripts\package.sh x86_64-unknown-linux-gnu 2.0.75` 本地实跑通过，Windows zip 与 Linux tar.gz 均带同名顶层目录；`.github\workflows\build.yml` YAML 合法。
+- `scripts\smoke-p2.ps1` 9/9、`scripts\probe-t39.ps1` 14/14、`scripts\probe-t33.ps1` 13/13（v2.0.75 产物）。
+- 隔离配置实窗逐页点击页签（96 DPI，外框 660×700、客户区 644×661）：滚动条 `nMax/nPage` 常规 370/371、布局 462/463、外观 482/483、高级 350/351，四页可滚动量均为 0；四张新截图目视确认无重叠、内容完整。
+- `src\` 199 个 `.rs` / 21,293 行，全部 ≤200 行（最大 `src\i18n\zh_cn.rs` 199 行）。
+
 ## [2.0.74] - 2026-12-29
 
 ### 新增（编辑器支持新建/删除布局；更新 README 头图；CI 断言 `app\` 仅 5 个文件）

@@ -34,7 +34,7 @@
 
 ### 设置面板
 
-原生 Win32 面板分 4 个标签页（常规 / 布局 / 外观 / 高级），每页独立滚动并记忆滚动位置：
+原生 Win32 面板分 4 个标签页（常规 / 布局 / 外观 / 高级），默认窗口 660×700（按 DPI 缩放并按显示器工作区钳制，见 `src\ui_open_size.rs`），四页内容在该尺寸下均无需滚动（小屏/高缩放时仍可滚动并记忆滚动位置）：
 
 - **常规**：拖动与吸附、窗口行为、启动（开机自启开关，直接读写 `Startup\FancyZones.lnk`，不写入 `settings.json`，随「保存」生效）；
 - **布局**：布局切换、布局列表与目标显示器（选中后可一键套用，双击进编辑器）；
@@ -109,7 +109,7 @@ app\FancyZonesTray.exe --update
 Rust 原生编辑器（`src\editor*.rs`，产物 `FancyZonesEditor.exe`）自 v2.0.69 起在源码中实现、v2.0.71 完成最小闭环并接入打包，已替代 PowerToys 的 C# WPF 编辑器；运行时 `fzcore::editor::editor_path()` 只拉起程序目录下的 `FancyZonesEditor.exe`，旧 `PowerToys.FancyZonesEditor.exe` 回退已于 v2.0.73 移除。
 
 - **当前能力（最小闭环）**：列出已有自定义布局、查看分区预览、新建（默认 2×2 网格，自动命名「新布局 N」）/删除布局（先弹窗确认，删除时清理 `applied-layouts.json` 中引用它的已套用条目）、改名与改网格间距；保存后同步 `applied-layouts.json` 并触发本体热加载。支持 `--version` 与 `--probe`（五项探针由 `scripts\probe-t39.ps1` 断言）。
-- **打包状态**：`build.ps1` 把 `target\release\fancyzones-editor.exe` 复制为 `app\FancyZonesEditor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求 `FancyZonesEditor.exe`，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\package.ps1`、`scripts\smoke-p2.ps1` 与 CI 的 `Verify Windows archive contains only 5 files` 步骤均断言归档/运行目录恰好为三枚 exe + 两份许可文件（5 个文件，无子目录）。
+- **打包状态**：`build.ps1` 把 `target\release\fancyzones-editor.exe` 复制为 `app\FancyZonesEditor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求 `FancyZonesEditor.exe`，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为三枚 exe + 两份许可文件（5 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层同名顶层目录 `FancyZonesTray-v<版本>-<os>-<arch>/`（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 5 files` 步骤断言唯一顶层目录为该名且内含恰好 5 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
 - **尚未提供**：内置模板、画布布局编辑、快速切换热键录制。
 - **测试注意**：`FancyZonesEditor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录下运行**；先按下方方法把 `FANCYZONES_CONFIG_DIR` 指到 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`（自带合成 fixture 于 `.tmp\config-test-t39\`）。
 
@@ -138,12 +138,12 @@ src\                      托盘 + 设置面板 + 本体 + 原生布局编辑器
   editor_probe_checks.rs  编辑器探针子步骤：读取布局、预览像素与保存写回校验
   fzcore\                 本体模块：生命周期 / 设置 / 显示器 / 分区几何 / 覆盖层 / 拖拽吸附 / 键盘热键 / 热加载 / 诊断（含 window_info/window_move/window_state/drag_snap/app_runtime/app_reapply/overlay_paint/overlay_render/keyboard_state 子模块，以及布局名标签 layout_label*、切换闪现 flash、吸附取消圆角 window_corner、新窗口策略 new_window、自动化探针 probe* 与 probe_window_win）
   tray.rs                 托盘图标与消息循环（菜单/动作/窗口过程拆到 tray_menu.rs / tray_actions.rs / tray_wnd.rs）
-  ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 21 个 ui_*.rs 子模块，含 ui_form_autostart.rs）
+  ui.rs                   设置面板主文件（表单构建/控件/热键/色块/滚动/窗口过程拆到 23 个 ui_*.rs 子模块，含 ui_metrics.rs 布局度量、ui_open_size.rs 窗口定位、ui_form_autostart.rs 启动分组）
   store.rs                settings.json 读写（跨平台共享，配置目录由 platform\ 分流）
   hotkey.rs / keycode.rs  热键对象与按键解析
   hotkey_probe.rs         面板保存前热键冲突试注册（RegisterHotKey 探测）
   i18n\                   界面多语言（简中/繁中/英文/日文词条，按系统 UI 语言选择，缺失回退简中）
-  update\                 应用内更新核心（版本比较、Release 资产选择、SHA256 与签名验签、下载/解压/安装编排、更新 CLI；跨平台）
+  update\                 应用内更新核心（版本比较、Release 资产选择、SHA256 与签名验签、下载/解压/安装编排、更新 CLI；archive_layout.rs 兼容平铺与嵌套顶层目录归档；跨平台）
   update_ui.rs            Windows 更新交互（后台检查、确认弹窗、进度窗口联动与结果分发）
   update_progress.rs      Windows 更新进度窗口（下载/校验/解压/准备阶段与取消）
   layouts.rs              布局列表（跨平台共享）
@@ -174,7 +174,7 @@ src\                      托盘 + 设置面板 + 本体 + 原生布局编辑器
 docs\                     架构、设置项对照、路线图、签名密钥轮换、故障排查、发布流程、任务与接力状态、截图
 assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
 build.rs                  构建脚本：把图标、版本信息与清单资源链进 Windows exe（资源装配见 build\icon_obj.rs，版本资源 build\version_info.rs，COFF 写出 build\coff.rs）
-dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名），构建产物，不进版本库
+dist\FancyZonesTray-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内顶层为同名目录、内含 5 个文件），构建产物，不进版本库
 build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
@@ -195,7 +195,7 @@ scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --p
 .\build.ps1 -NoRestart           # 构建后不自动拉起托盘
 ```
 
-构建前必须没有托盘与本体在跑（运行中的实例会锁文件）：`build.ps1` 会先结束 `app\` 里起的托盘与本体、构建完再拉起，`-NoRestart` 可禁止重启。组装时会清掉 `app\` 里除三枚 exe 与 `LICENSE` / `THIRD-PARTY-NOTICES.md` 外的旧残留；FancyZones 本体与 Rust 原生编辑器均由本仓库一起编译并复制进 `app\`，无需 VS 2026 / C++ 工具链或旧 WPF 编辑器构建脚本。
+构建前必须没有托盘与本体在跑（运行中的实例会锁文件）：`build.ps1` 会先结束 `app\` 里起的托盘与本体、构建完再拉起，`-NoRestart` 可禁止重启。组装时会清掉 `app\` 里除三枚 exe 与 `LICENSE` / `THIRD-PARTY-NOTICES.md` 外的旧残留；FancyZones 本体与 Rust 原生编辑器均由本仓库一起编译并复制进 `app\`，无需 VS 2026 / C++ 工具链或旧 WPF 编辑器构建脚本。打 zip 时归档内会嵌套一层同名顶层目录（`FancyZonesTray-v<版本>-windows-x64-standalone/`），与 `scripts\package.ps1` / `scripts\package.sh` 的 CI 归档结构一致。
 
 提交前门禁（要求零 error 零 warning）：
 
@@ -217,7 +217,7 @@ cargo test --offline --locked
 - `build`：Windows / Linux 4 个目标的 release 构建与打包，上传 Actions Artifacts；
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），runner 可用时产出 macOS 归档；
 - `audit`：RustSec 依赖审计（`rustsec/audit-check`），与 `release` 联动，存在已知漏洞时不发布；
-- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档含托盘/本体/编辑器三枚二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版 `app\` 仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内为顶层目录 `FancyZonesTray-v<版本>-<os>-<arch>/`，内含托盘/本体/编辑器三枚二进制与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 完整独立版 `app\` 仍由本机 `build.ps1` 组装后上传并重签，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|
@@ -256,9 +256,9 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 
 ## 界面
 
-设置面板使用原生 `SysTabControl32` 标签栏分为 4 页：**常规**（拖动与吸附、窗口行为、启动）、**布局**（布局切换、布局列表与目标显示器）、**外观**（外观、布局名标签）、**高级**（编辑器热键、排除的应用、其它）；每页独立滚动并记忆滚动位置。
+设置面板使用原生 `SysTabControl32` 标签栏分为 4 页：**常规**（拖动与吸附、窗口行为、启动）、**布局**（布局切换、布局列表与目标显示器）、**外观**（外观、布局名标签）、**高级**（编辑器热键、排除的应用、其它）。默认窗口 660×700，常规页「拖动与吸附」「窗口行为」双列并排、「启动」在其下；四页在默认窗口下均无需滚动（内容高 370 / 462 / 482 / 350，可视高度 577），小屏或高缩放下仍可滚动并记忆滚动位置。
 
-以下四张图是设置面板 4 个标签页的当前界面（v2.0.73 实测截图，常规页滚到底部展示新增的「启动」分组与开机自启复选框）：
+以下四张图是设置面板 4 个标签页的当前界面（v2.0.75 实测截图，默认 660×700 窗口，四页均无需滚动；常规页展示并排的「拖动与吸附」「窗口行为」与「启动」分组）：
 
 ![设置面板：常规](docs/settings-general.png)
 
@@ -289,7 +289,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:FANCYZONES_C
 - **Rust 原生布局编辑器为最小闭环**：已随 `build.ps1` 复制进 `app\` 并由 CI Windows 归档分发，旧 C# WPF 编辑器与 .NET 运行时已移除；自 v2.0.74 起支持新建（默认 2×2 网格）与删除布局，暂不支持内置模板、画布布局编辑与快速切换热键录制，且 `--probe` 仅可在隔离配置目录运行。
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；FancyZones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `FancyZonesTray.exe` 617,472 字节（约 603 KB），本体 `FancyZonesCore.exe` 512,512 字节，原生编辑器 `FancyZonesEditor.exe` 434,176 字节（v2.0.74 实测）。
+- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `FancyZonesTray.exe` 619,008 字节（约 605 KB），本体 `FancyZonesCore.exe` 512,512 字节，原生编辑器 `FancyZonesEditor.exe` 434,176 字节（v2.0.75 实测）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新；`FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 
