@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::platform;
 
 use super::monitor::MonitorGeom;
-use super::overlay_render::{client_rects, rgb, ZoneStyle, KEY_COLOR};
+use super::overlay_render::{client_rects, zone_style, ZoneStyle, KEY_COLOR};
 use super::rect::RectExt;
 use super::settings::Settings;
 use super::zones::PixelZone;
@@ -107,14 +107,7 @@ pub fn show_for(
                 Payload {
                     zones: client_rects(monitor.work, zones),
                     highlighted: highlighted.to_vec(),
-                    style: ZoneStyle {
-                        zone_color: rgb(settings.zone_color),
-                        border_color: rgb(settings.zone_border_color),
-                        highlight_color: rgb(settings.zone_highlight_color),
-                        number_color: rgb(settings.zone_number_color),
-                        show_number: settings.show_zone_number,
-                        dpi: monitor.dpi,
-                    },
+                    style: zone_style(settings, monitor.dpi),
                 },
             );
         }

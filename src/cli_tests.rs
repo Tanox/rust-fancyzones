@@ -35,19 +35,31 @@ fn parses_settings_key_aliases() {
     // 无热键名：默认编辑器热键（兼容旧用法）
     assert_eq!(
         parse_tokens(&["win+shift+`".to_string()]),
-        Some(("fancyzones_editor_hotkey".to_string(), "win+shift+`".to_string()))
+        Some((
+            "fancyzones_editor_hotkey".to_string(),
+            "win+shift+`".to_string()
+        ))
     );
     // 键名=组合 与 键名 组合 两种写法
     assert_eq!(
         parse_tokens(&["nextTab=win+ctrl+k".to_string()]),
-        Some(("fancyzones_nextTab_hotkey".to_string(), "win+ctrl+k".to_string()))
+        Some((
+            "fancyzones_nextTab_hotkey".to_string(),
+            "win+ctrl+k".to_string()
+        ))
     );
     assert_eq!(
         parse_tokens(&["nextTab".to_string(), "win+ctrl+k".to_string()]),
-        Some(("fancyzones_nextTab_hotkey".to_string(), "win+ctrl+k".to_string()))
+        Some((
+            "fancyzones_nextTab_hotkey".to_string(),
+            "win+ctrl+k".to_string()
+        ))
     );
     assert_eq!(parse_tokens(&[]), None);
-    assert_eq!(parse_tokens(&["bogus".to_string(), "win+k".to_string()]), None);
+    assert_eq!(
+        parse_tokens(&["bogus".to_string(), "win+k".to_string()]),
+        None
+    );
 }
 
 #[test]

@@ -3,7 +3,7 @@
 
 use windows::Win32::Foundation::{POINT, RECT};
 
-use crate::fzcore::overlay_render::{client_rects, rgb};
+use crate::fzcore::overlay_render::client_rects;
 use crate::fzcore::settings::Settings;
 use crate::fzcore::zones;
 
@@ -44,8 +44,8 @@ pub(super) fn check() -> ProbeResult {
     let style = probe_style(&settings);
     canvas.fill_key_color();
     canvas.paint(&client, &[active], &style);
-    let want_highlight = rgb(settings.zone_highlight_color);
-    let want_zone = rgb(settings.zone_color);
+    let want_highlight = style.highlight_color;
+    let want_zone = style.zone_color;
     let mut detail = String::new();
     for (index, rect) in client.iter().enumerate() {
         let at = POINT {

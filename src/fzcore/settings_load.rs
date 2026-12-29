@@ -66,7 +66,10 @@ impl Settings {
                 d.move_windows_based_on_position,
             ),
             overlapping_algorithm: s
-                .get_int("fancyzones_overlappingZonesAlgorithm", d.overlapping_algorithm)
+                .get_int(
+                    "fancyzones_overlappingZonesAlgorithm",
+                    d.overlapping_algorithm,
+                )
                 .clamp(0, 3),
             display_or_work_area_change_move_windows: b(
                 "fancyzones_displayOrWorkAreaChange_moveWindows",

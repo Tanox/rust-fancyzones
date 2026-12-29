@@ -32,10 +32,7 @@ const TIPS: [(&str, &str); 26] = [
         "tip_drag_transparent",
     ),
     ("fancyzones_allowChildWindowSnap", "tip_child_window_snap"),
-    (
-        "fancyzones_allowPopupWindowSnap",
-        "tip_popup_window_snap",
-    ),
+    ("fancyzones_allowPopupWindowSnap", "tip_popup_window_snap"),
     (
         "fancyzones_disableRoundCornersOnSnap",
         "tip_disable_round_corners",

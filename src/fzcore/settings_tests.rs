@@ -69,7 +69,10 @@ fn reads_values_and_clamps() {
 fn reads_mouse_theme_popup_and_rotation_keys() {
     let store = store_with(&[
         ("fancyzones_mouseSwitch", json!(true)),
-        ("fancyzones_mouseMiddleClickSpanningMultipleZones", json!(true)),
+        (
+            "fancyzones_mouseMiddleClickSpanningMultipleZones",
+            json!(true),
+        ),
         ("fancyzones_mouseWheelLayoutSwitch", json!(true)),
         ("fancyzones_systemTheme", json!(false)),
         ("fancyzones_allowPopupWindowSnap", json!(true)),

@@ -23,6 +23,7 @@ pub(crate) mod probe_canvas;
 pub(crate) mod rect;
 pub(crate) mod settings;
 pub(crate) mod state;
+pub(crate) mod system_theme;
 pub(crate) mod watch;
 pub(crate) mod window;
 pub(crate) mod window_corner;

@@ -29,7 +29,11 @@ pub(super) fn rotation_chord_down(settings: &crate::fzcore::settings::Settings, 
 }
 
 /// 旋转和弦激活期间：左右方向键触发旋转，激活键本身也要吞掉。
-fn rotation_swallow(settings: &crate::fzcore::settings::Settings, vk: u32, mods: u32) -> Option<bool> {
+fn rotation_swallow(
+    settings: &crate::fzcore::settings::Settings,
+    vk: u32,
+    mods: u32,
+) -> Option<bool> {
     if !rotation_chord_down(settings, mods) {
         return None;
     }

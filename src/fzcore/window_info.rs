@@ -100,7 +100,8 @@ pub fn is_processable(hwnd: HWND, settings: &Settings) -> bool {
         let thick = style & WS_THICKFRAME.0 != 0;
         let caption = style & WS_CAPTION.0 == WS_CAPTION.0;
         let buttons = style & (WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0) != 0;
-        if is_popup && !(thick && (caption || buttons)) {
+        // 允许弹出式窗口吸附（fancyzones_allowPopupWindowSnap）时放行 popup 过滤
+        if is_popup && !settings.allow_popup_window_snap && !(thick && (caption || buttons)) {
             return false;
         }
         if let Ok(owner) = GetWindow(hwnd, GW_OWNER) {

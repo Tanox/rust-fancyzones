@@ -4,7 +4,7 @@
 
 use windows::Win32::Foundation::{COLORREF, POINT, RECT};
 
-use crate::fzcore::overlay_render::{rgb, KEY_COLOR};
+use crate::fzcore::overlay_render::KEY_COLOR;
 use crate::fzcore::settings::Settings;
 use crate::fzcore::zones::{self, PixelZone};
 
@@ -43,8 +43,8 @@ fn highlight_follows_cursor(settings: &Settings) -> ProbeResult {
     let layout = probe_layout(8, true);
     let list = zones::zones_for(&monitor, &layout);
     let style = probe_style(settings);
-    let want_highlight = rgb(settings.zone_highlight_color);
-    let want_zone = rgb(settings.zone_color);
+    let want_highlight = style.highlight_color;
+    let want_zone = style.zone_color;
     let mut detail = String::new();
     let mut ok = true;
     for zone in &list {

@@ -58,17 +58,12 @@ pub(super) fn probe_layout(spacing: i32, show_spacing: bool) -> AppliedLayout {
     }
 }
 
-/// 探针用样式：颜色取默认设置，与设置面板改色后走同一条换算路径。
+/// 探针用样式：与真实覆盖层走同一条 `zone_style` 换算路径。
 pub(super) fn probe_style(settings: &Settings) -> super::overlay_render::ZoneStyle {
-    super::overlay_render::ZoneStyle {
-        zone_color: super::overlay_render::rgb(settings.zone_color),
-        border_color: super::overlay_render::rgb(settings.zone_border_color),
-        highlight_color: super::overlay_render::rgb(settings.zone_highlight_color),
-        number_color: super::overlay_render::rgb(settings.zone_number_color),
-        // 关掉编号：数字字形会覆盖分区中心，干扰底色采样
-        show_number: false,
-        dpi: 96,
-    }
+    let mut style = super::overlay_render::zone_style(settings, 96);
+    // 关掉编号：数字字形会覆盖分区中心，干扰底色采样
+    style.show_number = false;
+    style
 }
 
 /// 运行全部探针并输出逐项结果；返回失败项数。

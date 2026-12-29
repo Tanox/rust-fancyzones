@@ -6,7 +6,7 @@ use windows::Win32::Graphics::Gdi::*;
 
 use crate::fzcore::applied::AppliedLayout;
 use crate::fzcore::monitor::MonitorGeom;
-use crate::fzcore::overlay_render::{paint_zones, rgb, ZoneStyle};
+use crate::fzcore::overlay_render::{paint_zones, zone_style, ZoneStyle};
 use crate::fzcore::settings::Settings;
 use crate::fzcore::zones::{self, PixelZone};
 use crate::monitors::Monitor;
@@ -21,14 +21,7 @@ const FRAME_COLOR: COLORREF = COLORREF(0x0060_6060);
 
 /// 取设置面板同款分区配色（与覆盖层一致）；编号显示跟随设置。
 pub(crate) fn style_from(settings: &Settings) -> ZoneStyle {
-    ZoneStyle {
-        zone_color: rgb(settings.zone_color),
-        border_color: rgb(settings.zone_border_color),
-        highlight_color: rgb(settings.zone_highlight_color),
-        number_color: rgb(settings.zone_number_color),
-        show_number: settings.show_zone_number,
-        dpi: 96,
-    }
+    zone_style(settings, 96)
 }
 
 /// 按目标工作区尺寸合成的显示器几何（原点 (0,0)，只用于预览换算）。

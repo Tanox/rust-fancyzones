@@ -5,6 +5,8 @@
 use windows::Win32::Foundation::{COLORREF, RECT};
 use windows::Win32::Graphics::Gdi::*;
 
+use crate::fzcore::settings::Settings;
+use crate::fzcore::system_theme;
 use crate::fzcore::zones::PixelZone;
 use crate::platform;
 
@@ -25,6 +27,36 @@ pub(crate) struct ZoneStyle {
 /// `#RRGGBB` 分量 → GDI `COLORREF`（`0x00BBGGRR`，与 `GetPixel` 返回值同序）。
 pub(crate) fn rgb(color: (u8, u8, u8)) -> COLORREF {
     COLORREF(color.0 as u32 | ((color.1 as u32) << 8) | ((color.2 as u32) << 16))
+}
+
+/// 统一的分区样式入口：`fancyzones_systemTheme` 为真时取系统强调色/背景色
+/// （对齐上游 `Colors::GetZoneColors`），否则取设置面板配色。
+pub(crate) fn zone_style(settings: &Settings, dpi: u32) -> ZoneStyle {
+    if settings.system_theme {
+        let (accent, background) = system_theme::accent_and_background();
+        let number = if background == (0, 0, 0) {
+            (255, 255, 255)
+        } else {
+            (0, 0, 0)
+        };
+        ZoneStyle {
+            zone_color: rgb(background),
+            border_color: rgb(accent),
+            highlight_color: rgb(accent),
+            number_color: rgb(number),
+            show_number: settings.show_zone_number,
+            dpi,
+        }
+    } else {
+        ZoneStyle {
+            zone_color: rgb(settings.zone_color),
+            border_color: rgb(settings.zone_border_color),
+            highlight_color: rgb(settings.zone_highlight_color),
+            number_color: rgb(settings.zone_number_color),
+            show_number: settings.show_zone_number,
+            dpi,
+        }
+    }
 }
 
 /// 屏幕坐标的分区矩形 → 覆盖层窗口客户区坐标（窗口原点 = 工作区左上角）。
