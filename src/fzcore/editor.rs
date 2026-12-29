@@ -1,5 +1,5 @@
-//! 编辑器拉起：按本体格式写 `editor-parameters.json`，以程序目录为工作目录启动
-//! Rust 原生编辑器 `rust-fancyzones-editor.exe`；
+//! 编辑器拉起：按本体格式写 `editor-parameters.json`，以程序目录为工作目录、带
+//! `--editor` 角色参数启动同一枚 `rust-fancyzones.exe` 的编辑器角色；
 //! 编辑器已运行时再次按热键会关闭它（对齐本体切换语义）。
 
 use std::fs;
@@ -8,17 +8,25 @@ use std::path::Path;
 use serde_json::{json, Value};
 
 use crate::platform;
+use crate::role;
 use crate::store;
 
 use super::monitor;
 use super::rect::RectExt;
 use super::state;
 
-const EDITOR_EXE: &str = "rust-fancyzones-editor";
-
-/// 返回程序目录下的 Rust 原生编辑器路径（调用方自行判断存在性）。
+/// 返回程序目录下的主程序路径（三个角色共用同一枚 `rust-fancyzones.exe`）。
 pub fn editor_path() -> String {
-    format!("{}\\{EDITOR_EXE}.exe", platform::exe_dir())
+    format!("{}\\rust-fancyzones.exe", platform::exe_dir())
+}
+
+/// 以 `--editor` 角色拉起编辑器（工作目录必须是程序目录，编辑器按相对路径读取配置与资源）。
+pub fn launch_editor() -> bool {
+    platform::shell_open_args(
+        &editor_path(),
+        role::EDITOR_FLAG,
+        Some(&platform::exe_dir()),
+    )
 }
 
 fn monitor_json(m: &monitor::MonitorGeom, serial: &str, selected: bool) -> Value {
@@ -83,19 +91,16 @@ pub fn save_parameters() -> Result<(), String> {
 
 /// 切换编辑器：已在运行则结束它，否则写参数并拉起。
 pub fn toggle() {
-    if !platform::pids_by_name(EDITOR_EXE).is_empty() {
-        platform::kill_in_dir(EDITOR_EXE, Path::new(&platform::exe_dir()));
+    let dir = Path::new(&platform::exe_dir());
+    if !platform::pids_by_class(role::EDITOR_WINDOW_CLASS).is_empty() {
+        platform::kill_class_in_dir(role::EDITOR_WINDOW_CLASS, dir);
         return;
     }
     if let Err(err) = save_parameters() {
         eprintln!("{err}");
         return;
     }
-    let editor = editor_path();
-    if !Path::new(&editor).exists() {
-        eprintln!("找不到编辑器：{editor}");
-        return;
+    if !launch_editor() {
+        eprintln!("无法启动编辑器：{}", editor_path());
     }
-    // 工作目录必须是程序目录，编辑器按相对路径读取配置与资源
-    platform::shell_open(&editor, Some(&platform::exe_dir()));
 }

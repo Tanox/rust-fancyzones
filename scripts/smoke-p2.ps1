@@ -4,11 +4,8 @@ param([string]$ExpectedVersion = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$core = Join-Path $root 'app\rust-fancyzones-core.exe'
 $tray = Join-Path $root 'app\rust-fancyzones.exe'
-foreach ($item in @($core, $tray)) {
-    if (-not (Test-Path -LiteralPath $item -PathType Leaf)) { throw "缺少产物：$item（先运行 build.ps1 -NoRestart）" }
-}
+if (-not (Test-Path -LiteralPath $tray -PathType Leaf)) { throw "缺少产物：$tray（先运行 build.ps1 -NoRestart）" }
 
 if (-not $ExpectedVersion) {
     $inPackage = $false
@@ -50,18 +47,18 @@ function Assert-Contains([string]$Text, [string]$Needle, [string]$Label) {
 function Get-SettingsHash { return (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash }
 
 try {
-    # 运行目录白名单：只允许三枚 exe 与两份许可文件（旧 WPF 编辑器/.NET 运行时不得回流）
-    $appWhitelist = @('rust-fancyzones.exe', 'rust-fancyzones-core.exe', 'rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+    # 运行目录白名单：只允许单 exe 与两份许可文件（旧分立 exe / 旧 WPF 编辑器/.NET 运行时不得回流）
+    $appWhitelist = @('rust-fancyzones.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
     $appEntries = @(Get-ChildItem -LiteralPath (Join-Path $root 'app') -Force)
     $appDirs = @($appEntries | Where-Object { $_.PSIsContainer })
     $appNames = @($appEntries | Where-Object { -not $_.PSIsContainer } | ForEach-Object Name | Sort-Object)
     if ($appDirs.Count -ne 0 -or (Compare-Object $appWhitelist $appNames)) {
-        throw "FAIL [app 运行目录仅 5 个文件]：目录=$($appDirs.Name -join ',') 文件=$($appNames -join ',')"
+        throw "FAIL [app 运行目录仅 3 个文件]：目录=$($appDirs.Name -join ',') 文件=$($appNames -join ',')"
     }
-    Write-Host 'PASS [app 运行目录仅 5 个文件]：三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md，无子目录'
+    Write-Host 'PASS [app 运行目录仅 3 个文件]：rust-fancyzones.exe + LICENSE + THIRD-PARTY-NOTICES.md，无子目录'
     $pass++
 
-    Assert-Contains (Invoke-Cli $core @('--version')) "rust-fancyzones-core $ExpectedVersion" '版本一致'
+    Assert-Contains (Invoke-Cli $tray @('--core', '--version')) "rust-fancyzones-core $ExpectedVersion" '版本一致'
 
     $h0 = Get-SettingsHash
     Assert-Contains (Invoke-Cli $tray @('--set', 'fancyzones_shiftDrag=True')) 'fancyzones_shiftDrag := True' '合法开关键写入'

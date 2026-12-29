@@ -52,7 +52,7 @@ pub fn run(args: &[String]) -> i32 {
         let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
             return 1;
         };
-        let class = platform::wide("rust-fancyzones-core-window");
+        let class = platform::wide(crate::role::CORE_WINDOW_CLASS);
         let title = platform::wide("rust-fancyzones-core");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(core_wnd_proc),

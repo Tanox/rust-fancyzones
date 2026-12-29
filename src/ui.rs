@@ -22,6 +22,8 @@ const ID_COLOR: usize = 103;
 const ID_APPLY_LAYOUT: usize = 104;
 const ID_CHECK_UPDATE: usize = 105;
 const ID_AUTOSTART_TOGGLE: usize = 106;
+const ID_OPEN_HOME: usize = 107;
+const ID_OPEN_LICENSE: usize = 108;
 const ID_TRACK: usize = 110;
 const ID_MONITOR: usize = 111;
 const ID_LIST: usize = 120;
@@ -148,6 +150,8 @@ impl Form {
 
 #[path = "ui_classes.rs"]
 mod classes;
+#[path = "ui_form_about.rs"]
+mod form_about;
 #[path = "ui_form_appearance.rs"]
 mod form_appearance;
 #[path = "ui_form_apply.rs"]

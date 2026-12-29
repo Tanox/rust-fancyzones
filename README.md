@@ -298,7 +298,7 @@ Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys\FancyZones\*" $env:RUST_FANCYZO
 - **Rust 原生布局编辑器为最小闭环**：已随 `build.ps1` 复制进 `app\` 并由 CI Windows 归档分发，旧 C# WPF 编辑器与 .NET 运行时已移除；自 v2.0.74 起支持新建（默认 2×2 网格）与删除布局，暂不支持内置模板、画布布局编辑与快速切换热键录制，且 `--probe` 仅可在隔离配置目录运行。
 - **macOS 原生界面/吸附待真机验收，Linux 尚未实现**：macOS 已有原生 AppKit 托盘/设置面板、Accessibility/Quartz 吸附后端与 `macos-layouts.json` 绑定（本机仅完成 Windows 门禁与特性模拟 clippy/单元测试，真实 AppKit/AX/Quartz 行为、辅助功能授权与拖窗吸附待 macOS 真机/CI 验证）；Linux 仅共享配置核心与 CLI（`--get / --set / --sethotkey / --layouts / --path / --restore-applied`），无托盘、面板与吸附，`--monitors` / `--apply-layout` 暂返回未实现提示；rust-fancyzones 本体二进制仅支持 Windows。
 - **热键冲突预检仅 Windows 覆盖命令行**：面板内录制与 Windows 命令行 `--sethotkey` 保存前都会试注册检测占用（与当前配置相同放行），被占用时提示且不保存；非 Windows 平台暂无预检。
-- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `rust-fancyzones.exe` 621,568 字节（约 607 KB），本体 `rust-fancyzones-core.exe` 512,512 字节，原生编辑器 `rust-fancyzones-editor.exe` 434,176 字节（v2.0.76 实测）。
+- **运行目录约 1.5 MB**：`app\` 只有三枚 Rust 可执行文件与两个许可文件（v2.0.73 起旧布局编辑器及其 .NET 11 运行时已移除）；托盘 `rust-fancyzones.exe` 622,592 字节（约 608 KB），本体 `rust-fancyzones-core.exe` 512,000 字节，原生编辑器 `rust-fancyzones-editor.exe` 433,664 字节（v2.0.78 实测）。
 - **更新依赖网络与更新源格式**：检查更新访问 GitHub API（或 `RUST_FANCYZONES_UPDATE_URL`，发布构建仅允许 HTTPS），限流/断网时仅提示失败；Windows 更新只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`，不会选择 CI 的外壳小包或旧的无版本号资产；更新源必须提供 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`（官方发布由仓库 Secret `UPDATE_SIGNING_KEY` 签名，客户端内嵌 RSA-2048 公钥验签），缺少签名或验签失败一律中止更新；`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建对回环地址生效；macOS/Linux 更新命令依赖系统 `curl` 与 `tar`，维持 SHA256 校验。
 - **不能和原版 PowerToys 同时跑**：共用配置目录和单实例互斥量。
 

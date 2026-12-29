@@ -26,9 +26,10 @@ const ROW_LABEL: &[usize] = &[6];
 const ROW_HOTKEY: &[usize] = &[8];
 const ROW_EXCLUDED: &[usize] = &[5];
 const ROW_MISC: &[usize] = &[7];
+const ROW_ABOUT: &[usize] = &[10];
 
-/// 四个标签页：常规（行为开关，拖动与窗口行为并排双列）/ 布局 / 外观 / 高级（热键与排除应用）。
-pub(super) const PAGES: [PageDef; 4] = [
+/// 五个标签页：常规（行为开关，拖动与窗口行为并排双列）/ 布局 / 外观 / 高级（热键与排除应用）/ 关于。
+pub(super) const PAGES: [PageDef; 5] = [
     PageDef {
         title: "tab_general",
         rows: &[ROW_DRAG, ROW_STARTUP],
@@ -44,6 +45,10 @@ pub(super) const PAGES: [PageDef; 4] = [
     PageDef {
         title: "tab_advanced",
         rows: &[ROW_HOTKEY, ROW_EXCLUDED, ROW_MISC],
+    },
+    PageDef {
+        title: "tab_about",
+        rows: &[ROW_ABOUT],
     },
 ];
 

@@ -4,7 +4,17 @@
 
 ## 上轮停在哪
 
-**第 60 轮（2026-12-29）**：T-48——新增纯静态四语言应用落地页（部署目标 Vercel），升版 v2.0.77。要点：
+**第 61 轮（2026-12-29）**：T-49——项目全量重命名为 `rust-fancyzones`（用户指定标准名并选择全量重命名、全小写连字符二进制、`rust-fancyzones` 展示名与归档名、内部标识一并改名并清理旧自启、patch 升版 2.0.78）。要点：
+
+- **包与二进制**：`Cargo.toml` 包名 `rust-fancyzones`（库 `rust_fancyzones`），三枚二进制 `rust-fancyzones` / `rust-fancyzones-core` / `rust-fancyzones-editor`（入口 `src\bin\rust_fancyzones_core.rs` / `rust_fancyzones_editor.rs`）；`app\` 产物为 `rust-fancyzones.exe` / `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`；`build\version_info.rs` 的 CompanyName / FileDescription / ProductName 与 `app.manifest`（`2.0.78.0`、`rust-fancyzones.app`）同步。
+- **归档与更新器**：归档名与顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>`（Windows standalone 为 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`）；`update\feed.rs` / `archive.rs`（必需文件三枚 `rust-fancyzones*.exe`，非 Windows `rust-fancyzones`）/ `install_win.rs` / `install_unix.rs` / `helper_args.rs` / `workdir.rs` / `http_win.rs` 全链路同步（助手 `rust-fancyzones-update.exe`、临时目录 `%TEMP%\rust-fancyzones-update\`、`.rust-fancyzones-new-` / `-old-` / `-failed-`、User-Agent）；`src\update\drill_fixtures.rs` 夹具重打包并用发布私钥重签 `GOOD_SIG_B64`（导出 `.tmp\signing\` 后即删）。
+- **运行时标识与旧自启迁移**：互斥量（`Local\rust-fancyzones_SingleInstance`、`Local\rust-fancyzones-core_InstanceMutex`、`Local\rust-fancyzones-editor_InstanceMutex`）、窗口类（`rust-fancyzones-host`、`rust-fancyzones-core-window`、`rust-fancyzones-editor-wnd`、`rust-fancyzones-settings-wnd`、`rust-fancyzones-zones-overlay` 等）、托盘提示/标题、日志 `Logs\rust-fancyzones-core.log`、快捷方式 `Startup\rust-fancyzones.lnk`；`src\shortcut.rs` 新增 `remove_legacy()` / `legacy_target_is_ours()`（仅删除目标为旧 `FancyZonesTray.exe` 的 `FancyZones.lnk`），`tray_actions::ensure_autostart` 清理后重建新快捷方式，面板保存自启同样清理旧快捷方式，新增单测 `legacy_target_only_matches_old_tray_exe`；配置目录 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones` 与 43 个 `fancyzones_*` 配置键保持不变。
+- **环境变量、界面与文档**：`RUST_FANCYZONES_CONFIG_DIR` / `RUST_FANCYZONES_LANG` / `RUST_FANCYZONES_UPDATE_URL` / `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE`；四语言 `src\i18n\*.rs`、四语言落地页字典与 `index.html`、README / AGENTS / docs 与 `.github\workflows\build.yml`、`build.ps1`、`scripts\package.ps1` / `package.sh` / `smoke-p2.ps1` / `probe-t33.ps1` / `probe-t39.ps1` 全量改名；README、`THIRD-PARTY-NOTICES.md`、`docs\release-process.md`、`docs\troubleshooting.md` 注明 v2.0.78 起新命名、v2.0.37–v2.0.77 为 `FancyZonesTray-...` / `FancyZonesEditor.exe`。保留 PowerToys / FancyZones 商标声明、`PowerToys.FancyZonesEditor.exe` 历史说明与 `fancyzones_*` 配置键。
+- **兼容性**：旧版客户端（≤ v2.0.77）只认旧资产名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，无法自动更新到 v2.0.78+；v2.0.78 只认 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`。
+- **验证**：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **121 passed**（+1）、`build.ps1 -NoZip -NoRestart`（`app\` 5 文件 1.5 MB；`2.0.78.0`：`rust-fancyzones.exe` 622,592 / `rust-fancyzones-core.exe` 512,000 / `rust-fancyzones-editor.exe` 433,664，ProductName / FileDescription 均为 `rust-fancyzones`）、`scripts\smoke-p2.ps1` 9/9、`scripts\probe-t33.ps1` 13/13、`scripts\probe-t39.ps1` 14/14；四语言落地页字典各 124 键键集一致且 `node --check` 通过；`src\` 199 个 `.rs` / 21,429 行全部 ≤200 行。本机链接需临时 `.tmp\sdk-lib`（由 `llvm-readobj --coff-exports` + `lib.exe /def:` 生成，见环境坑），用后删除。
+- **提交/推送**：功能与文档改动见 git 历史（`5f30b68`、`688c3e5`、`d93aa8a`、`66a3e73` 等为本轮各阶段提交），本文件与 CHANGELOG / TASKS / README 等收尾文档待提交；未推送、未打 tag。
+
+**上一轮（第 60 轮，v2.0.77）**：T-48——新增纯静态四语言应用落地页（部署目标 Vercel），升版 v2.0.77。要点：
 
 - **落地页文件**：根 `index.html`（默认内嵌简体中文，无 JS 可完整阅读）+ `landing\`：5 个样式表（`base.css` / `hero.css` / `showcase.css` / `sections.css` / `responsive.css`，断点 1040/880/720/560px 与 `prefers-reduced-motion`）、`i18n.js`（语言切换与设置截图标签页）、`i18n\{zh-cn,zh-tw,en,ja}.js` 四语言字典各 **124 键**（4 个 meta 键 + 120 个 `data-i18n` / `data-i18n-attr` 键）、`assets\`（复制 `assets\app.ico`、`docs\banner.png` 与四张 `docs\settings-*.png`）。语言优先级 `?lang=` → `localStorage['fz-landing-lang']` → `navigator.language` → `zh-CN`，同步 `<html lang>`、`document.title` 与 meta/og；截图标签页支持点击与左右方向键 / Home / End（`aria-selected`、`tabindex`、`hidden` 同步）。
 - **Vercel 配置**：根 `vercel.json`（`cleanUrls`、`trailingSlash: false`、全站安全响应头含 CSP `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'`、`/landing/*` 缓存 `max-age=86400, stale-while-revalidate=604800`）；`.vercelignore` 白名单只上传 `index.html` 与 `landing\**`；`.gitignore` 补 `.vercel/`。部署方式（用户选择「只准备可部署文件」）：Vercel 控制台导入仓库 → Root Directory 保持仓库根 → Framework Preset `Other` → Build / Output / Install Command 全留空、无环境变量 → Deploy；详细步骤见 `docs\landing-page.md`。
@@ -54,35 +64,36 @@
 | v2.0.75 | T-45 发行归档嵌套同名顶层目录（standalone / CI / macOS / Linux 一致，CI 断言顶层目录 + 5 文件，更新器 `archive_layout::normalize_payload_layout` 兼容平铺与嵌套）；T-46 设置面板默认 660×700、常规页双列并排、紧凑行距，四页免滚动（`ui_metrics.rs` / `ui_open_size.rs`），四张面板截图重拍与头图重合成 |
 | v2.0.76 | T-47 修复 Windows 归档顶层目录：`build.ps1` / `package.ps1` 改用系统 `tar.exe -a -cf`（PS 7 `Compress-Archive` 会摊平目录）；CI 归档断言放宽为前缀下恰 5 文件（目录条目可选）；CI `Check` 补 `llvm-tools-preview` 修复 `llvm-readobj.exe` 缺失；失败的 `v2.0.75` tag 删除，重新打 `v2.0.76` 发布 |
 | v2.0.77 | T-48 应用落地页（纯静态/Vercel）：根 `index.html` + `landing\`（5 CSS、`i18n.js`、四语言字典各 124 键、图标/头图/四张面板截图）+ `vercel.json`（`cleanUrls`、CSP 安全头、`/landing/*` 缓存）+ `.vercelignore` 上传白名单 + `docs\landing-page.md`；`.gitignore` 补 `.vercel/`；四语言键集一致、内置浏览器与无头 Chrome 多宽度验证通过，未改 Rust 源码 |
+| v2.0.78 | T-49 全量重命名为 `rust-fancyzones`：包/库/三枚二进制与 exe、发行归档 `rust-fancyzones-v<版本>-<os>-<arch>`、更新器资产名与更新助手/临时目录、互斥量/窗口类/日志/自启快捷方式（`rust-fancyzones.lnk`，启动时清理旧 `FancyZones.lnk`）、`RUST_FANCYZONES_*` 环境变量、四语言界面与落地页、文档/CI/脚本同步；`settings.json` 与 43 个 `fancyzones_*` 键及配置目录不变；`drill_fixtures.rs` 夹具重签 |
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.77`（`app.manifest` = `2.0.77.0`，落地页改动未重跑构建，`app\` 仍为 v2.0.76 产物）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）、T-42/T-43/T-44（v2.0.74，提交 `2eb3199` + `8605997`）、T-45/T-46（v2.0.75，提交 `e356723` + `aa15d35` + `cf80bb4` + `f114670` + `bd74f65`）、T-47（v2.0.76，提交 `0afef7b`）、T-48（v2.0.77，落地页，提交 `7ee8a91` + `7f4704e` + `25b3856` + `eca131f`）均已推送 `origin/main`（远端 `eca131f` 与本地一致；`v2.0.77` 的 `main` 运行 `52456605917` 中 Windows/Linux 作业 success，macOS 非阻塞作业 failure/queued）。
-- 远端：最新 tag / GitHub Release 为 `v2.0.76`（Release id `501903278`，tag 运行 `52454724028` 的 `Release` 作业 `success`；资产含 Linux x64/arm64 tar.gz、Windows x64/arm64 zip、补传 `windows-x64-standalone.zip`、重签 `SHA256SUMS.txt` 与 `.sig`；macOS 资产因 runner 被取消未产出）；`v2.0.47`–`v2.0.75` 未发布（`v2.0.75` tag 曾创建，因 Windows 归档摊平与 `llvm-readobj.exe` 缺失失败，已取消运行并删除，不复用）；`v2.0.77` 未打 tag。Windows CI 归档自 v2.0.71 起包含 `FancyZonesEditor.exe`，自 v2.0.73 起不再含旧 WPF 编辑器运行时；自 v2.0.75 起归档顶层目录为 `FancyZonesTray-v<版本>-<os>-<arch>/` 且内含恰好 5 个文件（v2.0.76 起 Windows 归档由系统 `tar.exe` 写出，含顶层目录条目；更新器兼容平铺旧包）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.78`（`app.manifest` = `2.0.78.0`，`app\` 已由 `build.ps1 -NoZip -NoRestart` 更新为 v2.0.78 的 `rust-fancyzones.exe` / `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）、T-42/T-43/T-44（v2.0.74，提交 `2eb3199` + `8605997`）、T-45/T-46（v2.0.75，提交 `e356723` + `aa15d35` + `cf80bb4` + `f114670` + `bd74f65`）、T-47（v2.0.76，提交 `0afef7b`）、T-48（v2.0.77，落地页，提交 `7ee8a91` + `7f4704e` + `25b3856` + `eca131f`）、T-49（v2.0.78，重命名，本地提交 `5f30b68` + `688c3e5` + `d93aa8a` + `66a3e73` 及文档提交）已推送/本地（**注意：含 T-49 的提交尚未推送 `origin/main`，远端仍停在 `eca131f` 附近**；`v2.0.77` 的 `main` 运行 `52456605917` 中 Windows/Linux 作业 success，macOS 非阻塞作业 failure/queued）。
+- 远端：最新 tag / GitHub Release 为 `v2.0.76`（Release id `501903278`，tag 运行 `52454724028` 的 `Release` 作业 `success`；资产含 Linux x64/arm64 tar.gz、Windows x64/arm64 zip、补传 `windows-x64-standalone.zip`、重签 `SHA256SUMS.txt` 与 `.sig`；macOS 资产因 runner 被取消未产出）；`v2.0.47`–`v2.0.75` 未发布（`v2.0.75` tag 曾创建，因 Windows 归档摊平与 `llvm-readobj.exe` 缺失失败，已取消运行并删除，不复用）；`v2.0.77` 与 `v2.0.78` 未打 tag。Windows CI 归档自 v2.0.71 起包含 Rust 原生编辑器，v2.0.78 起三枚二进制为 `rust-fancyzones.exe` / `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`；自 v2.0.75 起归档顶层目录嵌套且内含恰好 5 个文件（v2.0.78 起顶层目录为 `rust-fancyzones-v<版本>-<os>-<arch>/`；v2.0.76 起 Windows 归档由系统 `tar.exe` 写出；更新器兼容平铺旧包）。
 - 已知缺失：macOS 归档因 GitHub hosted runner 容量不足长期排队/被取消（`check-macos` / `build-macos` 已设为非阻塞，v2.0.76 与 v2.0.77 运行中 macOS 作业均为 `cancelled`/`failure`/`queued`，不阻塞发布但会让运行总结果记为 `failure`）。
-- 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-48 已随 v2.0.77 完成，T-47 已随 v2.0.76 完成，T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-10（macOS 等 CI runner）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境）；T-18 更新验签与发布链路已在 v2.0.76 完成端到端验证（Secret 已配置、Release 已签名并补传 standalone）；v2.0.77 用户已选暂不发布（保持 v2.0.76 为最新 Release）。
+- 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-49 已随 v2.0.78 完成，T-48 已随 v2.0.77 完成，T-47 已随 v2.0.76 完成，T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-10（macOS 等 CI runner）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境）；T-18 更新验签与发布链路已在 v2.0.76 完成端到端验证（Secret 已配置、Release 已签名并补传 standalone）；v2.0.77 用户已选暂不发布（保持 v2.0.76 为最新 Release），v2.0.78 是否发布待用户决定。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.76 已跑 `build.ps1 -NoRestart`（v2.0.77 仅版本号、文档与落地页静态文件改动，未重跑构建，`app\` 仍为 v2.0.76 产物；`cargo build --release --offline`；本机链接需 `LIB`/`PATH` 指向 MSVC 与 `.tmp\sdk-lib`，见已知坑；PowerShell 工具直接调用 `build.ps1` 时不要加 `2>&1`/管道；release 可设 `CARGO_BUILD_JOBS=1`）：`app\` **1.5 MB / 5 个文件**（仅 `FancyZonesTray.exe`、`FancyZonesCore.exe`、`FancyZonesEditor.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`）；`dist\FancyZonesTray-v2.0.76-windows-x64-standalone.zip`（626,361 字节，系统 `tar.exe` 生成，顶层目录 `FancyZonesTray-v2.0.76-windows-x64-standalone/` 条目 + 5 文件共 6 条目；`dist\` 另残留旧 v2.0.75 / v2.0.65 包） |
-| 落地页 | 仓库根 `index.html` + `landing\`（5 CSS + `i18n.js` + 四语言字典各 124 键 + 6 资源），`vercel.json` + `.vercelignore` 静态部署配置；无构建步骤，未改 Rust 源码 |
-| 归档结构 | 顶层目录 `FancyZonesTray-v<版本>-<os>-<arch>/`（Windows standalone/CI 归档内 5 个文件；macOS/Linux 归档内 `fancyzones-tray` + 两份许可）；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容旧平铺归档与嵌套归档 |
-| 外壳二进制 | `app\FancyZonesTray.exe` 621,568 字节（约 607 KB，v2.0.76 产物；含图标/版本/清单资源与 `--settings` 转发），单文件，不需要 .NET 运行时 |
-| 本体二进制 | `app\FancyZonesCore.exe` 512,512 字节（Rust 本体，v2.0.76 产物；含内嵌图标与版本资源、`--probe` 探针） |
-| 编辑器二进制 | `app\FancyZonesEditor.exe` 434,176 字节（Rust 原生布局编辑器，v2.0.76 产物；Win32 原生控件 + GDI 分区预览，含新建/删除布局与 `--version` / `--probe` 五项探针；旧 `PowerToys.FancyZonesEditor.exe` 已移除） |
-| 源码规模 | `src\` 199 个 `.rs` / 21,293 行；**无文件超过 200 行**（最大 `src\i18n\zh_cn.rs` 199 行、`src\cli.rs` 197、`src\i18n\zh_tw.rs` 196、`src\editor_ui_controls.rs` 196、`src\ui.rs` 194、`src\ui_form_rows.rs` 193、`src\ui_form_panes.rs` 192、`src\tray.rs` 192、`src\editor_ui.rs` 192、`src\update\archive.rs` 191）；构建脚本 `build.rs` + `build\coff.rs` (92) + `build\icon_obj.rs` (111) + `build\version_info.rs` (104)（不属 `src\`）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\fancyzones_core.rs`/`bin\fancyzones_editor.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`（含 `archive_layout.rs`）；Windows 专属 `fzcore\`（含提升为顶层模块的 `probe_canvas.rs`）/`tray*`/`ui*`（含 `ui_metrics.rs` 布局度量、`ui_open_size.rs` 窗口定位、`ui_form_autostart.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`/`editor.rs` + `editor_*.rs`（`editor_ui`/`editor_ui_controls`/`editor_commands`/`editor_commands_ops`/`editor_data`/`editor_data_ops`/`editor_data_new`/`editor_data_applied`/`editor_data_test_support`/`editor_data_tests`/`editor_data_ops_tests`/`editor_params`/`editor_preview`/`editor_preview_tests`/`editor_probe`/`editor_probe_checks`）；macOS 专属 `macos\`；`assets\app.ico` 112,492 字节 |
-| 面板结构 | 默认窗口 660×700（`ui_metrics.rs`；`ui_open_size.rs` 按 DPI 缩放、`SPI_GETWORKAREA` 工作区钳制最小高 320 并居中）；4 个标签页（常规 / 布局 / 外观 / 高级）、10 个分组框：常规页「拖动与吸附」「窗口行为」双列并排 + 下方「启动」（开机自启复选框，读写 `Startup\FancyZones.lnk`，不写 `settings.json`）；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它；四页内容高 370/462/482/350 均 ≤ 可视 577，默认免滚动（滚动容器保留兜底） |
+| 构建 | v2.0.78 已跑 `build.ps1 -NoZip -NoRestart`（`cargo build --release --offline --locked -j 1`；本机链接需 `LIB`/`PATH` 指向 MSVC 14.52 与 `.tmp\sdk-lib`，见已知坑；PowerShell 工具直接调用 `build.ps1` 时不要加 `2>&1`/管道）：`app\` **1.5 MB / 5 个文件**（`rust-fancyzones.exe` 622,592 字节、`rust-fancyzones-core.exe` 512,000 字节、`rust-fancyzones-editor.exe` 433,664 字节，版本资源均 `2.0.78.0`、ProductName/FileDescription 为 `rust-fancyzones`，另 `LICENSE`、`THIRD-PARTY-NOTICES.md`）；本次未打 standalone zip（`dist\` 仍为 v2.0.76 旧包）；v2.0.77 仅文档与落地页，未单独构建 |
+| 落地页 | 仓库根 `index.html` + `landing\`（5 CSS + `i18n.js` + 四语言字典各 124 键 + 6 资源），`vercel.json` + `.vercelignore` 静态部署配置；无构建步骤；v2.0.78 起展示名与示例二进制名为 `rust-fancyzones` |
+| 归档结构 | 顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`（Windows standalone/CI 归档内 5 个文件；macOS/Linux 归档内 `rust-fancyzones` + 两份许可）；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容旧平铺归档与嵌套归档 |
+| 外壳二进制 | `app\rust-fancyzones.exe` 622,592 字节（约 608 KB，v2.0.78 产物；含图标/版本/清单资源与 `--settings` 转发），单文件，不需要 .NET 运行时 |
+| 本体二进制 | `app\rust-fancyzones-core.exe` 512,000 字节（Rust 本体，v2.0.78 产物；含内嵌图标与版本资源、`--probe` 探针） |
+| 编辑器二进制 | `app\rust-fancyzones-editor.exe` 433,664 字节（Rust 原生布局编辑器，v2.0.78 产物；Win32 原生控件 + GDI 分区预览，含新建/删除布局与 `--version` / `--probe` 五项探针；旧 `PowerToys.FancyZonesEditor.exe` 已移除） |
+| 源码规模 | `src\` 199 个 `.rs` / 21,429 行；**无文件超过 200 行**（最大 `src\i18n\zh_cn.rs` 199 行、`src\cli.rs` 197、`src\i18n\zh_tw.rs` 196、`src\editor_ui_controls.rs` 196、`src\ui.rs` 194、`src\ui_form_rows.rs` 193、`src\ui_form_panes.rs` 192、`src\tray.rs` 192、`src\editor_ui.rs` 192、`src\update\archive.rs` 191）；构建脚本 `build.rs` + `build\coff.rs` (92) + `build\icon_obj.rs` (111) + `build\version_info.rs` (104)（不属 `src\`）；共享 lib `lib.rs` + 入口 `entry.rs`/`main.rs`/`bin\rust_fancyzones_core.rs`/`bin\rust_fancyzones_editor.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`（含 `archive_layout.rs`）；Windows 专属 `fzcore\`（含提升为顶层模块的 `probe_canvas.rs`）/`tray*`/`ui*`（含 `ui_metrics.rs` 布局度量、`ui_open_size.rs` 窗口定位、`ui_form_autostart.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`/`editor.rs` + `editor_*.rs`（`editor_ui`/`editor_ui_controls`/`editor_commands`/`editor_commands_ops`/`editor_data`/`editor_data_ops`/`editor_data_new`/`editor_data_applied`/`editor_data_test_support`/`editor_data_tests`/`editor_data_ops_tests`/`editor_params`/`editor_preview`/`editor_preview_tests`/`editor_probe`/`editor_probe_checks`）；macOS 专属 `macos\`；`assets\app.ico` 112,492 字节 |
+| 面板结构 | 默认窗口 660×700（`ui_metrics.rs`；`ui_open_size.rs` 按 DPI 缩放、`SPI_GETWORKAREA` 工作区钳制最小高 320 并居中）；4 个标签页（常规 / 布局 / 外观 / 高级）、10 个分组框：常规页「拖动与吸附」「窗口行为」双列并排 + 下方「启动」（开机自启复选框，读写 `Startup\rust-fancyzones.lnk`，不写 `settings.json`）；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它；四页内容高 370/462/482/350 均 ≤ 可视 577，默认免滚动（滚动容器保留兜底） |
 | 配置文件 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\settings.json` |
 | 配置键数 | 43（写回保持 43 不变，少于 43 说明写坏了） |
-| 面板控件 | 25 个开关 + 1 个开机自启复选框（不写入 `settings.json`，读写 `Startup\FancyZones.lnk`）+ 6 个颜色取色器 + 5 个整数输入 + 滑块/排除应用/热键录制/布局列表/目标显示器下拉/检查更新按钮 |
+| 面板控件 | 25 个开关 + 1 个开机自启复选框（不写入 `settings.json`，读写 `Startup\rust-fancyzones.lnk`，启动时自动迁移旧 `FancyZones.lnk`）+ 6 个颜色取色器 + 5 个整数输入 + 滑块/排除应用/热键录制/布局列表/目标显示器下拉/检查更新按钮 |
 | 自定义布局 | 6 个：4K竖屏 / 上方显示器 / 主显示器 / U2312HM-竖屏 / U2720Q-2 / U2790PQU竖屏 |
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
-| 运行中进程 | `FancyZonesTray`、`FancyZonesCore`（均来自 `app\`） |
-| 单元测试 | `cargo test --offline --locked`：单一库测试目标 120 passed（v2.0.74 的 115 项 + `ui_metrics` 2 项：默认可视高度 577 覆盖四页免滚动、10 个分组恰各出现一次 + `update\archive_layout` 3 项：嵌套顶层归一化、平铺保留、缺文件/多顶层拒绝；沿用编辑器数据层 5 项 + 新增/删除布局 6 项、预览几何 3 项、四语言词条键集一致、base64、验签开关、`update::policy` 3 项、真实 RSA 验签、四场景验签演练、键盘状态、环形切换、网格解析、严格绑定解析、布局名标签锚点 2 项、闪现判定 1 项、圆角偏好 1 项、活动显示器初值 1 项、`--settings` 转发 1 项、重排开关真值表 2 项、`client_rects`/`rgb` 4 项、自启 `shortcut::plan` 1 项与 CLI 校验）；二进制目标 0 个 |
-| 隔离冒烟 | v2.0.76 产物复跑 `scripts\smoke-p2.ps1` 9/9（含 app 运行目录仅 5 个文件）、`scripts\probe-t39.ps1` 14/14（5 项探针）、`scripts\probe-t33.ps1` 13/13；`app\FancyZonesCore.exe --version` 与 `app\FancyZonesEditor.exe --version` 均输出 2.0.76；`scripts\package.ps1` / `scripts\package.sh` 本地实跑打包成功（归档带顶层目录；v2.0.76 起 PowerShell 脚本改用系统 `tar.exe`） |
+| 运行中进程 | `rust-fancyzones`、`rust-fancyzones-core`、`rust-fancyzones-editor`（均来自 `app\`） |
+| 单元测试 | `cargo test --offline --locked`：单一库测试目标 **121 passed**（v2.0.77 的 120 项 + v2.0.78 新增 `shortcut::tests::legacy_target_only_matches_old_tray_exe`；沿用编辑器数据层 5 项 + 新增/删除布局 6 项、预览几何 3 项、四语言词条键集一致、base64、验签开关、`update::policy` 3 项、真实 RSA 验签、四场景验签演练、键盘状态、环形切换、网格解析、严格绑定解析、布局名标签锚点 2 项、闪现判定 1 项、圆角偏好 1 项、活动显示器初值 1 项、`--settings` 转发 1 项、重排开关真值表 2 项、`client_rects`/`rgb` 4 项、自启 `shortcut::plan` 1 项、`ui_metrics` 2 项、`update\archive_layout` 3 项与 CLI 校验）；二进制目标 0 个 |
+| 隔离冒烟 | v2.0.78 产物复跑 `scripts\smoke-p2.ps1` 9/9（含 app 运行目录仅 5 个文件）、`scripts\probe-t39.ps1` 14/14（5 项探针）、`scripts\probe-t33.ps1` 13/13；本次未打 standalone zip 与 `scripts\package.ps1` / `package.sh` 实跑（v2.0.76 曾验证归档带顶层目录） |
 | 面板截图 | `docs\settings-*.png` 四张为 v2.0.75 面板实测截图（646×693，隔离配置 + `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` 按可见边界裁剪，四页免滚动）；`docs\banner.png` 右侧截屏区域已换成新版常规页截图（v2.0.75） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
@@ -90,7 +101,7 @@
 
 ### 构建与发布
 
-- **源码结构与子模块**：全部模块只在 `src\lib.rs` 声明一次，两个二进制是薄入口（`main.rs` → `run_tray()`，`bin\fancyzones_core.rs` → `fzcore::app::run(&args)`），不要在 `src\` 新增超过 200 行的源码文件。
+- **源码结构与子模块**：全部模块只在 `src\lib.rs` 声明一次，三个二进制是薄入口（`main.rs` → `run_tray()`，`bin\rust_fancyzones_core.rs` → `fzcore::app::run(&args)`，`bin\rust_fancyzones_editor.rs` → 编辑器），不要在 `src\` 新增超过 200 行的源码文件。
 - **`#[path]` 子模块的路径与可见性**：通过 `#[path = "sub.rs"] mod sub;` 声明的子模块，其 `super::` 指向声明文件的模块而非所在目录（`fzcore\*.rs` 拆出模块内 `use super::xxx` 会报 E0432，需用 `crate::fzcore::xxx` 绝对路径）；跨子模块调用需 `pub(super)`；`#[path]` 外置测试访问私有符号用 `use super::子模块::{...}`。编辑器测试拆成 `tests` 与 `ops_tests` 两个 `#[path]` 模块，共用 `editor_data_test_support.rs`（`pub(super)` 供兄弟测试模块引用）。
 - **`i18n\zh_tw.rs` 行数接近 200 上限**：新增词条前先合并文件里既有的多行词条（`#[rustfmt::skip]` 已跳过格式化），否则会触犯 200 行铁律。
 - **编辑器探针新增/删除不要动主 fixture 目录**：`probe-t39.ps1` 断言 `.bak` 等于保存前原文，若在主配置目录做新增/删除会覆盖 `.bak`；`check_add_delete` 因此使用隔离配置下的 `ops-check` 子目录（测完删除）。
@@ -108,11 +119,11 @@
 
 - **CLI 输出在 PowerShell 里抓不到**：外壳是 GUI 子系统进程（`windows_subsystem = "windows"`），`$x = exe --get`、`exe --get > file` 都会得到空串/0 字节。脚本化取值用 `cmd /c "exe --get > file"` 或 `Start-Process -Wait -RedirectStandardOutput`（两个重定向必须指向不同文件）；读子进程 UTF-8 输出用 `Get-Content -Encoding UTF8`。
 - **CLI 恒返回 0**：判断成败只能看输出内容。
-- **Windows CLI 分流**：`--set` / `--get` / `--sethotkey` / `--layouts` / `--check-update` 由托盘 `FancyZonesTray.exe` 的 `cli::run` 处理；`--version` / `--dump-zones` / `--zone-at` 由本体 `FancyZonesCore.exe` 的 `diag::run` 处理；给 `FancyZonesCore.exe` 传 `--set` 会落回常驻消息循环不退出。
+- **Windows CLI 分流**：`--set` / `--get` / `--sethotkey` / `--layouts` / `--check-update` 由托盘 `rust-fancyzones.exe` 的 `cli::run` 处理；`--version` / `--dump-zones` / `--zone-at` 由本体 `rust-fancyzones-core.exe` 的 `diag::run` 处理；给 `rust-fancyzones-core.exe` 传 `--set` 会落回常驻消息循环不退出。
 - **写 `settings.json` 必须走 `store::Store`**：它负责 `.bak`、校验写盘、保留未知键（`properties.<id>.value` 包装）；主文件损坏自动从 `.bak` 恢复并写回，双损坏时 `load_error` 记录原因且 `save` 拒绝覆盖。
 - **写 `applied-layouts.json` 必须复制覆盖而不是 `rename`**（不触发本体 FileWatcher 热加载）；统一走 `store::write_verified` / `replace_verified`；`type`/`zone-count`/`sensitivity-radius` 与布局不一致时本体静默回落默认布局，写后回读校验不可省。
 - **进程名匹配要兼容 `.exe`**：`PROCESSENTRY32W.szExeFile` 含扩展名，按名查/杀统一走 `platform::exe_name_matches`。
-- **测试要用 `FANCYZONES_CONFIG_DIR`**：指到 `.tmp\config-test\` 副本，测完清理；动自启前备份 `FancyZones.lnk`，测完还原（同机只能有一个托盘，互斥量 `Local\FancyZonesTray_SingleInstance`）。
+- **测试要用 `RUST_FANCYZONES_CONFIG_DIR`**：指到 `.tmp\config-test\` 副本，测完清理；动自启前备份 `Startup\rust-fancyzones.lnk`，测完还原（同机只能有一个托盘，互斥量 `Local\rust-fancyzones_SingleInstance`）。
 
 ### 面板与多语言
 
@@ -122,7 +133,7 @@
 - **归档嵌套顶层目录的压缩写法**：Windows 侧用系统 `%SystemRoot%\System32\tar.exe`（bsdtar）从父目录 `& $tar -a -cf $zip -C <父目录> <顶层目录名>` 写 zip 并检查 `$LASTEXITCODE`——`Compress-Archive -Path $stage` 在 PS 5.1 下带顶层目录、在 PS 7（GitHub Actions `pwsh`）下会把内容摊到 zip 根（v2.0.75 tag 的 Windows 构建因此失败）；tar 用 `-C "$parent" "$name"`、zip 用 `(cd "$parent" && zip -q -r "$archive" "$name")`；CI 断言只要求除 `$top` 外无其它目录、文件均在 `$top/` 前缀下且恰 5 个（目录条目可选）；改归档结构须同步 `src\update\archive_layout.rs` 归一化、`build.yml` 断言与 `package.ps1`/`package.sh`。
 - **控件都挂在 `FZScroll` 下，通知必须由 `scroll_proc` 转发给主窗体**：`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 需 `SendMessageW(parent, …)` 转交 `form_proc`，否则取色器、套用按钮、列表双击/灰显、编辑框脏标记与滑块标签同步全部失效。
 - **控件 ID 区间**：取色按钮 `ID_COLOR_BASE=160+下标`、整数框 `ID_INT_BASE=170+下标`、开关 `ID_TOGGLE_BASE=200+下标`；新增同类控件沿用并在 `form_proc` 的 `WM_COMMAND` 加分支。
-- **界面文案一律走 `i18n::t` / `i18n::tf`**（`src\i18n\`）：可见文案必须在 `zh_cn/zh_tw/en/ja.rs` 四表同时补键，键集一致性测试会拦截缺漏；`FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 可覆盖，切换后需重启托盘。
+- **界面文案一律走 `i18n::t` / `i18n::tf`**（`src\i18n\`）：可见文案必须在 `zh_cn/zh_tw/en/ja.rs` 四表同时补键，键集一致性测试会拦截缺漏；`RUST_FANCYZONES_LANG=zh-CN|zh-TW|en-US|ja-JP` 可覆盖，切换后需重启托盘。
 - **Windows LANGID 不是两个字节**：`MAKELANGID(p, s) = (s << 10) | p`；按高低字节拆会把 zh-TW 误判成简中。
 - **热键冲突预检对「当前配置相同」放行**：`check_change` 先比较 `current`，相同直接通过。
 - **Win 键不在键盘消息修饰位里**：要用 `GetAsyncKeyState` 查 `VK_LWIN/VK_RWIN`。
@@ -131,14 +142,14 @@
 
 ### 应用内更新
 
-- Windows 只认完整独立版资产 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`；旧无版本号 `fancyzones-standalone.zip` 与 CI 外壳小归档都不会被选中。
-- 更新包支持两种归档结构（v2.0.75 起发行归档顶层为同名目录 `FancyZonesTray-v<版本>-<os>-<arch>/`，旧包为平铺）：`verify_and_extract` 解压后调用 `archive_layout::normalize_payload_layout`——先 `validate_payload`，不通过且根目录恰有唯一子目录（该子目录校验通过）时把内容 `fs::rename` 上移到根并删空目录后再校验；多顶层或仍缺文件照旧拒绝。改必需文件清单只动 `validate_payload` 一处。
-- 发布构建仅允许 HTTPS 更新地址；本地 `FANCYZONES_UPDATE_URL=http://...` 端到端测试需同时设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1`（debug 构建自动放行 HTTP）。Windows 生产强制验签 `SHA256SUMS.txt`（CryptoAPI + 内嵌公钥，见 `update\signature.rs`），验签失败或缺少 `.sig` 一律中止更新；仅 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 可跳过验签供测试。
+- Windows 只认完整独立版资产 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧客户端只认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）；旧无版本号 `fancyzones-standalone.zip` 与 CI 外壳小归档都不会被选中。
+- 更新包支持两种归档结构（v2.0.75 起发行归档顶层为同名目录，v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`、此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`，旧包为平铺）：`verify_and_extract` 解压后调用 `archive_layout::normalize_payload_layout`——先 `validate_payload`，不通过且根目录恰有唯一子目录（该子目录校验通过）时把内容 `fs::rename` 上移到根并删空目录后再校验；多顶层或仍缺文件照旧拒绝。改必需文件清单只动 `validate_payload` 一处。
+- 发布构建仅允许 HTTPS 更新地址；本地 `RUST_FANCYZONES_UPDATE_URL=http://...` 端到端测试需同时设置 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1`（debug 构建自动放行 HTTP）。Windows 生产强制验签 `SHA256SUMS.txt`（CryptoAPI + 内嵌公钥，见 `update\signature.rs`），验签失败或缺少 `.sig` 一律中止更新；仅 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 可跳过验签供测试。
 - 更新包受 1.5 GB 体积上限、20,000 条目上限与解压后总大小限制；`tar -tf` 查路径、`tar -tvf` 拒绝符号链接/硬链接/设备，解压后再次遍历拒绝符号链接；下载大小需与 Release 声明一致。
 - WinHTTP 需显式允许 302 重定向，且传给 WinHTTP 的宽字符串必须以 NUL 结尾（统一用 `platform::wide`）；`WinHttpAddRequestHeaders` 的切片不能带结尾 NUL。
 - `update::feed` 的单测不能硬编码 Windows 资产名，应按 `expected_asset_name()` 断言当前平台选择结果。
 - 更新助手 `--apply-update` 在 `main` 的单实例互斥量之前分流；助手等待旧 pid 退出、结束本体/编辑器后备份替换 `app` 目录并拉起新托盘；失败回滚。新托盘启动后清理超过 24 小时的历史临时更新目录（不清理自身与近期目录）。
-- 本地端到端可用 `FANCYZONES_UPDATE_URL` 指向 `.tmp` 下的模拟 HTTP 源（需提供 `SHA256SUMS.txt` 及已签名的 `SHA256SUMS.txt.sig`，或 debug 构建临时设 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 跳过验签）。
+- 本地端到端可用 `RUST_FANCYZONES_UPDATE_URL` 指向 `.tmp` 下的模拟 HTTP 源（需提供 `SHA256SUMS.txt` 及已签名的 `SHA256SUMS.txt.sig`，或 debug 构建临时设 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 跳过验签）。
 
 ### 平台与工具环境
 
@@ -146,9 +157,9 @@
 - **macOS 原生模块全部 `#[cfg(target_os = "macos")]` 门控**：Windows 本机编译不会触碰 `src\macos\`，改这些文件后必须重跑模拟检查或依赖 `macos-latest` CI；`Cargo.toml` 禁止为此引入新依赖。
 - **`E:\Github\PowerToys\build-fancyzones.ps1` 的坑**：`FancyZonesEditorCommon.csproj` 路径为 `src\modules\fancyzones\FancyZonesEditorCommon\`，脚本须 BOM；PowerShell 工具直接调用 `MSBuild.exe` 会被判为 LOLBin 拦截，需通过脚本调用；`dotnet msbuild` 无法替代（vcxproj 报 MSB4278）。
 - **自包含编辑器验收不需要卸载 .NET 运行时**：把 `PATH` 收窄为 `C:\Windows\System32;C:\Windows` 并清除 `DOTNET_ROOT`/`DOTNET_ROOT_X86` 即可模拟裸机。
-- **Rust 本体已知实现细节**：`FancyZonesCore.exe` 日志写配置目录 `Logs\FancyZonesCore.log`；单实例互斥量 `Local\FancyZonesCore_InstanceMutex`；`windows 0.62` 的 `IsWindow` 参数是 `Option<HWND>`；`HHOOK`/`HWND` 非 `Send`，静态表存 `isize` 原始值；`RECT` 无 `width/height`，用 `fzcore::rect::RectExt`；`WINEVENT_OUTOFCONTEXT`/`WINEVENT_SKIPOWNPROCESS` 在 `UI::WindowsAndMessaging`；`editor-parameters.json` 的 `monitor-serial-number` 从 `applied-layouts.json` 设备记录补齐。
+- **Rust 本体已知实现细节**：`rust-fancyzones-core.exe` 日志写配置目录 `Logs\rust-fancyzones-core.log`；单实例互斥量 `Local\rust-fancyzones-core_InstanceMutex`；`windows 0.62` 的 `IsWindow` 参数是 `Option<HWND>`；`HHOOK`/`HWND` 非 `Send`，静态表存 `isize` 原始值；`RECT` 无 `width/height`，用 `fzcore::rect::RectExt`；`WINEVENT_OUTOFCONTEXT`/`WINEVENT_SKIPOWNPROCESS` 在 `UI::WindowsAndMessaging`；`editor-parameters.json` 的 `monitor-serial-number` 从 `applied-layouts.json` 设备记录补齐。
 - **工具沙箱限制**：PowerShell 工具里 `Add-Type`、`New-Object -ComObject WScript.Shell` 可能被拦截；从 Bash 工具调用 `powershell`/`pwsh` 会被策略直接拦截（含 `build.ps1`）；Git Bash 调 `cmd /c` 会被路径转换破坏，须写 `cmd //c`。
-- **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`FANCYZONES_CONFIG_DIR=.tmp\...` 启动 `app\FancyZonesTray.exe --settings` 会拉起 `app\FancyZonesCore.exe`（继承配置目录环境变量）；先记进程快照，测完结束新增 PID。面板控件查找：顶层类 `FancyZonesSettingsWnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；冲突提示是面板进程的 `#32770` 窗口。
+- **端到端测面板用 `.tmp` 配置副本 + 单独结束新拉起的本体**：`RUST_FANCYZONES_CONFIG_DIR=.tmp\...` 启动 `app\rust-fancyzones.exe --settings` 会拉起 `app\rust-fancyzones-core.exe`（继承配置目录环境变量）；先记进程快照，测完结束新增 PID。面板控件查找：顶层类 `rust-fancyzones-settings-wnd`、热键框类 `FZHotkey`、保存按钮 `Button` + `GetDlgCtrlID==100`；冲突提示是面板进程的 `#32770` 窗口。
 - **本机网络**：推拉 GitHub 直连可能连接重置/超时，失败时先重试，必要时用代理 `http://192.168.10.100:20172`（`git -c http.proxy=... -c https.proxy=...` 临时传入，不改 git config）；环境变量 `HTTP_PROXY`/`HTTPS_PROXY` 指向本机代理时推送需临时清空（`env -u HTTP_PROXY -u HTTPS_PROXY ... git push`）；cargo 一律加 `--offline`，禁止引入新 crate。
 - **`github.com` 被代理层阻断、`api.github.com` 可达时**（2026-12-28 观察）：环境变量代理的 `HTTP_PROXY`/`HTTPS_PROXY` 端口会随会话变化（如 35453 → 37441），且沙箱自带代理端口（57478）会随会话关闭；此时 `git push`/`git fetch` 一律失败，但 `curl https://api.github.com` 仍返回 200。退路是用 GitHub REST API（Git Data API）推送：`POST /git/blobs` → `POST /git/trees`（带 `base_tree`）→ `POST /git/commits` → `PATCH /git/refs/heads/main`。两个坑：① `file mode` 必须取本地 `git ls-tree` 的真实值，**不要用 `os.access(X_OK)` 判断**（Windows 下恒真，会把全部文件标成 100755）；② **2026-12-28 第 45 轮实测修正**：`POST /git/commits` 显式传 `author`/`committer`（含 `+08:00` 时区偏移的 ISO 日期）与**原始 message 字节**后，API 生成的 commit SHA 与本地**完全一致**（3 个提交逐一对齐），不再需要 `force-with-lease` 强制对齐或逐文件比对 blob SHA；校验远端直接比对 `GET /git/ref/heads/main` 的 SHA 与本地 `git rev-parse HEAD` 即可。凭证用 `printf 'protocol=https\nhost=github.com\n\n' | git credential fill` 取（不传 stdin 会返回空）。
 - **本机 Windows SDK 导入库缺失时的本地链接绕行（不入库）**：本机注册表 `KitsRoot10` 指向不存在的 `E:\Windows Kits\10`，`link.exe` 找不到 `kernel32.lib`/`ucrt.lib`（LNK1181/LNK2019）；会话内临时在 `.tmp\mk-sdk-lib.ps1` 用 `llvm-readobj --coff-exports`（`C:\Users\Admin\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib\rustlib\x86_64-pc-windows-msvc\bin\llvm-readobj.exe`）从 `System32\*.dll` 导出生成 `.tmp\sdk-lib\*.lib`（`lib.exe /def:`，59 个 DLL；导出名去重用 `System.Collections.Generic.HashSet[string]` 区分大小写，PowerShell `Sort-Object -Unique` 会把 `_exit` 与 `_Exit` 错误合并；另把 `ucrtbase.lib` 复制为 `ucrt.lib`，否则报 LNK1104 无法打开 `ucrt.lib`），并在 PowerShell 设 `LIB`（`.tmp\sdk-lib` + MSVC x64 lib）与 `PATH`（MSVC x64 bin）绕行；`.tmp\` 不入库，会话结束删除。另：PowerShell 工具里给 `build.ps1` 加 `2>&1`/管道会因脚本内 `$ErrorActionPreference='Stop'` 把 cargo 的 stderr 当终止错误，直接 `& .\build.ps1 -NoZip -NoRestart`（不重定向）即可。
@@ -163,15 +174,17 @@
 
 ## 下一步
 
-- **v2.0.77 暂不发布（用户 2026-12-29 选择）**：保持 `v2.0.76` 为最新 Release，`v2.0.77` 仅在 `main` 保留落地页改动、不打 tag。后续若决定发布：待 `v2.0.77` 的 `main` CI（运行 `52456605917`，Windows/Linux 作业已 success）稳定后打 `v2.0.77` tag，CI 产出 Release 后重跑 `build.ps1` 生成 `dist\FancyZonesTray-v2.0.77-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.77` 重签 `SHA256SUMS.txt` 与 `.sig`。推送本地领先提交走 GitHub REST API Git Data API（`git push` 直连与代理均失败，见已知坑）；`UPDATE_SIGNING_KEY` Secret 已配置。
+- **v2.0.78 待推送/发布（未打 tag）**：本地提交与推送 `origin/main`、是否打 `v2.0.78` tag 由用户决定。若决定发布 `v2.0.78`：先把本地提交推送 `origin/main`，待 `main` CI 通过后打 `v2.0.78` tag，CI 产出 Release 后跑 `build.ps1`（不带 `-NoZip`）生成 `dist\rust-fancyzones-v2.0.78-windows-x64-standalone.zip` 上传，并运行 `scripts\sign-release.ps1 -Version 2.0.78` 重签 `SHA256SUMS.txt` 与 `.sig`；旧版客户端无法自动更新到新资产名，需在 Release 说明中提示手动下载。推送本地领先提交走 GitHub REST API Git Data API（`git push` 直连与代理均失败，见已知坑）；`UPDATE_SIGNING_KEY` Secret 已配置。
+- **v2.0.77 暂不发布（用户 2026-12-29 选择）**：保持 `v2.0.76` 为最新 Release，`v2.0.77` 仅在 `main` 保留落地页改动、不打 tag；若后续决定发布需按旧资产名 `dist\FancyZonesTray-v2.0.77-windows-x64-standalone.zip` 补传并重签。
 - **落地页部署（用户手动）**：按 `docs\landing-page.md` 在 Vercel 控制台导入仓库（Root Directory 仓库根、Framework Preset `Other`、Build/Output/Install Command 留空）即可上线；本轮未配置 GitHub Actions 自动部署，也未执行 CLI 部署。
 - **v2.0.76 已闭环（无需再观察）**：`main` 运行 `52453425028` 与 tag 运行 `52454724028` 中 `Check (windows-latest)`、`Check (ubuntu-latest)`、4 个 Linux/Windows `Build`、`Audit dependencies` 与 `Release` 均 `success`（macOS 作业因 runner 被取消/排队，非阻塞）；Release 已包含补传 standalone 与重签校验清单。
-- **T-13 / T-1 人工真机验收（自动化部分已完成）**：隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；覆盖层高亮像素级校验、换分辨率后的分区重算与已吸附窗口重排已由 `FancyZonesCore.exe --probe`（`scripts\probe-t33.ps1` 13/13）自动覆盖，编辑器读取/预览/保存写回/热加载/新增删除由 `FancyZonesEditor.exe --probe`（`scripts\probe-t39.ps1` 14/14）自动覆盖，编辑器新建/删除按钮与确认框另经隔离配置实窗操作验证；剩人工真机确认面板实际操作流程（选布局并套到指定显示器）。
+- **T-13 / T-1 人工真机验收（自动化部分已完成）**：隔离配置探针已验证拖拽覆盖层显隐、窗口透明/还原、松手吸附、`Win+Right` 键盘吸附、同分区 `Win+PageDown` 切换、`restoreSize`、运行中套用布局热加载与 `--restore-applied` 回滚；覆盖层高亮像素级校验、换分辨率后的分区重算与已吸附窗口重排已由 `rust-fancyzones-core.exe --probe`（`scripts\probe-t33.ps1` 13/13）自动覆盖，编辑器读取/预览/保存写回/热加载/新增删除由 `rust-fancyzones-editor.exe --probe`（`scripts\probe-t39.ps1` 14/14）自动覆盖，编辑器新建/删除按钮与确认框另经隔离配置实窗操作验证；剩人工真机确认面板实际操作流程（选布局并套到指定显示器）。
 - **T-10（macOS 原生界面与吸附后端）**：代码已完成，等待 `macos-latest` CI 获得 runner（含辅助功能授权、拖窗吸附、`objc_msgSend` 结构体 ABI 确认）。
 - **T-11（Linux 原生界面与吸附后端）**：待提供 Linux 桌面环境（X11/Wayland）与工具链后再启动。
 
 ## 待用户决策
 
+- `v2.0.78`（全量重命名，破坏性）：是否推送 `origin/main` 并发布（打 tag、上传新资产名 standalone 与重签）；旧版客户端无法自动更新到新资产名。
 - `v2.0.77`：用户 2026-12-29 选择暂不发布（保持 `v2.0.76` 为最新 Release，不打 tag）；若后续决定发布再打 `v2.0.77` tag 并按流程补传 standalone 与重签。用户 2026-12-29 已选「修复并发布 v2.0.76」，该版本已完成 tag/Release/补传重签（Release id `501903278`，签名用内嵌公钥复核 `Verified OK`）。
 - 落地页：用户 2026-12-29 选择「纯静态 HTML/CSS/JS」「仓库根目录」「四语言完整版」「只准备可部署文件」；Vercel 控制台导入仓库、自定义域名与线上验证由用户手动完成（未配置 GitHub Actions 自动部署，也未执行 CLI 部署）。
 - 旧运行目录 `E:\Github\powertoys-fancyzones\app\`：已确认保留不动；旧 `legacy\csharp\` 已删除（v2.0.12）。

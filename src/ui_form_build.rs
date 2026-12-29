@@ -44,6 +44,7 @@ impl Form {
             (i18n::t("group_misc"), metrics::GROUP_HEIGHTS[7]),
             (i18n::t("group_hotkey"), metrics::GROUP_HEIGHTS[8]),
             (i18n::t("group_startup"), metrics::GROUP_HEIGHTS[9]),
+            (i18n::t("group_about"), metrics::GROUP_HEIGHTS[10]),
         ];
 
         // 先建分组框，保证它们垫在控件下面
@@ -86,6 +87,7 @@ impl Form {
         self.build_extra_rows();
         self.build_layout_pane(inst);
         self.build_excluded(inst);
+        self.build_about();
         self.build_buttons(inst);
 
         // Win32 新建子窗口会压在同级下层，分组框必须先建也仍要显式压到底，

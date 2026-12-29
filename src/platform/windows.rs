@@ -177,3 +177,7 @@ pub fn dpi_of(hwnd: HWND) -> u32 {
 #[path = "windows_shell.rs"]
 mod windows_shell;
 pub use windows_shell::*;
+
+#[path = "win_role_process.rs"]
+mod win_role_process;
+pub use win_role_process::*;

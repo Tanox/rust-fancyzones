@@ -55,9 +55,8 @@ pub(super) fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
     if file_name(&new_dir) != format!(".rust-fancyzones-new-{old_pid}") {
         return Err("新目录名与旧进程号不匹配".into());
     }
-    if !app_dir.join("rust-fancyzones-core.exe").is_file()
+    if !app_dir.join("rust-fancyzones.exe").is_file()
         || !new_dir.join("rust-fancyzones.exe").is_file()
-        || !new_dir.join("rust-fancyzones-core.exe").is_file()
     {
         return Err("更新助手目录结构不完整".into());
     }

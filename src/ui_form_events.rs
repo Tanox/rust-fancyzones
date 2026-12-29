@@ -11,7 +11,7 @@ use crate::w32::{self, NmLvCustomDraw};
 
 use super::super::{
     Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR, ID_COLOR_BASE,
-    ID_EDIT, ID_INT_BASE, ID_OPEN_CFG, ID_SAVE, ID_TOGGLE_BASE,
+    ID_EDIT, ID_INT_BASE, ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE, ID_SAVE, ID_TOGGLE_BASE,
 };
 
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
@@ -23,6 +23,13 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0)));
     } else if id == ID_CHECK_UPDATE {
         crate::update_ui::request_check(false);
+    } else if id == ID_OPEN_HOME {
+        p::shell_open("https://github.com/Tanox/rust-fancyzones", None);
+    } else if id == ID_OPEN_LICENSE {
+        let file = format!("{}\\LICENSE", p::exe_dir());
+        if std::path::Path::new(&file).exists() {
+            p::shell_open(&file, None);
+        }
     } else if id == ID_OPEN_CFG {
         let file = store::settings_file();
         if !file.exists() {

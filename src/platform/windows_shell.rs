@@ -43,22 +43,27 @@ pub fn pids_by_name(name: &str) -> Vec<u32> {
 pub fn kill_in_dir(name: &str, dir: &std::path::Path) {
     let target = canonical_clean(dir);
     for pid in pids_by_name(name) {
-        let Some(image) = process_image_path(pid) else {
-            continue;
-        };
-        let Some(parent) = image.parent() else {
-            continue;
-        };
-        if !same_path(&canonical_clean(parent), &target) {
-            continue;
-        }
-        unsafe {
-            let access = PROCESS_ACCESS_RIGHTS(PROCESS_TERMINATE.0 | SYNCHRONIZE.0);
-            if let Ok(handle) = OpenProcess(access, false, pid) {
-                let _ = TerminateProcess(handle, 1);
-                let _ = WaitForSingleObject(handle, 3000);
-                let _ = CloseHandle(handle);
-            }
+        kill_pid_in_dir(pid, &target);
+    }
+}
+
+/// 结束指定进程，但仅当其可执行文件位于已规范化的 `target` 目录内。
+pub fn kill_pid_in_dir(pid: u32, target: &std::path::Path) {
+    let Some(image) = process_image_path(pid) else {
+        return;
+    };
+    let Some(parent) = image.parent() else {
+        return;
+    };
+    if !same_path(&canonical_clean(parent), target) {
+        return;
+    }
+    unsafe {
+        let access = PROCESS_ACCESS_RIGHTS(PROCESS_TERMINATE.0 | SYNCHRONIZE.0);
+        if let Ok(handle) = OpenProcess(access, false, pid) {
+            let _ = TerminateProcess(handle, 1);
+            let _ = WaitForSingleObject(handle, 3000);
+            let _ = CloseHandle(handle);
         }
     }
 }
@@ -107,14 +112,27 @@ pub fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
 }
 
 pub fn shell_open(file: &str, work_dir: Option<&str>) -> bool {
+    shell_exec(file, None, work_dir)
+}
+
+/// 带命令行参数启动程序（参数按 Windows 命令行规则由调用方自行拼接引号）。
+pub fn shell_open_args(file: &str, args: &str, work_dir: Option<&str>) -> bool {
+    shell_exec(file, Some(args), work_dir)
+}
+
+fn shell_exec(file: &str, args: Option<&str>, work_dir: Option<&str>) -> bool {
     let file_w = super::wide(file);
+    let args_w = args.map(super::wide);
     let dir_w = work_dir.map(super::wide);
     unsafe {
         let result = ShellExecuteW(
             None,
             w!("open"),
             PCWSTR(file_w.as_ptr()),
-            PCWSTR::null(),
+            args_w
+                .as_ref()
+                .map(|a| PCWSTR(a.as_ptr()))
+                .unwrap_or(PCWSTR::null()),
             dir_w
                 .as_ref()
                 .map(|d| PCWSTR(d.as_ptr()))

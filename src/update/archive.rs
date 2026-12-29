@@ -102,14 +102,10 @@ pub(super) fn validate_extracted(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// 校验解压产物是否包含运行所需文件（Windows 必须含托盘、本体与原生编辑器）。
+/// 校验解压产物是否包含运行所需文件（Windows 为单一可执行文件 `rust-fancyzones.exe`）。
 pub(super) fn validate_payload(extracted: &Path) -> Result<(), String> {
     #[cfg(windows)]
-    let required = [
-        "rust-fancyzones.exe",
-        "rust-fancyzones-core.exe",
-        "rust-fancyzones-editor.exe",
-    ];
+    let required = ["rust-fancyzones.exe"];
     #[cfg(not(windows))]
     let required = ["rust-fancyzones"];
     let missing: Vec<&str> = required

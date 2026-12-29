@@ -17,7 +17,7 @@ pub(super) const fn rows_height(count: i32) -> i32 {
 }
 
 /// 分组高度表（下标与 `ui_form_build` 的分组定义一一对应）。
-pub(super) const GROUP_HEIGHTS: [i32; 10] = [
+pub(super) const GROUP_HEIGHTS: [i32; 11] = [
     rows_height(7), // 0 拖动与吸附
     rows_height(9), // 1 窗口行为
     rows_height(5), // 2 布局切换
@@ -28,6 +28,7 @@ pub(super) const GROUP_HEIGHTS: [i32; 10] = [
     rows_height(2), // 7 其它（开关 + 重叠分区算法）
     rows_height(1), // 8 编辑器热键
     rows_height(1), // 9 启动
+    rows_height(5), // 10 关于（四行信息 + 按钮行）
 ];
 
 #[cfg(test)]

@@ -23,7 +23,7 @@ mod probe;
 #[path = "editor_ui.rs"]
 mod ui;
 
-/// 编辑器二进制入口：`--version` / `--probe` 走控制台输出，其余打开编辑器窗口。
+/// 编辑器角色入口（由入口在 `--editor` 后调用）：`--version` / `--probe` 走控制台输出，其余打开编辑器窗口。
 pub fn run(args: &[String]) -> i32 {
     if args.iter().any(|a| a.starts_with("--")) {
         platform::setup_console();

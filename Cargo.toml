@@ -15,14 +15,6 @@ path = "src/lib.rs"
 name = "rust-fancyzones"
 path = "src/main.rs"
 
-[[bin]]
-name = "rust-fancyzones-core"
-path = "src/bin/rust_fancyzones_core.rs"
-
-[[bin]]
-name = "rust-fancyzones-editor"
-path = "src/bin/rust_fancyzones_editor.rs"
-
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
 

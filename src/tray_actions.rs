@@ -16,7 +16,7 @@ impl Tray {
     }
 
     fn fz_path(&self) -> String {
-        format!("{}\\rust-fancyzones-core.exe", self.exe_dir())
+        format!("{}\\rust-fancyzones.exe", self.exe_dir())
     }
 
     fn editor_path(&self) -> String {
@@ -24,19 +24,12 @@ impl Tray {
     }
 
     pub(super) fn start_fz(&mut self) {
+        if !p::pids_by_class(crate::role::CORE_WINDOW_CLASS).is_empty() {
+            return;
+        }
+        // 单一可执行文件带 `--core` 参数启动本体角色，工作目录固定为程序目录
         let exe = self.fz_path();
-        if !std::path::Path::new(&exe).exists() {
-            let dir = self.exe_dir();
-            self.balloon(i18n::t("tray_no_fz"), &i18n::tf("tray_no_fz_body", &[&dir]));
-            return;
-        }
-
-        if !p::pids_by_name("rust-fancyzones-core").is_empty() {
-            return;
-        }
-
-        // 工作目录必须是程序目录：本体按相对路径拉起编辑器
-        if p::shell_open(&exe, Some(&self.exe_dir())) {
+        if p::shell_open_args(&exe, crate::role::CORE_FLAG, Some(&self.exe_dir())) {
             self.last_start = Some(Instant::now());
         } else {
             self.balloon(
@@ -48,12 +41,12 @@ impl Tray {
 
     pub(super) fn stop_fz(&mut self) {
         let dir = p::exe_dir();
-        p::kill_in_dir("rust-fancyzones-core", std::path::Path::new(&dir));
+        p::kill_class_in_dir(crate::role::CORE_WINDOW_CLASS, std::path::Path::new(&dir));
         std::thread::sleep(std::time::Duration::from_millis(300));
     }
 
     pub(super) fn open_editor(&mut self) {
-        if p::pids_by_name("rust-fancyzones-core").is_empty() {
+        if p::pids_by_class(crate::role::CORE_WINDOW_CLASS).is_empty() {
             self.start_fz();
         }
         if let Some(start) = self.last_start {
@@ -63,14 +56,7 @@ impl Tray {
         }
 
         let editor = self.editor_path();
-        if !std::path::Path::new(&editor).exists() {
-            self.balloon(
-                i18n::t("tray_no_editor"),
-                &i18n::tf("tray_no_editor_body", &[&editor]),
-            );
-            return;
-        }
-        if !p::shell_open(&editor, Some(&self.exe_dir())) {
+        if !p::shell_open_args(&editor, crate::role::EDITOR_FLAG, Some(&self.exe_dir())) {
             self.balloon(
                 i18n::t("tray_editor_failed"),
                 i18n::t("tray_start_failed_body"),

@@ -17,7 +17,7 @@ pub fn apply(_info: &UpdateInfo, extracted: &Path, workdir: &Path) -> Result<(),
     let app_dir = current
         .parent()
         .ok_or_else(|| "无法获取程序目录".to_string())?;
-    if !app_dir.join("rust-fancyzones-core.exe").is_file() {
+    if !app_dir.join("rust-fancyzones.exe").is_file() {
         return Err("当前目录不是 rust-fancyzones运行目录，无法应用完整更新包。".into());
     }
     let parent = app_dir
@@ -101,8 +101,9 @@ pub fn helper_main(args: &[String]) -> i32 {
     wait_pid_exit(old_pid, Duration::from_secs(15));
     std::thread::sleep(Duration::from_millis(200));
     for _ in 0..2 {
-        crate::platform::kill_in_dir("rust-fancyzones-core", &app_dir);
-        crate::platform::kill_in_dir("rust-fancyzones-editor", &app_dir);
+        // 单 exe 下本体与编辑器与托盘同名，按各自窗口类识别并结束
+        crate::platform::kill_class_in_dir(crate::role::CORE_WINDOW_CLASS, &app_dir);
+        crate::platform::kill_class_in_dir(crate::role::EDITOR_WINDOW_CLASS, &app_dir);
         crate::platform::kill_in_dir("PowerToys.FancyZonesEditor", &app_dir);
         std::thread::sleep(Duration::from_millis(250));
     }

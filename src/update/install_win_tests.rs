@@ -33,8 +33,7 @@ fn fixture(tag: &str) -> Fixture {
     std::fs::create_dir_all(&new_dir).unwrap();
     std::fs::create_dir_all(&app_dir).unwrap();
     std::fs::write(new_dir.join("rust-fancyzones.exe"), b"tray").unwrap();
-    std::fs::write(new_dir.join("rust-fancyzones-core.exe"), b"core").unwrap();
-    std::fs::write(app_dir.join("rust-fancyzones-core.exe"), b"core").unwrap();
+    std::fs::write(app_dir.join("rust-fancyzones.exe"), b"tray").unwrap();
     let root = std::env::temp_dir().join("rust-fancyzones-update");
     std::fs::create_dir_all(&root).unwrap();
     let workdir = root.join(format!("work-1234-{id}"));
@@ -100,7 +99,6 @@ fn helper_args_bind_names_to_old_pid() {
     let other_new = f.parent.join("other-new");
     std::fs::create_dir_all(&other_new).unwrap();
     std::fs::write(other_new.join("rust-fancyzones.exe"), b"tray").unwrap();
-    std::fs::write(other_new.join("rust-fancyzones-core.exe"), b"core").unwrap();
     let mut wrong_new = args.clone();
     wrong_new[3] = other_new.to_string_lossy().into_owned();
     assert!(parse_helper_args(&wrong_new).is_err());

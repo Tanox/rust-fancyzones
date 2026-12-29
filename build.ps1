@@ -19,8 +19,6 @@ foreach ($line in Get-Content -LiteralPath $crate) {
 }
 if (-not $version) { throw '无法从 Cargo.toml 读取版本号' }
 $bin = Join-Path $root 'target\release\rust-fancyzones.exe'
-$coreBin = Join-Path $root 'target\release\rust-fancyzones-core.exe'
-$editorBin = Join-Path $root 'target\release\rust-fancyzones-editor.exe'
 $appExe = Join-Path $app 'rust-fancyzones.exe'
 # 临时文件统一入口（规范见 docs/temp-files.md）：脚本中间产物、测试输出一律进这里
 $tmp = Join-Path $root '.tmp'
@@ -37,9 +35,9 @@ New-Item -ItemType Directory -Force -Path $app | Out-Null
 # 预建 .tmp\，保证后续命令可以直接往里写
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
-# 正在运行的托盘会锁住 app\rust-fancyzones.exe，覆盖不了（报错是拒绝访问，看不出根因），
-# 所以先停机。只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。
-Write-Host '[1/4] 检查运行中的托盘与本体'
+# 正在运行的托盘/本体/编辑器共用同一枚 rust-fancyzones.exe，会锁住 app\rust-fancyzones.exe，
+# 覆盖不了（报错是拒绝访问，看不出根因），所以先停机。只动从 app\ 里起来的进程，别的目录的副本一概不碰。
+Write-Host '[1/4] 检查运行中的进程'
 $running = @(Get-Process -Name 'rust-fancyzones' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
 if ($running.Count -gt 0) {
@@ -48,14 +46,7 @@ if ($running.Count -gt 0) {
     Start-Sleep -Milliseconds 300
 }
 else {
-    Write-Host '      没有需要结束的托盘实例'
-}
-$coreRunning = @(Get-Process -Name 'rust-fancyzones-core' -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
-if ($coreRunning.Count -gt 0) {
-    Write-Host ("      结束 {0} 个本体进程（构建要替换 app\rust-fancyzones-core.exe）" -f $coreRunning.Count)
-    foreach ($p in $coreRunning) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
-    Start-Sleep -Milliseconds 300
+    Write-Host '      没有需要结束的进程'
 }
 
 Write-Host '[2/4] cargo build --release'
@@ -68,18 +59,12 @@ finally {
     Pop-Location
 }
 if (-not (Test-Path -LiteralPath $bin)) { throw "没有产物：$bin" }
-if (-not (Test-Path -LiteralPath $coreBin)) { throw "没有产物：$coreBin" }
-if (-not (Test-Path -LiteralPath $editorBin)) { throw "没有产物：$editorBin" }
 
-# cargo 产物 rust-fancyzones.exe 直接作为发行名复制进 app\（自启快捷方式指向它）
+# 托盘、本体与编辑器合并为单一 rust-fancyzones.exe（按 --core / --editor 角色启动）
 Copy-Item -LiteralPath $bin -Destination $appExe -Force
-# Rust 本体（cargo 产物与发行名同为 rust-fancyzones-core.exe）
-Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'rust-fancyzones-core.exe') -Force
-# Rust 原生布局编辑器（cargo 产物与发行名同为 rust-fancyzones-editor.exe）
-Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'rust-fancyzones-editor.exe') -Force
-# 旧 WPF 编辑器与 .NET 运行时已退役：清掉 app\ 里不在白名单内的残留文件与子目录
+# 旧 WPF 编辑器、.NET 运行时与旧分立 exe 已退役：清掉 app\ 里不在白名单内的残留文件与子目录
 Write-Host '[3/4] 清理旧运行时残留'
-$keep = @('rust-fancyzones.exe', 'rust-fancyzones-core.exe', 'rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
+$keep = @('rust-fancyzones.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
 Get-ChildItem -LiteralPath $app -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
     Remove-Item -LiteralPath $_.FullName -Recurse -Force
 }

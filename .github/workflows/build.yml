@@ -103,7 +103,7 @@ jobs:
         shell: pwsh
         run: |
           $expected = "${{ needs.version.outputs.version }}.0"
-          $binaries = 'rust-fancyzones', 'rust-fancyzones-core', 'rust-fancyzones-editor'
+          $binaries = 'rust-fancyzones'
           foreach ($name in $binaries) {
             $exe = (Resolve-Path (Join-Path 'target/debug' "$name.exe")).Path
             $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
@@ -270,7 +270,7 @@ jobs:
         run: '& ./scripts/package.ps1 -Target ''${{ matrix.target }}'' -Version ''${{ needs.version.outputs.version }}'''
 
       # 归档白名单：与 scripts\package.ps1、scripts\smoke-p2.ps1 的 app\ 断言一致，确保旧编辑器/.NET 不回流。
-      - name: Verify Windows archive contains only 5 files
+      - name: Verify Windows archive contains only 3 files
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -288,11 +288,11 @@ jobs:
           $files = @($entries | Where-Object { -not $_.EndsWith('/') })
           $prefix = "$top/"
           $got = @($files | ForEach-Object { if ($_.StartsWith($prefix)) { $_.Substring($prefix.Length) } else { "OUTSIDE:$_" } } | Sort-Object)
-          $want = @('rust-fancyzones.exe', 'rust-fancyzones-core.exe', 'rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
-          if ($badDirs.Count -ne 0 -or $files.Count -ne 5 -or (Compare-Object $want $got)) {
-            throw "Windows 归档应位于顶层目录 $top/ 下且恰含 5 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
+          $want = @('rust-fancyzones.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+          if ($badDirs.Count -ne 0 -or $files.Count -ne 3 -or (Compare-Object $want $got)) {
+            throw "Windows 归档应位于顶层目录 $top/ 下且恰含 3 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
           }
-          Write-Output "Windows 归档内容校验通过：顶层目录 $top/（目录条目可选），内含 5 个文件（三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md）"
+          Write-Output "Windows 归档内容校验通过：顶层目录 $top/（目录条目可选），内含 3 个文件（单一 exe + LICENSE + THIRD-PARTY-NOTICES.md）"
 
       - name: Package (macOS / Linux)
         if: runner.os != 'Windows'

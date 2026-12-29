@@ -39,12 +39,7 @@ pub(super) fn normalize_payload_layout(root: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    const FILES: [&str; 4] = [
-        "rust-fancyzones.exe",
-        "rust-fancyzones-core.exe",
-        "rust-fancyzones-editor.exe",
-        "rust-fancyzones",
-    ];
+    const FILES: [&str; 2] = ["rust-fancyzones.exe", "rust-fancyzones"];
 
     fn temp_root(tag: &str) -> std::path::PathBuf {
         let unique = std::time::SystemTime::now()

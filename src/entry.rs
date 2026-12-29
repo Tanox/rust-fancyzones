@@ -1,16 +1,30 @@
-//! 托盘二进制入口：命令行分发、更新助手、单实例互斥量与托盘启动。
+//! 单二进制入口：按 `role` 分发托盘 / 本体 / 布局编辑器，托盘含命令行、更新助手、
+//! 单实例互斥量与启动流程。
 
-/// 托盘进程入口。
+/// 程序唯一入口：首个参数为 `--core`/`--editor` 时分发到本体/编辑器，否则走托盘。
 pub fn run_tray() {
     let args: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|a| a.to_string_lossy().to_string())
         .collect();
+    let (role, rest) = crate::role::split(&args);
 
     #[cfg(windows)]
-    windows_entry(&args);
+    match role {
+        crate::role::Role::Core => std::process::exit(crate::fzcore::app::run(rest)),
+        crate::role::Role::Editor => std::process::exit(crate::editor::run(rest)),
+        crate::role::Role::Tray => windows_entry(&args),
+    }
     #[cfg(not(windows))]
-    crate::cross_platform::run(&args);
+    match role {
+        crate::role::Role::Core => println!("rust-fancyzones-core is only available on Windows"),
+        crate::role::Role::Editor => {
+            println!("rust-fancyzones-editor is only available on Windows")
+        }
+        crate::role::Role::Tray => crate::cross_platform::run(&args),
+    }
+    #[cfg(not(windows))]
+    let _ = rest;
 }
 
 /// 本次启动是否带 `--settings`（首次启动直接开面板；已有实例在跑时转发给运行中的托盘）。

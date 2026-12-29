@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.78] - 2026-12-29
+
+### 变更（全量重命名为 `rust-fancyzones`，破坏性）
+
+- **包与二进制**：`Cargo.toml` 包名改为 `rust-fancyzones`（库 `rust_fancyzones`），三枚二进制为 `rust-fancyzones`（`src\main.rs`）、`rust-fancyzones-core`（`src\bin\rust_fancyzones_core.rs`）、`rust-fancyzones-editor`（`src\bin\rust_fancyzones_editor.rs`），`app\` 运行目录产物改名为 `rust-fancyzones.exe` / `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`；`build\version_info.rs` 的 CompanyName / FileDescription / ProductName 与 `app.manifest` 名称同步为 `rust-fancyzones`（`2.0.78.0`）。原 `FancyZonesTray.exe` / `FancyZonesCore.exe` / `FancyZonesEditor.exe` 不再产出。
+- **发行归档与更新器**：发行归档与顶层目录改名为 `rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz`（Windows 完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`）；更新器 `update\feed.rs`、`archive.rs`（`validate_payload` 必需文件改为三枚 `rust-fancyzones*.exe`，非 Windows 为 `rust-fancyzones`）、`install_win.rs` / `install_unix.rs` / `helper_args.rs` / `workdir.rs` / `http_win.rs` 的更新助手（`rust-fancyzones-update.exe`）、临时目录（`%TEMP%\rust-fancyzones-update\`）、备份/回滚目录（`.rust-fancyzones-new-` / `-old-` / `-failed-`）与 User-Agent 全部同步；`src\update\drill_fixtures.rs` 的 `GOOD_ZIP` / `BAD_ZIP` / `SUMS` 重打包并重签 `GOOD_SIG_B64`。
+- **内部运行时标识**：单实例互斥量（`Local\rust-fancyzones_SingleInstance`、`Local\rust-fancyzones-core_InstanceMutex`、`Local\rust-fancyzones-editor_InstanceMutex`）、窗口类（`rust-fancyzones-host`、`rust-fancyzones-core-window`、`rust-fancyzones-editor-wnd`、`rust-fancyzones-settings-wnd`、`rust-fancyzones-zones-overlay` 等）、托盘提示与窗口标题、日志文件名（`Logs\rust-fancyzones-core.log`）、开机自启快捷方式（`rust-fancyzones.lnk`）统一改用 `rust-fancyzones` 命名。
+- **环境变量**：`RUST_FANCYZONES_CONFIG_DIR`、`RUST_FANCYZONES_LANG`、`RUST_FANCYZONES_UPDATE_URL`、`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE`；脚本、文档与 CI 同步。
+- **旧自启快捷方式迁移**：`src\shortcut.rs` 新增 `remove_legacy()` / `legacy_target_is_ours()`，仅当启动文件夹存在 `FancyZones.lnk` 且目标为旧 `FancyZonesTray.exe` 时删除；托盘启动 `ensure_autostart` 发现旧快捷方式被清理后重建 `rust-fancyzones.lnk`，保存面板自启设置同样清理旧快捷方式；新增单元测试 `legacy_target_only_matches_old_tray_exe`。
+- **界面、落地页与文档**：四语言界面词条、四语言落地页字典与 `index.html`、README / AGENTS / 架构与流程文档中的品牌展示名统一为 `rust-fancyzones`（保留 PowerToys / FancyZones 商标声明、配置目录 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones`、43 个 `fancyzones_*` 配置键与 `PowerToys.FancyZonesEditor.exe` 历史说明）；README、`THIRD-PARTY-NOTICES.md`、`docs\release-process.md`、`docs\troubleshooting.md` 注明 v2.0.78 起命名为 `rust-fancyzones-...`、v2.0.37–v2.0.77 为 `FancyZonesTray-...` / `FancyZonesEditor.exe`；CI（`.github\workflows\build.yml`）、`build.ps1`、`scripts\package.ps1` / `package.sh` / `smoke-p2.ps1` / `probe-t33.ps1` / `probe-t39.ps1` 全部改用新名。
+- **兼容性**：旧版客户端（≤ v2.0.77）只认 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`，无法自动更新到 v2.0.78 及以后的资产，需手动下载；v2.0.78 客户端只认 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`，不再识别旧名资产。已有用户配置（`settings.json` 与 `fancyzones_*` 键、配置目录）保持不变，旧 `FancyZones.lnk` 自启在托盘启动或保存自启设置时自动迁移为 `rust-fancyzones.lnk`。
+
+### 版本
+
+- 版本升至 2.0.78（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。
+
 ## [2.0.77] - 2026-12-29
 
 ### 新增（应用落地页，纯静态部署 Vercel）
