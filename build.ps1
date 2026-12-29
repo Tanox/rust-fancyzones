@@ -25,9 +25,13 @@ $tmp = Join-Path $root '.tmp'
 
 if ($CleanTmp) {
     if (Test-Path -LiteralPath $tmp) {
-        Get-ChildItem -LiteralPath $tmp -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        # 保留 .tmp\msvc-lib：本机缺 Windows SDK 导入库时它是编译依赖（由 prepare-msvc-libs.ps1 生成），
+        # 删掉会让下一次构建直接链接失败，与 docs/temp-files.md 的「可清理」口径区分开。
+        Get-ChildItem -LiteralPath $tmp -Force |
+            Where-Object { $_.Name -ne 'msvc-lib' } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     }
-    Write-Host "已清空 $tmp"
+    Write-Host "已清理 $tmp（保留 msvc-lib）"
     return
 }
 
@@ -42,12 +46,16 @@ if (Test-Path -LiteralPath $msvcEnv) {
 }
 
 # 正在运行的托盘/本体/编辑器共用同一枚 rust-fancyzones.exe，会锁住 app\rust-fancyzones.exe，
-# 覆盖不了（报错是拒绝访问，看不出根因），所以先停机。只动从 app\ 里起来的进程，别的目录的副本一概不碰。
+# 覆盖不了（报错是拒绝访问，看不出根因），所以先停机。app\ 与 target\release 下的副本都算自己人，
+# 别处（例如用户手动解压的归档）一概不碰。
 Write-Host '[1/4] 检查运行中的进程'
+$selfDirs = @($app, (Join-Path $root 'target\release'))
 $running = @(Get-Process -Name 'rust-fancyzones' -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
+    Where-Object { $p = $_.Path; $p -and ($selfDirs | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }) })
+$runningAtTarget = @($running | Where-Object { -not $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
+$stoppedFromApp = @($running | Where-Object { $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
 if ($running.Count -gt 0) {
-    Write-Host ("      结束 {0} 个进程（构建要替换 app\rust-fancyzones.exe）" -f $running.Count)
+    Write-Host ("      结束 {0} 个进程（构建要替换 rust-fancyzones.exe）" -f $running.Count)
     foreach ($p in $running) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
     Start-Sleep -Milliseconds 300
 }
@@ -55,10 +63,10 @@ else {
     Write-Host '      没有需要结束的进程'
 }
 
-Write-Host '[2/4] cargo build --release'
+Write-Host '[2/4] cargo build --release --locked'
 Push-Location $root
 try {
-    cargo build --release --offline --manifest-path $crate
+    cargo build --release --locked --offline --manifest-path $crate
     if ($LASTEXITCODE -ne 0) { throw "cargo build 失败，退出码 $LASTEXITCODE" }
 }
 finally {
@@ -114,8 +122,11 @@ if (-not $NoZip) {
     Write-Host ("发版包：{0}（{1} MB，顶层目录 {2}/）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1), $zipName)
 }
 
-# 构建前要是停过托盘，把新版本起回来，别让用户机器上少个托盘图标
-if ($running.Count -gt 0 -and -not $NoRestart) {
+# 构建前要是停过 app\ 里的托盘，把新版本起回来，别让用户机器上少个托盘图标
+if ($stoppedFromApp.Count -gt 0 -and -not $NoRestart) {
     Start-Process -FilePath $appExe -WorkingDirectory $app
     Write-Host '已重新启动托盘'
+}
+if ($runningAtTarget.Count -gt 0) {
+    Write-Host ("提示：结束了 {0} 个从 target\release 启动的进程，未自动重启（那份不是运行目录）" -f $runningAtTarget.Count)
 }

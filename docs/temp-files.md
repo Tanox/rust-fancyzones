@@ -10,7 +10,7 @@
    - 手工命令/测试在仓库根目录执行，输出写相对路径 `.tmp\...`。
 3. **自动创建**：写入前 `New-Item -ItemType Directory -Force`；`build.ps1` 启动时也会预建，保证目录始终可用。
 4. **版本控制忽略**：`.gitignore` 已覆盖 `.tmp/`、`.tmp-*`、`*_tmp*`，目录内容永不入库。
-5. **用完即删**：谁产生谁删除；整目录清理用 `.\build.ps1 -CleanTmp`（清空 `.tmp\` 后退出，不构建）。
+5. **用完即删**：谁产生谁删除；整目录清理用 `.\build.ps1 -CleanTmp`（清空 `.tmp\` 后退出，不构建）。**唯一例外是 `.tmp\msvc-lib\`**：那是本机缺 Windows SDK 导入库时的编译依赖（`scripts\prepare-msvc-libs.ps1` 生成，`build.ps1` 自动 dot-source），`-CleanTmp` 会刻意保留它；确实要删就手动删完再重跑该脚本。
 6. **需要长期留存的证据**（截图、基准数据）并入 `docs/` 或测试断言，不要赖在 `.tmp/` 里。
 7. **测试配置副本**统一放 `.tmp\config-test\`（`$env:RUST_FANCYZONES_CONFIG_DIR` 指过去），测完删除——不再用 `%TEMP%`，避免机器上散落多个副本。
 

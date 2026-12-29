@@ -179,10 +179,11 @@ vercel.json               Vercel 静态部署配置：cleanUrls、安全响应�
 .vercelignore             Vercel 上传白名单：只发布 index.html 与 landing\，Rust 源码/文档/产物不进入部署
 assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
 build.rs                  构建脚本：把图标、版本信息与清单资源链进 Windows exe（资源装配见 build\icon_obj.rs，版本资源 build\version_info.rs，COFF 写出 build\coff.rs）
-dist\rust-fancyzones-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内顶层为同名目录、内含 5 个文件，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
-build.ps1                 cargo 构建并组装 app\（Windows 完整独立版）
+dist\rust-fancyzones-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内顶层为同名目录，v2.0.78 起内含 3 个文件：单枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
+build.ps1                 cargo 构建（`--release --locked --offline`）并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
+scripts\prepare-msvc-libs.ps1  本机缺 Windows SDK 导入库时，用 llvm-readobj 导出表 + lib.exe 生成应急库到 .tmp\msvc-lib\（build.ps1 自动接入）
 scripts\sign-release.ps1  上传 standalone 后重算并重签 Release 的 SHA256SUMS.txt 与 SHA256SUMS.txt.sig
 scripts\signing-key.ps1   签名私钥的本机 DPAPI 加密保管与导出（-Save / -Export / -ToClipboard / -ShowStore）
 scripts\smoke-p2.ps1      P2 安全项隔离配置回归探针（--set 白名单、未知键拒绝、app\ 仅 3 个文件等）
@@ -192,10 +193,10 @@ scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --p
 
 ## 构建与验证
 
-需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell（5.1 或 7，脚本带 UTF-8 BOM）。依赖只用本机缓存，cargo 命令一律加 `--offline`。Windows 完整独立版走下面的脚本；macOS/Linux 无 Win32 依赖，直接 `cargo build --release --locked` 即可（macOS 原生界面与吸附后端为直接 FFI、零新增依赖，尚未真机验证）。
+需要 Rust（`stable-x86_64-pc-windows-msvc`，链接器随 VS 安装）与 PowerShell（5.1 或 7，脚本带 UTF-8 BOM）。依赖只用本机缓存，cargo 命令一律加 `--offline --locked`（不联网、不改锁文件）。Windows 完整独立版走下面的脚本；macOS/Linux 无 Win32 依赖，直接 `cargo build --release --locked` 即可（macOS 原生界面与吸附后端为直接 FFI、零新增依赖，尚未真机验证）。
 
 ```powershell
-.\build.ps1                      # cargo build --release，产物到 app\，并打 dist\zip
+.\build.ps1                      # cargo build --release --locked --offline，产物到 app\，并打 dist\zip
 .\build.ps1 -NoZip               # 不打 zip
 .\build.ps1 -NoRestart           # 构建后不自动拉起托盘
 ```
