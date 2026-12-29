@@ -31,4 +31,4 @@
 
 ---
 
-**注意**：本项目是 PowerToys FancyZones 的**非官方独立版**，与 Microsoft 无关联。托盘、设置面板与 Rust 本体（吸附、热键、覆盖层）问题请在本仓库 [Issues](https://github.com/Tanox/rust-fancyzones/issues) 反馈；布局编辑器及其 .NET 运行时来自 Microsoft PowerToys，相关问题请去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)。
+**注意**：本项目是 PowerToys FancyZones 的**非官方独立版**，与 Microsoft 无关联。托盘、设置面板、本体（吸附、热键、覆盖层）与布局编辑器（自 v2.0.73 起为本仓库 Rust 原生实现，旧 WPF 编辑器与 .NET 运行时已移除）的问题，请在本仓库 [Issues](https://github.com/Tanox/rust-fancyzones/issues) 反馈；只有上游 PowerToys 本身的问题才去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)。macOS 归档暂缺的原因见 `docs\TASKS.md` 的 T-52，不是遗漏。

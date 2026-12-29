@@ -16,7 +16,7 @@ rust-fancyzones 本体已由 Rust 重写（`src\fzcore\`）；布局编辑器自
 .\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
 
-- 编译：`cargo build --release --offline`（单一产物 `target\release\rust-fancyzones.exe`，`build.ps1` 复制为 `app\rust-fancyzones.exe`）
+- 编译：`cargo build --release --locked --offline`（`build.ps1` 里就是这个命令；`--locked` 保证不改 `Cargo.lock`，与 CI 一致）。单一产物 `target\release\rust-fancyzones.exe`，`build.ps1` 复制为 `app\rust-fancyzones.exe`
 - 本机若报 `linker link.exe not found` 或 `LNK1181: 无法打开输入文件“kernel32.lib”`（缺 Windows 10 SDK 的导入库），先跑 `scripts\prepare-msvc-libs.ps1` 生成应急库到 `.tmp\msvc-lib\`，`build.ps1` 会自动 dot-source 其中的 `env.ps1`；手工跑 cargo 时先 `. .\.tmp\msvc-lib\env.ps1`。`.tmp` 被清理后需重跑该脚本
 - 静态检查：`cargo check --offline`；要求零 error 零 warning 再提交
 - 冒烟：`cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"` 再读文件（原因见第 5 条）；本体诊断：`app\rust-fancyzones.exe --core --version` / `--core --dump-zones` / `--core --zone-at x,y` / `--core --probe`（自动化探针，输出 `PROBE PASS/FAIL` 与汇总，有失败项退出码 1，只读配置，`scripts\probe-t33.ps1` 断言）；原生编辑器诊断：`app\rust-fancyzones.exe --editor --version` / `--editor --probe`（输出同样的 `PROBE` 行，会写配置，隔离配置下由 `scripts\probe-t39.ps1` 断言）

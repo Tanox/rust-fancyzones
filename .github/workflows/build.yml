@@ -389,27 +389,39 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ needs.version.outputs.version }}"
-          missing=0
-          for f in \
-            "rust-fancyzones-v$version-windows-x64-standalone.zip" \
-            "rust-fancyzones-v$version-windows-arm64-standalone.zip" \
-            "rust-fancyzones-v$version-linux-x64.tar.gz" \
-            "rust-fancyzones-v$version-linux-arm64.tar.gz" \
-            "rust-fancyzones-v$version-macos-arm64.zip" \
-            "rust-fancyzones-v$version-macos-x64.zip"; do
+          # 必需：Windows / Linux 四件套，缺任何一个都不发（发布完整性）
+          required=(
+            "rust-fancyzones-v$version-windows-x64-standalone.zip"
+            "rust-fancyzones-v$version-windows-arm64-standalone.zip"
+            "rust-fancyzones-v$version-linux-x64.tar.gz"
+            "rust-fancyzones-v$version-linux-arm64.tar.gz"
+          )
+          # 可选：macOS 作业非阻塞（runner 常排队被取消），缺包只告警，由 attach-macos 后续补齐
+          optional=(
+            "rust-fancyzones-v$version-macos-arm64.zip"
+            "rust-fancyzones-v$version-macos-x64.zip"
+          )
+          missing_required=0
+          for f in "${required[@]}"; do
             if [[ -f "dist/$f" ]]; then
               echo "OK   $f"
             else
-              # macOS 作业是非阻塞的（runner 容易排队被取消），缺包只警告，不拦发布
-              echo "::warning::缺少资产 $f（若为 macOS 平台属已知的非阻塞缺口）"
-              missing=$((missing + 1))
+              echo "::error::缺少必需资产 $f"
+              missing_required=$((missing_required + 1))
             fi
           done
-          echo "缺失 $missing 个资产"
-          if [[ $missing -ge 5 ]]; then
-            echo "::error::Windows/Linux 归档缺失过多，已中止发布"
+          for f in "${optional[@]}"; do
+            if [[ -f "dist/$f" ]]; then
+              echo "OK   $f"
+            else
+              echo "::warning::缺少 $f（macOS 属已知非阻塞缺口，可由 attach-macos 补齐）"
+            fi
+          done
+          if [[ $missing_required -gt 0 ]]; then
+            echo "::error::Windows/Linux 必需归档缺失 $missing_required 个，已中止发布"
             exit 1
           fi
+          echo "必需资产齐备"
 
       - name: Generate checksums
         shell: bash
@@ -464,12 +476,33 @@ jobs:
       contents: write
     steps:
       - name: Download macOS artifacts
+        id: download
+        continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: macos-dist
           merge-multiple: true
 
+      # build-macos 带 continue-on-error，失败时 needs.build-macos.result 仍是 success，
+      # 故不能只靠 needs 判断，必须按产物是否存在再决定是否继续，避免无产物时误红整个发布。
+      - name: Detect macOS artifacts
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          arm="macos-dist/rust-fancyzones-v$version-macos-arm64.zip"
+          x64="macos-dist/rust-fancyzones-v$version-macos-x64.zip"
+          if [[ -f "$arm" && -f "$x64" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "找到 macOS 归档，准备补齐"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未找到 macOS 归档（build-macos 实际未成功），本次跳过补齐，发布内容不变"
+          fi
+
       - name: Verify macOS archives
+        if: steps.detect.outputs.found == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -484,6 +517,7 @@ jobs:
           done
 
       - name: Merge with published assets
+        if: steps.detect.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -499,6 +533,7 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: Sign checksums
+        if: steps.detect.outputs.found == 'true'
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         shell: bash
@@ -516,6 +551,7 @@ jobs:
           mv dist/SHA256SUMS.txt.sig.b64 dist/SHA256SUMS.txt.sig
 
       - name: Upload macOS assets to release
+        if: steps.detect.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

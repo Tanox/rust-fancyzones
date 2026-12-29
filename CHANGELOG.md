@@ -2,6 +2,23 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.80] - 2026-12-29
+
+### 修复
+
+- **CI 发布门禁的缺失判定阈值写错**：`release` 的 `Check expected assets` 只在缺 5 个以上资产时才 `exit 1`，也就是说缺 1–4 个 Windows/Linux 归档照样会发布，与步骤注释和 `docs\release-process.md` 写的「Windows/Linux 缺失即中止」矛盾。改为把 Windows x64/arm64 与 Linux x64/arm64 列为必需项逐项硬失败，macOS 两个只 `::warning::`（已知非阻塞缺口，由 `attach-macos` 后续补齐）。
+- **`attach-macos` 会在 macOS 构建实际失败时误启动**：`build-macos` 带 `continue-on-error: true`，此时 `needs.build-macos.result` 在 GitHub 上仍是 `success`，所以 `if` 判断拦不住；补齐作业会拉空产物、在 `Verify macOS archives` 报 `::error::`，把整次 tag 运行染成 failure，容易被误读成「发布失败」。新增 `Detect macOS artifacts` 步骤按产物是否存在输出 `found`，后续 Verify / Merge / Sign / Upload 四步都以它为条件，缺失时只告警跳过。
+- **`build.ps1 -CleanTmp` 会删掉编译依赖**：本机缺 Windows SDK 导入库时 `.tmp\msvc-lib\` 是必需依赖（由 `scripts\prepare-msvc-libs.ps1` 生成、`build.ps1` 自动 dot-source），原来 `-CleanTmp` 会连它一起清掉，下一次构建直接链接失败。改为保留该子目录，并在 `docs\temp-files.md` 写明这是唯一例外。
+- **`build.ps1` 的 cargo 命令缺 `--locked`**：与 CI（`cargo build --locked`）、文档口径不一致，锁文件可能被静默改写、导致「本地能编、CI 版本校验失败」。改为 `cargo build --release --locked --offline`，并同步 `AGENTS.md` 与 `README.md` 的命令示例（含 `-NoZip` 之后的验证命令说明）。
+- **`build.ps1` 只结束 `app\` 下的同名进程**：从 `target\release` 直接启动的实例会锁住编译产物，`cargo build` 报拒绝访问却看不出根因。改为同时识别 `app\` 与 `target\release` 两处（只自动重启 `app\` 侧托盘，另一侧仅提示）。
+- **`SECURITY.md` / `SUPPORT.md` 的过时与不专业表述**：漏洞上报原写「到仓库主页找维护者联系方式」，改为 GitHub 私有漏洞报告链接 `https://github.com/Tanox/rust-fancyzones/security/advisories/new`；「布局编辑器及 .NET 运行时来自 Microsoft PowerToys」在 v2.0.73 移除 WPF 编辑器后已不成立（编辑器是本仓库 Rust 原生实现），一并更正，并补上依赖范围（`serde_json` + `windows`）与内嵌公钥验签这一安全重点。
+- **`README.md` 脚本树数字**：`dist\` 条目仍写「内含 5 个文件」（v2.0.78 起为 3 个文件：单枚 exe + 两份许可），脚本清单缺 `scripts\prepare-msvc-libs.ps1`，均已补齐。
+
+### 变更
+
+- `docs\temp-files.md` 明确 `.tmp\msvc-lib\` 是 `-CleanTmp` 的唯一保留项，与脚本行为对齐。
+- 版本升至 2.0.80（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。本轮为审查收口：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（125 passed）、`scripts\smoke-p2.ps1` 9/9、`scripts\probe-t33.ps1` 13/13、`scripts\probe-t39.ps1` 14/14 全部通过；`app\` 3 个文件 0.7 MB，`rust-fancyzones.exe` 762,880 字节，三角色 `--version` 均为 2.0.80。
+
 ## [2.0.79] - 2026-12-29
 
 ### 修复
