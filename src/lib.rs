@@ -26,6 +26,7 @@ mod ids;
 mod json_util;
 mod keycode;
 mod layout_assignments;
+mod layout_hotkeys;
 mod layout_parse;
 mod layouts;
 mod settings_keys;

@@ -87,9 +87,9 @@ fn try_load_layout_hotkeys() -> Option<Vec<(i32, String)>> {
         read_array_checked("layout-hotkeys.json", "layout-hotkeys")?
             .iter()
             .filter_map(|node| {
-                let key = number(node.get("key"), 0);
+                let key = number(node.get("key"), -1);
                 let uuid = text(node.get("layout-id"));
-                if key == 0 || uuid.is_empty() {
+                if !(0..=9).contains(&key) || uuid.is_empty() {
                     None
                 } else {
                     Some((key, uuid))
