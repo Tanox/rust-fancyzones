@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.82] - 2026-12-29
+
+### 变更
+
+- **项目地址迁移至 `https://github.com/sutchan/rust-fancyzones`**：`README.md`、`docs\landing-page.md`、`docs\release-process.md`、`.github\ISSUE_TEMPLATE\config.yml`、`.github\SECURITY.md`、`.github\SUPPORT.md` 与落地页 `index.html` 的全部仓库链接（Releases / Issues / 源码 / 更新日志 / 私有漏洞报告等）改为新地址；设置面板「打开主页」按钮（`src\ui_form_events.rs`）与默认更新源 `DEFAULT_FEED_URL`（`src\update\types.rs`）及对应单测断言（`src\update\http_win_tests.rs`）同步；`scripts\sign-release.ps1` 的 `-Owner` 默认值由 `Tanox` 改为 `sutchan`。历史 `CHANGELOG.md` 条目中的旧地址保留原样（不追溯改写历史记录）。
+- 版本升至 2.0.82（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。验证：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` 125 passed、`build.ps1 -NoZip -NoRestart` 产出 `app\rust-fancyzones.exe`（762,880 字节，版本资源 `2.0.82.0`，ProductName/FileDescription=`rust-fancyzones`）；`--core --version` 报 `rust-fancyzones-core 2.0.82`。
+
+## [2.0.81] - 2026-12-29
+
+### 变更
+
+- **发行压缩包内顶层目录改为固定名 `rust-fancyzones/`**：`build.ps1`（standalone zip）、`scripts\package.ps1`、`scripts\package.sh` 三处打包脚本不再把归档内顶层目录命名为与压缩包同名的 `rust-fancyzones-v<版本>-<os>-<arch>[-standalone]/`，统一改为 `rust-fancyzones/`；压缩包文件名本身保持 `rust-fancyzones-v<版本>-<os>-<arch>[-standalone].zip|tar.gz` 不变，更新器的资产选择与校验逻辑无需改动。`.github\workflows\build.yml` 的 Windows 归档断言同步为固定顶层目录名，压缩包路径仍按版本与平台拼装；README / `AGENTS.md` / `docs\architecture.md` / `docs\release-process.md` / `docs\STATE.md` 同步，历史版本命名保留说明。
+- **更新器兼容「顶层目录与内部二进制同名」**：macOS/Linux 归档内为 `rust-fancyzones/rust-fancyzones`，原 `src\update\archive_layout.rs::normalize_payload_layout` 直接把子项 `fs::rename` 到根会撞上同名目录报拒绝访问。改为先校验并把顶层目录改名为临时名 `.fz-top`，再上移子项、删除临时目录并复核负载；`nested_top_directory_is_flattened` 用例改用固定顶层目录名覆盖该冲突场景。
+- 版本升至 2.0.81（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。验证：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` 125 passed；`build.ps1 -NoRestart` 产出 `dist\rust-fancyzones-v2.0.81-windows-x64-standalone.zip`（328,156 字节），`tar -tf` 条目为 `rust-fancyzones/` 下 `rust-fancyzones.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`；`scripts\package.ps1 -Target x86_64-pc-windows-msvc -Standalone` 实跑同结构；`scripts\package.sh` 语法检查通过；`app\rust-fancyzones.exe` 版本资源 `2.0.81.0`。
+
 ## [2.0.80] - 2026-12-29
 
 ### 修复

@@ -7,7 +7,7 @@
 - [`README.md`](../README.md)：功能、命令行用法、已知限制、构建步骤。
 - [`docs/settings-reference.md`](../docs/settings-reference.md)：全部设置项的键名、含义、类型与默认值。
 - [`docs/architecture.md`](../docs/architecture.md)：进程结构、设置热加载链路、为什么必须指定工作目录。
-- 已关闭的 [Issues](https://github.com/Tanox/rust-fancyzones/issues?q=is%3Aissue+is%3Aclosed)：你的问题可能已经解决过。
+- 已关闭的 [Issues](https://github.com/sutchan/rust-fancyzones/issues?q=is%3Aissue+is%3Aclosed)：你的问题可能已经解决过。
 
 ## 报告问题
 
@@ -27,8 +27,8 @@
 
 ## 其他渠道
 
-本仓库没有独立的聊天群或论坛，所有支持都在 [Issues](https://github.com/Tanox/rust-fancyzones/issues) 里进行。
+本仓库没有独立的聊天群或论坛，所有支持都在 [Issues](https://github.com/sutchan/rust-fancyzones/issues) 里进行。
 
 ---
 
-**注意**：本项目是 PowerToys FancyZones 的**非官方独立版**，与 Microsoft 无关联。托盘、设置面板、本体（吸附、热键、覆盖层）与布局编辑器（自 v2.0.73 起为本仓库 Rust 原生实现，旧 WPF 编辑器与 .NET 运行时已移除）的问题，请在本仓库 [Issues](https://github.com/Tanox/rust-fancyzones/issues) 反馈；只有上游 PowerToys 本身的问题才去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)。macOS 归档暂缺的原因见 `docs\TASKS.md` 的 T-52，不是遗漏。
+**注意**：本项目是 PowerToys FancyZones 的**非官方独立版**，与 Microsoft 无关联。托盘、设置面板、本体（吸附、热键、覆盖层）与布局编辑器（自 v2.0.73 起为本仓库 Rust 原生实现，旧 WPF 编辑器与 .NET 运行时已移除）的问题，请在本仓库 [Issues](https://github.com/sutchan/rust-fancyzones/issues) 反馈；只有上游 PowerToys 本身的问题才去 [microsoft/PowerToys](https://github.com/microsoft/PowerToys)。macOS 归档暂缺的原因见 `docs\TASKS.md` 的 T-52，不是遗漏。

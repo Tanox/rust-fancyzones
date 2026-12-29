@@ -1,4 +1,4 @@
-//! 更新包顶层目录归一化：兼容「归档内嵌套同名顶层目录」（v2.0.75 起）与旧版平铺归档。
+//! 更新包顶层目录归一化：兼容「归档内嵌套顶层目录」（v2.0.81 起固定名 `rust-fancyzones/`，v2.0.75 起为同名目录）与旧版平铺归档。
 
 use std::path::Path;
 
@@ -23,15 +23,18 @@ pub(super) fn normalize_payload_layout(root: &Path) -> Result<(), String> {
         return flat;
     }
     validate_payload(&top)?;
-    let children = std::fs::read_dir(&top)
-        .map_err(|e| format!("读取更新包顶层目录失败：{e}"))?
+    // 顶层目录固定名可能与内部二进制同名（rust-fancyzones/rust-fancyzones），先改名再上移子项
+    let staged = root.join(".fz-top");
+    std::fs::rename(&top, &staged).map_err(|e| format!("整理更新包目录失败：{e}"))?;
+    let children = std::fs::read_dir(&staged)
+        .map_err(|e| format!("读取更新包顶层条目失败：{e}"))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| format!("读取更新包顶层条目失败：{e}"))?;
     for child in children {
         let target = root.join(child.file_name());
         std::fs::rename(child.path(), &target).map_err(|e| format!("整理更新包目录失败：{e}"))?;
     }
-    std::fs::remove_dir(&top).map_err(|e| format!("清理更新包顶层目录失败：{e}"))?;
+    std::fs::remove_dir(&staged).map_err(|e| format!("清理更新包顶层目录失败：{e}"))?;
     validate_payload(root)
 }
 
@@ -62,10 +65,12 @@ mod tests {
     #[test]
     fn nested_top_directory_is_flattened() {
         let root = temp_root("nested");
-        let top = root.join("rust-fancyzones-v9.9.9-windows-x64");
+        let top = root.join("rust-fancyzones");
         write_files(&top);
         normalize_payload_layout(&root).unwrap();
-        assert!(!top.exists());
+        // 顶层目录同名于内部二进制，归一化后该路径应是文件而不是目录
+        assert!(top.is_file());
+        assert!(!root.join(".fz-top").exists());
         for name in FILES {
             assert!(root.join(name).is_file(), "缺少 {name}");
         }

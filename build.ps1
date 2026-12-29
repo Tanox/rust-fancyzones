@@ -107,9 +107,10 @@ if (-not $NoZip) {
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
     $zipName = "rust-fancyzones-v$version-windows-x64-standalone"
     $zip = Join-Path $dist "$zipName.zip"
-    # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
+    # 归档内固定一层顶层目录 rust-fancyzones/，避免解压时文件散落且不随版本改名
+    $topName = 'rust-fancyzones'
     $zipParent = Join-Path $tmp 'zip'
-    $stage = Join-Path $zipParent $zipName
+    $stage = Join-Path $zipParent $topName
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item -Path (Join-Path $app '*') -Destination $stage -Recurse -Force
@@ -117,9 +118,9 @@ if (-not $NoZip) {
     # 用系统 tar.exe（bsdtar，-a 按扩展名写 zip）从父目录打包，兼容 PowerShell 5.1 与 7
     $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
     if (-not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw "缺少系统 tar.exe：$tar" }
-    & $tar -a -cf $zip -C $zipParent $zipName
+    & $tar -a -cf $zip -C $zipParent $topName
     if ($LASTEXITCODE -ne 0) { throw "tar.exe 打包失败（退出码 $LASTEXITCODE）" }
-    Write-Host ("发版包：{0}（{1} MB，顶层目录 {2}/）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1), $zipName)
+    Write-Host ("发版包：{0}（{1} MB，顶层目录 {2}/）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1), $topName)
 }
 
 # 构建前要是停过 app\ 里的托盘，把新版本起回来，别让用户机器上少个托盘图标

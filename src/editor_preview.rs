@@ -107,6 +107,31 @@ pub(crate) fn scaled(zones: &[PixelZone], work_rect: RECT, work_w: i32, work_h: 
         .collect()
 }
 
+/// 预览分区编号字号（像素高）：按每个分区实际尺寸与标签位数统一取能放下的最大值，
+/// 避免横屏多列布局缩到竖屏预览后编号压到分区边框；分区过小时返回 `None`（不画编号）。
+pub(crate) fn label_px(rects: &[RECT]) -> Option<u32> {
+    const MIN_PX: i32 = 8;
+    const MAX_PX: i32 = 27;
+    if rects.is_empty() {
+        return None;
+    }
+    let mut fit = MAX_PX;
+    for (index, rect) in rects.iter().enumerate() {
+        let inner_w = (rect.right - rect.left - 2).max(0);
+        let inner_h = (rect.bottom - rect.top - 2).max(0);
+        let digits = (index + 1).to_string().len() as i32;
+        // 粗体数字宽度约 0.62 倍字号，按位数取整估算可容纳的最大字号
+        let by_width = inner_w * 100 / (62 * digits);
+        fit = fit.min(by_width.min(inner_h));
+    }
+    (fit >= MIN_PX).then_some(fit as u32)
+}
+
+/// 目标像素字号 → `paint_zones` 使用的 DPI（其字体固定 20 磅，像素高 = round(20 * dpi / 72)）。
+fn font_dpi(px: u32) -> u32 {
+    ((px as f32 * 72.0 / 20.0).round() as u32).max(1)
+}
+
 /// 画预览：留白底色 → 工作区底板 → 分区（复用覆盖层 `paint_zones`）。
 pub(crate) fn paint(
     hdc: HDC,
@@ -120,7 +145,14 @@ pub(crate) fn paint(
     fill(hdc, work_rect, WORK_COLOR);
     let zones = preview_zones(layout, work);
     let rects = scaled(&zones, work_rect, work.work_w, work.work_h);
-    paint_zones(hdc, &rects, &[], style);
+    let mut draw_style = style.clone();
+    if draw_style.show_number {
+        match label_px(&rects) {
+            Some(px) => draw_style.dpi = font_dpi(px),
+            None => draw_style.show_number = false,
+        }
+    }
+    paint_zones(hdc, &rects, &[], &draw_style);
     let border = unsafe { CreateSolidBrush(FRAME_COLOR) };
     unsafe {
         FrameRect(hdc, &work_rect, border);

@@ -18,6 +18,9 @@ pub fn parse_color(text: &str, fallback: (u8, u8, u8)) -> (u8, u8, u8) {
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub shift_drag: bool,
+    pub mouse_switch: bool,
+    pub mouse_middle_click_spanning_multiple_zones: bool,
+    pub mouse_wheel_layout_switch: bool,
     pub override_snap_hotkeys: bool,
     pub move_window_across_monitors: bool,
     pub move_windows_based_on_position: bool,
@@ -34,6 +37,7 @@ pub struct Settings {
     pub span_zones_across_monitors: bool,
     pub make_dragged_window_transparent: bool,
     pub allow_child_window_snap: bool,
+    pub allow_popup_window_snap: bool,
     pub disable_round_corners: bool,
     pub zone_color: (u8, u8, u8),
     pub zone_border_color: (u8, u8, u8),
@@ -41,8 +45,9 @@ pub struct Settings {
     pub zone_number_color: (u8, u8, u8),
     pub highlight_opacity: i32,
     pub show_zone_number: bool,
+    pub system_theme: bool,
     pub layout_name_label_enabled: bool,
-    /// 布局名标签位置：九宫格 0–8（0 左上、1 顶部居中、8 右下）。
+    /// 布局名标签位置：对齐上游 7 位置（0 左上、1 顶部居中、2 右上、3 居中、4 左下、5 底部居中、6 右下）。
     pub layout_name_label_placement: i32,
     pub layout_name_label_text_color: (u8, u8, u8),
     pub layout_name_label_background_color: (u8, u8, u8),
@@ -54,6 +59,8 @@ pub struct Settings {
     pub window_switching: bool,
     pub next_tab_hotkey: Hotkey,
     pub prev_tab_hotkey: Hotkey,
+    pub monitor_rotation: bool,
+    pub monitor_rotation_hotkey: Hotkey,
     pub excluded_apps: Vec<String>,
 }
 
@@ -61,6 +68,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             shift_drag: true,
+            mouse_switch: false,
+            mouse_middle_click_spanning_multiple_zones: false,
+            mouse_wheel_layout_switch: false,
             override_snap_hotkeys: false,
             move_window_across_monitors: false,
             move_windows_based_on_position: false,
@@ -77,6 +87,7 @@ impl Default for Settings {
             span_zones_across_monitors: false,
             make_dragged_window_transparent: true,
             allow_child_window_snap: false,
+            allow_popup_window_snap: false,
             disable_round_corners: false,
             zone_color: (170, 205, 255),
             zone_border_color: (255, 255, 255),
@@ -84,6 +95,7 @@ impl Default for Settings {
             zone_number_color: (0, 0, 0),
             highlight_opacity: 50,
             show_zone_number: true,
+            system_theme: true,
             layout_name_label_enabled: true,
             layout_name_label_placement: 1,
             layout_name_label_text_color: (255, 255, 255),
@@ -106,6 +118,12 @@ impl Default for Settings {
             prev_tab_hotkey: Hotkey {
                 win: true,
                 code: 0x21,
+                ..Default::default()
+            },
+            monitor_rotation: false,
+            monitor_rotation_hotkey: Hotkey {
+                alt: true,
+                code: 0x58,
                 ..Default::default()
             },
             excluded_apps: Vec::new(),

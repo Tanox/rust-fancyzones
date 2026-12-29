@@ -14,7 +14,7 @@
 
 ## 下载
 
-[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 Windows 完整独立版归档（自 v2.0.78 起命名为 `rust-fancyzones-v<版本>-windows-x64-standalone.zip`，v2.0.37–v2.0.77 为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`，更早的 Release 仍为 `fancyzones-standalone.zip`），解压后双击 `rust-fancyzones.exe` 即可使用：托盘、本体与布局编辑器均为 Rust 原生实现，不需要 .NET 运行时。
+[Releases 页面](https://github.com/sutchan/rust-fancyzones/releases/latest) 提供 Windows 完整独立版归档（自 v2.0.78 起命名为 `rust-fancyzones-v<版本>-windows-x64-standalone.zip`，v2.0.37–v2.0.77 为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`，更早的 Release 仍为 `fancyzones-standalone.zip`），解压后双击 `rust-fancyzones.exe` 即可使用：托盘、本体与布局编辑器均为 Rust 原生实现，不需要 .NET 运行时。
 
 不想下二进制就克隆源码自己编，见「[构建与验证](#构建与验证)」。
 
@@ -53,7 +53,7 @@
 - **资产选择**：Windows 只接受与发布版本号、架构匹配的完整独立版资产 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（旧的无版本号资产与 CI 外壳小包都不会被选中）。
 - **信任链**：下载前先取 Release 的 `SHA256SUMS.txt` 与其分离签名 `SHA256SUMS.txt.sig`，用内嵌 RSA-2048 公钥经 Windows CryptoAPI 验签（签名缺失、篡改或长度不符即中止），再用验签过的校验值强制核对更新包 SHA256 与大小；生产构建的期望摘要必须来自已验签清单，不回退到未签名的 Release `asset.digest`。
 - **安装与回滚**：解压前用 `tar` 检查路径/条目类型/数量（Windows 只调用 `%SystemRoot%\System32\tar.exe`，缺失直接报错，不回退 PATH），解压后遍历限制总大小并拒绝符号链接；更新助手校验参数、经进程句柄等待旧进程真实退出后备份替换整个程序目录并重启托盘，失败自动回滚并返回明确退出码；新托盘启动后仅清理超过 24 小时的历史临时更新目录。
-- **更新源与演练**：默认 `https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest`，可用 `RUST_FANCYZONES_UPDATE_URL` 覆盖（镜像）；发布构建强制 HTTPS 且强制验签，`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建生效，只放行回环地址的 `http://` 并跳过验签，用于本地演练。
+- **更新源与演练**：默认 `https://api.github.com/repos/sutchan/rust-fancyzones/releases/latest`，可用 `RUST_FANCYZONES_UPDATE_URL` 覆盖（镜像）；发布构建强制 HTTPS 且强制验签，`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 仅在调试构建生效，只放行回环地址的 `http://` 并跳过验签，用于本地演练。
 - **macOS/Linux**：提供同源的 `--check-update` / `--update` 命令行（网络走系统 `curl`，限制响应与下载体积，更新包为对应平台的 `rust-fancyzones-v<版本>-<os>-<arch>` 归档，替换当前可执行文件，维持 SHA256 校验）。
 
 ## 命令行
@@ -111,7 +111,7 @@ app\rust-fancyzones.exe --update
 Rust 原生编辑器（`src\editor*.rs`，由 `rust-fancyzones.exe --editor` 启动）自 v2.0.69 起在源码中实现、v2.0.71 完成最小闭环并接入打包，已替代 PowerToys 的 C# WPF 编辑器；运行时 `fzcore::editor::editor_path()` 只以 `--editor` 拉起程序目录下的同一枚 `rust-fancyzones.exe`，旧 `PowerToys.FancyZonesEditor.exe` 回退已于 v2.0.73 移除。
 
 - **当前能力（最小闭环）**：列出已有自定义布局、查看分区预览、新建（默认 2×2 网格，自动命名「新布局 N」）/删除布局（先弹窗确认，删除时清理 `applied-layouts.json` 中引用它的已套用条目）、改名与改网格间距；保存后同步 `applied-layouts.json` 并触发本体热加载。支持 `--version` 与 `--probe`（五项探针由 `scripts\probe-t39.ps1` 断言）。
-- **打包状态**：`build.ps1` 只复制 `target\release\rust-fancyzones.exe` 为 `app\rust-fancyzones.exe`（本体与编辑器都是它的角色），`scripts\package.ps1` 的 Windows 归档与 `.github\workflows\build.yml` 的资源/版本校验均按这一枚 exe 处理；`update::validate_payload` 自 v2.0.73 起要求随包提供编辑器能力，v2.0.78 合并为同一枚 `rust-fancyzones.exe` 后校验只需该文件，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为 1 个 exe + 两份许可文件（3 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层同名顶层目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，Windows 完整独立版带 `-standalone` 后缀；此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`；`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 3 files` 步骤断言唯一顶层目录为该名且内含恰好 3 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
+- **打包状态**：`build.ps1` 只复制 `target\release\rust-fancyzones.exe` 为 `app\rust-fancyzones.exe`（本体与编辑器都是它的角色），`scripts\package.ps1` 的 Windows 归档与 `.github\workflows\build.yml` 的资源/版本校验均按这一枚 exe 处理；`update::validate_payload` 自 v2.0.73 起要求随包提供编辑器能力，v2.0.78 合并为同一枚 `rust-fancyzones.exe` 后校验只需该文件，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为 1 个 exe + 两份许可文件（3 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层顶层目录（自 v2.0.81 起固定为 `rust-fancyzones/`，不随版本或平台改名；v2.0.75–v2.0.80 曾为与压缩包同名的 `rust-fancyzones-v<版本>-<os>-<arch>[-standalone]/`，更早为 `FancyZonesTray-v<版本>-<os>-<arch>/`；`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 3 files` 步骤断言唯一顶层目录为 `rust-fancyzones/` 且内含恰好 3 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
 - **尚未提供**：内置模板、画布布局编辑、快速切换热键录制。
 - **测试注意**：`rust-fancyzones.exe --editor --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录下运行**；先按下方方法把 `RUST_FANCYZONES_CONFIG_DIR` 指到 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`（自带合成 fixture 于 `.tmp\config-test-t39\`）。
 
@@ -179,7 +179,7 @@ vercel.json               Vercel 静态部署配置：cleanUrls、安全响应�
 .vercelignore             Vercel 上传白名单：只发布 index.html 与 landing\，Rust 源码/文档/产物不进入部署
 assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
 build.rs                  构建脚本：把图标、版本信息与清单资源链进 Windows exe（资源装配见 build\icon_obj.rs，版本资源 build\version_info.rs，COFF 写出 build\coff.rs）
-dist\rust-fancyzones-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内顶层为同名目录，v2.0.78 起内含 3 个文件：单枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
+dist\rust-fancyzones-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内嵌套一层顶层目录，v2.0.81 起固定为 `rust-fancyzones/`（此前为同名目录），v2.0.78 起内含 3 个文件：单枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
 build.ps1                 cargo 构建（`--release --locked --offline`）并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
@@ -201,7 +201,7 @@ scripts\probe-t39.ps1     T-39 自动化探针：隔离配置运行编辑器 --p
 .\build.ps1 -NoRestart           # 构建后不自动拉起托盘
 ```
 
-构建前必须没有托盘、本体与编辑器在跑（它们是同一枚 exe 的三个角色，运行中会锁文件）：`build.ps1` 会先结束 `app\` 里起的相关进程、构建完再拉起，`-NoRestart` 可禁止重启。组装时会清掉 `app\` 里除 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md` 外的旧残留；托盘、本体与原生编辑器由同一份 Rust 源码编成一枚 exe，无需 VS 2026 / C++ 工具链或旧 WPF 编辑器构建脚本。打 zip 时归档内会嵌套一层同名顶层目录（`rust-fancyzones-v<版本>-windows-x64-standalone/`），与 `scripts\package.ps1` / `scripts\package.sh` 的 CI 归档结构一致。
+构建前必须没有托盘、本体与编辑器在跑（它们是同一枚 exe 的三个角色，运行中会锁文件）：`build.ps1` 会先结束 `app\` 里起的相关进程、构建完再拉起，`-NoRestart` 可禁止重启。组装时会清掉 `app\` 里除 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md` 外的旧残留；托盘、本体与原生编辑器由同一份 Rust 源码编成一枚 exe，无需 VS 2026 / C++ 工具链或旧 WPF 编辑器构建脚本。打 zip 时归档内固定嵌套一层顶层目录 `rust-fancyzones/`，与 `scripts\package.ps1` / `scripts\package.sh` 的 CI 归档结构一致。
 
 > 本机缺 Windows 10 SDK 的导入库时会报 `LNK1181: 无法打开输入文件“kernel32.lib”` 或 `linker link.exe not found`：先跑 `.\scripts\prepare-msvc-libs.ps1` 生成应急库到 `.tmp\msvc-lib\`（`build.ps1` 会自动接入），手工跑 cargo 前先 `. .\.tmp\msvc-lib\env.ps1`。长期解法仍是装 Windows 10 SDK。
 
@@ -226,7 +226,7 @@ cargo test --offline --locked
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），`needs: [version, check-macos]` + `always()` + `max-parallel: 1` 串行排队，runner 可用时产出 macOS 归档；**GitHub hosted macOS runner 供给不稳定**，截至 v2.0.79 还没有任何 Release 带 macOS 归档（同日可能短暂可用、随后连续排队被取消）；
 - `audit`：RustSec 依赖审计（`rustsec/audit-check`），与 `release` 联动，存在已知漏洞时不发布；
 - `attach-macos`：`needs: [version, build-macos, release]`、`if: needs.build-macos.result == 'success'`——macOS 构建若晚于 `release` 完成，就拉回已发布资产与新归档合并、重算覆盖全部资产的 `SHA256SUMS.txt`、用同一私钥重签后 `gh release upload --clobber`，因此 macOS 归档哪次构建成功就自动补进对应 Release，无需人工补传；macOS 作业被取消时该作业自动跳过。
-- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过），先核对 6 个预期资产是否齐备（Windows/Linux 缺失即中止，macOS 缺失只告警）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内为顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，内含 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 归档由 CI 直接产出更新器认的 `-standalone.zip`，无需本机二次补传，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过），先核对 6 个预期资产是否齐备（Windows/Linux 缺失即中止，macOS 缺失只告警）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内固定为顶层目录 `rust-fancyzones/`，内含 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 归档由 CI 直接产出更新器认的 `-standalone.zip`，无需本机二次补传，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|

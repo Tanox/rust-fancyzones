@@ -4,7 +4,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$SigningKey = '',
-    [string]$Owner = 'Tanox',
+    [string]$Owner = 'sutchan',
     [string]$Repo = 'rust-fancyzones'
 )
 

@@ -5,7 +5,7 @@ use super::version::Version;
 
 /// 默认更新源：本仓库最新 GitHub Release。
 pub const DEFAULT_FEED_URL: &str =
-    "https://api.github.com/repos/Tanox/rust-fancyzones/releases/latest";
+    "https://api.github.com/repos/sutchan/rust-fancyzones/releases/latest";
 /// 取消标记（下载进度回调返回 false 时返回该错误）。
 pub const CANCELLED: &str = "已取消";
 /// 更新包与解压产物体积上限（防止畸形/恶意发布耗尽磁盘与内存）。

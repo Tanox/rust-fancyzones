@@ -4,6 +4,10 @@
 
 ## 上轮停在哪
 
+**第 66 轮（2026-12-29）**：T-55——项目地址迁移到 `https://github.com/sutchan/rust-fancyzones`（用户要求「更新所有相关文件」），升版 v2.0.82。改动：`README.md`、`docs\landing-page.md`、`docs\release-process.md`、`.github\ISSUE_TEMPLATE\config.yml`、`.github\SECURITY.md`、`.github\SUPPORT.md`、`index.html` 的全部仓库链接，`src\ui_form_events.rs` 主页按钮、`src\update\types.rs` 默认更新源 `DEFAULT_FEED_URL`、`src\update\http_win_tests.rs` 断言、`scripts\sign-release.ps1` 的 `-Owner` 默认值 `Tanox → sutchan`（26 处）；历史 `CHANGELOG.md` 旧地址保留。验证：fmt 通过、clippy `-D warnings` 零告警、test **125 passed**、`build.ps1 -NoZip -NoRestart` 产出 `app\rust-fancyzones.exe`（762,880 字节，版本资源 `2.0.82.0`）、`--core --version` 报 `rust-fancyzones-core 2.0.82`。注：`scripts\smoke-p2.ps1` 本轮因本机存在运行中的 `E:\Program Files\rust-fancyzones\rust-fancyzones.exe` 托盘实例（占用单实例互斥量、拦截 `--set` 写入）未能复跑，与本次 URL 改动无关（v2.0.81 已 9/9）。未提交/未推送。
+
+**第 65 轮（2026-12-29）**：T-54——用户要求把发行压缩包内顶层目录从 `rust-fancyzones-v<版本>-<os>-<arch>[-standalone]/` 改为固定 `rust-fancyzones/`，升版 v2.0.81。改动：`build.ps1`（standalone zip）、`scripts\package.ps1`、`scripts\package.sh` 三处打包脚本的归档顶层目录改为固定名（压缩包文件名仍带版本与平台后缀）；`.github\workflows\build.yml` 的 Windows 归档断言 `$top` 改为 `rust-fancyzones`，压缩包路径单独按版本拼装；`src\update\archive_layout.rs` 修复并回归测试「顶层目录与内部二进制同名」（macOS/Linux 归档内 `rust-fancyzones/rust-fancyzones` 会在原实现 `fs::rename` 子项到根时撞上同名目录报拒绝访问）：归一化前先把顶层目录改名为 `.fz-top` 再上移子项并删除，测试夹具改为固定顶层目录名；文档（README/AGENTS/architecture/release-process/本文件）同步新口径，历史版本名保留说明。验证：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 125 passed；`build.ps1 -NoRestart` 产出 `dist\rust-fancyzones-v2.0.81-windows-x64-standalone.zip`（328,156 字节），`tar -tf` 条目为 `rust-fancyzones/` 下 3 文件；`scripts\package.ps1 -Target x86_64-pc-windows-msvc -Standalone` 实跑同结构；`scripts\package.sh` 语法检查通过；`app\rust-fancyzones.exe` 版本资源 `2.0.81.0`。
+
 **第 64 轮（2026-12-29）**：T-53——全仓审查并修掉 7 处真实缺陷（CI 与脚本为主），升版 v2.0.80。要点：
 
 - **CI 发布门禁阈值写错**：`release` 的 `Check expected assets` 只统计总数、`missing >= 5` 才中止，即缺 1–4 个 Windows/Linux 归档仍会发布，与注释/文档的「缺失即中止」矛盾。改为必需项数组（Windows x64/arm64、Linux x64/arm64）逐项 `::error::` 硬失败，macOS 两项单独 `::warning::`。
@@ -102,19 +106,19 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.80`（`app.manifest` = `2.0.80.0`，`app\` 已由 `build.ps1 -NoZip -NoRestart` 更新为 v2.0.80 的单枚 `rust-fancyzones.exe`，三角色 `--version` 均报 2.0.80）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）、T-42/T-43/T-44（v2.0.74）、T-45/T-46（v2.0.75）、T-47（v2.0.76，提交 `0afef7b`）、T-48（v2.0.77）、T-49（v2.0.78，重命名 `5f30b68` + `688c3e5` + `d93aa8a` + `66a3e73` + `99dbd3d`）、单文件合并（`0d7182a`）、IPv6 修复（`c862e06`）均已提交；本轮 v2.0.80 的审查修复见「上轮停在哪」第 64 轮。
-- 远端：最新 tag / GitHub Release 仍为 **`v2.0.79`**（`v2.0.80` 只提交未打 tag，发布与否待用户决定）；该 Release 资产 `rust-fancyzones-v2.0.79-windows-x64-standalone.zip` 320.3 KB、`windows-arm64-standalone.zip` 302.9 KB、`linux-x64.tar.gz` 242.7 KB、`linux-arm64.tar.gz` 230.3 KB、`SHA256SUMS.txt` 与 `.sig`，共 6 个；macOS 两个 zip 因 runner 排队未产出）。上一发布为 `v2.0.76`（Release id `501903278`）。`v2.0.47`–`v2.0.78` 未发布（`v2.0.75` tag 曾创建后删除，不复用）。远端 `main` 与本地可能 sha 分叉但 tree 相同，核对用 `git rev-parse '<sha>^{tree}'`，对齐用 `git fetch && git reset --hard origin/main`。Windows 归档自 v2.0.78 起只含**一枚** `rust-fancyzones.exe`（托盘 / `--core` / `--editor` 三合一）与两份许可，共 3 个文件；CI 直接把该归档打成 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（`scripts\package.ps1 -Standalone`，上传路径由 matrix 的 `suffix` 拼装），发布不再需要本机补传重签；更新器兼容平铺旧包。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.82`（`app.manifest` = `2.0.82.0`，`app\` 已由 `build.ps1 -NoZip -NoRestart` 更新为 v2.0.82 的单枚 `rust-fancyzones.exe`）；T-41（v2.0.73，提交 `7bdbdf2` + `d287b7b`）、T-42/T-43/T-44（v2.0.74）、T-45/T-46（v2.0.75）、T-47（v2.0.76，提交 `0afef7b`）、T-48（v2.0.77）、T-49（v2.0.78，重命名 `5f30b68` + `688c3e5` + `d93aa8a` + `66a3e73` + `99dbd3d`）、单文件合并（`0d7182a`）、IPv6 修复（`c862e06`）均已提交；v2.0.81 归档顶层目录固定与 v2.0.82 仓库地址迁移见「上轮停在哪」第 65/66 轮。
+- 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（tag object `d8b4a9c` → commit `f884042`；tag 运行 `52519063516` 的 `Version` / `Check`×2 / `Audit` / 4 个 `Build`（Windows x64+arm64、Linux x64+arm64）/ `Release` 全部 `success`；资产 `rust-fancyzones-v2.0.80-windows-x64-standalone.zip` 320.3 KB、`windows-arm64-standalone.zip` 302.9 KB、`linux-x64.tar.gz` 243.4 KB、`linux-arm64.tar.gz` 230.4 KB、`SHA256SUMS.txt` 与 `.sig`，共 6 个；macOS 的 `Check (macos-latest)` 整轮 `queued` 未拿到 runner，属 T-52）。上一发布为 `v2.0.79`（同样 6 资产）。`v2.0.47`–`v2.0.79` 未发布（`v2.0.75` tag 曾创建后删除，不复用）。远端 `main` 现为 `f884042`（API 提交），与本地可能 sha 分叉但 tree 相同，核对用 `git rev-parse '<sha>^{tree}'`，对齐用 `git fetch && git reset --hard origin/main`。Windows 归档自 v2.0.78 起只含**一枚** `rust-fancyzones.exe`（托盘 / `--core` / `--editor` 三合一）与两份许可，共 3 个文件；CI 直接把该归档打成 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（`scripts\package.ps1 -Standalone`，上传路径由 matrix 的 `suffix` 拼装），发布不再需要本机补传重签；更新器兼容平铺旧包。
 - 已知缺失：**所有历史 Release（v2.0.28 起抽查 v2.0.28/44/46/57/76/79）的 macOS 资产数均为 0**，即 macOS 归档从未真正发布过，不是 v2.0.79 才缺。原因有两层，第一层已修：① `scripts\package.sh` 变量紧跟全角括号，CI `set -u` + C locale 下报 `unbound variable`，任何 macOS 打包跑到该步必失败（v2.0.79 已修）；② GitHub hosted macOS runner 供给不稳定，同一账号 2026-12-29 08:00 与 10:19 各拿到过一次（`Check (macos-latest)` 在那里跑通，证明 macOS 上 fmt / clippy / test 全过），10:26 后的运行连续排队 30 分钟以上拿不到、`runner_name` 恒为空并最终 `cancelled`。v2.0.79 起 `build-macos` 已串行化（`needs: [version, check-macos]` + `always()` + `max-parallel: 1`），并新增 `Attach macOS assets` 作业：**任何一次 macOS 构建成功都会自动合并资产、重算并重签 `SHA256SUMS.txt` 后 `gh release upload --clobber`**，因此 macOS 资产不再需要人工补传。本轮据此由用户拍板「先收尾，缺口写进文档」，v2.0.79 保持 6 个资产。
-- 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-53 全仓审查已随 v2.0.80 完成，T-51 已随 v2.0.79 发布完成，T-50 已随 v2.0.79 完成，T-49 已随 v2.0.78 完成，T-48 已随 v2.0.77 完成，T-47 已随 v2.0.76 完成，T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境），以及本机 Windows SDK 需 GUI 手动安装。
+- 任务盘点：`docs\TASKS.md` 未完成区 0 项（T-55 仓库地址迁移至 `sutchan/rust-fancyzones` 已随 v2.0.82 完成，T-54 归档顶层目录固定为 `rust-fancyzones/` 已随 v2.0.81 完成，T-53 全仓审查已随 v2.0.80 完成，T-51 已随 v2.0.79 发布完成，T-50 已随 v2.0.79 完成，T-49 已随 v2.0.78 完成，T-48 已随 v2.0.77 完成，T-47 已随 v2.0.76 完成，T-45/T-46 已随 v2.0.75 完成，T-42/T-43/T-44 已随 v2.0.74 完成，T-41 已随 v2.0.73 完成，T-40 已随 v2.0.72 完成，T-39 已随 v2.0.71 完成）；受阻项为 T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板实际操作人工真机确认）、T-11（Linux 待桌面环境），以及本机 Windows SDK 需 GUI 手动安装。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | v2.0.80 已跑 `build.ps1 -NoRestart`（`cargo build --release --locked --offline`；本机缺 SDK 导入库时先跑 `scripts\prepare-msvc-libs.ps1`，`build.ps1` 会自动 dot-source `.tmp\msvc-lib\env.ps1`；手工跑 cargo 前也要先 dot-source）：`app\` **0.7 MB / 3 个文件**（`rust-fancyzones.exe` **762,880 字节**，版本资源 `2.0.80.0`、ProductName/FileDescription 为 `rust-fancyzones`，另 `LICENSE`、`THIRD-PARTY-NOTICES.md`）；三角色 `--version` 分别输出 `rust-fancyzones 2.0.80` / `rust-fancyzones-core 2.0.80` / `rust-fancyzones-editor 2.0.80`；本机打包产出 `dist\rust-fancyzones-v2.0.80-windows-x64-standalone.zip`（0.3 MB，顶层目录 + 3 文件，验证后可删） |
+| 构建 | v2.0.81 已跑 `build.ps1 -NoRestart`（`cargo build --release --locked --offline`；本机缺 SDK 导入库时先跑 `scripts\prepare-msvc-libs.ps1`，`build.ps1` 会自动 dot-source `.tmp\msvc-lib\env.ps1`；手工跑 cargo 前也要先 dot-source）：`app\` **0.7 MB / 3 个文件**（`rust-fancyzones.exe` 版本资源 `2.0.81.0`、ProductName/FileDescription 为 `rust-fancyzones`，另 `LICENSE`、`THIRD-PARTY-NOTICES.md`）；三角色 `--version` 均输出 2.0.81；本机打包产出 `dist\rust-fancyzones-v2.0.81-windows-x64-standalone.zip`（328,156 字节，顶层目录固定 `rust-fancyzones/` + 3 文件，验证后可删）。v2.0.82 重跑 `build.ps1 -NoZip -NoRestart`：`app\rust-fancyzones.exe` 762,880 字节 / `2.0.82.0`、`--core --version` 报 `rust-fancyzones-core 2.0.82` |
 | 落地页 | 仓库根 `index.html` + `landing\`（5 CSS + `i18n.js` + 四语言字典各 124 键 + 6 资源），`vercel.json` + `.vercelignore` 静态部署配置；无构建步骤；v2.0.79 起文案口径为「一枚约 745 KB 的可执行文件」、`hero.statExeValue` 为 `1` |
-| 归档结构 | 顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>[-standalone]/`（Windows 归档内 3 个文件：`rust-fancyzones.exe` + `LICENSE` + `THIRD-PARTY-NOTICES.md`；macOS/Linux 归档内 `rust-fancyzones` + 两份许可）；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容旧平铺归档与嵌套归档 |
-| 可执行文件 | `app\rust-fancyzones.exe` 762,880 字节（约 745 KB，v2.0.80 产物）：无参数=托盘、`--core`=吸附本体（含 `--probe` 探针）、`--editor`=原生布局编辑器，三个角色同一文件；含图标/版本/清单资源与 `--settings` 转发，不需要 .NET 运行时 |
+| 归档结构 | 顶层目录固定为 `rust-fancyzones/`（v2.0.81 起；此前为同名目录 `rust-fancyzones-v<版本>-<os>-<arch>[-standalone]/`），Windows 归档内 3 个文件：`rust-fancyzones.exe` + `LICENSE` + `THIRD-PARTY-NOTICES.md`；macOS/Linux 归档内 `rust-fancyzones` + 两份许可；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容旧平铺归档、旧同名目录与顶层目录同名内部二进制（先改名再上移） |
+| 可执行文件 | `app\rust-fancyzones.exe` 762,880 字节（约 745 KB，v2.0.81 产物，版本资源 `2.0.81.0`）：无参数=托盘、`--core`=吸附本体（含 `--probe` 探针）、`--editor`=原生布局编辑器，三个角色同一文件；含图标/版本/清单资源与 `--settings` 转发，不需要 .NET 运行时 |
 | 旧产物（不再产生） | `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe` 自 v2.0.78 单文件合并后不再产出；`app\` 里若残留会被 `build.ps1` 白名单清掉 |
 | 源码规模 | `src\` 约 199 个 `.rs` / 约 21.5k 行；**无文件超过 200 行**（最大 `src\i18n\zh_cn.rs` 199 行、`src\cli.rs` 197、`src\i18n\zh_tw.rs` 196、`src\editor_ui_controls.rs` 196、`src\ui.rs` 194）；构建脚本 `build.rs` + `build\coff.rs` (92) + `build\icon_obj.rs` (111) + `build\version_info.rs` (104)（不属 `src\`）；唯一入口 `lib.rs` + `entry.rs` + `role.rs` + `main.rs`；共享核心 + `platform\`、`backend\`、`cross_platform.rs`、`zone_geometry\`、`layout_assignments\`、`update\`（含 `archive_layout.rs`）；Windows 专属 `fzcore\`（含提升为顶层模块的 `probe_canvas.rs`）/`tray*`/`ui*`（含 `ui_metrics.rs` 布局度量、`ui_open_size.rs` 窗口定位、`ui_form_autostart.rs`）/`update_ui*`/`update_progress*`/`monitors.rs`/`layout_apply.rs`/`hotkey_probe.rs`/`i18n\`/`icon.rs`/`shortcut.rs`/`w32*`/`editor.rs` + `editor_*.rs`；macOS 专属 `macos\`；`assets\app.ico` 112,492 字节 |
 | 面板结构 | 默认窗口 660×700（`ui_metrics.rs`；`ui_open_size.rs` 按 DPI 缩放、`SPI_GETWORKAREA` 工作区钳制最小高 320 并居中）；4 个标签页（常规 / 布局 / 外观 / 高级）、10 个分组框：常规页「拖动与吸附」「窗口行为」双列并排 + 下方「启动」（开机自启复选框，读写 `Startup\rust-fancyzones.lnk`，不写 `settings.json`）；布局=布局切换+布局；外观=外观+布局名标签；高级=编辑器热键+排除的应用+其它；四页内容高 370/462/482/350 均 ≤ 可视 577，默认免滚动（滚动容器保留兜底） |
@@ -126,7 +130,7 @@
 | 高亮不透明度 | 15 |
 | 运行中进程 | 托盘、本体与编辑器都是 `app\rust-fancyzones.exe`（任务管理器里同名三个进程，靠命令行末尾的 `--core` / `--editor` 区分） |
 | 单元测试 | `cargo test --offline --locked`：单一库测试目标 **125 passed**（v2.0.79 新增 `split_host_port` 的 IPv6 用例、`archive_layout` 拆出的缺文件/多顶层两例等；二进制目标 0 个；v2.0.80 未改 Rust 源码，测试数与行为不变） |
-| 隔离冒烟 | v2.0.80 产物复跑 `scripts\smoke-p2.ps1` 9/9（含 app 运行目录仅 3 个文件）、`scripts\probe-t33.ps1` 13/13、`scripts\probe-t39.ps1` 14/14（5 项探针）；`build.ps1 -NoRestart` 实跑产出 `dist\rust-fancyzones-v2.0.80-windows-x64-standalone.zip`（0.3 MB，顶层目录 + 3 文件）；`build.yml` 用 pyyaml 解析通过（8 个作业，`attach-macos` 六步含 `Detect macOS artifacts` 条件） |
+| 隔离冒烟 | v2.0.81 已验证 `build.ps1 -NoRestart` 实跑产出 `dist\rust-fancyzones-v2.0.81-windows-x64-standalone.zip`（328,156 字节，`tar -tf`：顶层目录 `rust-fancyzones/` + 3 文件）、`scripts\package.ps1 -Standalone` 实跑同结构、`bash -n scripts\package.sh` 通过、`cargo fmt --check` / `clippy -D warnings` / `test 125 passed`；v2.0.80 产物此前复跑 `scripts\smoke-p2.ps1` 9/9、`probe-t33.ps1` 13/13、`probe-t39.ps1` 14/14（5 项探针） |
 | 面板截图 | `docs\settings-*.png` 四张为 v2.0.75 面板实测截图（646×693，隔离配置 + `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` 按可见边界裁剪，四页免滚动）；`docs\banner.png` 右侧截屏区域已换成新版常规页截图（v2.0.75） |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
@@ -178,7 +182,7 @@
 ### 应用内更新
 
 - Windows 只认完整独立版资产 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧客户端只认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）；旧无版本号 `fancyzones-standalone.zip` 与 CI 外壳小归档都不会被选中。
-- 更新包支持两种归档结构（v2.0.75 起发行归档顶层为同名目录，v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`、此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`，旧包为平铺）：`verify_and_extract` 解压后调用 `archive_layout::normalize_payload_layout`——先 `validate_payload`，不通过且根目录恰有唯一子目录（该子目录校验通过）时把内容 `fs::rename` 上移到根并删空目录后再校验；多顶层或仍缺文件照旧拒绝。改必需文件清单只动 `validate_payload` 一处。
+- 更新包支持三种归档结构（v2.0.81 起发行归档顶层固定为 `rust-fancyzones/`；v2.0.75–v2.0.80 为与压缩包同名的顶层目录；更早为平铺）：`verify_and_extract` 解压后调用 `archive_layout::normalize_payload_layout`——先 `validate_payload`，不通过且根目录恰有唯一子目录（该子目录校验通过）时先把顶层目录改名为 `.fz-top`（避免与内部二进制 `rust-fancyzones` 同名冲突），再把子项 `fs::rename` 上移到根、删临时目录并复核；多顶层或仍缺文件照旧拒绝。改必需文件清单只动 `validate_payload` 一处。
 - 发布构建仅允许 HTTPS 更新地址；本地 `RUST_FANCYZONES_UPDATE_URL=http://...` 端到端测试需同时设置 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1`（debug 构建自动放行 HTTP）。Windows 生产强制验签 `SHA256SUMS.txt`（CryptoAPI + 内嵌公钥，见 `update\signature.rs`），验签失败或缺少 `.sig` 一律中止更新；仅 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 可跳过验签供测试。
 - 更新包受 1.5 GB 体积上限、20,000 条目上限与解压后总大小限制；`tar -tf` 查路径、`tar -tvf` 拒绝符号链接/硬链接/设备，解压后再次遍历拒绝符号链接；下载大小需与 Release 声明一致。
 - WinHTTP 需显式允许 302 重定向，且传给 WinHTTP 的宽字符串必须以 NUL 结尾（统一用 `platform::wide`）；`WinHttpAddRequestHeaders` 的切片不能带结尾 NUL。
@@ -213,8 +217,8 @@
 
 ## 下一步
 
-- **v2.0.80 待定发布**：本轮只提交审查修复，未打 tag。要发布则按 `docs\release-process.md`：`git tag -a v2.0.80` → 推送 main 与 tag → 等 CI（工作日历里 macOS 仍可能缺，属 T-52）。
-- **macOS 归档缺口（T-52，唯一待补的发布项）**：`v2.0.79` Release 现有 6 个资产，缺两个 macOS zip。代码侧已无已知缺陷（`package.sh` 变量 bug 已修、`build-macos` 已串行化、`attach-macos` 已就位且加了产物探测），只等 GitHub 分到 macOS runner。主动重试只有两条路：网页 Actions → Re-run failed jobs，或 push 提交触发新运行（PAT 无 `actions:write`）。若长期拿不到，可选付费 macOS 大机型（`macos-15-large` 等）或自托管 Mac runner。
+- **v2.0.80 已发布（用户 2026-12-29 选「立即发布」）**：tag `v2.0.80` → `f884042`，Release 6 个资产齐全，本轮审查修复已进入可下载版本。后续若要发新版按 `docs\release-process.md` 打 tag 即可。
+- **macOS 归档缺口（T-52，唯一待补的发布项）**：`v2.0.80` Release 同样只有 6 个资产，缺两个 macOS zip（本轮 `Check (macos-latest)` 整轮 `queued`）。代码侧已无已知缺陷（`package.sh` 变量 bug 已修、`build-macos` 已串行化、`attach-macos` 已加产物探测），只等 GitHub 分到 macOS runner。主动重试只有两条路：网页 Actions → Re-run failed jobs，或 push 提交触发新运行（PAT 无 `actions:write`）。若长期拿不到，可选付费 macOS 大机型（`macos-15-large` 等）或自托管 Mac runner。
 - **Windows SDK 需 GUI 手动安装（非阻塞）**：Visual Studio Installer → 修改 → 单个组件 → 勾选「Windows 11 SDK (10.0.26100)」。装成前本机编译一律先 `. .\.tmp\msvc-lib\env.ps1`（`build.ps1` 会自动 dot-source）。
 - **落地页部署（用户手动）**：按 `docs\landing-page.md` 在 Vercel 控制台导入仓库（Root Directory 仓库根、Framework Preset `Other`、Build/Output/Install Command 留空）即可上线；未配置 GitHub Actions 自动部署，也未执行 CLI 部署。
 - **v2.0.79 已闭环（无需再观察）**：tag 运行 `52479942743` 的 `Version` / `Check`×3 / `Audit` / 4 个 `Build`（Windows x64+arm64、Linux x64+arm64）/ `Release` 全 `success`；macOS 作业为平台侧 runner 缺位，非代码问题。
@@ -225,7 +229,7 @@
 
 ## 待用户决策
 
-- **v2.0.80 发布**：本轮审查修复已在 `main`（未打 tag）。是否打 `v2.0.80` 发布由用户决定。
+- **v2.0.80 已发布**（用户 2026-12-29 选「立即发布」，也确认 macOS 归档保持裸可执行文件、不做 `.app`）。后续版本按 `docs\release-process.md` 打 tag 即可。
 - **macOS 构建路线**：本轮用户选「先收尾」（v2.0.79 保持 6 个资产，缺口记入 T-52）。若之后想主动补齐，需在「挂着等 runner」/「改付费 macOS 大机型（走计费）」/「自托管 Mac runner」中选一条。
 - **Windows SDK**：是否走 GUI 安装（Visual Studio Installer → 修改 → 单个组件 → Windows 11 SDK 10.0.26100）。不装也不阻塞本机编译（靠 `.tmp\msvc-lib`）。
 - **落地页**：用户 2026-12-29 已选「纯静态 HTML/CSS/JS」「仓库根目录」「四语言完整版」「只准备可部署文件」；Vercel 控制台导入仓库、自定义域名与线上验证由用户手动完成。

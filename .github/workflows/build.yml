@@ -281,8 +281,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $top = "rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}-standalone"
-          $zip = "dist/$top.zip"
+          $top = 'rust-fancyzones'
+          $zip = "dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}-standalone.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
           try {

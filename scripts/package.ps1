@@ -1,6 +1,6 @@
 ﻿# 组装 Windows 归档（单一可执行文件）：rust-fancyzones-v<版本>-windows-<x64|arm64>[-standalone].zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>] [-Standalone]
-# 归档内容：顶层目录 rust-fancyzones-v<版本>-windows-<x64|arm64>[-standalone]/，
+# 归档内容：顶层目录 rust-fancyzones/，
 # 内含 rust-fancyzones.exe + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp\package\。
 # 单 exe 之后 `app\` 与 CI 归档内容完全一致，所以 CI 直接产 `-standalone.zip`（更新器只认这个名字），
 # 发布时不再需要本机 build.ps1 另打一份同名包补传。
@@ -39,8 +39,9 @@ if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) {
 $name = "rust-fancyzones-v$Version-windows-$arch"
 if ($Standalone) { $name = "$name-standalone" }
 $stage_parent = Join-Path $root ".tmp\package\$Target"
-# 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
-$stage = Join-Path $stage_parent $name
+# 归档内固定一层顶层目录 rust-fancyzones/，避免解压时文件散落且不随版本改名
+$top = 'rust-fancyzones'
+$stage = Join-Path $stage_parent $top
 if (Test-Path -LiteralPath $stage_parent) { Remove-Item -LiteralPath $stage_parent -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # 单一 cargo 产物与发行 exe 同名（rust-fancyzones.exe）
@@ -64,10 +65,10 @@ $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $zip = Join-Path $dist "$name.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-# 用系统 tar.exe（bsdtar，-a 按扩展名写 zip）从父目录打包同名顶层目录；
+# 用系统 tar.exe（bsdtar，-a 按扩展名写 zip）从父目录打包顶层目录；
 # Compress-Archive -Path <目录> 在 PowerShell 5.1 与 7 下对顶层目录的处理不一致（PS 7 会摊平）。
 $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 if (-not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw "缺少系统 tar.exe：$tar" }
-& $tar -a -cf $zip -C $stage_parent $name
+& $tar -a -cf $zip -C $stage_parent $top
 if ($LASTEXITCODE -ne 0) { throw "tar.exe 打包失败（退出码 $LASTEXITCODE）" }
 Write-Host ("已打包：{0}（{1} 字节）" -f $zip, (Get-Item -LiteralPath $zip).Length)

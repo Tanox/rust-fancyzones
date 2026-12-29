@@ -43,7 +43,8 @@ pub(crate) fn client_rects(work: RECT, zones: &[PixelZone]) -> Vec<RECT> {
 
 /// 把分区底色/边框/编号画到任意 DC（窗口绘制与离屏像素探针共用同一段代码）。
 pub(crate) fn paint_zones(hdc: HDC, zones: &[RECT], highlighted: &[usize], style: &ZoneStyle) {
-    let font = platform::font("Segoe UI", 20.0, style.dpi.max(96), true);
+    // 覆盖层按显示器 DPI（≥96）；编辑器预览会传更小的 DPI 以缩小区块编号
+    let font = platform::font("Segoe UI", 20.0, style.dpi.max(1), true);
     unsafe {
         for (index, zone) in zones.iter().enumerate() {
             let active = highlighted.contains(&index);

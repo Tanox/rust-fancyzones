@@ -24,7 +24,7 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
     } else if id == ID_CHECK_UPDATE {
         crate::update_ui::request_check(false);
     } else if id == ID_OPEN_HOME {
-        p::shell_open("https://github.com/Tanox/rust-fancyzones", None);
+        p::shell_open("https://github.com/sutchan/rust-fancyzones", None);
     } else if id == ID_OPEN_LICENSE {
         let file = format!("{}\\LICENSE", p::exe_dir());
         if std::path::Path::new(&file).exists() {

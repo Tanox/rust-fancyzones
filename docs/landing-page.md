@@ -34,7 +34,7 @@ python -m http.server 8000
 ## 部署到 Vercel（Git 集成）
 
 1. 把仓库推送到 GitHub（`origin/main`）。不需要额外分支或流水线，本仓库的 GitHub Actions 只负责桌面应用构建发布。
-2. 登录 [vercel.com](https://vercel.com) → **Add New… → Project** → **Import Git Repository**，选择 `Tanox/rust-fancyzones`。
+2. 登录 [vercel.com](https://vercel.com) → **Add New… → Project** → **Import Git Repository**，选择 `sutchan/rust-fancyzones`。
 3. 导入页按下面填写（关键项不要改错）：
 
    | 配置项 | 取值 | 说明 |

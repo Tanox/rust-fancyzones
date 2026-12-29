@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: 提问 / 使用帮助
-    url: https://github.com/Tanox/rust-fancyzones/issues/new
+    url: https://github.com/sutchan/rust-fancyzones/issues/new
     about: 使用中遇到问题？先看 SUPPORT.md，再提一个「Bug 报告」或普通 Issue。
