@@ -25,7 +25,7 @@ pub(super) const GROUP_HEIGHTS: [i32; 10] = [
     262,            // 4 布局
     152,            // 5 排除的应用
     222,            // 6 布局名标签
-    rows_height(1), // 7 其它
+    rows_height(2), // 7 其它（开关 + 重叠分区算法）
     rows_height(1), // 8 编辑器热键
     rows_height(1), // 9 启动
 ];
