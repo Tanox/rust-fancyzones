@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.76] - 2026-12-29
+
+### 修复（Windows 归档顶层目录在 PowerShell 7 下丢失；CI Check 缺 llvm-tools）
+
+- **Windows 打包改用系统 `tar.exe`（bsdtar，`-a` 按扩展名写 zip）**：`build.ps1` 打 standalone zip 与 `scripts\package.ps1` 打 CI 归档都改为从父目录 `& $tar -a -cf $zip -C <父目录> <顶层目录名>` 并检查 `$LASTEXITCODE`（`$tar = Join-Path $env:SystemRoot 'System32\tar.exe'`，缺失即抛错）。`Compress-Archive -Path <目录>` 在 PowerShell 5.1 下会写同名顶层目录、在 PowerShell 7（GitHub Actions `pwsh` runner）下会把目录内容摊到 zip 根，导致 Windows 构建的 `Verify Windows archive contains only 5 files` 步骤报「目录= 文件=FancyZonesCore.exe,…」。系统 `tar.exe` 在两种 PowerShell 下都写出顶层目录条目 + 5 个文件（共 6 个条目）。
+- **CI Windows 归档断言放宽**：`.github\workflows\build.yml` 的 `Verify Windows archive contains only 5 files` 不再强制要求出现目录条目，改为断言除顶层目录 `FancyZonesTray-v<版本>-<os>-<arch>/` 外无其它目录（`$badDirs` 为空）、所有文件均位于该前缀下且去前缀后恰为 5 个白名单文件（`$got` 升序比对 `$want`）。
+- **CI `Check` 作业补齐 `llvm-tools-preview`**：`Install Rust toolchain` 的 `components` 由 `rustfmt, clippy` 补为 `rustfmt, clippy, llvm-tools-preview`，修复 v2.0.74 起 `Check (windows-latest)` 的 `Verify exe resources and version info (Windows)` 步骤「未在 Rust 工具链中找到 llvm-readobj.exe」失败（`build-macos` 作业保持 `rustfmt, clippy` 不变）。
+- 失败的 `v2.0.75` tag（CI 运行 `52452054424` 已取消，远端与本地 tag 均已删除）按发布流程不复用，改以 `v2.0.76` 提交重新打标签。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零警告；`cargo test --offline --locked` 120 passed。
+- `build.ps1 -NoRestart` 组装 `app\`：1.5 MB / 5 个文件；三 exe 版本资源均为 `2.0.76.0`：`FancyZonesTray.exe` 621,568 字节、`FancyZonesCore.exe` 512,512 字节、`FancyZonesEditor.exe` 434,176 字节；`FancyZonesCore.exe --version` 与 `FancyZonesEditor.exe --version` 均输出 2.0.76；`dist\FancyZonesTray-v2.0.76-windows-x64-standalone.zip`（626,361 字节）由系统 `tar.exe` 生成，顶层目录 `FancyZonesTray-v2.0.76-windows-x64-standalone/` 目录条目 + 5 个文件共 6 个条目。
+- `scripts\smoke-p2.ps1` 9/9、`scripts\probe-t39.ps1` 14/14、`scripts\probe-t33.ps1` 13/13（v2.0.76 产物）；`.github\workflows\build.yml` YAML 合法；`build.ps1` 与 `scripts\package.ps1` UTF-8 BOM 保留。
+- `src\` 199 个 `.rs` / 21,293 行，全部 ≤200 行；本轮未改源码与测试。
+
 ## [2.0.75] - 2026-12-29
 
 ### 新增（发行包嵌套同名顶层目录；设置面板四页免滚动）

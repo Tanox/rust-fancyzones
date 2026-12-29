@@ -79,7 +79,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          components: rustfmt, clippy
+          components: rustfmt, clippy, llvm-tools-preview
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
@@ -284,14 +284,15 @@ jobs:
             $archive.Dispose()
           }
           $dirs = @($entries | Where-Object { $_.EndsWith('/') } | ForEach-Object { $_.TrimEnd('/') } | Sort-Object -Unique)
+          $badDirs = @($dirs | Where-Object { $_ -ne $top })
           $files = @($entries | Where-Object { -not $_.EndsWith('/') })
           $prefix = "$top/"
           $got = @($files | ForEach-Object { if ($_.StartsWith($prefix)) { $_.Substring($prefix.Length) } else { "OUTSIDE:$_" } } | Sort-Object)
           $want = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
-          if ($dirs.Count -ne 1 -or $dirs[0] -ne $top -or $files.Count -ne 5 -or (Compare-Object $want $got)) {
-            throw "Windows 归档应为顶层目录 $top/ 且内含恰好 5 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
+          if ($badDirs.Count -ne 0 -or $files.Count -ne 5 -or (Compare-Object $want $got)) {
+            throw "Windows 归档应位于顶层目录 $top/ 下且恰含 5 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
           }
-          Write-Output "Windows 归档内容校验通过：顶层目录 $top/，内含 5 个文件（三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md）"
+          Write-Output "Windows 归档内容校验通过：顶层目录 $top/（目录条目可选），内含 5 个文件（三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md）"
 
       - name: Package (macOS / Linux)
         if: runner.os != 'Windows'

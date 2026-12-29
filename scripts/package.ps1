@@ -66,5 +66,10 @@ $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $zip = Join-Path $dist "$name.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-Compress-Archive -Path $stage -DestinationPath $zip -Force
+# 用系统 tar.exe（bsdtar，-a 按扩展名写 zip）从父目录打包同名顶层目录；
+# Compress-Archive -Path <目录> 在 PowerShell 5.1 与 7 下对顶层目录的处理不一致（PS 7 会摊平）。
+$tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+if (-not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw "缺少系统 tar.exe：$tar" }
+& $tar -a -cf $zip -C $stage_parent $name
+if ($LASTEXITCODE -ne 0) { throw "tar.exe 打包失败（退出码 $LASTEXITCODE）" }
 Write-Host ("已打包：{0}（{1} 字节）" -f $zip, (Get-Item -LiteralPath $zip).Length)
