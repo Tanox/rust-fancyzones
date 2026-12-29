@@ -22,6 +22,16 @@ fn defaults_when_keys_missing() {
     assert_eq!(s.zone_color, (170, 205, 255));
     assert_eq!(s.editor_hotkey.code, 0xC0);
     assert!(s.editor_hotkey.win && s.editor_hotkey.shift);
+    // 上游默认值：鼠标三项关闭、系统主题开启、弹出窗口不放行、旋转模式关闭（默认 Alt+X）
+    assert!(!s.mouse_switch);
+    assert!(!s.mouse_middle_click_spanning_multiple_zones);
+    assert!(!s.mouse_wheel_layout_switch);
+    assert!(s.system_theme);
+    assert!(!s.allow_popup_window_snap);
+    assert!(!s.monitor_rotation);
+    assert_eq!(s.monitor_rotation_hotkey.code, 0x58);
+    assert!(s.monitor_rotation_hotkey.alt);
+    assert!(!s.monitor_rotation_hotkey.win && !s.monitor_rotation_hotkey.ctrl);
 }
 
 #[test]
@@ -53,6 +63,31 @@ fn reads_values_and_clamps() {
         code: 192,
     };
     assert_eq!(s.editor_hotkey, hk);
+}
+
+#[test]
+fn reads_mouse_theme_popup_and_rotation_keys() {
+    let store = store_with(&[
+        ("fancyzones_mouseSwitch", json!(true)),
+        ("fancyzones_mouseMiddleClickSpanningMultipleZones", json!(true)),
+        ("fancyzones_mouseWheelLayoutSwitch", json!(true)),
+        ("fancyzones_systemTheme", json!(false)),
+        ("fancyzones_allowPopupWindowSnap", json!(true)),
+        ("fancyzones_monitorRotation", json!(true)),
+        (
+            "fancyzones_monitorRotation_hotkey",
+            json!({"win": true, "ctrl": false, "alt": true, "shift": false, "code": 0x58}),
+        ),
+    ]);
+    let s = Settings::from_store(&store);
+    assert!(s.mouse_switch);
+    assert!(s.mouse_middle_click_spanning_multiple_zones);
+    assert!(s.mouse_wheel_layout_switch);
+    assert!(!s.system_theme);
+    assert!(s.allow_popup_window_snap);
+    assert!(s.monitor_rotation);
+    assert!(s.monitor_rotation_hotkey.win && s.monitor_rotation_hotkey.alt);
+    assert_eq!(s.monitor_rotation_hotkey.code, 0x58);
 }
 
 #[test]
@@ -114,7 +149,7 @@ fn reads_layout_name_label_style_keys() {
     ]);
     let s = Settings::from_store(&store);
     assert!(!s.layout_name_label_enabled);
-    assert_eq!(s.layout_name_label_placement, 8);
+    assert_eq!(s.layout_name_label_placement, 6);
     assert_eq!(s.layout_name_label_text_color, (0x11, 0x22, 0x33));
     assert_eq!(s.layout_name_label_background_color, (0x44, 0x55, 0x66));
     assert_eq!(s.layout_name_label_font_size, 128);

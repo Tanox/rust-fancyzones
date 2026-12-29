@@ -17,7 +17,10 @@ use super::zones::{self, PixelZone};
 
 #[path = "commands_cycle.rs"]
 mod cycle;
+#[path = "commands_rotate.rs"]
+mod rotate;
 pub use cycle::cycle_windows;
+pub use rotate::rotate_windows_across_monitors;
 
 fn zones_for(monitor: &MonitorGeom) -> (Vec<PixelZone>, i32) {
     let layout = state::with(|s| super::applied::find_for_monitor(&s.applied, monitor));

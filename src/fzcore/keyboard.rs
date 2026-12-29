@@ -21,7 +21,7 @@ use super::{commands, drag, editor, state};
 mod keyboard_match;
 #[path = "keyboard_state.rs"]
 mod keyboard_state;
-use keyboard_match::{classify, is_snap_chord, matches, quick_digit};
+use keyboard_match::{classify, is_snap_chord, matches, mods_match, quick_digit};
 
 /// 主消息窗口异步处理按键的消息号（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
 pub(super) const WM_APP_KB_KEY: u32 = WM_APP + 3;
@@ -52,6 +52,17 @@ pub(super) fn on_key_message(vk: u32, mods: u32) {
     let snap = state::hook_snapshot();
     let settings = &snap.settings;
     let hotkeys = &snap.layout_hotkeys;
+    // 旋转模式：按住 monitorRotation_hotkey 时左右方向键把窗口轮转到相邻显示器
+    if settings.monitor_rotation {
+        let hk = &settings.monitor_rotation_hotkey;
+        if (vk == 0x25 || vk == 0x27) && mods_match(hk, mods) {
+            let _ = commands::rotate_windows_across_monitors(vk == 0x25);
+            return;
+        }
+        if matches(hk, vk, mods) {
+            return;
+        }
+    }
     if matches(&settings.editor_hotkey, vk, mods) {
         editor::toggle();
         return;

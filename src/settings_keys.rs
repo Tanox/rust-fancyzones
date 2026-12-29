@@ -92,7 +92,7 @@ const INT_KEYS: [(&str, i32, i32); 6] = [
     ("fancyzones_layoutNameLabelDuration", 300, 10000),
     ("fancyzones_layoutNameLabelFontSize", 8, 128),
     ("fancyzones_layoutNameLabelPadding", 0, 64),
-    ("fancyzones_layoutNameLabelPlacement", 0, 8),
+    ("fancyzones_layoutNameLabelPlacement", 0, 6),
     ("fancyzones_overlappingZonesAlgorithm", 0, 3),
 ];
 

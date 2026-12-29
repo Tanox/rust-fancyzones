@@ -3,15 +3,38 @@
 use crate::fzcore::{drag, state};
 use crate::hotkey::Hotkey;
 
+use super::keyboard_state;
 use super::{MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
 
-pub(super) fn matches(hk: &Hotkey, vk: u32, mods: u32) -> bool {
-    hk.code != 0
-        && hk.code as u32 == vk
-        && hk.win == (mods & MOD_WIN != 0)
+/// 修饰键位是否与热键设置完全一致（不检查主键）。
+pub(super) fn mods_match(hk: &Hotkey, mods: u32) -> bool {
+    hk.win == (mods & MOD_WIN != 0)
         && hk.ctrl == (mods & MOD_CTRL != 0)
         && hk.alt == (mods & MOD_ALT != 0)
         && hk.shift == (mods & MOD_SHIFT != 0)
+}
+
+pub(super) fn matches(hk: &Hotkey, vk: u32, mods: u32) -> bool {
+    hk.code != 0 && hk.code as u32 == vk && mods_match(hk, mods)
+}
+
+/// 旋转和弦（对齐上游 `IsMonitorRotationChordDown`）：`monitorRotation` 开、
+/// 修饰键集合与 `monitorRotation_hotkey` 完全一致，且热键主键处于按下态。
+pub(super) fn rotation_chord_down(settings: &crate::fzcore::settings::Settings, mods: u32) -> bool {
+    let hk = &settings.monitor_rotation_hotkey;
+    settings.monitor_rotation
+        && hk.code != 0
+        && mods_match(hk, mods)
+        && keyboard_state::is_down(hk.code as u32)
+}
+
+/// 旋转和弦激活期间：左右方向键触发旋转，激活键本身也要吞掉。
+fn rotation_swallow(settings: &crate::fzcore::settings::Settings, vk: u32, mods: u32) -> Option<bool> {
+    if !rotation_chord_down(settings, mods) {
+        return None;
+    }
+    let code = settings.monitor_rotation_hotkey.code as u32;
+    (vk == 0x25 || vk == 0x27 || vk == code).then_some(true)
 }
 
 /// 主键盘/小键盘数字键映射为 0–9（与 PowerToys `layout-hotkeys.json` 的 `key` 口径一致）。
@@ -45,6 +68,10 @@ pub(super) fn classify(vk: u32, mods: u32) -> Option<bool> {
     let snap = state::hook_snapshot();
     let settings = &snap.settings;
     let hotkeys = &snap.layout_hotkeys;
+    // 旋转和弦优先于其它热键（与上游 OnKeyDown 顺序一致）
+    if let Some(swallow) = rotation_swallow(settings, vk, mods) {
+        return Some(swallow);
+    }
     if matches(&settings.editor_hotkey, vk, mods) {
         return Some(false);
     }
