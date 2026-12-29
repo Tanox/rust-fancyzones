@@ -1,0 +1,5 @@
+# 仅上传落地页静态文件；Rust 工程源码、文档与产物不进入部署
+/*
+!/index.html
+!/landing/
+!/landing/**

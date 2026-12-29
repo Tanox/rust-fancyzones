@@ -1,0 +1,174 @@
+/* FancyZones 独立版落地页 — 响应式与动效偏好 */
+
+@media (max-width: 1040px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+
+  .hero-visual {
+    max-width: 560px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .editor-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 880px) {
+  .nav {
+    display: none;
+  }
+
+  .header-actions {
+    margin-left: auto;
+  }
+
+  .section {
+    padding: 72px 0;
+  }
+
+  .steps-grid,
+  .platform-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .footer-links {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+
+  .hero {
+    padding-top: 52px;
+  }
+
+  .hero-lead {
+    font-size: 16px;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat:nth-child(2) {
+    border-right: 0;
+  }
+
+  .stat:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .shots-tabs {
+    justify-content: flex-start;
+    overflow-x: auto;
+    margin-inline: 0;
+    width: 100%;
+    border-radius: 16px;
+  }
+
+  .shot-tab {
+    padding: 9px 16px;
+  }
+
+  .mock-body {
+    grid-template-columns: 1fr;
+  }
+
+  .mock-side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mock-side-title {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .mock-mini-btns {
+    margin-top: 0;
+  }
+
+  .cta-panel {
+    padding: 48px 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .header-inner {
+    height: 62px;
+    gap: 12px;
+  }
+
+  .brand-name {
+    font-size: 15px;
+  }
+
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .header-download {
+    display: none;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions .btn,
+  .cta-actions .btn {
+    width: 100%;
+  }
+
+  .desk-mock {
+    aspect-ratio: 0.96 / 1;
+    padding: 40px 10px 10px;
+  }
+
+  .desk-chip {
+    right: 8px;
+    bottom: 8px;
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+
+  .desk-keys {
+    left: 8px;
+    bottom: 8px;
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
