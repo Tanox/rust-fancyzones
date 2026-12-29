@@ -6,6 +6,8 @@
 
 #[path = "archive.rs"]
 mod archive;
+#[path = "archive_layout.rs"]
+mod archive_layout;
 pub mod cli;
 use archive::extract_archive;
 // base64 解码与内嵌公钥只服务于 Windows 的 CryptoAPI 验签；
@@ -159,7 +161,7 @@ fn verify_and_extract(
     std::fs::create_dir_all(&extracted).map_err(|e| format!("无法创建解压目录：{e}"))?;
     let checked = extract_archive(archive, &extracted)
         .and_then(|_| archive::verify_unchanged(archive, &actual))
-        .and_then(|_| archive::validate_payload(&extracted));
+        .and_then(|_| archive_layout::normalize_payload_layout(&extracted));
     if let Err(err) = checked {
         let _ = std::fs::remove_dir_all(&extracted);
         return Err(err);
