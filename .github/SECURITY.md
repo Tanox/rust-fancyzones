@@ -8,11 +8,7 @@
 
 如果你发现了安全漏洞，请**不要公开提交 Issue**，改用 GitHub 的私有漏洞报告：
 
-<<<<<<< HEAD
 1. 打开 <https://github.com/sutchan/rust-fancyzones/security/advisories/new> 提交（只有维护者可见）；若无法访问该页面，再通过仓库维护者的 GitHub 主页联系方式私下告知。
-=======
-1. 打开 <https://github.com/Tanox/rust-fancyzones/security/advisories/new> 提交（只有维护者可见）；若无法访问该页面，再通过仓库维护者的 GitHub 主页联系方式私下告知。
->>>>>>> 75ad69686b3a1a60b649baa0e65d5486aed0b83c
 2. 报告里请包含：受影响版本、复现步骤、潜在影响范围。
 3. 维护者会在确认后尽快响应，并在修复发布前与你保持沟通。
 

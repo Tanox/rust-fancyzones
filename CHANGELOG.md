@@ -2,7 +2,6 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-<<<<<<< HEAD
 ## [2.0.82] - 2026-12-29
 
 ### 变更
@@ -18,8 +17,6 @@
 - **更新器兼容「顶层目录与内部二进制同名」**：macOS/Linux 归档内为 `rust-fancyzones/rust-fancyzones`，原 `src\update\archive_layout.rs::normalize_payload_layout` 直接把子项 `fs::rename` 到根会撞上同名目录报拒绝访问。改为先校验并把顶层目录改名为临时名 `.fz-top`，再上移子项、删除临时目录并复核负载；`nested_top_directory_is_flattened` 用例改用固定顶层目录名覆盖该冲突场景。
 - 版本升至 2.0.81（`Cargo.toml` / `Cargo.lock` / `app.manifest`）。验证：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` 125 passed；`build.ps1 -NoRestart` 产出 `dist\rust-fancyzones-v2.0.81-windows-x64-standalone.zip`（328,156 字节），`tar -tf` 条目为 `rust-fancyzones/` 下 `rust-fancyzones.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`；`scripts\package.ps1 -Target x86_64-pc-windows-msvc -Standalone` 实跑同结构；`scripts\package.sh` 语法检查通过；`app\rust-fancyzones.exe` 版本资源 `2.0.81.0`。
 
-=======
->>>>>>> 75ad69686b3a1a60b649baa0e65d5486aed0b83c
 ## [2.0.80] - 2026-12-29
 
 ### 修复
