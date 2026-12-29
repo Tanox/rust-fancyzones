@@ -73,3 +73,22 @@ fn vertical_direction_uses_y_axis() {
     assert_eq!(zone_in_direction(&zones, &win, Some(0), 0x28), Some(1));
     assert_eq!(zone_in_direction(&zones, &win, Some(1), 0x26), Some(0));
 }
+
+#[test]
+fn combined_range_covers_zones_inside_union_bounds() {
+    // 2×2 网格：左上 0、右上 1、左下 2、右下 3
+    let zones = vec![
+        zone(0, 0, 0, 500, 500),
+        zone(1, 500, 0, 1000, 500),
+        zone(2, 0, 500, 500, 1000),
+        zone(3, 500, 500, 1000, 1000),
+    ];
+    // 从左上拖到右下：包围整个工作区，四个分区全部纳入
+    assert_eq!(combined_zone_range(&zones, &[0], &[3]), vec![0, 1, 2, 3]);
+    // 同一列上下两格：包围左半区，恰好 0 与 2
+    assert_eq!(combined_zone_range(&zones, &[0], &[2]), vec![0, 2]);
+    // 当前为空时仍只覆盖初始分区
+    assert_eq!(combined_zone_range(&zones, &[1], &[]), vec![1]);
+    // 无效编号全部忽略：无包围矩形
+    assert_eq!(combined_zone_range(&zones, &[9], &[]), Vec::<usize>::new());
+}

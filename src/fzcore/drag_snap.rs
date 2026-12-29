@@ -20,6 +20,23 @@ pub(super) struct DragSession {
     pub(super) snapping: bool,
     pub(super) highlighted: Vec<usize>,
     pub(super) had_saved: bool,
+    /// 副鼠标键（右键/X 键或中键）切换吸附的开关状态
+    pub(super) secondary: bool,
+    /// 中键多选状态（仅 `mouse_middle_click_spanning_multiple_zones` 开启时使用）
+    pub(super) middle: bool,
+    /// 多选起点的分区命中，用于合并区间
+    pub(super) initial_highlight: Vec<usize>,
+    /// 滚轮切换布局的候选 uuid 列表（拖拽开始时计算）
+    pub(super) cycle_ids: Vec<String>,
+}
+
+/// 吸附开关：Shift 与副鼠标键状态按异或决定（对齐上游 `DraggingState::UpdateDraggingState`）。
+pub(super) fn snapping_state(shift_drag: bool, shift: bool, secondary: bool) -> bool {
+    if shift_drag {
+        shift ^ secondary
+    } else {
+        !(shift ^ secondary)
+    }
 }
 
 pub(super) fn hwnd_of(raw: isize) -> HWND {

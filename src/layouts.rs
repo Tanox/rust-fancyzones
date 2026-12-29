@@ -18,6 +18,14 @@ pub struct LayoutView {
     pub apply_type: String,
 }
 
+/// 全部自定义布局的 uuid（与 `custom-layouts.json` 编辑器顺序一致）。
+pub fn custom_layout_ids() -> Vec<String> {
+    layout_parse::custom_views(&[])
+        .into_iter()
+        .map(|view| view.uuid)
+        .collect()
+}
+
 pub fn list_views() -> Vec<LayoutView> {
     let applied = layout_parse::applied_labels();
     let mut result = layout_parse::custom_views(&applied);

@@ -141,6 +141,15 @@ pub fn shift_pressed() -> bool {
     unsafe { (GetAsyncKeyState(0x10) as u16 & 0x8000) != 0 }
 }
 
+/// 左/右 Ctrl 是否按下（拖拽中按住 Ctrl 多选分区）。
+pub fn ctrl_pressed() -> bool {
+    unsafe {
+        (GetAsyncKeyState(0x11) as u16 & 0x8000) != 0
+            || (GetAsyncKeyState(0xA2) as u16 & 0x8000) != 0
+            || (GetAsyncKeyState(0xA3) as u16 & 0x8000) != 0
+    }
+}
+
 /// 覆盖层窗口类名判断（避免把覆盖层当成被拖窗口）。
 pub fn is_overlay(hwnd: HWND) -> bool {
     class_name(hwnd) == "rust-fancyzones-zones-overlay"

@@ -134,7 +134,7 @@ pub fn zones_for(monitor: &MonitorGeom, layout: &AppliedLayout) -> Vec<PixelZone
 
 #[path = "zones_hit.rs"]
 mod zones_hit;
-pub use zones_hit::{zone_at, zone_in_direction};
+pub use zones_hit::{combined_zone_range, zone_at, zone_in_direction};
 
 #[cfg(test)]
 #[path = "zones_tests.rs"]

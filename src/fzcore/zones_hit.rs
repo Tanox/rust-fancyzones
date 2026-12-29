@@ -74,6 +74,43 @@ pub fn zone_at(
     Some(zones[chosen].id)
 }
 
+/// 多选区间（对齐上游 `Layout::GetCombinedZoneRange`）：取 `initial` 与 `current`
+/// 命中的分区并集的最小包围矩形，返回所有完整落在该矩形内的分区编号。
+pub fn combined_zone_range(
+    zones: &[PixelZone],
+    initial: &[usize],
+    current: &[usize],
+) -> Vec<usize> {
+    let mut bounds: Option<RECT> = None;
+    for id in initial.iter().chain(current.iter()) {
+        if let Some(zone) = zones.iter().find(|z| z.id == *id) {
+            let rect = &zone.rect;
+            bounds = Some(match bounds {
+                None => *rect,
+                Some(b) => RECT {
+                    left: b.left.min(rect.left),
+                    top: b.top.min(rect.top),
+                    right: b.right.max(rect.right),
+                    bottom: b.bottom.max(rect.bottom),
+                },
+            });
+        }
+    }
+    let Some(b) = bounds else {
+        return Vec::new();
+    };
+    zones
+        .iter()
+        .filter(|z| {
+            b.left <= z.rect.left
+                && z.rect.right <= b.right
+                && b.top <= z.rect.top
+                && z.rect.bottom <= b.bottom
+        })
+        .map(|z| z.id)
+        .collect()
+}
+
 /// 键盘吸附：在 `dir`（VK_LEFT/RIGHT/UP/DOWN）方向上找下一个分区。
 /// `anchor` 为当前窗口矩形（未吸附时）或当前分区矩形。
 pub fn zone_in_direction(

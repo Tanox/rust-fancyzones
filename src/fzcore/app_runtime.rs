@@ -88,6 +88,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             keyboard::on_key_message(wparam.0 as u32, lparam.0 as u32);
             LRESULT(0)
         }
+        // 拖拽期间的鼠标钩子事件：副鼠标键/中键切换状态、滚轮切换布局
+        m if m == drag::WM_APP_DRAG_MOUSE => {
+            drag::on_mouse_message(wparam.0);
+            LRESULT(0)
+        }
         WM_TIMER if wparam.0 == TIMER_WATCH => {
             if data.watcher.poll() {
                 log("配置已重载");
