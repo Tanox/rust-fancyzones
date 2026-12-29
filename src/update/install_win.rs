@@ -17,14 +17,14 @@ pub fn apply(_info: &UpdateInfo, extracted: &Path, workdir: &Path) -> Result<(),
     let app_dir = current
         .parent()
         .ok_or_else(|| "无法获取程序目录".to_string())?;
-    if !app_dir.join("FancyZonesCore.exe").is_file() {
-        return Err("当前目录不是 FancyZones 独立版运行目录，无法应用完整更新包。".into());
+    if !app_dir.join("rust-rust-fancyzones-core.exe").is_file() {
+        return Err("当前目录不是 rust-fancyzones运行目录，无法应用完整更新包。".into());
     }
     let parent = app_dir
         .parent()
         .ok_or_else(|| "无法获取程序上级目录".to_string())?;
     let pid = std::process::id();
-    let new_dir = parent.join(format!(".FancyZonesTray-new-{pid}"));
+    let new_dir = parent.join(format!(".rust-fancyzones-new-{pid}"));
     if new_dir.exists() {
         let _ = std::fs::remove_dir_all(&new_dir);
     }
@@ -32,14 +32,14 @@ pub fn apply(_info: &UpdateInfo, extracted: &Path, workdir: &Path) -> Result<(),
         let _ = std::fs::remove_dir_all(&new_dir);
         return Err(err);
     }
-    if !new_dir.join("FancyZonesTray.exe").is_file() {
+    if !new_dir.join("rust-fancyzones.exe").is_file() {
         let _ = std::fs::remove_dir_all(&new_dir);
-        return Err("更新包缺少 FancyZonesTray.exe".into());
+        return Err("更新包缺少 rust-fancyzones.exe".into());
     }
 
     let helper_dir = workdir.join("helper");
     std::fs::create_dir_all(&helper_dir).map_err(|e| format!("无法创建更新助手目录：{e}"))?;
-    let helper = helper_dir.join("FancyZonesTrayUpdate.exe");
+    let helper = helper_dir.join("rust-fancyzones-update.exe");
     std::fs::copy(&current, &helper).map_err(|e| {
         let _ = std::fs::remove_dir_all(&new_dir);
         format!("无法复制更新助手：{e}")
@@ -101,31 +101,31 @@ pub fn helper_main(args: &[String]) -> i32 {
     wait_pid_exit(old_pid, Duration::from_secs(15));
     std::thread::sleep(Duration::from_millis(200));
     for _ in 0..2 {
-        crate::platform::kill_in_dir("FancyZonesCore", &app_dir);
-        crate::platform::kill_in_dir("FancyZonesEditor", &app_dir);
-        crate::platform::kill_in_dir("PowerToys.FancyZonesEditor", &app_dir);
+        crate::platform::kill_in_dir("rust-rust-fancyzones-core", &app_dir);
+        crate::platform::kill_in_dir("rust-rust-fancyzones-editor", &app_dir);
+        crate::platform::kill_in_dir("PowerToys.rust-rust-fancyzones-editor", &app_dir);
         std::thread::sleep(Duration::from_millis(250));
     }
 
     let Some(parent) = app_dir.parent().map(Path::to_path_buf) else {
         return 3;
     };
-    let backup = parent.join(format!(".FancyZonesTray-old-{old_pid}"));
+    let backup = parent.join(format!(".rust-fancyzones-old-{old_pid}"));
     let _ = std::fs::remove_dir_all(&backup);
     if std::fs::rename(&app_dir, &backup).is_err() {
-        launch(&app_dir.join("FancyZonesTray.exe"), &app_dir);
+        launch(&app_dir.join("rust-fancyzones.exe"), &app_dir);
         return 4;
     }
     if std::fs::rename(&new_dir, &app_dir).is_err() {
         if std::fs::rename(&backup, &app_dir).is_ok() {
-            launch(&app_dir.join("FancyZonesTray.exe"), &app_dir);
+            launch(&app_dir.join("rust-fancyzones.exe"), &app_dir);
             return 5;
         }
         // 回滚也失败：保留 backup 与 new_dir 供排障，不再启动
         return 7;
     }
 
-    let exe = app_dir.join("FancyZonesTray.exe");
+    let exe = app_dir.join("rust-fancyzones.exe");
     match Command::new(&exe).current_dir(&app_dir).spawn() {
         Ok(_) => {
             let _ = std::fs::remove_dir_all(&backup);
@@ -133,7 +133,7 @@ pub fn helper_main(args: &[String]) -> i32 {
             0
         }
         Err(_) => {
-            let failed = parent.join(format!(".FancyZonesTray-failed-{old_pid}"));
+            let failed = parent.join(format!(".rust-fancyzones-failed-{old_pid}"));
             // 回滚失败时保留失败现场（failed / backup），供排障
             let restored = std::fs::rename(&app_dir, &failed).is_ok()
                 && std::fs::rename(&backup, &app_dir).is_ok();
@@ -164,7 +164,7 @@ fn wait_pid_exit(pid: u32, timeout: Duration) {
     // 打不开句柄（权限不足或进程已退出）时回退轮询
     let start = Instant::now();
     while start.elapsed() < timeout {
-        if !crate::platform::pids_by_name("FancyZonesTray").contains(&pid) {
+        if !crate::platform::pids_by_name("rust-fancyzones").contains(&pid) {
             break;
         }
         std::thread::sleep(Duration::from_millis(100));

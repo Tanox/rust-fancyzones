@@ -47,11 +47,11 @@ mod tests {
     #[test]
     fn rejects_other_processes_and_empty() {
         assert!(!exe_name_matches(
-            "FancyZonesTray.exe",
+            "rust-fancyzones.exe",
             "PowerToys.FancyZones"
         ));
         assert!(!exe_name_matches(
-            "PowerToys.FancyZonesEditor.exe",
+            "PowerToys.rust-rust-fancyzones-editor.exe",
             "PowerToys.FancyZones"
         ));
         assert!(!exe_name_matches(

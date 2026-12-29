@@ -22,7 +22,7 @@ fn fetch(
     mut on_progress: impl FnMut(u64, u64) -> bool,
 ) -> Result<(), String> {
     let parsed = parse_url(url)?;
-    let agent = wide(concat!("FancyZonesTray/", env!("CARGO_PKG_VERSION")));
+    let agent = wide(concat!("rust-fancyzones/", env!("CARGO_PKG_VERSION")));
     // 回环地址绕过系统代理，避免本机演练镜像被代理拦截；其余目标走系统代理
     let access_type = if super::super::policy::is_loopback_host(&parsed.host) {
         WINHTTP_ACCESS_TYPE_NO_PROXY
@@ -91,7 +91,7 @@ fn fetch(
     // AddRequestHeaders 用切片长度作为头长度，不能带结尾 NUL
     let headers: Vec<u16> = concat!(
         "Accept: application/vnd.github+json\r\n",
-        "User-Agent: FancyZonesTray\r\n",
+        "User-Agent: rust-fancyzones\r\n",
         "X-GitHub-Api-Version: 2022-11-28\r\n",
         "Accept-Encoding: identity\r\n"
     )

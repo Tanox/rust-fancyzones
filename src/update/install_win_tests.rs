@@ -21,21 +21,21 @@ impl Fixture {
         let _ = std::fs::remove_dir_all(&self.parent);
         let _ = std::fs::remove_dir_all(&self.workdir);
         // 共享临时根仅在本测试目录移除后为空时才会被删掉，不影响并发测试
-        let _ = std::fs::remove_dir(std::env::temp_dir().join("FancyZonesTrayUpdate"));
+        let _ = std::fs::remove_dir(std::env::temp_dir().join("rust-fancyzones-update"));
     }
 }
 
 fn fixture(tag: &str) -> Fixture {
     let id = format!("{tag}-{}-{}", std::process::id(), stamp());
     let parent = std::env::temp_dir().join(format!("fz-helper-{id}"));
-    let new_dir = parent.join(".FancyZonesTray-new-1234");
+    let new_dir = parent.join(".rust-fancyzones-new-1234");
     let app_dir = parent.join("app");
     std::fs::create_dir_all(&new_dir).unwrap();
     std::fs::create_dir_all(&app_dir).unwrap();
-    std::fs::write(new_dir.join("FancyZonesTray.exe"), b"tray").unwrap();
-    std::fs::write(new_dir.join("FancyZonesCore.exe"), b"core").unwrap();
-    std::fs::write(app_dir.join("FancyZonesCore.exe"), b"core").unwrap();
-    let root = std::env::temp_dir().join("FancyZonesTrayUpdate");
+    std::fs::write(new_dir.join("rust-fancyzones.exe"), b"tray").unwrap();
+    std::fs::write(new_dir.join("rust-rust-fancyzones-core.exe"), b"core").unwrap();
+    std::fs::write(app_dir.join("rust-rust-fancyzones-core.exe"), b"core").unwrap();
+    let root = std::env::temp_dir().join("rust-fancyzones-update");
     std::fs::create_dir_all(&root).unwrap();
     let workdir = root.join(format!("work-1234-{id}"));
     std::fs::create_dir_all(&workdir).unwrap();
@@ -44,11 +44,11 @@ fn fixture(tag: &str) -> Fixture {
 
 fn args_for(f: &Fixture) -> Vec<String> {
     vec![
-        "FancyZonesTray.exe".into(),
+        "rust-fancyzones.exe".into(),
         "1234".into(),
         f.parent.join("app").to_string_lossy().into_owned(),
         f.parent
-            .join(".FancyZonesTray-new-1234")
+            .join(".rust-fancyzones-new-1234")
             .to_string_lossy()
             .into_owned(),
         f.workdir.to_string_lossy().into_owned(),
@@ -61,7 +61,7 @@ fn helper_args_are_validated() {
     let args = args_for(&f);
     let parsed = parse_helper_args(&args).unwrap();
     assert_eq!(parsed.old_pid, 1234);
-    let expected_new = f.parent.join(".FancyZonesTray-new-1234");
+    let expected_new = f.parent.join(".rust-fancyzones-new-1234");
     assert!(
         same_path(&parsed.new_dir, &canonical_clean(&expected_new)),
         "parsed={:?} expected={:?}",
@@ -80,7 +80,7 @@ fn helper_args_are_validated() {
     let mut missing_new = args.clone();
     missing_new[3] = f
         .parent
-        .join("missing/.FancyZonesTray-new-1234")
+        .join("missing/.rust-fancyzones-new-1234")
         .to_string_lossy()
         .into_owned();
     assert!(parse_helper_args(&missing_new).is_err());
@@ -99,14 +99,14 @@ fn helper_args_bind_names_to_old_pid() {
     // 新目录名必须与旧 PID 绑定：复制到其它名字的目录应被拒绝
     let other_new = f.parent.join("other-new");
     std::fs::create_dir_all(&other_new).unwrap();
-    std::fs::write(other_new.join("FancyZonesTray.exe"), b"tray").unwrap();
-    std::fs::write(other_new.join("FancyZonesCore.exe"), b"core").unwrap();
+    std::fs::write(other_new.join("rust-fancyzones.exe"), b"tray").unwrap();
+    std::fs::write(other_new.join("rust-rust-fancyzones-core.exe"), b"core").unwrap();
     let mut wrong_new = args.clone();
     wrong_new[3] = other_new.to_string_lossy().into_owned();
     assert!(parse_helper_args(&wrong_new).is_err());
 
     // 工作目录名必须带 work-<pid>- 前缀
-    let root = std::env::temp_dir().join("FancyZonesTrayUpdate");
+    let root = std::env::temp_dir().join("rust-fancyzones-update");
     let wrong_work = root.join(format!("work-9999-{}", std::process::id()));
     std::fs::create_dir_all(&wrong_work).unwrap();
     let mut wrong_work_args = args.clone();

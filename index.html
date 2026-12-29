@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FancyZones 独立版 — 轻量、原生的 Windows 窗口分区工具</title>
-  <meta name="description" content="FancyZones 独立版用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 1.5 MB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
+  <title>rust-fancyzones — 轻量、原生的 Windows 窗口分区工具</title>
+  <meta name="description" content="rust-fancyzones用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 1.5 MB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
   <meta name="theme-color" content="#070c16">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="FancyZones 独立版">
-  <meta property="og:title" content="FancyZones 独立版">
+  <meta property="og:site_name" content="rust-fancyzones">
+  <meta property="og:title" content="rust-fancyzones">
   <meta property="og:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 1.5 MB，无需 .NET 运行时。">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="FancyZones 独立版">
+  <meta name="twitter:title" content="rust-fancyzones">
   <meta name="twitter:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 1.5 MB，无需 .NET 运行时。">
   <link rel="icon" href="landing/assets/app.ico" sizes="any">
   <link rel="stylesheet" href="landing/base.css">
@@ -32,7 +32,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="#top">
         <img src="landing/assets/app.ico" width="34" height="34" alt="">
-        <span class="brand-name" data-i18n="brand.name">FancyZones 独立版</span>
+        <span class="brand-name" data-i18n="brand.name">rust-fancyzones</span>
       </a>
       <nav class="nav">
         <a href="#features" data-i18n="nav.features">功能</a>
@@ -63,7 +63,7 @@
             <span data-i18n="hero.titleLead">把窗口，</span>
             <em data-i18n="hero.titleAccent">排成你要的样子。</em>
           </h1>
-          <p class="hero-lead" data-i18n="hero.lead">FancyZones 独立版把 PowerToys 的窗口分区吸附做成轻量独立应用：托盘、设置面板、吸附本体与布局编辑器全部由 Rust 原生实现。免安装、无运行时依赖，整包只有约 1.5 MB。</p>
+          <p class="hero-lead" data-i18n="hero.lead">rust-fancyzones把 PowerToys 的窗口分区吸附做成轻量独立应用：托盘、设置面板、吸附本体与布局编辑器全部由 Rust 原生实现。免安装、无运行时依赖，整包只有约 1.5 MB。</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://github.com/Tanox/rust-fancyzones/releases/latest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -201,7 +201,7 @@
           <article class="card step-card">
             <span class="step-num">01</span>
             <h3 data-i18n="steps.s1Title">下载并解压</h3>
-            <p data-i18n="steps.s1Desc">从 GitHub Releases 获取 Windows 独立版归档，解压到任意目录，双击 FancyZonesTray.exe。</p>
+            <p data-i18n="steps.s1Desc">从 GitHub Releases 获取 Windows 独立版归档，解压到任意目录，双击 rust-fancyzones.exe。</p>
           </article>
           <article class="card step-card">
             <span class="step-num">02</span>
@@ -272,7 +272,7 @@
         <div class="editor-copy">
           <span class="eyebrow" data-i18n="editor.eyebrow">原生布局编辑器</span>
           <h2 data-i18n="editor.title">告别 C# WPF 与 .NET 运行时</h2>
-          <p data-i18n="editor.lead">自 v2.0.73 起，旧的 PowerToys 编辑器与 .NET 运行时彻底退出运行目录，由同一套 Rust 代码的 FancyZonesEditor.exe 接管。</p>
+          <p data-i18n="editor.lead">自 v2.0.73 起，旧的 PowerToys 编辑器与 .NET 运行时彻底退出运行目录，由同一套 Rust 代码的 rust-rust-fancyzones-editor.exe 接管。</p>
           <ul class="editor-list">
             <li>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
@@ -291,7 +291,7 @@
               <span data-i18n="editor.b4">当前为最小闭环，内置模板、画布布局编辑与快速切换热键录制尚未提供</span>
             </li>
           </ul>
-          <p class="editor-note" data-i18n="editor.note">提示：发布版中的 FancyZonesEditor.exe 与托盘、本体一样是原生 exe，无需安装任何运行时。</p>
+          <p class="editor-note" data-i18n="editor.note">提示：发布版中的 rust-rust-fancyzones-editor.exe 与托盘、本体一样是原生 exe，无需安装任何运行时。</p>
         </div>
 
         <div class="editor-mock" aria-hidden="true">
@@ -395,9 +395,9 @@
         <div>
           <div class="footer-brand">
             <img src="landing/assets/app.ico" width="30" height="30" alt="">
-            <span data-i18n="brand.name">FancyZones 独立版</span>
+            <span data-i18n="brand.name">rust-fancyzones</span>
           </div>
-          <p class="footer-tagline" data-i18n="footer.tagline">轻量、原生、开源的 FancyZones 独立版。</p>
+          <p class="footer-tagline" data-i18n="footer.tagline">轻量、原生、开源的 rust-fancyzones。</p>
         </div>
         <nav class="footer-links">
           <a href="https://github.com/Tanox/rust-fancyzones/blob/main/README.md" data-i18n="footer.docs">文档</a>

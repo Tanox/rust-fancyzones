@@ -31,9 +31,9 @@ pub enum Stage {
     Extract = 3,
 }
 
-/// 当前更新源地址：默认 GitHub API，可用 `FANCYZONES_UPDATE_URL` 覆盖（镜像/测试）。
+/// 当前更新源地址：默认 GitHub API，可用 `RUST_FANCYZONES_UPDATE_URL` 覆盖（镜像/测试）。
 pub fn feed_url() -> String {
-    std::env::var("FANCYZONES_UPDATE_URL")
+    std::env::var("RUST_FANCYZONES_UPDATE_URL")
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())

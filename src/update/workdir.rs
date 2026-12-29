@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 /// 每次更新的独立工作目录（位于系统临时目录，带时间戳避免可预测路径冲突）。
 pub fn new_workdir() -> PathBuf {
-    let root = std::env::temp_dir().join("FancyZonesTrayUpdate");
+    let root = std::env::temp_dir().join("rust-fancyzones-update");
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -32,7 +32,7 @@ pub fn ensure_workdir(dir: &std::path::Path) -> std::io::Result<()> {
 pub fn cleanup_temp_later() {
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(4));
-        let root = std::env::temp_dir().join("FancyZonesTrayUpdate");
+        let root = std::env::temp_dir().join("rust-fancyzones-update");
         let own_prefix = format!("work-{}-", std::process::id());
         let Ok(entries) = std::fs::read_dir(&root) else {
             return;

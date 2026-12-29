@@ -80,9 +80,9 @@ fn parse_asset(value: &Value) -> Option<Asset> {
 /// 当前平台/架构对应的更新包名（Windows 固定完整独立版）。
 pub fn expected_asset_name_for(platform: &str, arch: &str, version: &Version) -> String {
     match platform {
-        "windows" => format!("FancyZonesTray-v{version}-windows-{arch}-standalone.zip"),
-        "macos" => format!("FancyZonesTray-v{version}-macos-{arch}.zip"),
-        _ => format!("FancyZonesTray-v{version}-linux-{arch}.tar.gz"),
+        "windows" => format!("rust-fancyzones-v{version}-windows-{arch}-standalone.zip"),
+        "macos" => format!("rust-fancyzones-v{version}-macos-{arch}.zip"),
+        _ => format!("rust-fancyzones-v{version}-linux-{arch}.tar.gz"),
     }
 }
 

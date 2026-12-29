@@ -4,8 +4,8 @@ param([string]$ExpectedVersion = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$core = Join-Path $root 'app\FancyZonesCore.exe'
-$tray = Join-Path $root 'app\FancyZonesTray.exe'
+$core = Join-Path $root 'app\rust-rust-fancyzones-core.exe'
+$tray = Join-Path $root 'app\rust-fancyzones.exe'
 foreach ($item in @($core, $tray)) {
     if (-not (Test-Path -LiteralPath $item -PathType Leaf)) { throw "缺少产物：$item（先运行 build.ps1 -NoRestart）" }
 }
@@ -30,7 +30,7 @@ if (Test-Path -LiteralPath $real -PathType Leaf) {
     [System.IO.File]::WriteAllText($settings, '{"properties":{}}', (New-Object System.Text.UTF8Encoding($false)))
 }
 
-$env:FANCYZONES_CONFIG_DIR = $stage
+$env:RUST_FANCYZONES_CONFIG_DIR = $stage
 $pass = 0
 function Invoke-Cli([string]$Exe, [string[]]$Arguments) {
     $out = Join-Path $stage 'stdout.txt'
@@ -51,7 +51,7 @@ function Get-SettingsHash { return (Get-FileHash -LiteralPath $settings -Algorit
 
 try {
     # 运行目录白名单：只允许三枚 exe 与两份许可文件（旧 WPF 编辑器/.NET 运行时不得回流）
-    $appWhitelist = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+    $appWhitelist = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
     $appEntries = @(Get-ChildItem -LiteralPath (Join-Path $root 'app') -Force)
     $appDirs = @($appEntries | Where-Object { $_.PSIsContainer })
     $appNames = @($appEntries | Where-Object { -not $_.PSIsContainer } | ForEach-Object Name | Sort-Object)
@@ -61,7 +61,7 @@ try {
     Write-Host 'PASS [app 运行目录仅 5 个文件]：三枚 exe + LICENSE + THIRD-PARTY-NOTICES.md，无子目录'
     $pass++
 
-    Assert-Contains (Invoke-Cli $core @('--version')) "FancyZonesCore $ExpectedVersion" '版本一致'
+    Assert-Contains (Invoke-Cli $core @('--version')) "rust-rust-fancyzones-core $ExpectedVersion" '版本一致'
 
     $h0 = Get-SettingsHash
     Assert-Contains (Invoke-Cli $tray @('--set', 'fancyzones_shiftDrag=True')) 'fancyzones_shiftDrag := True' '合法开关键写入'

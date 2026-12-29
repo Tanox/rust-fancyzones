@@ -3,7 +3,7 @@
 /// 本地演练开关仅在调试构建生效；发布构建恒为 `false`，避免环境变量绕过信任链。
 #[cfg(debug_assertions)]
 pub(super) fn insecure_test_mode() -> bool {
-    insecure_test_mode_from_env(std::env::var("FANCYZONES_UPDATE_ALLOW_INSECURE").ok())
+    insecure_test_mode_from_env(std::env::var("RUST_FANCYZONES_UPDATE_ALLOW_INSECURE").ok())
 }
 
 /// 本地演练开关仅在调试构建生效；发布构建恒为 `false`，避免环境变量绕过信任链。
@@ -76,7 +76,7 @@ mod tests {
         if cfg!(debug_assertions) {
             assert!(insecure_test_mode_from_env(Some("1".into())));
         } else {
-            std::env::set_var("FANCYZONES_UPDATE_ALLOW_INSECURE", "1");
+            std::env::set_var("RUST_FANCYZONES_UPDATE_ALLOW_INSECURE", "1");
             assert!(!insecure_test_mode());
         }
         assert!(!insecure_test_mode_from_env(Some("true".into())));

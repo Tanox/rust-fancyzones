@@ -11,7 +11,7 @@ pub fn run(args: &[String]) {
     let has = |flag: &str| args.iter().any(|a| a == flag);
 
     if has("--version") {
-        platform::out(&format!("fancyzones-tray {}\n", env!("CARGO_PKG_VERSION")));
+        platform::out(&format!("rust-fancyzones {}\n", env!("CARGO_PKG_VERSION")));
         return;
     }
 
@@ -22,7 +22,7 @@ pub fn run(args: &[String]) {
         #[cfg(not(target_os = "macos"))]
         let note = "配置读写与布局列表已跨平台共享；原生界面与窗口吸附后端在当前平台尚未实现。\n";
         platform::out(&format!(
-            "用法：fancyzones-tray [--version] [--help] [--settings] [--get] [--set key=value]\n\
+            "用法：rust-fancyzones [--version] [--help] [--settings] [--get] [--set key=value]\n\
              \x20                    [--sethotkey combo] [--layouts] [--path] [--monitors]\n\
              \x20                    [--apply-layout 布局 显示器] [--restore-applied]\n\
              \x20                    [--check-update] [--update]\n{note}"

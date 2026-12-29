@@ -106,12 +106,12 @@ pub(super) fn validate_extracted(root: &Path) -> Result<(), String> {
 pub(super) fn validate_payload(extracted: &Path) -> Result<(), String> {
     #[cfg(windows)]
     let required = [
-        "FancyZonesTray.exe",
-        "FancyZonesCore.exe",
-        "FancyZonesEditor.exe",
+        "rust-fancyzones.exe",
+        "rust-rust-fancyzones-core.exe",
+        "rust-rust-fancyzones-editor.exe",
     ];
     #[cfg(not(windows))]
-    let required = ["fancyzones-tray"];
+    let required = ["rust-fancyzones"];
     let missing: Vec<&str> = required
         .iter()
         .copied()

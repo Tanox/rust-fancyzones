@@ -1,6 +1,6 @@
 # 构建产物
 # 注意：必须用 / 前导限定根目录，否则 `bin/` 会匹配任意层级，
-# 连带忽略源码目录 src/bin/（曾导致 fancyzones-core 二进制入口从未入库）。
+# 连带忽略源码目录 src/bin/（曾导致 rust-fancyzones-core 二进制入口从未入库）。
 target/
 /bin/
 /obj/

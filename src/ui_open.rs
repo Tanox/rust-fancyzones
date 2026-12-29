@@ -34,7 +34,7 @@ pub fn open() -> bool {
     let inst = hinst();
     register_classes(inst);
 
-    let class_name = p::wide("FancyZonesSettingsWnd");
+    let class_name = p::wide("rust-fancyzones-settings-wnd");
     let title = p::wide(i18n::t("app_title"));
     let hwnd = unsafe {
         match CreateWindowExW(

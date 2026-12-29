@@ -16,7 +16,7 @@ impl Tray {
     }
 
     fn fz_path(&self) -> String {
-        format!("{}\\FancyZonesCore.exe", self.exe_dir())
+        format!("{}\\rust-rust-fancyzones-core.exe", self.exe_dir())
     }
 
     fn editor_path(&self) -> String {
@@ -31,7 +31,7 @@ impl Tray {
             return;
         }
 
-        if !p::pids_by_name("FancyZonesCore").is_empty() {
+        if !p::pids_by_name("rust-rust-fancyzones-core").is_empty() {
             return;
         }
 
@@ -48,12 +48,12 @@ impl Tray {
 
     pub(super) fn stop_fz(&mut self) {
         let dir = p::exe_dir();
-        p::kill_in_dir("FancyZonesCore", std::path::Path::new(&dir));
+        p::kill_in_dir("rust-rust-fancyzones-core", std::path::Path::new(&dir));
         std::thread::sleep(std::time::Duration::from_millis(300));
     }
 
     pub(super) fn open_editor(&mut self) {
-        if p::pids_by_name("FancyZonesCore").is_empty() {
+        if p::pids_by_name("rust-rust-fancyzones-core").is_empty() {
             self.start_fz();
         }
         if let Some(start) = self.last_start {
@@ -79,7 +79,7 @@ impl Tray {
     }
 
     pub(super) fn toggle_autostart(&mut self) {
-        let exe = format!("{}\\FancyZonesTray.exe", self.exe_dir());
+        let exe = format!("{}\\rust-fancyzones.exe", self.exe_dir());
         shortcut::apply(!shortcut::exists(), &exe, &self.exe_dir());
     }
 
@@ -88,7 +88,7 @@ impl Tray {
         if !shortcut::exists() {
             return;
         }
-        let exe = format!("{}\\FancyZonesTray.exe", self.exe_dir());
+        let exe = format!("{}\\rust-fancyzones.exe", self.exe_dir());
         shortcut::apply(true, &exe, &self.exe_dir());
     }
 

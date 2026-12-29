@@ -21,7 +21,7 @@ const EXCLUDED_CLASSES: [&str; 8] = [
     "Windows.UI.Core.CoreWindow",
     "MultitaskingViewFrame",
     "ForegroundStaging",
-    "FancyZones_ZonesOverlay",
+    "rust-fancyzones-zones-overlay",
 ];
 
 fn class_name(hwnd: HWND) -> String {
@@ -142,5 +142,5 @@ pub fn shift_pressed() -> bool {
 
 /// 覆盖层窗口类名判断（避免把覆盖层当成被拖窗口）。
 pub fn is_overlay(hwnd: HWND) -> bool {
-    class_name(hwnd) == "FancyZones_ZonesOverlay"
+    class_name(hwnd) == "rust-fancyzones-zones-overlay"
 }

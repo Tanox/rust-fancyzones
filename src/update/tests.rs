@@ -5,7 +5,7 @@ use super::archive::{
 
 #[test]
 fn rejects_unsafe_archive_entries() {
-    assert!(safe_entry("FancyZonesTray.exe"));
+    assert!(safe_entry("rust-fancyzones.exe"));
     assert!(safe_entry("zh-CN/ModernWpf.dll"));
     assert!(safe_entry("zh-CN\\ModernWpf.dll"));
     assert!(!safe_entry("../evil.exe"));
@@ -18,7 +18,7 @@ fn rejects_unsafe_archive_entries() {
 
 #[test]
 fn validates_listing_and_types() {
-    assert!(validate_listing(b"FancyZonesTray.exe\nzh-CN/ModernWpf.dll\n").is_ok());
+    assert!(validate_listing(b"rust-fancyzones.exe\nzh-CN/ModernWpf.dll\n").is_ok());
     assert!(validate_listing(b"../evil.exe\n").is_err());
     assert!(validate_listing(b"").is_err());
     let too_many = (0..=MAX_ARCHIVE_ENTRIES)
@@ -69,13 +69,13 @@ fn payload_requires_editor_to_protect_installed_runtime() {
             .unwrap_or(0)
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    for name in ["FancyZonesTray.exe", "FancyZonesCore.exe"] {
+    for name in ["rust-fancyzones.exe", "rust-rust-fancyzones-core.exe"] {
         std::fs::write(dir.join(name), b"stub").unwrap();
     }
     // 仅含托盘与本体的归档不得通过校验，否则会整体替换掉本机编辑器
     let err = super::archive::validate_payload(&dir).unwrap_err();
-    assert!(err.contains("FancyZonesEditor.exe"), "{err}");
-    std::fs::write(dir.join("FancyZonesEditor.exe"), b"stub").unwrap();
+    assert!(err.contains("rust-rust-fancyzones-editor.exe"), "{err}");
+    std::fs::write(dir.join("rust-rust-fancyzones-editor.exe"), b"stub").unwrap();
     assert!(super::archive::validate_payload(&dir).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
 }

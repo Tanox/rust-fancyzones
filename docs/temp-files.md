@@ -12,7 +12,7 @@
 4. **版本控制忽略**：`.gitignore` 已覆盖 `.tmp/`、`.tmp-*`、`*_tmp*`，目录内容永不入库。
 5. **用完即删**：谁产生谁删除；整目录清理用 `.\build.ps1 -CleanTmp`（清空 `.tmp\` 后退出，不构建）。
 6. **需要长期留存的证据**（截图、基准数据）并入 `docs/` 或测试断言，不要赖在 `.tmp/` 里。
-7. **测试配置副本**统一放 `.tmp\config-test\`（`$env:FANCYZONES_CONFIG_DIR` 指过去），测完删除——不再用 `%TEMP%`，避免机器上散落多个副本。
+7. **测试配置副本**统一放 `.tmp\config-test\`（`$env:RUST_FANCYZONES_CONFIG_DIR` 指过去），测完删除——不再用 `%TEMP%`，避免机器上散落多个副本。
 
 ## 例外（不受本规范管辖）
 

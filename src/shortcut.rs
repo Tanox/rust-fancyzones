@@ -1,4 +1,4 @@
-//! 开机自启快捷方式：COM IShellLink 创建/读取 Startup\FancyZones.lnk。
+//! 开机自启快捷方式：COM IShellLink 创建/读取 Startup\rust-fancyzones.lnk。
 
 use crate::platform::{from_wide, startup_dir, wide};
 use windows::core::{Interface, PCWSTR};
@@ -9,7 +9,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
 
 pub fn shortcut_path() -> String {
-    format!("{}\\FancyZones.lnk", startup_dir())
+    format!("{}\\rust-fancyzones.lnk", startup_dir())
 }
 
 /// 主线程初始化一次；托盘进程活多久 COM 就用多久。

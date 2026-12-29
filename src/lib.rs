@@ -1,9 +1,9 @@
-//! FancyZones 独立版共享库：托盘外壳、设置面板、更新与本体（Rust 重构版）。
+//! rust-fancyzones共享库：托盘外壳、设置面板、更新与本体（Rust 重构版）。
 //!
 //! 平台分层：`platform` 提供各平台基础能力，`backend` 定义窗口布局后端接口。
 //! 配置读写、热键、布局解析与 CLI 跨平台共享；Windows 走 Win32 外壳 + FancyZones 本体，
 //! macOS/Linux 只有共享核心与平台骨架（原生 UI 与窗口后端待实现）。
-//! 三个二进制入口（`fancyzones-tray`、`fancyzones-core` 与 `fancyzones-editor`）均通过本库复用同一份模块。
+//! 三个二进制入口（`rust-fancyzones`、`rust-fancyzones-core` 与 `rust-fancyzones-editor`）均通过本库复用同一份模块。
 
 mod backend;
 mod entry;
@@ -83,7 +83,7 @@ pub fn run_editor(args: &[String]) -> i32 {
     #[cfg(not(windows))]
     {
         let _ = args;
-        println!("FancyZonesEditor is only available on Windows");
+        println!("rust-rust-fancyzones-editor is only available on Windows");
         1
     }
 }

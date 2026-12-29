@@ -24,7 +24,7 @@ fn ensure_class() -> bool {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;
         };
-        let name = platform::wide("FancyZones_LayoutNameLabel");
+        let name = platform::wide("rust-fancyzones-layout-name-label");
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(label_proc),
@@ -57,8 +57,8 @@ pub(super) fn window() -> Option<HWND> {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return None;
         };
-        let class = platform::wide("FancyZones_LayoutNameLabel");
-        let title = platform::wide("FancyZones_LayoutNameLabel");
+        let class = platform::wide("rust-fancyzones-layout-name-label");
+        let title = platform::wide("rust-fancyzones-layout-name-label");
         let ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE;
         let Ok(hwnd) = CreateWindowExW(
             ex,

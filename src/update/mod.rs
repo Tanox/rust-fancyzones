@@ -2,7 +2,7 @@
 //!
 //! 共享核心（版本/发布 JSON/资产选择/SHA256/下载与解压编排）全平台编译；
 //! 网络走 `http`（Windows WinHTTP；macOS/Linux curl），安装走 `install_win` /
-//! `install_unix`。Windows 更新包固定为完整独立版 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`。
+//! `install_unix`。Windows 更新包固定为完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`。
 
 #[path = "archive.rs"]
 mod archive;

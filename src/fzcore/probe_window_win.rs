@@ -34,7 +34,7 @@ fn ensure_class() -> bool {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;
         };
-        let name = platform::wide("FancyZones_ProbeWindow");
+        let name = platform::wide("rust-fancyzones-probe-window");
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(probe_proc),
@@ -59,8 +59,8 @@ pub(super) fn create_test_window() -> Option<HWND> {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return None;
         };
-        let class = platform::wide("FancyZones_ProbeWindow");
-        let title = platform::wide("FancyZonesProbeWindow");
+        let class = platform::wide("rust-fancyzones-probe-window");
+        let title = platform::wide("rust-fancyzones-probe-window");
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             PCWSTR(class.as_ptr()),

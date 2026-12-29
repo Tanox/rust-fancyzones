@@ -114,7 +114,7 @@ pub(crate) fn run() -> i32 {
         if !controls::register(inst) {
             return 1;
         }
-        let class_name = p::wide("FancyZonesEditorWnd");
+        let class_name = p::wide("rust-rust-fancyzones-editor-wnd");
         let title = p::wide(i18n::t("editor_title"));
         let Ok(hwnd) = CreateWindowExW(
             WS_EX_CONTROLPARENT,

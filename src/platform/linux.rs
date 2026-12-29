@@ -9,10 +9,10 @@ pub fn out(text: &str) {
     print!("{text}");
 }
 
-/// 配置目录：`FANCYZONES_CONFIG_DIR` 优先（测试隔离），否则 `$XDG_CONFIG_HOME/fancyzones`
+/// 配置目录：`RUST_FANCYZONES_CONFIG_DIR` 优先（测试隔离），否则 `$XDG_CONFIG_HOME/fancyzones`
 /// 或 `~/.config/fancyzones`。
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("FANCYZONES_CONFIG_DIR") {
+    if let Ok(dir) = std::env::var("RUST_FANCYZONES_CONFIG_DIR") {
         if !dir.trim().is_empty() {
             return PathBuf::from(dir);
         }

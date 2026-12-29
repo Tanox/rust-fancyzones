@@ -1,26 +1,26 @@
 [package]
-name = "fancyzones-tray"
+name = "rust-fancyzones"
 version = "2.0.77"
 edition = "2021"
 rust-version = "1.88"
-description = "FancyZones 独立版：托盘宿主、设置面板与本体（Rust 重构版）"
+description = "rust-fancyzones：托盘宿主、设置面板与本体（Rust 重构版）"
 license = "MIT"
 build = "build.rs"
 
 [lib]
-name = "fancyzones_tray"
+name = "rust_fancyzones"
 path = "src/lib.rs"
 
 [[bin]]
-name = "fancyzones-tray"
+name = "rust-fancyzones"
 path = "src/main.rs"
 
 [[bin]]
-name = "fancyzones-core"
+name = "rust-fancyzones-core"
 path = "src/bin/fancyzones_core.rs"
 
 [[bin]]
-name = "fancyzones-editor"
+name = "rust-fancyzones-editor"
 path = "src/bin/fancyzones_editor.rs"
 
 [dependencies]

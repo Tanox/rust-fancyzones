@@ -16,7 +16,7 @@
 1. 操作系统版本与 Rust 版本（`rustc --version`）
 2. 复现步骤
 3. 实际行为与期望行为
-4. 相关 CLI 输出（注意：外壳是 GUI 子系统进程，PowerShell 直接抓不到 stdout，要用 `cmd /c "app\FancyZonesTray.exe --get > file"` 取输出）
+4. 相关 CLI 输出（注意：外壳是 GUI 子系统进程，PowerShell 直接抓不到 stdout，要用 `cmd /c "app\rust-fancyzones.exe --get > file"` 取输出）
 5. 出问题时的截图（如有）
 
 用「Bug 报告」模板提交，能帮我们更快定位。

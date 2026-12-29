@@ -1,6 +1,6 @@
-﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器）：FancyZonesTray-v<版本>-windows-<x64|arm64>.zip
+﻿# 组装 Windows CI 归档（托盘 + Rust 本体 + Rust 原生布局编辑器）：rust-fancyzones-v<版本>-windows-<x64|arm64>.zip
 # 用法：scripts\package.ps1 -Target <rust-target-triple> [-Version <x.y.z>]
-# 归档内容：顶层目录 FancyZonesTray-v<版本>-windows-<x64|arm64>/，内含 FancyZonesTray.exe + FancyZonesCore.exe + FancyZonesEditor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
+# 归档内容：顶层目录 rust-fancyzones-v<版本>-windows-<x64|arm64>/，内含 rust-fancyzones.exe + rust-rust-fancyzones-core.exe + rust-rust-fancyzones-editor.exe + LICENSE + THIRD-PARTY-NOTICES.md，
 # 中转目录用 .tmp\package\；刻意不带 -standalone 后缀，与更新源下载的完整独立版资产区分。
 param(
     [Parameter(Mandatory = $true)][string]$Target,
@@ -28,25 +28,25 @@ if (-not $Version) {
     if (-not $Version) { throw '无法从 Cargo.toml 读取版本号' }
 }
 
-$bin = Join-Path $root "target\$Target\release\fancyzones-tray.exe"
-$core = Join-Path $root "target\$Target\release\fancyzones-core.exe"
-$editor = Join-Path $root "target\$Target\release\fancyzones-editor.exe"
+$bin = Join-Path $root "target\$Target\release\rust-fancyzones.exe"
+$core = Join-Path $root "target\$Target\release\rust-fancyzones-core.exe"
+$editor = Join-Path $root "target\$Target\release\rust-fancyzones-editor.exe"
 foreach ($item in @($bin, $core, $editor)) {
     if (-not (Test-Path -LiteralPath $item -PathType Leaf)) {
         throw "缺少编译产物：$item（先运行 cargo build --release --locked --target $Target）"
     }
 }
 
-$name = "FancyZonesTray-v$Version-windows-$arch"
+$name = "rust-fancyzones-v$Version-windows-$arch"
 $stage_parent = Join-Path $root ".tmp\package\$Target"
 # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
 $stage = Join-Path $stage_parent $name
 if (Test-Path -LiteralPath $stage_parent) { Remove-Item -LiteralPath $stage_parent -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-# crate 名是 fancyzones-tray / fancyzones-core / fancyzones-editor，对外仍叫 FancyZonesTray.exe / FancyZonesCore.exe / FancyZonesEditor.exe
-Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'FancyZonesTray.exe') -Force
-Copy-Item -LiteralPath $core -Destination (Join-Path $stage 'FancyZonesCore.exe') -Force
-Copy-Item -LiteralPath $editor -Destination (Join-Path $stage 'FancyZonesEditor.exe') -Force
+# crate 名是 rust-fancyzones / rust-fancyzones-core / rust-fancyzones-editor，对外仍叫 rust-fancyzones.exe / rust-rust-fancyzones-core.exe / rust-rust-fancyzones-editor.exe
+Copy-Item -LiteralPath $bin -Destination (Join-Path $stage 'rust-fancyzones.exe') -Force
+Copy-Item -LiteralPath $core -Destination (Join-Path $stage 'rust-rust-fancyzones-core.exe') -Force
+Copy-Item -LiteralPath $editor -Destination (Join-Path $stage 'rust-rust-fancyzones-editor.exe') -Force
 foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     $src = Join-Path $root $doc
     if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { throw "缺少合规文件：$src" }
@@ -54,7 +54,7 @@ foreach ($doc in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
 }
 
 # 归档白名单：只允许三枚 exe 与两份许可文件（与 smoke-p2.ps1 的 app 目录断言一致）
-$allowed = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+$allowed = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
 $entries = @(Get-ChildItem -LiteralPath $stage -Force)
 $dirs = @($entries | Where-Object { $_.PSIsContainer })
 $names = @($entries | Where-Object { -not $_.PSIsContainer } | ForEach-Object Name | Sort-Object)

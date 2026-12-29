@@ -102,18 +102,18 @@
 ## 命令行
 
 ```powershell
-app\FancyZonesTray.exe --get                          # 打印常用项当前值
-app\FancyZonesTray.exe --path                         # 只打印配置文件路径
-app\FancyZonesTray.exe --set fancyzones_shiftDrag=True
-app\FancyZonesTray.exe --set=fancyzones_highlight_opacity=25
-app\FancyZonesTray.exe --sethotkey win+shift+192      # 改编辑器热键
-app\FancyZonesTray.exe --layouts                      # 列出布局与占用
-app\FancyZonesTray.exe --monitors                     # 列出当前显示器
-app\FancyZonesTray.exe --apply-layout 主显示器 2      # 把布局套到指定显示器
-app\FancyZonesTray.exe --restore-applied              # 从 .bak 回滚 applied-layouts.json
-app\FancyZonesTray.exe --settings                     # 打开面板
-app\FancyZonesTray.exe --check-update                 # 只检查更新（输出最新版本信息）
-app\FancyZonesTray.exe --update                       # 下载并安装可用更新
+app\rust-fancyzones.exe --get                          # 打印常用项当前值
+app\rust-fancyzones.exe --path                         # 只打印配置文件路径
+app\rust-fancyzones.exe --set fancyzones_shiftDrag=True
+app\rust-fancyzones.exe --set=fancyzones_highlight_opacity=25
+app\rust-fancyzones.exe --sethotkey win+shift+192      # 改编辑器热键
+app\rust-fancyzones.exe --layouts                      # 列出布局与占用
+app\rust-fancyzones.exe --monitors                     # 列出当前显示器
+app\rust-fancyzones.exe --apply-layout 主显示器 2      # 把布局套到指定显示器
+app\rust-fancyzones.exe --restore-applied              # 从 .bak 回滚 applied-layouts.json
+app\rust-fancyzones.exe --settings                     # 打开面板
+app\rust-fancyzones.exe --check-update                 # 只检查更新（输出最新版本信息）
+app\rust-fancyzones.exe --update                       # 下载并安装可用更新
 ```
 
 `--set` 的类型推断：能解析成 bool 就写 bool（颜色键除外，始终按字符串），能解析成 int 就写 int，否则写字符串。

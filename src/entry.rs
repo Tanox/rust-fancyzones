@@ -56,7 +56,7 @@ fn windows_entry(args: &[String]) {
     }
 
     unsafe {
-        let name = platform::wide("Local\\FancyZonesTray_SingleInstance");
+        let name = platform::wide("Local\\rust-fancyzones_SingleInstance");
         match CreateMutexW(None, true, PCWSTR(name.as_ptr())) {
             Ok(handle) => {
                 if GetLastError() == ERROR_ALREADY_EXISTS {

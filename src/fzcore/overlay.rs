@@ -72,8 +72,8 @@ pub fn show_for(
                     let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
                         return;
                     };
-                    let class = platform::wide("FancyZones_ZonesOverlay");
-                    let title = platform::wide("FancyZones_ZonesOverlay");
+                    let class = platform::wide("rust-fancyzones-zones-overlay");
+                    let title = platform::wide("rust-fancyzones-zones-overlay");
                     let ex = WS_EX_TOPMOST
                         | WS_EX_TOOLWINDOW
                         | WS_EX_LAYERED

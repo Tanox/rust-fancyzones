@@ -24,6 +24,6 @@
 - [ ] `cargo test --offline --locked` 全部通过
 - [ ] `cargo check --offline` 零 error、零 warning
 - [ ] `cargo build --release --offline` 通过
-- [ ] 涉及配置写入时，已在 `FANCYZONES_CONFIG_DIR` 指向的临时目录里验证，未碰真实配置
+- [ ] 涉及配置写入时，已在 `RUST_FANCYZONES_CONFIG_DIR` 指向的临时目录里验证，未碰真实配置
 - [ ] 涉及界面改动时，已附截图
 - [ ] 遵守了 [`AGENTS.md`](../AGENTS.md) 的硬约束

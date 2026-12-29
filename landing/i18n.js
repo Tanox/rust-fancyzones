@@ -1,4 +1,4 @@
-/* FancyZones 独立版落地页 — 语言切换与截图标签页 */
+/* rust-fancyzones落地页 — 语言切换与截图标签页 */
 (function () {
   'use strict';
 

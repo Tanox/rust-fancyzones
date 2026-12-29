@@ -17,7 +17,7 @@ use super::{Editor, ID_CLOSE, ID_DELETE, ID_LIST, ID_NAME, ID_NEW, ID_SAVE, ID_S
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
 pub(super) fn register(inst: HINSTANCE) -> bool {
     unsafe {
-        let class_name = p::wide("FancyZonesEditorWnd");
+        let class_name = p::wide("rust-rust-fancyzones-editor-wnd");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW,

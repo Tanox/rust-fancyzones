@@ -11,7 +11,7 @@
 | 签名资产 | Release 的 `SHA256SUMS.txt.sig`（base64 单行，344 字符） | 签名对象为 GitHub Release 的 `SHA256SUMS.txt` 正文，覆盖全部归档资产 |
 | 发布侧 | `.github\workflows\build.yml` 的 `Sign checksums` 步骤；`scripts\sign-release.ps1`（含本机补传的 standalone 时重签） | 缺少 Secret 时 CI 直接失败，拒绝发布未签名更新 |
 
-客户端行为：`src\update\mod.rs` 的 `verify_and_extract` 先下载 `SHA256SUMS.txt` 与其 `.sig`，验签通过后才用清单校验更新包；缺少 `.sig`、签名不符、签名长度不是 256 字节均中止更新（fail-closed）。仅调试构建在设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 时可跳过验签并只对回环地址放行 HTTP；发布构建恒强制验签。**当前只内嵌一把公钥，不支持多公钥或双签。**
+客户端行为：`src\update\mod.rs` 的 `verify_and_extract` 先下载 `SHA256SUMS.txt` 与其 `.sig`，验签通过后才用清单校验更新包；缺少 `.sig`、签名不符、签名长度不是 256 字节均中止更新（fail-closed）。仅调试构建在设置 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 时可跳过验签并只对回环地址放行 HTTP；发布构建恒强制验签。**当前只内嵌一把公钥，不支持多公钥或双签。**
 
 ## 2. 生成新密钥对
 

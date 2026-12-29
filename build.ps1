@@ -18,10 +18,10 @@ foreach ($line in Get-Content -LiteralPath $crate) {
     if ($inPackage -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $version = $Matches[1]; break }
 }
 if (-not $version) { throw '无法从 Cargo.toml 读取版本号' }
-$bin = Join-Path $root 'target\release\fancyzones-tray.exe'
-$coreBin = Join-Path $root 'target\release\fancyzones-core.exe'
-$editorBin = Join-Path $root 'target\release\fancyzones-editor.exe'
-$appExe = Join-Path $app 'FancyZonesTray.exe'
+$bin = Join-Path $root 'target\release\rust-fancyzones.exe'
+$coreBin = Join-Path $root 'target\release\rust-fancyzones-core.exe'
+$editorBin = Join-Path $root 'target\release\rust-fancyzones-editor.exe'
+$appExe = Join-Path $app 'rust-fancyzones.exe'
 # 临时文件统一入口（规范见 docs/temp-files.md）：脚本中间产物、测试输出一律进这里
 $tmp = Join-Path $root '.tmp'
 
@@ -37,23 +37,23 @@ New-Item -ItemType Directory -Force -Path $app | Out-Null
 # 预建 .tmp\，保证后续命令可以直接往里写
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
-# 正在运行的托盘会锁住 app\FancyZonesTray.exe，覆盖不了（报错是拒绝访问，看不出根因），
+# 正在运行的托盘会锁住 app\rust-fancyzones.exe，覆盖不了（报错是拒绝访问，看不出根因），
 # 所以先停机。只动从 app\ 里起来的那个进程，别的目录的副本一概不碰。
 Write-Host '[1/4] 检查运行中的托盘与本体'
-$running = @(Get-Process -Name 'FancyZonesTray' -ErrorAction SilentlyContinue |
+$running = @(Get-Process -Name 'rust-fancyzones' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
 if ($running.Count -gt 0) {
-    Write-Host ("      结束 {0} 个进程（构建要替换 app\FancyZonesTray.exe）" -f $running.Count)
+    Write-Host ("      结束 {0} 个进程（构建要替换 app\rust-fancyzones.exe）" -f $running.Count)
     foreach ($p in $running) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
     Start-Sleep -Milliseconds 300
 }
 else {
     Write-Host '      没有需要结束的托盘实例'
 }
-$coreRunning = @(Get-Process -Name 'FancyZonesCore' -ErrorAction SilentlyContinue |
+$coreRunning = @(Get-Process -Name 'rust-rust-fancyzones-core' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($app, [StringComparison]::OrdinalIgnoreCase) })
 if ($coreRunning.Count -gt 0) {
-    Write-Host ("      结束 {0} 个本体进程（构建要替换 app\FancyZonesCore.exe）" -f $coreRunning.Count)
+    Write-Host ("      结束 {0} 个本体进程（构建要替换 app\rust-rust-fancyzones-core.exe）" -f $coreRunning.Count)
     foreach ($p in $coreRunning) { try { $p.Kill(); $p.WaitForExit(5000) | Out-Null } catch { } }
     Start-Sleep -Milliseconds 300
 }
@@ -71,15 +71,15 @@ if (-not (Test-Path -LiteralPath $bin)) { throw "没有产物：$bin" }
 if (-not (Test-Path -LiteralPath $coreBin)) { throw "没有产物：$coreBin" }
 if (-not (Test-Path -LiteralPath $editorBin)) { throw "没有产物：$editorBin" }
 
-# crate 名是 fancyzones-tray，对外仍叫 FancyZonesTray.exe（自启快捷方式、旧配置都按这个名字找）
+# crate 名是 rust-fancyzones，对外仍叫 rust-fancyzones.exe（自启快捷方式、旧配置都按这个名字找）
 Copy-Item -LiteralPath $bin -Destination $appExe -Force
-# Rust 本体：cargo 产物 fancyzones-core.exe → 发行名 FancyZonesCore.exe
-Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'FancyZonesCore.exe') -Force
-# Rust 原生布局编辑器：cargo 产物 fancyzones-editor.exe → 发行名 FancyZonesEditor.exe
-Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'FancyZonesEditor.exe') -Force
+# Rust 本体：cargo 产物 rust-fancyzones-core.exe → 发行名 rust-rust-fancyzones-core.exe
+Copy-Item -LiteralPath $coreBin -Destination (Join-Path $app 'rust-rust-fancyzones-core.exe') -Force
+# Rust 原生布局编辑器：cargo 产物 rust-fancyzones-editor.exe → 发行名 rust-rust-fancyzones-editor.exe
+Copy-Item -LiteralPath $editorBin -Destination (Join-Path $app 'rust-rust-fancyzones-editor.exe') -Force
 # 旧 WPF 编辑器与 .NET 运行时已退役：清掉 app\ 里不在白名单内的残留文件与子目录
 Write-Host '[3/4] 清理旧运行时残留'
-$keep = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
+$keep = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
 Get-ChildItem -LiteralPath $app -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
     Remove-Item -LiteralPath $_.FullName -Recurse -Force
 }
@@ -106,7 +106,7 @@ Write-Host ("完成：{0}  （{1} MB / {2} 个文件）" -f $app, [math]::Round(
 if (-not $NoZip) {
     $dist = Join-Path $root 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $zipName = "FancyZonesTray-v$version-windows-x64-standalone"
+    $zipName = "rust-fancyzones-v$version-windows-x64-standalone"
     $zip = Join-Path $dist "$zipName.zip"
     # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
     $zipParent = Join-Path $tmp 'zip'

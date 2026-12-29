@@ -40,10 +40,10 @@ mod tests {
     use super::*;
 
     const FILES: [&str; 4] = [
-        "FancyZonesTray.exe",
-        "FancyZonesCore.exe",
-        "FancyZonesEditor.exe",
-        "fancyzones-tray",
+        "rust-fancyzones.exe",
+        "rust-rust-fancyzones-core.exe",
+        "rust-rust-fancyzones-editor.exe",
+        "rust-fancyzones",
     ];
 
     fn temp_root(tag: &str) -> std::path::PathBuf {
@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn nested_top_directory_is_flattened() {
         let root = temp_root("nested");
-        let top = root.join("FancyZonesTray-v9.9.9-windows-x64");
+        let top = root.join("rust-fancyzones-v9.9.9-windows-x64");
         write_files(&top);
         normalize_payload_layout(&root).unwrap();
         assert!(!top.exists());
@@ -93,7 +93,7 @@ mod tests {
         let root = temp_root("missing");
         let top = root.join("pkg");
         std::fs::create_dir_all(&top).unwrap();
-        std::fs::write(top.join("FancyZonesTray.exe"), b"x").unwrap();
+        std::fs::write(top.join("rust-fancyzones.exe"), b"x").unwrap();
         let err = normalize_payload_layout(&root).unwrap_err();
         assert!(err.contains("缺少必要文件"), "实际错误：{err}");
         let _ = std::fs::remove_dir_all(&root);

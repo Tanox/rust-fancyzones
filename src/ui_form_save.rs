@@ -69,7 +69,7 @@ impl Form {
 
         match self.store.save() {
             Ok(()) => {
-                // 开机自启不写入 settings.json，随保存同步 Startup\FancyZones.lnk
+                // 开机自启不写入 settings.json，随保存同步 Startup\rust-fancyzones.lnk
                 let auto_ok = self.apply_autostart();
                 self.dirty = false;
                 let _guard = crate::reentry::ModalGuard::enter();

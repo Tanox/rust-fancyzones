@@ -1,4 +1,4 @@
-//! Rust 原生布局编辑器（Win32 + GDI）：替代 PowerToys C# WPF 的 `PowerToys.FancyZonesEditor.exe`。
+//! Rust 原生布局编辑器（Win32 + GDI）：替代 PowerToys C# WPF 的 `PowerToys.rust-rust-fancyzones-editor.exe`。
 //! 最小闭环：读取 `custom-layouts.json` → 列表选择 → 分区预览 → 改名/改间距保存
 //! （同步 `applied-layouts.json` 已套用条目）→ 本体热加载生效。
 
@@ -31,12 +31,12 @@ pub fn run(args: &[String]) -> i32 {
             return if probe::run() == 0 { 0 } else { 1 };
         }
         if args.iter().any(|a| a == "--version") {
-            platform::out(&format!("FancyZonesEditor {}\n", env!("CARGO_PKG_VERSION")));
+            platform::out(&format!("rust-rust-fancyzones-editor {}\n", env!("CARGO_PKG_VERSION")));
             return 0;
         }
     }
     // 编辑器只保留一个实例（重复打开时直接退出，已有窗口保持原样）
-    let mutex_name = platform::wide("Local\\FancyZonesEditor_InstanceMutex");
+    let mutex_name = platform::wide("Local\\rust-rust-fancyzones-editor_InstanceMutex");
     let _mutex = unsafe { CreateMutexW(None, true, PCWSTR(mutex_name.as_ptr())) };
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         return 0;

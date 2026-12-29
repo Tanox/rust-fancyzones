@@ -45,11 +45,11 @@ pub fn build(version: &str) -> Vec<u8> {
 
     // 两个二进制共用同一份资源对象，不放只对单个产物成立的 InternalName / OriginalFilename
     let strings = [
-        ("CompanyName", "FancyZones Standalone"),
-        ("FileDescription", "FancyZones Standalone"),
+        ("CompanyName", "rust-fancyzones"),
+        ("FileDescription", "rust-fancyzones"),
         ("FileVersion", full.as_str()),
         ("LegalCopyright", "MIT License"),
-        ("ProductName", "FancyZones Standalone"),
+        ("ProductName", "rust-fancyzones"),
         ("ProductVersion", full.as_str()),
     ];
     let mut entries = Vec::new();

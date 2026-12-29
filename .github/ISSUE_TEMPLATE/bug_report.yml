@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢报告问题。托盘、设置面板、命令行、配置读写、Rust 本体 `FancyZonesCore.exe` 的吸附与热键，以及原生布局编辑器 `FancyZonesEditor.exe` 的问题都属于本仓库。
+        感谢报告问题。托盘、设置面板、命令行、配置读写、Rust 本体 `rust-rust-fancyzones-core.exe` 的吸附与热键，以及原生布局编辑器 `rust-rust-fancyzones-editor.exe` 的问题都属于本仓库。
   - type: textarea
     id: describe
     attributes:
@@ -47,7 +47,7 @@ body:
       description: 如有相关 CLI 输出或截图，贴在这里。
       placeholder: |
         注意：外壳是 GUI 子系统进程，PowerShell 直接抓不到 stdout，
-        请用 cmd /c "app\FancyZonesTray.exe --get > file" 取输出。
+        请用 cmd /c "app\rust-fancyzones.exe --get > file" 取输出。
   - type: input
     id: os
     attributes:

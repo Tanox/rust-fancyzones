@@ -17,7 +17,7 @@ pub(super) const WM_OPEN_SETTINGS: u32 = WM_APP + 4;
 /// 向运行中的托盘隐藏窗口投递“打开设置面板”请求；未找到运行实例返回 false。
 pub fn request_open_settings() -> bool {
     unsafe {
-        let class = p::wide("FancyZonesTrayHost");
+        let class = p::wide("rust-rust-fancyzones-host");
         match FindWindowW(PCWSTR(class.as_ptr()), PCWSTR::null()) {
             Ok(hwnd) if !hwnd.0.is_null() => {
                 PostMessageW(Some(hwnd), WM_OPEN_SETTINGS, WPARAM(0), LPARAM(0)).is_ok()

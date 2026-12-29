@@ -4,7 +4,7 @@ param([string]$ExpectedVersion = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$core = Join-Path $root 'app\FancyZonesCore.exe'
+$core = Join-Path $root 'app\rust-rust-fancyzones-core.exe'
 if (-not (Test-Path -LiteralPath $core -PathType Leaf)) { throw "缺少产物：$core（先运行 build.ps1 -NoRestart）" }
 
 if (-not $ExpectedVersion) {
@@ -36,7 +36,7 @@ if (Test-Path -LiteralPath $realSettings -PathType Leaf) {
 }
 $stageHashBefore = (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash
 
-$env:FANCYZONES_CONFIG_DIR = $stage
+$env:RUST_FANCYZONES_CONFIG_DIR = $stage
 $pass = 0
 function Invoke-Core([string[]]$Arguments) {
     $out = Join-Path $stage 'stdout.txt'
@@ -70,7 +70,7 @@ $expectedProbes = @(
 
 try {
     $version = Invoke-Core @('--version')
-    Assert-Pass ($version.Code -eq 0 -and $version.Text.Contains("FancyZonesCore $ExpectedVersion")) '版本一致'
+    Assert-Pass ($version.Code -eq 0 -and $version.Text.Contains("rust-rust-fancyzones-core $ExpectedVersion")) '版本一致'
 
     $probe = Invoke-Core @('--probe')
     $lines = @($probe.Text -split "`r?`n" | Where-Object { $_ -ne '' })
@@ -89,6 +89,6 @@ try {
     Write-Host "T-33 探针全部通过：$pass 项"
 }
 finally {
-    Remove-Item Env:FANCYZONES_CONFIG_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:RUST_FANCYZONES_CONFIG_DIR -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 }

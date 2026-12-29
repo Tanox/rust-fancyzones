@@ -1,6 +1,6 @@
 //! 托盘与设置面板多语言：简中（默认）→ 繁中 → 英文 → 日文，词条缺失回退简中。
 //!
-//! 语言由系统 UI 语言决定（`GetUserDefaultUILanguage`），可用 `FANCYZONES_LANG`
+//! 语言由系统 UI 语言决定（`GetUserDefaultUILanguage`），可用 `RUST_FANCYZONES_LANG`
 //! 覆盖以便验收；进程启动时确定一次，切换系统语言后重启托盘生效。
 
 use std::sync::OnceLock;
@@ -35,7 +35,7 @@ impl Lang {
         }
     }
 
-    /// 解析 `FANCYZONES_LANG` 之类的语言代码，未知返回 None。
+    /// 解析 `RUST_FANCYZONES_LANG` 之类的语言代码，未知返回 None。
     pub fn from_code(code: &str) -> Option<Self> {
         let c = code.trim().to_ascii_lowercase().replace('_', "-");
         match c.as_str() {
@@ -48,7 +48,7 @@ impl Lang {
     }
 
     pub fn detect() -> Self {
-        if let Ok(code) = std::env::var("FANCYZONES_LANG") {
+        if let Ok(code) = std::env::var("RUST_FANCYZONES_LANG") {
             if let Some(lang) = Self::from_code(&code) {
                 return lang;
             }

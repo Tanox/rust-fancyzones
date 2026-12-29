@@ -9,10 +9,10 @@ fn main() {
             .skip(1)
             .map(|a| a.to_string_lossy().to_string())
             .collect();
-        std::process::exit(fancyzones_tray::fzcore::app::run(&args));
+        std::process::exit(rust_fancyzones::fzcore::app::run(&args));
     }
     #[cfg(not(windows))]
     {
-        println!("FancyZonesCore is only available on Windows");
+        println!("rust-rust-fancyzones-core is only available on Windows");
     }
 }

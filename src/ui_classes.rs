@@ -18,7 +18,7 @@ pub(super) fn register_classes(inst: HINSTANCE) {
     unsafe {
         let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
         // 设置面板挂 exe 内嵌图标（标题栏 / Alt+Tab / 任务栏）
-        let class_name = p::wide("FancyZonesSettingsWnd");
+        let class_name = p::wide("rust-fancyzones-settings-wnd");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,

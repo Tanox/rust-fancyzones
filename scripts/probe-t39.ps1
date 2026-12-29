@@ -1,11 +1,11 @@
-﻿# T-39 自动化探针：Rust 原生布局编辑器（FancyZonesEditor.exe --probe）
+﻿# T-39 自动化探针：Rust 原生布局编辑器（rust-rust-fancyzones-editor.exe --probe）
 # 隔离配置下校验：读取自定义布局 → 预览分区绘制 → 保存写回 → 本体热加载 → 新增/删除布局。
 # 用法：scripts\probe-t39.ps1 [-ExpectedVersion <x.y.z>]
 param([string]$ExpectedVersion = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$editor = Join-Path $root 'app\FancyZonesEditor.exe'
+$editor = Join-Path $root 'app\rust-rust-fancyzones-editor.exe'
 if (-not (Test-Path -LiteralPath $editor -PathType Leaf)) { throw "缺少产物：$editor（先运行 build.ps1 -NoRestart）" }
 
 if (-not $ExpectedVersion) {
@@ -73,7 +73,7 @@ foreach ($name in @('settings.json', 'custom-layouts.json', 'applied-layouts.jso
     }
 }
 
-$env:FANCYZONES_CONFIG_DIR = $stage
+$env:RUST_FANCYZONES_CONFIG_DIR = $stage
 $pass = 0
 function Invoke-Editor([string[]]$Arguments) {
     $out = Join-Path $stage 'stdout.txt'
@@ -105,7 +105,7 @@ $expectedProbes = @(
 
 try {
     $version = Invoke-Editor @('--version')
-    Assert-Pass ($version.Code -eq 0 -and $version.Text.Contains("FancyZonesEditor $ExpectedVersion")) '版本一致'
+    Assert-Pass ($version.Code -eq 0 -and $version.Text.Contains("rust-rust-fancyzones-editor $ExpectedVersion")) '版本一致'
 
     $probe = Invoke-Editor @('--probe')
     $lines = @($probe.Text -split "`r?`n" | Where-Object { $_ -ne '' })
@@ -130,6 +130,6 @@ try {
     Write-Host "T-39 探针全部通过：$pass 项"
 }
 finally {
-    Remove-Item Env:FANCYZONES_CONFIG_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:RUST_FANCYZONES_CONFIG_DIR -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 }

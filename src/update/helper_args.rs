@@ -52,16 +52,16 @@ pub(super) fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
     if !same_path(app_parent, new_parent) {
         return Err("新目录必须与程序目录位于同一父目录".into());
     }
-    if file_name(&new_dir) != format!(".FancyZonesTray-new-{old_pid}") {
+    if file_name(&new_dir) != format!(".rust-fancyzones-new-{old_pid}") {
         return Err("新目录名与旧进程号不匹配".into());
     }
-    if !app_dir.join("FancyZonesCore.exe").is_file()
-        || !new_dir.join("FancyZonesTray.exe").is_file()
-        || !new_dir.join("FancyZonesCore.exe").is_file()
+    if !app_dir.join("rust-rust-fancyzones-core.exe").is_file()
+        || !new_dir.join("rust-fancyzones.exe").is_file()
+        || !new_dir.join("rust-rust-fancyzones-core.exe").is_file()
     {
         return Err("更新助手目录结构不完整".into());
     }
-    let temp_root = canonical_clean(&std::env::temp_dir().join("FancyZonesTrayUpdate"))?;
+    let temp_root = canonical_clean(&std::env::temp_dir().join("rust-fancyzones-update"))?;
     if workdir
         .parent()
         .map(|p| !same_path(p, &temp_root))

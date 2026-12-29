@@ -55,10 +55,10 @@ pub fn from_wide(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..end])
 }
 
-/// 配置目录。`FANCYZONES_CONFIG_DIR` 只用于开发/验收时指向临时副本，
+/// 配置目录。`RUST_FANCYZONES_CONFIG_DIR` 只用于开发/验收时指向临时副本，
 /// 免得测试写坏真实配置。
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("FANCYZONES_CONFIG_DIR") {
+    if let Ok(dir) = std::env::var("RUST_FANCYZONES_CONFIG_DIR") {
         if !dir.trim().is_empty() {
             return PathBuf::from(dir);
         }

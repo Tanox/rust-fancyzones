@@ -25,7 +25,7 @@ pub(super) fn ensure_class() -> bool {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;
         };
-        let name = platform::wide("FancyZones_ZonesOverlay");
+        let name = platform::wide("rust-fancyzones-zones-overlay");
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(overlay_proc),

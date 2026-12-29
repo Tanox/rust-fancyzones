@@ -3,7 +3,7 @@
 
 pub(super) const SIGNATURE_ASSET_NAME: &str = "SHA256SUMS.txt.sig";
 
-/// 仅调试构建且显式设置 `FANCYZONES_UPDATE_ALLOW_INSECURE=1` 时关闭验签；
+/// 仅调试构建且显式设置 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 时关闭验签；
 /// 发布构建恒为 `false`，保证信任链不可被环境变量绕过。
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(super) fn verification_disabled() -> bool {
@@ -123,7 +123,7 @@ mod tests {
         if cfg!(debug_assertions) {
             assert!(!verification_disabled());
         } else {
-            std::env::set_var("FANCYZONES_UPDATE_ALLOW_INSECURE", "1");
+            std::env::set_var("RUST_FANCYZONES_UPDATE_ALLOW_INSECURE", "1");
             assert!(!verification_disabled());
         }
     }

@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           version="$(awk '/^\[package\]/{f=1;next} /^\[/{f=0} f && $1=="version"{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)"
-          lock_version="$(awk '/^name = "fancyzones-tray"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' Cargo.lock)"
+          lock_version="$(awk '/^name = "rust-fancyzones"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' Cargo.lock)"
           if [[ -z "$version" ]]; then
             echo "::error::无法从 Cargo.toml 读取版本号"
             exit 1
@@ -103,14 +103,14 @@ jobs:
         shell: pwsh
         run: |
           $expected = "${{ needs.version.outputs.version }}.0"
-          $binaries = 'fancyzones-tray', 'fancyzones-core', 'fancyzones-editor'
+          $binaries = 'rust-fancyzones', 'rust-fancyzones-core', 'rust-fancyzones-editor'
           foreach ($name in $binaries) {
             $exe = (Resolve-Path (Join-Path 'target/debug' "$name.exe")).Path
             $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
             if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
               throw "$name.exe 版本资源不符：期望 $expected，实际 FileVersion=$($info.FileVersion) ProductVersion=$($info.ProductVersion)"
             }
-            if ($info.ProductName -ne 'FancyZones Standalone' -or $info.LegalCopyright -ne 'MIT License') {
+            if ($info.ProductName -ne 'rust-fancyzones' -or $info.LegalCopyright -ne 'MIT License') {
               throw "$name.exe 版本信息不完整：ProductName=$($info.ProductName) LegalCopyright=$($info.LegalCopyright)"
             }
           }
@@ -137,9 +137,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$(./target/debug/fancyzones-tray --version)"
+          out="$(./target/debug/rust-fancyzones --version)"
           echo "$out"
-          expected="fancyzones-tray ${{ needs.version.outputs.version }}"
+          expected="rust-fancyzones ${{ needs.version.outputs.version }}"
           if [[ "$out" != "$expected" ]]; then
             echo "::error::--version 输出不符：期望 '$expected'，实际 '$out'"
             exit 1
@@ -200,9 +200,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$(./target/debug/fancyzones-tray --version)"
+          out="$(./target/debug/rust-fancyzones --version)"
           echo "$out"
-          expected="fancyzones-tray ${{ needs.version.outputs.version }}"
+          expected="rust-fancyzones ${{ needs.version.outputs.version }}"
           if [[ "$out" != "$expected" ]]; then
             echo "::error::--version 输出不符：期望 '$expected'，实际 '$out'"
             exit 1
@@ -274,7 +274,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $top = "FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}"
+          $top = "rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}"
           $zip = "dist/$top.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip).Path)
@@ -288,7 +288,7 @@ jobs:
           $files = @($entries | Where-Object { -not $_.EndsWith('/') })
           $prefix = "$top/"
           $got = @($files | ForEach-Object { if ($_.StartsWith($prefix)) { $_.Substring($prefix.Length) } else { "OUTSIDE:$_" } } | Sort-Object)
-          $want = @('FancyZonesTray.exe', 'FancyZonesCore.exe', 'FancyZonesEditor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
+          $want = @('rust-fancyzones.exe', 'rust-rust-fancyzones-core.exe', 'rust-rust-fancyzones-editor.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md') | Sort-Object
           if ($badDirs.Count -ne 0 -or $files.Count -ne 5 -or (Compare-Object $want $got)) {
             throw "Windows 归档应位于顶层目录 $top/ 下且恰含 5 个文件：目录=$($dirs -join ',') 文件=$($got -join ',')"
           }
@@ -302,8 +302,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: FancyZonesTray-${{ matrix.target }}
-          path: dist/FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
+          name: rust-fancyzones-${{ matrix.target }}
+          path: dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
           if-no-files-found: error
           retention-days: 14
 
@@ -350,8 +350,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: FancyZonesTray-${{ matrix.target }}
-          path: dist/FancyZonesTray-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
+          name: rust-fancyzones-${{ matrix.target }}
+          path: dist/rust-fancyzones-v${{ needs.version.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.archive }}
           if-no-files-found: error
           retention-days: 14
 

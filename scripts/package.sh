@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 组装 macOS/Linux 发布归档（仅外壳）：FancyZonesTray-v<版本>-<os>-<arch>.zip|tar.gz
+# 组装 macOS/Linux 发布归档（仅外壳）：rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz
 # 用法：scripts/package.sh <rust-target-triple> [版本]
-# 归档内容：顶层目录 FancyZonesTray-v<版本>-<os>-<arch>/，内含 fancyzones-tray + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp/package/。
+# 归档内容：顶层目录 rust-fancyzones-v<版本>-<os>-<arch>/，内含 rust-fancyzones + LICENSE + THIRD-PARTY-NOTICES.md，中转目录用 .tmp/package/。
 set -euo pipefail
 
 target="${1:?用法: scripts/package.sh <rust-target-triple> [版本]}"
@@ -23,17 +23,17 @@ case "$target" in
   *) echo "不支持的平台：$target" >&2; exit 1 ;;
 esac
 
-bin="$root/target/$target/release/fancyzones-tray"
+bin="$root/target/$target/release/rust-fancyzones"
 [[ -f "$bin" ]] || { echo "缺少编译产物：$bin（先运行 cargo build --release --locked --target $target）" >&2; exit 1; }
 
-name="FancyZonesTray-v${version}-${os}-${arch}"
+name="rust-fancyzones-v${version}-${os}-${arch}"
 # 归档内再嵌套一层与压缩包同名的顶层目录，避免解压时文件散落
 parent="$root/.tmp/package/$target"
 stage="$parent/$name"
 rm -rf "$parent"
 mkdir -p "$stage" "$root/dist"
-cp "$bin" "$stage/fancyzones-tray"
-chmod 0755 "$stage/fancyzones-tray"
+cp "$bin" "$stage/rust-fancyzones"
+chmod 0755 "$stage/rust-fancyzones"
 for doc in LICENSE THIRD-PARTY-NOTICES.md; do
   [[ -f "$root/$doc" ]] || { echo "缺少合规文件：$root/$doc" >&2; exit 1; }
   cp "$root/$doc" "$stage/$doc"

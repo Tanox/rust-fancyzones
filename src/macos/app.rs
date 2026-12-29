@@ -47,7 +47,7 @@ pub fn run(open_settings: bool) {
 /// 构造一个继承 NSObject 的委托类并注册动作方法（先分配 → 加方法 → 再注册）。
 fn make_delegate() -> Id {
     unsafe {
-        const CLASS_NAME: &str = "FancyZonesMacDelegate";
+        const CLASS_NAME: &str = "rust-fancyzones-mac-delegate";
         let class = cls(CLASS_NAME);
         let class = if class.is_null() {
             let fresh = allocate_class(CLASS_NAME, "NSObject");

@@ -1,5 +1,5 @@
 //! 设置面板「启动」分组：开机自启复选框。
-//! 唯一事实源是 `Startup\FancyZones.lnk`，不往 `settings.json` 写新键，随面板「保存」落盘。
+//! 唯一事实源是 `Startup\rust-fancyzones.lnk`，不往 `settings.json` 写新键，随面板「保存」落盘。
 
 use windows::core::w;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -44,7 +44,7 @@ impl Form {
 
     /// 把复选框状态落到快捷方式；失败返回 false（调用方提示但保留已保存的设置）。
     pub(super) fn apply_autostart(&self) -> bool {
-        let exe = format!("{}\\FancyZonesTray.exe", p::exe_dir());
+        let exe = format!("{}\\rust-fancyzones.exe", p::exe_dir());
         shortcut::apply(self.autostart_wanted(), &exe, &p::exe_dir())
     }
 }

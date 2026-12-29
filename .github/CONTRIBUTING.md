@@ -23,7 +23,7 @@ PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + FancyZones
 
 ```powershell
 cargo check --offline            # 静态检查
-cargo build --release --offline  # 产物 target\release\fancyzones-tray.exe
+cargo build --release --offline  # 产物 target\release\rust-fancyzones.exe
 
 .\build.ps1 -NoZip -NoRestart    # 组装 app\（推荐构建入口）
 ```
@@ -32,14 +32,14 @@ cargo build --release --offline  # 产物 target\release\fancyzones-tray.exe
 
 ```powershell
 # 外壳是 GUI 子系统进程，PowerShell 直接抓不到 stdout，必须走 cmd /c
-cmd /c "app\FancyZonesTray.exe --get > .tmp\fz-get.txt"
+cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 ```
 
 ## 测试注意事项
 
-- **不要写真实配置**：设 `$env:FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 下的配置副本（规范见 `docs\temp-files.md`），测完清理。
-- **动开机自启前先备份** `FancyZones.lnk`，测完还原。
-- 本机只有一个托盘互斥量（`Local\FancyZonesTray_SingleInstance`），测新托盘前先结束旧托盘。
+- **不要写真实配置**：设 `$env:RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 下的配置副本（规范见 `docs\temp-files.md`），测完清理。
+- **动开机自启前先备份** `rust-fancyzones.lnk`，测完还原。
+- 本机只有一个托盘互斥量（`Local\rust-fancyzones_SingleInstance`），测新托盘前先结束旧托盘。
 - 界面改动要截图验收；本机多显示器，截图按窗口 rect 裁，不要截全屏（会超模型图片上限）。
 
 ## 提 Pull Request
