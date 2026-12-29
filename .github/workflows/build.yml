@@ -315,14 +315,19 @@ jobs:
           retention-days: 14
 
   # macOS 构建独立为非阻塞作业：runner 可用时产出归档，被取消/失败不影响 Windows/Linux 发布。
+  # 本账号的 macOS runner 并发只有 1（check-macos 占住槽位时 build 会排队约 20 分钟被 cancelled），
+  # 故这里等 check-macos 结束后再抢槽，并用 max-parallel: 1 让两个架构串行；
+  # if: always() 保证 check-macos 被取消时构建仍会尝试。
   build-macos:
     name: Build (${{ matrix.target }})
-    needs: version
+    needs: [version, check-macos]
+    if: always() && needs.version.result == 'success'
     runs-on: macos-latest
     timeout-minutes: 45
     continue-on-error: true
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - target: aarch64-apple-darwin
@@ -445,3 +450,82 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
           prerelease: ${{ contains(needs.version.outputs.version, '-') }}
+
+  # macOS 归档常因 runner 排队晚于 Release 完成（甚至被取消），此作业在 macOS 构建成功后就地补齐发布：
+  # 先把已发布资产拉回来与新归档合并，再重算覆盖全部资产的 SHA256SUMS 并用同一私钥重签，
+  # 避免清单只含部分资产导致 macOS 自动更新找不到条目。
+  attach-macos:
+    name: Attach macOS assets
+    needs: [version, build-macos, release]
+    if: startsWith(github.ref, 'refs/tags/v') && needs.build-macos.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: macos-dist
+          merge-multiple: true
+
+      - name: Verify macOS archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          for f in "rust-fancyzones-v$version-macos-arm64.zip" "rust-fancyzones-v$version-macos-x64.zip"; do
+            if [[ -f "macos-dist/$f" ]]; then
+              echo "OK   $f"
+            else
+              echo "::error::缺少 $f，无法补齐 macOS 资产"
+              exit 1
+            fi
+          done
+
+      - name: Merge with published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          mkdir -p dist
+          gh release download "v$version" --repo "${{ github.repository }}" --dir dist --pattern '*.zip' --pattern '*.tar.gz' --clobber
+          cp -f macos-dist/*.zip dist/
+          rm -f dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig
+          cd dist
+          sha256sum *.zip *.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Sign checksums
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${UPDATE_SIGNING_KEY:-}" ]]; then
+            echo "::error::缺少 UPDATE_SIGNING_KEY secret，拒绝发布未签名更新"
+            exit 1
+          fi
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key"
+          openssl dgst -sha256 -sign "$key" -out dist/SHA256SUMS.txt.sig dist/SHA256SUMS.txt
+          base64 -w0 dist/SHA256SUMS.txt.sig > dist/SHA256SUMS.txt.sig.b64
+          mv dist/SHA256SUMS.txt.sig.b64 dist/SHA256SUMS.txt.sig
+
+      - name: Upload macOS assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          gh release upload "v$version" \
+            "dist/rust-fancyzones-v$version-macos-arm64.zip" \
+            "dist/rust-fancyzones-v$version-macos-x64.zip" \
+            dist/SHA256SUMS.txt \
+            dist/SHA256SUMS.txt.sig \
+            --clobber
+          echo "已补齐 macOS 资产并重签 SHA256SUMS"
