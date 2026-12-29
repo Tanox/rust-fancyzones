@@ -171,6 +171,10 @@ app\rust-fancyzones.exe --sethotkey win+shift+`
 app\rust-fancyzones.exe --sethotkey nextTab win+ctrl+k
 app\rust-fancyzones.exe --sethotkey monitorRotation=alt+x
 
+# 给自定义布局分配 / 移除 0–9 快速切换热键（目标可用布局名或 uuid，none 移除）
+app\rust-fancyzones.exe --layout-hotkey 我的布局 1
+app\rust-fancyzones.exe --layout-hotkey "{GUID}" none
+
 # 列出布局与占用情况 / 当前显示器（序号、实例、序列号）
 app\rust-fancyzones.exe --layouts
 app\rust-fancyzones.exe --monitors
@@ -189,7 +193,7 @@ app\rust-fancyzones.exe --check-update
 app\rust-fancyzones.exe --update
 ```
 
-**写盘与校验**：`--set` 只接受白名单内的非热键键（43 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。
+**写盘与校验**：`--set` 只接受白名单内的非热键键（43 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
 
 ### 诊断与自动化探针
 

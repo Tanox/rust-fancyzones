@@ -4,11 +4,21 @@
 
 ## [2.0.83] - 2026-12-29
 
+### 新增
+
+- **旋转模式（对应上游 `fancyzones_monitorRotation`）**：设置面板热键区扩为 4 个录制框（编辑器 / 上一标签页 / 下一标签页 / 旋转模式，默认 ``Win+Shift+` ``、`Win+PageUp`、`Win+PageDown`、`Alt+X`），保存时对已配置热键做重复检测；按住旋转热键 + `←`/`→`（或 `↑`/`↓`）即把当前窗口按工作区比例移到相邻显示器（`src\fzcore\commands_rotate.rs`：显示器拓扑排序、比例坐标映射、越界回绕），顶到左右/上下边时自动换行；`--sethotkey monitorRotation <组合>` 可改键。
+- **快速布局热键（`layout-hotkeys.json`）编辑器 + CLI 两条写入路径**：新增共享数据层 `src\layout_hotkeys.rs`（按 `layout-id` 原地更新保留未知字段、0–9 校验、删除布局时 `prune_in` 清理条目、写盘走 `store::write_verified` 并留 `.bak`）；布局编辑器新增「切换热键 (0–9)」输入框（`src\editor_hotkey.rs`），保存时校验 0–9 与数字键唯一性，非法/被占用则提示并不落盘；新增 CLI `--layout-hotkey <布局名或uuid> <0-9|none>`（`src\cli_layout_hotkey.rs`，uuid 不区分大小写优先匹配、占用冲突提示）；修正本体读取逻辑：`key == 0` 原先被当作无效丢弃，现 0–9 全部生效（与上游 `key` 为数字键 0–9 一致）。
+- **`fancyzones_allowPopupWindowSnap`**：设置项此前仅读写，未进入窗口过滤判定。现补上设置面板开关（默认关闭）与 `window_info::is_processable` 判定：为假时 popup 窗口若无标题栏/按钮（非 thick 且无 caption/buttons）则不吸附；为真时放行。
+- **`systemTheme` 真正消费**：新增 `src\fzcore\system_theme.rs` 从注册表读取系统强调色（`HKCU\Software\Microsoft\Windows\Dwm\AccentColor`）与浅色/深色模式（`AppsUseLightTheme`），`overlay_render::zone_style` 作为覆盖层唯一取色入口：开启时用强调色作边框与高亮、系统背景色作分区底色、编号色按底色深浅自动取黑/白；关闭时用设置中的四项颜色。覆盖层、布局预览与 `--probe` 探针统一走该入口，避免颜色断言漂移。
+- **鼠标类设置全量消费**：新增 `src\fzcore\drag_mouse.rs`（`WH_MOUSE_LL` 钩子）与 `src\fzcore\drag_wheel.rs`。`mouseSwitch`：拖拽中按右键/X 键或中键切换吸附状态，吸附判定改为上游的 `shiftDrag` 与副鼠标键状态的异或语义；`mouseMiddleClickSpanningMultipleZones`：中键（或按住 Ctrl）进入多选，高亮合并起止命中区间包围矩形内的全部分区（`zones_hit::combined_zone_range`，对齐上游 `GetCombinedZoneRange`）；`mouseWheelLayoutSwitch`：拖拽中滚轮按 120 步进累计，在带快速切换热键的自定义布局间循环（少于 2 个时用全部自定义布局），切换后重算当前高亮并显示布局名标签，命中时吞掉滚轮事件；未开启相关项或不在拖拽状态时不装钩子、不吞滚轮。
+- **布局名标签位置对齐上游 7 档**：`fancyzones_layoutNameLabelPlacement` 由 0–4 五值改为上游的 0–6（0 左上、1 顶部居中、2 右上、3 居中、4 左下、5 底部居中、6 右下），`layout_label_pos::anchor` 与越界钳制、单测同步。
+- **`docs\settings-reference.md` 全面对齐**：43 个设置键按实际消费逻辑改写说明，补充快速布局切换命令与 `--sethotkey` 4 热键名语法、旋转模式与滚轮切换说明。
+
 ### 文档
 
 - **`README.md` 按当前状态重写**：改为八个固定板块（项目简介与目标、功能特性、安装与配置、使用示例、依赖项说明、常见问题与注意事项、贡献指南、许可证信息），删除逐文件目录树（70+ 行旧清单）、「原生布局编辑器进展」历史叙述、「与旧位置的关系」等过时内容与重复章节（界面 / 已知限制 / 多平台支持合并为单一事实表）。
 - 同步最新实现：单文件三角色、`app\` 3 文件约 0.75 MB、设置面板 5 个标签页（v2.0.79 起新增「关于」页）与 43 个设置键（26 布尔 + 4 热键 + 6 颜色 + 1 滑块 + 5 整数 + 1 排除应用列表）、4 个热键（编辑器 / 下一标签页 / 上一标签页 / 旋转模式，默认 ``Win+Shift+` ``、`Win+]`/`Win+[`、`Alt+X`）与 `--sethotkey [热键名] <组合>` 新语法、快速布局切换 `Win+Ctrl+Alt+数字`、更新验签链、环境变量表、归档固定顶层目录 `rust-fancyzones/`、平台现状（macOS 待真机验收 / Linux 仅共享核心与命令行）、构建与门禁命令、隔离配置目录调试示例。
-- 版本升至 2.0.83（`Cargo.toml` / `Cargo.lock` / `app.manifest`）；本次仅文档与版本号改动，不改变程序行为。
+- 版本升至 2.0.83（`Cargo.toml` / `Cargo.lock` / `app.manifest`）；README 重写本身仅文档改动，不改变程序行为；同版本的功能变更见上方「新增」。
 
 ## [2.0.82] - 2026-12-29
 

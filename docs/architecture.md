@@ -142,7 +142,7 @@ lib.rs（共享库 rust_fancyzones，统一声明并编译全部模块）
 | `applied-layouts.json` | 每个 `monitor-instance` 当前用的布局（uuid/type/zone-count/间距） | Rust 本体 `fzcore` 读取；本面板 / `--apply-layout` 也会写（先备份 `.bak`，写后回读校验，失败自动回滚） |
 | `custom-layouts.json` | 用户自定义布局（uuid/name/type/info：行列、百分比、cell-child-map） | 布局编辑器 |
 | `default-layouts.json` | 内置模板（priority-grid 等） | 布局编辑器 |
-| `layout-hotkeys.json` | 布局快速切换热键 | 布局编辑器写；Rust 本体读取 |
+| `layout-hotkeys.json` | 布局快速切换热键（`{"layout-hotkeys":[{"layout-id":"{GUID}","key":0..9}]}`） | 布局编辑器 / `--layout-hotkey` 写；Rust 本体读取 |
 | `editor-parameters.json` | 主程序传给编辑器的上下文（当前分区、目标显示器等） | Rust 本体在拉起编辑器前写 |
 | `app-zone-history.json` | 每个应用上次所在分区 | PowerToys 原版本体（当前 Rust 本体只读不写，原文件保留） |
 

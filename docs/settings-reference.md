@@ -1,6 +1,6 @@
 # 设置项对照表
 
-全部来自 `FancyZonesLib/Settings.h`（结构体里的初值就是默认值）。v2.0.16（T-5）后下表中所有设置项均已接入设置面板（开关 / 取色器 / 整数输入，保存时按范围 clamp）；v2.0.59–v2.0.62（T-32）之后本体已无未消费键，下表不再存在「未实现」标记，面板也没有被禁用的开关。写盘格式：
+全部来自 `FancyZonesLib/Settings.h`（结构体里的初值就是默认值）。v2.0.16（T-5）后下表中所有设置项均已接入设置面板（开关 / 取色器 / 整数输入，保存时按范围 clamp）；v2.0.59–v2.0.62（T-32）之后本体已无未消费键，下表不再存在「未实现」标记，面板也没有被禁用的开关。v2.0.83 起 43 个键全部按上游语义消费并对齐（鼠标三项、系统主题、弹出式窗口吸附、布局名标签 0–6 七位置、跨屏轮转模式）。写盘格式：
 
 ```json
 {
@@ -16,12 +16,13 @@
 
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
-| `fancyzones_shiftDrag` | 按住 Shift 才触发吸附 | bool | true | ✅ |
-| `fancyzones_mouseSwitch` | 鼠标悬停即切换窗口 | bool | false | ✅ |
-| `fancyzones_mouseMiddleClickSpanningMultipleZones` | 中键把窗口拉到多显示器分区 | bool | false | ✅ |
+| `fancyzones_shiftDrag` | 按住 Shift 才触发吸附（与副鼠标键状态按异或决定） | bool | true | ✅ |
+| `fancyzones_mouseSwitch` | 副鼠标键（右键/X 键或中键）切换吸附；与 Shift 按异或决定是否吸附 | bool | false | ✅ |
+| `fancyzones_mouseMiddleClickSpanningMultipleZones` | 中键或按住 Ctrl 多选分区（合并起止命中区间内的全部分区） | bool | false | ✅ |
 | `fancyzones_overrideSnapHotkeys` | 接管 Win+方向键 | bool | false | ✅ |
 | `fancyzones_makeDraggedWindowTransparent` | 拖动时窗口半透明 | bool | true | ✅ |
 | `fancyzones_allowChildWindowSnap` | 子窗口也能吸附 | bool | false | ✅ |
+| `fancyzones_allowPopupWindowSnap` | 弹出式窗口也能吸附（放宽 `WS_POPUP` 过滤） | bool | false | ✅ |
 | `fancyzones_disableRoundCornersOnSnap` | 吸附后取消圆角 | bool | false | ✅ 已实现|
 
 ## 窗口行为
@@ -44,16 +45,16 @@
 |---|---|---|---|---|
 | `fancyzones_quickLayoutSwitch` | 快速切换布局 | bool | true | ✅ |
 | `fancyzones_flashZonesOnQuickSwitch` | 切换时闪现分区 | bool | true | ✅ 已实现|
-| `fancyzones_mouseWheelLayoutSwitch` | 滚轮切换布局 | bool | false | ✅ |
+| `fancyzones_mouseWheelLayoutSwitch` | 拖拽时滚轮切换布局（候选为带快速切换热键的自定义布局，少于 2 个时用全部自定义布局） | bool | false | ✅ |
 | `fancyzones_windowSwitching` | 分区编号跳转窗口 | bool | true | ✅ |
-| `fancyzones_monitorRotation` | 显示器旋转热键 | bool | false | ✅ |
+| `fancyzones_monitorRotation` | 跨屏轮转模式：按住 `fancyzones_monitorRotation_hotkey` + 左/右方向键把窗口按工作区比例移到相邻显示器 | bool | false | ✅ |
 
 ## 外观
 
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
 | `fancyzones_showZoneNumber` | 分区显示编号 | bool | true | ✅ |
-| `fancyzones_systemTheme` | 跟随系统主题取色 | bool | true | ✅ |
+| `fancyzones_systemTheme` | 跟随系统主题取色（系统强调色作边框/高亮，浅色/深色背景色作底色，编号色按底色自动取黑/白） | bool | true | ✅ |
 | `fancyzones_zoneHighlightColor` | 吸附高亮色 | string `#RRGGBB` | `#008CFF` | ✅（取色器） |
 | `fancyzones_highlight_opacity` | 高亮不透明度 | int 0–100 | 50 | ✅（滑块） |
 | `fancyzones_zoneColor` | 分区底色 | string | `#AACDFF` | ✅ |
@@ -65,7 +66,7 @@
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
 | `fancyzones_layoutNameLabelEnabled` | 切换时显示布局名 | bool | true | ✅ 已实现|
-| `fancyzones_layoutNameLabelPlacement` | 位置 0–8（九宫格：0 左上、1 顶部居中、8 右下） | int | 1 | ✅ 已实现|
+| `fancyzones_layoutNameLabelPlacement` | 位置 0–6（七位置：0 左上、1 顶部居中、2 右上、3 居中、4 左下、5 底部居中、6 右下） | int | 1 | ✅ 已实现|
 | `fancyzones_layoutNameLabelTextColor` | 文字色 | string | `#FFFFFF` | ✅ 已实现|
 | `fancyzones_layoutNameLabelBackgroundColor` | 背景色 | string | `#262626` | ✅ 已实现|
 | `fancyzones_layoutNameLabelFontSize` | 字号 | int | 36 | ✅ 已实现|
@@ -89,7 +90,23 @@
 
 `code` 是 Win32 虚拟键码（`VK_OEM_3` = 192）。本体通过全局低层键盘钩子（`WH_KEYBOARD_LL`）监听热键，改配置后热加载生效，无需重启；`RegisterHotKey` 只用于面板保存前的热键冲突预检（`hotkey_probe.rs`）。
 
-面板里点击热键框直接按组合键即可录制（Win 不在键盘消息的修饰位里，实现上靠 `GetAsyncKeyState` 判定四个修饰键）；命令行用 `--sethotkey win+shift+192` 或 `--sethotkey=ctrl+alt+K`。
+面板里点击热键框直接按组合键即可录制（Win 不在键盘消息的修饰位里，实现上靠 `GetAsyncKeyState` 判定四个修饰键）；保存时与其它热键重复会拒绝，并用 `RegisterHotKey` 预检占用。命令行用法：`--sethotkey [editor|nextTab|prevTab|monitorRotation] <组合>` 或 `--sethotkey=<热键名>=<组合>`（省略热键名默认改编辑器热键）。跨屏轮转模式下按住 `monitorRotation` 热键再按左/右方向键即可把全部可处理窗口轮转到相邻显示器（逆时针/顺时针）。
+
+## 快速布局切换热键（`layout-hotkeys.json`）
+
+`Win+Ctrl+Alt+0–9` 的布局绑定不在 `settings.json` 里，而是配置目录下的 `layout-hotkeys.json`：
+
+```json
+{
+  "layout-hotkeys": [
+    { "layout-id": "{GUID}", "key": 1 }
+  ]
+}
+```
+
+- 原生布局编辑器（`--editor`）每个布局有「切换热键 (0–9)」输入框，保存时写回（留空表示移除；同一数字只能给一个布局）。
+- 命令行：`--layout-hotkey <布局名或uuid> <0-9|none>`（`none` 移除；数字已被其它布局占用时拒绝并提示）。
+- 删除布局时自动清理对应记录；本体热加载该文件后立即生效；拖拽时滚轮切换布局优先在这些带热键的自定义布局间循环。
 
 ## 其它
 
@@ -106,7 +123,10 @@ app\rust-fancyzones.exe --get                          # 打印常用项当前�
 app\rust-fancyzones.exe --path                         # 只打印配置文件路径
 app\rust-fancyzones.exe --set fancyzones_shiftDrag=True
 app\rust-fancyzones.exe --set=fancyzones_highlight_opacity=25
-app\rust-fancyzones.exe --sethotkey win+shift+192      # 改编辑器热键
+app\rust-fancyzones.exe --sethotkey editor win+shift+192   # 改编辑器热键
+app\rust-fancyzones.exe --sethotkey nextTab win+ctrl+k     # 改下一标签页热键
+app\rust-fancyzones.exe --layout-hotkey 我的布局 1         # 绑定快速布局切换热键
+app\rust-fancyzones.exe --layout-hotkey {GUID} none        # 移除快速布局切换热键
 app\rust-fancyzones.exe --layouts                      # 列出布局与占用
 app\rust-fancyzones.exe --monitors                     # 列出当前显示器
 app\rust-fancyzones.exe --apply-layout 主显示器 2      # 把布局套到指定显示器
