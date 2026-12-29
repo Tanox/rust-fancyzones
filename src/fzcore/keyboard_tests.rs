@@ -4,13 +4,15 @@ use crate::fzcore::settings::Settings;
 use crate::hotkey::Hotkey;
 
 use super::state;
-use super::{classify, MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
+use super::{classify, keyboard_state, MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
 
-// 这些测试共享全局 CoreState，必须串行避免相互覆盖设置
+// 这些测试共享全局 CoreState 与按键位图，必须串行避免相互覆盖设置
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 
-fn lock() -> std::sync::MutexGuard<'static, ()> {
-    TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+pub(super) fn lock() -> std::sync::MutexGuard<'static, ()> {
+    let guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    keyboard_state::reset();
+    guard
 }
 
 fn reset_state(edit: impl FnOnce(&mut Settings, &mut Vec<(i32, String)>)) {
@@ -64,4 +66,38 @@ fn classify_quick_layout_requires_registered_digit() {
     assert_eq!(classify(0x61, MOD_WIN | MOD_CTRL | MOD_ALT), Some(true));
     assert_eq!(classify(0x32, MOD_WIN | MOD_CTRL | MOD_ALT), None);
     assert_eq!(classify(0x31, 0), None);
+}
+
+#[test]
+fn classify_rotation_chord_swallows_activator_and_arrows() {
+    let _guard = lock();
+    reset_state(|s, _| s.monitor_rotation = true);
+    // 按住 Alt 与激活键 X（默认 Alt+X）
+    keyboard_state::press(0xA4);
+    keyboard_state::press(0x58);
+    assert_eq!(classify(0x58, MOD_ALT), Some(true));
+    assert_eq!(classify(0x25, MOD_ALT), Some(true));
+    assert_eq!(classify(0x27, MOD_ALT), Some(true));
+    // 和弦期间其它键不吞
+    assert_eq!(classify(0x41, MOD_ALT), None);
+    // 多按一个修饰键后和弦不成立（退化为普通键）
+    keyboard_state::press(0xA0);
+    assert_eq!(classify(0x25, MOD_ALT | MOD_SHIFT), None);
+    keyboard_state::release(0xA0);
+    keyboard_state::release(0x58);
+    keyboard_state::release(0xA4);
+    // 激活键松开后方向键不再被旋转和弦吞掉
+    assert_eq!(classify(0x25, MOD_ALT), None);
+}
+
+#[test]
+fn classify_rotation_requires_setting() {
+    let _guard = lock();
+    reset_state(|s, _| s.monitor_rotation = false);
+    keyboard_state::press(0xA4);
+    keyboard_state::press(0x58);
+    assert_eq!(classify(0x25, MOD_ALT), None);
+    assert_eq!(classify(0x58, MOD_ALT), None);
+    keyboard_state::release(0x58);
+    keyboard_state::release(0xA4);
 }

@@ -70,6 +70,7 @@ mod tests {
 
     #[test]
     fn repeat_detection_and_modifier_tracking() {
+        let _guard = super::super::tests::lock();
         reset();
         assert!(!press(0x31));
         assert!(press(0x31));
