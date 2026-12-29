@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.88] - 2026-12-29
+
+### 新增
+
+- **落地页深浅色主题切换**：新增 `landing\theme.js`（在 `<head>` 同步加载，首屏渲染前写入 `html[data-theme]` 防止闪烁；主题优先级 `?theme=` 参数 → `localStorage['fz-landing-theme']` → `prefers-color-scheme` → 默认深色，点击页头 `#theme-toggle` 切换并持久化，未手动选择时跟随系统变化）；`index.html` 页头加入带太阳/月亮 SVG 的主题按钮，并同步更新 `meta[name="theme-color"]`；四语言字典各新增 `theme.toggle`（124 → 125 键），按钮在无 JS 时自动隐藏。
+- **落地页设计令牌化**：`landing\base.css` 将全部主题相关颜色抽为 `:root`（深色默认）与 `html[data-theme="light"]`（浅色覆盖）两套令牌，其余 CSS（`hero.css` / `showcase.css` / `sections.css`）改用 `var(--*)`，深色视觉效果保持不变；`responsive.css` 补充小屏页头适配（≤400px 隐藏品牌文字，保证主题按钮 + 语言选择不溢出）。
+
+### 文档
+
+- `docs\landing-page.md` 补充 `landing\theme.js`、主题令牌维护规则、主题优先级与排查说明，四语言字典键数更新为 125。
+- 版本升至 2.0.88（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`），仅落地页静态资源与文档改动，未改 Rust 源码。
+
 ## [2.0.87] - 2026-12-29
 
 ### 文档

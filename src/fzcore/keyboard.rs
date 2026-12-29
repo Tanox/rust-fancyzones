@@ -99,6 +99,10 @@ unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> 
         let vk = info.vkCode;
         let down = wparam.0 == WM_KEYDOWN as usize || wparam.0 == WM_SYSKEYDOWN as usize;
         let up = wparam.0 == WKEYUP as usize || wparam.0 == WMSYSKEYUP as usize;
+        // 拖拽期间按下/松开 Shift：立即请求主线程重算吸附状态（不必等鼠标移动）
+        if (down || up) && matches!(vk, 0x10 | 0xA0 | 0xA1) && drag::is_active() {
+            drag::notify_modifier_change();
+        }
         if down {
             let repeat = keyboard_state::press(vk);
             let target = HOOK_TARGET.load(Ordering::SeqCst);

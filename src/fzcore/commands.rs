@@ -112,6 +112,8 @@ fn snap_to(hwnd: HWND, monitor: &MonitorGeom, zones: &[PixelZone], zone_id: usiz
     if let Some(last) = last {
         new_window::remember_zone(last);
     }
+    // 按应用记录上次吸附分区（app-zone-history.json）
+    super::app_history::remember_for(hwnd, monitor.handle, &[zone_id]);
     true
 }
 
@@ -134,11 +136,13 @@ pub fn apply_layout_hotkey(uuid: &str) -> bool {
     // 布局切换后按设置显示布局名标签
     let settings = state::with(|s| s.settings.clone());
     layout_label::show(&view.name, &monitor, &settings);
-    // 快速切换布局时闪现新分区
-    if flash::should_flash(
-        settings.quick_layout_switch,
-        settings.flash_zones_on_quick_switch,
-    ) {
+    // 快速切换布局时闪现新分区（拖拽中不闪现，对齐上游 FlashZones 的 !dragging 判断）
+    if !super::drag::is_active()
+        && flash::should_flash(
+            settings.quick_layout_switch,
+            settings.flash_zones_on_quick_switch,
+        )
+    {
         flash::show_zones(&settings);
     }
     true

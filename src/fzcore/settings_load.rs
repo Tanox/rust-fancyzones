@@ -186,14 +186,7 @@ impl Settings {
             excluded_apps,
         }
     }
-
-    /// 进程可执行文件名是否在排除列表（忽略大小写，兼容带不带 `.exe`）。
-    pub fn is_excluded(&self, exe_name: &str) -> bool {
-        let lower = exe_name.to_ascii_lowercase();
-        let stem = lower.strip_suffix(".exe").unwrap_or(&lower);
-        self.excluded_apps.iter().any(|entry| {
-            let item = entry.strip_suffix(".exe").unwrap_or(entry);
-            item == stem
-        })
-    }
 }
+
+#[path = "settings_excluded.rs"]
+mod excluded;

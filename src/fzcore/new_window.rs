@@ -88,23 +88,32 @@ fn move_to_monitor(hwnd: HWND, target: &MonitorGeom) {
     );
 }
 
-/// 把窗口吸附到上次聚焦过的分区。
-fn snap_to_last_zone(hwnd: HWND, last: &Assignment) {
-    let Some(monitor) = crate::fzcore::viewport::by_handle(last.monitor) else {
+/// 按 `app-zone-history.json` 把新窗口放回同类应用在该工作区与布局下上次吸附的分区。
+fn snap_to_app_history(hwnd: HWND) {
+    let Some(monitor) = crate::fzcore::viewport::for_window(hwnd) else {
         return;
     };
     let layout = state::with(|s| super::applied::find_for_monitor(&s.applied, &monitor));
+    let Some(zones_record) = super::app_history::lookup(hwnd, &monitor, &layout.uuid) else {
+        return;
+    };
     let current = zones::zones_for(&monitor, &layout);
     if current.is_empty() {
         return;
     }
     window::save_window_size(hwnd);
-    if window::snap_to_zones(hwnd, &current, &last.zones).is_none() {
+    if window::snap_to_zones(hwnd, &current, &zones_record).is_none() {
         return;
     }
     let raw = hwnd.0 as isize;
     state::with(|s| {
-        s.snapped.insert(raw, last.clone());
+        s.snapped.insert(
+            raw,
+            Assignment {
+                monitor: monitor.handle,
+                zones: zones_record,
+            },
+        );
     });
 }
 
@@ -132,10 +141,7 @@ pub fn handle(hwnd: HWND) {
         }
     }
     if settings.app_last_zone_move_windows {
-        let last = state::with(|s| s.last_zone.clone());
-        if let Some(last) = last {
-            snap_to_last_zone(hwnd, &last);
-        }
+        snap_to_app_history(hwnd);
     }
 }
 

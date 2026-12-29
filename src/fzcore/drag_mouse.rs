@@ -21,6 +21,8 @@ pub(crate) const KIND_SECONDARY: usize = 1;
 pub(crate) const KIND_MIDDLE: usize = 2;
 pub(crate) const KIND_WHEEL_UP: usize = 3;
 pub(crate) const KIND_WHEEL_DOWN: usize = 4;
+/// 修饰键状态变化（拖拽期间 Shift 按下/松开）：只需重算高亮，不改状态。
+pub(crate) const KIND_REFRESH: usize = 5;
 
 const WHEEL_DELTA: i32 = 120;
 
@@ -56,6 +58,11 @@ fn wheel_switches() -> bool {
     }
 }
 
+/// 请求主线程立即重算高亮（拖拽期间 Shift 按下/松开，光标未移动）。
+pub(super) fn request_refresh() {
+    post(KIND_REFRESH);
+}
+
 /// 主消息循环处理鼠标钩子投递的事件。
 pub(super) fn on_message(kind: usize) {
     match kind {
@@ -63,6 +70,7 @@ pub(super) fn on_message(kind: usize) {
         KIND_MIDDLE => toggle_mouse_state(true),
         KIND_WHEEL_UP => super::drag_wheel::switch_layout(true),
         KIND_WHEEL_DOWN => super::drag_wheel::switch_layout(false),
+        KIND_REFRESH => super::refresh_highlight(),
         _ => {}
     }
 }

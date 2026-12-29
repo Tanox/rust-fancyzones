@@ -1,6 +1,6 @@
 # 落地页与 Vercel 部署
 
-应用落地页部署在 Vercel：纯静态 HTML/CSS/JS，没有构建步骤、不跑 npm / cargo、不需要任何环境变量。默认显示简体中文，支持简中 / 繁中 / 英文 / 日文四种语言。
+应用落地页部署在 Vercel：纯静态 HTML/CSS/JS，没有构建步骤、不跑 npm / cargo、不需要任何环境变量。默认显示简体中文，支持简中 / 繁中 / 英文 / 日文四种语言，并提供深色 / 浅色主题切换（深色为默认）。
 
 ## 文件组成
 
@@ -11,9 +11,10 @@
 | `landing\hero.css` | 首屏排版、统计栏与桌面分区示意图 |
 | `landing\showcase.css` | 设置面板截图标签页与原生编辑器示意 |
 | `landing\sections.css` | 功能、三步上手、平台支持、下载 CTA、页脚 |
-| `landing\responsive.css` | 1040 / 880 / 720 / 560 断点与 `prefers-reduced-motion` |
+| `landing\responsive.css` | 1040 / 880 / 720 / 560 / 400 断点与 `prefers-reduced-motion` |
+| `landing\theme.js` | 深浅色主题：在 `<head>` 同步加载，渲染前写入 `html[data-theme]` 避免闪烁；点击 `#theme-toggle` 切换并持久化，未手动选择时跟随系统 `prefers-color-scheme` |
 | `landing\i18n.js` | 语言切换（探测、应用字典、持久化）与截图标签页（点击 / 方向键 / `aria-selected` / `hidden`） |
-| `landing\i18n\zh-cn.js` 等 4 个 | 四语言字典：`window.FZ_I18N['zh-CN' \| 'zh-TW' \| 'en' \| 'ja']`，各 124 键，键集必须完全一致 |
+| `landing\i18n\zh-cn.js` 等 4 个 | 四语言字典：`window.FZ_I18N['zh-CN' \| 'zh-TW' \| 'en' \| 'ja']`，各 125 键，键集必须完全一致 |
 | `landing\assets\` | 站点资源：`app.ico`（来自 `assets\app.ico`）、`banner.png` 与四张 `settings-*.png`（来自 `docs\`） |
 | `vercel.json` | `cleanUrls`、`trailingSlash: false`、全站安全响应头（含 CSP）、`/landing/*` 长缓存 |
 | `.vercelignore` | 白名单：只上传 `index.html` 与 `landing\**`，Rust 源码、文档与构建产物不进入部署 |
@@ -69,7 +70,9 @@ Vercel 项目 → **Settings → Domains** 添加域名并按页面提示到 DNS
 - **改文案**：同步修改 `landing\i18n\` 四个字典中同一个键，并更新 `index.html` 中对应的默认简体中文（无 JS 回退与未切换前首屏）。四个字典键集必须完全一致；新增键时在 `index.html` 用 `data-i18n="键名"`（替换文本）或 `data-i18n-attr="属性:键名"`（多个用 `;` 分隔）引用。`meta.title` / `meta.description` / `meta.ogTitle` / `meta.ogDescription` 由 `landing\i18n.js` 直接写入文档标题与 meta，不在 HTML 上挂 `data-i18n`。
 - **换截图**：替换 `landing\assets\settings-*.png`（默认面板 646×693，与 `docs\` 同名图一致）或 `banner.png`；四张面板截图更新后记得到 `docs\` 同步源图与 `docs\STATE.md` 的截图基线。
 - **换图标**：`assets\app.ico` 更新后复制到 `landing\assets\app.ico`。
-- **改样式**：按职责放入对应 CSS，改完在 1280 / 1152 / 1041 / 720 / 560 / 420 宽度与四语言下检查无横向溢出、页头导航不换行（1040px 及以下隐藏导航）。
+- **改样式**：按职责放入对应 CSS，改完在 1280 / 1152 / 1041 / 720 / 560 / 420 宽度与四语言下检查无横向溢出、页头导航不换行（1040px 及以下隐藏导航）；深色与浅色两套主题都要检查。
+- **主题配色**：全部颜色集中在 `landing\base.css` 的 `:root`（深色默认）与 `html[data-theme="light"]`（浅色覆盖）两块设计令牌中，其余 CSS 只用 `var(--*)`。新增颜色时须同时在两块令牌里补全，不要在组件样式中写死颜色。
+- **主题优先级**：`?theme=light|dark` 查询参数（仅本次访问、不写回存储）→ `localStorage['fz-landing-theme']` → `prefers-color-scheme` → 默认 `dark`；点击页头按钮会持久化选择。无 JS 时按钮自动隐藏，页面按深色渲染。
 - **语言优先级**：`?lang=` 查询参数 → `localStorage['fz-landing-lang']` → `navigator.language` → 默认 `zh-CN`；URL 参数只覆盖当前访问、不写回存储，下拉选择会持久化。
 
 ## 约束与排查
@@ -80,4 +83,5 @@ Vercel 项目 → **Settings → Domains** 添加域名并按页面提示到 DNS
 - 构建日志报 `[BUILD_FAILED] ... cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu` 与 `could not find Cargo.toml in /vercel/build`：说明 Vercel 项目被识别成 **Rust** 框架预设（仓库根有 `Cargo.toml`，自动探测容易选错），而 `.vercelignore` 白名单只上传了 `index.html` 与 `landing\`，构建容器里自然没有 `Cargo.toml`。修复：Vercel 项目 → **Settings → Build and Deployment → Framework Preset** 改为 `Other`，确认 Build Command / Output Directory / Install Command 均留空并 Save，再到 **Deployments** 对最新部署点 **Redeploy**。该设置属于 Vercel 项目配置，不能通过 `vercel.json` 覆盖（schema 不含 `framework` / `buildCommand` 顶层字段，写了会被拒绝）。
 - 样式 / 脚本 404：确认资源用相对路径 `landing/...` 引用，且文件位于 `landing\` 内。
 - 语言不切换或控制台报 CSP 错误：检查是否误加了内联脚本 / 内联样式。
+- 主题不切换或首屏闪一下深色：确认 `landing\theme.js` 仍是 `<head>` 里的同步 `<script>`（不能加 `defer`/`async`），且 `index.html` 中保留了 `#theme-toggle` 按钮与 `meta[name="theme-color"]`。
 - 部署后仍是旧样式：`/landing/*` 有 1 天缓存，可强刷或重新部署；`index.html` 本身不缓存。

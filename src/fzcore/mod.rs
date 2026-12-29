@@ -5,6 +5,7 @@
 
 // 本体入口：仅 `app` 供入口按 `--core` 角色调用，其余模块限 crate 内。
 pub mod app;
+pub(crate) mod app_history;
 pub(crate) mod app_reapply;
 pub(crate) mod applied;
 pub(crate) mod commands;

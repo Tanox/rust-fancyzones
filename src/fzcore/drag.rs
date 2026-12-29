@@ -110,6 +110,16 @@ pub fn is_active() -> bool {
     DRAG_ACTIVE.load(Ordering::Acquire)
 }
 
+/// 主消息循环里重算拖拽高亮（光标未移动时由修饰键/鼠标状态变化触发）。
+pub(super) fn refresh_highlight() {
+    drag_move::refresh();
+}
+
+/// 键盘钩子回调里请求主线程重算（拖拽期间 Shift 按下/松开）。
+pub(super) fn notify_modifier_change() {
+    drag_mouse::request_refresh();
+}
+
 /// `EVENT_SYSTEM_MOVESIZEEND`：结束拖拽，命中分区则吸附。
 pub fn on_movesize_end(hwnd_raw: isize) {
     let session = {
@@ -143,6 +153,8 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                 if let Some(last) = last {
                     new_window::remember_zone(last);
                 }
+                // 按应用记录上次吸附分区（app-zone-history.json）
+                super::app_history::remember_for(hwnd, session.monitor, &session.highlighted);
                 // 吸附后按设置取消窗口圆角
                 window_corner::apply(hwnd, session.settings.disable_round_corners);
             }

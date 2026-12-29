@@ -13,7 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::fzcore::settings::Settings;
 
-const EXCLUDED_CLASSES: [&str; 8] = [
+const EXCLUDED_CLASSES: [&str; 10] = [
     "Progman",
     "WorkerW",
     "Shell_TrayWnd",
@@ -22,6 +22,16 @@ const EXCLUDED_CLASSES: [&str; 8] = [
     "MultitaskingViewFrame",
     "ForegroundStaging",
     "rust-fancyzones-zones-overlay",
+    // 对齐上游 `is_system_window` / `IsExcludedByDefault`
+    "SysListView32",
+    "MsoSplash",
+];
+
+/// 上游 `IsExcludedByDefault` 里按应用名默认排除的列表（大写与文件名比较）。
+const DEFAULT_EXCLUDED_APPS: [&str; 3] = [
+    "POWERTOYS.FANCYZONESEDITOR.EXE",
+    "WINDOWS.UI.COREWINDOW",
+    "SEARCHUI.EXE",
 ];
 
 fn class_name(hwnd: HWND) -> String {
@@ -30,7 +40,14 @@ fn class_name(hwnd: HWND) -> String {
     String::from_utf16_lossy(&buf[..len])
 }
 
-fn process_exe_name(hwnd: HWND) -> String {
+fn window_title(hwnd: HWND) -> String {
+    let mut buf = [0u16; 256];
+    let len = unsafe { GetWindowTextW(hwnd, &mut buf) } as usize;
+    String::from_utf16_lossy(&buf[..len])
+}
+
+/// 窗口所属进程的完整可执行路径（空串表示无法获取，如提权进程）。
+pub fn process_path(hwnd: HWND) -> String {
     unsafe {
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
@@ -54,9 +71,12 @@ fn process_exe_name(hwnd: HWND) -> String {
         if !ok || len == 0 {
             return String::new();
         }
-        let full = String::from_utf16_lossy(&buf[..len as usize]);
-        full.rsplit(['\\', '/']).next().unwrap_or("").to_string()
+        String::from_utf16_lossy(&buf[..len as usize])
     }
+}
+
+fn exe_name_of(path: &str) -> String {
+    path.rsplit(['\\', '/']).next().unwrap_or("").to_string()
 }
 
 pub fn is_cloaked(hwnd: HWND) -> bool {
@@ -121,8 +141,26 @@ pub fn is_processable(hwnd: HWND, settings: &Settings) -> bool {
         if is_cloaked(hwnd) {
             return false;
         }
-        let exe = process_exe_name(hwnd);
-        if !exe.is_empty() && settings.is_excluded(&exe) {
+        // 对齐上游 `IsExcludedByDefault`：桌面/外壳窗口与系统应用目录（SystemApps）
+        if hwnd == GetDesktopWindow() || hwnd == GetShellWindow() {
+            return false;
+        }
+        let path = process_path(hwnd);
+        if path.to_ascii_uppercase().contains("SYSTEMAPPS") {
+            return false;
+        }
+        let exe = exe_name_of(&path);
+        if !exe.is_empty() {
+            let upper = exe.to_ascii_uppercase();
+            if DEFAULT_EXCLUDED_APPS.contains(&upper.as_str()) {
+                return false;
+            }
+            if settings.is_excluded(&exe) {
+                return false;
+            }
+        }
+        // 上游 `check_excluded_app` 回退：窗口标题包含排除项也算排除
+        if settings.is_excluded_by_title(&window_title(hwnd)) {
             return false;
         }
     }
