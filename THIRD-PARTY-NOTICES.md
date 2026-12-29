@@ -1,6 +1,6 @@
 # 第三方组件与许可声明
 
-本文件随 `app\` 运行目录和发版包（Windows 完整独立版归档，自 v2.0.37 起文件名为 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`）一同分发。
+本文件随 `app\` 运行目录和发版包（Windows 完整独立版归档，自 v2.0.78 起文件名为 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`，v2.0.37–v2.0.77 为 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`）一同分发。
 
 自 v2.0.73 起，`app\` 中只包含本仓库用 Rust 编译出的三枚可执行文件（`rust-fancyzones.exe`、`rust-fancyzones-core.exe`、`rust-fancyzones-editor.exe`）与 `LICENSE`、本文件；此前随包分发的 Microsoft PowerToys C# WPF 布局编辑器及其 .NET 运行时已移除，不再属于分发内容。
 

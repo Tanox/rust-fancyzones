@@ -1,4 +1,4 @@
-//! 托盘宿主：通知区图标、右键菜单、开机自启、拉起/结束 FancyZones 本体。
+//! 托盘宿主：通知区图标、右键菜单、开机自启、拉起/结束 rust-fancyzones 本体。
 //! 菜单、动作与窗口过程分别位于 `tray_menu`、`tray_actions`、`tray_wnd` 子模块。
 
 use std::ffi::c_void;
@@ -48,7 +48,7 @@ impl Tray {
             hIcon: self.icon,
             ..Default::default()
         };
-        copy_wide(&mut nid.szTip, "FancyZones");
+        copy_wide(&mut nid.szTip, "rust-fancyzones");
         nid
     }
 
@@ -130,7 +130,7 @@ pub fn run(open_settings: bool) {
         let hwnd = match CreateWindowExW(
             WINDOW_EX_STYLE(0),
             PCWSTR(class_name.as_ptr()),
-            w!("FancyZones"),
+            w!("rust-fancyzones"),
             WS_OVERLAPPED,
             0,
             0,

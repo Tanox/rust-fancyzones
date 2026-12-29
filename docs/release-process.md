@@ -21,7 +21,7 @@ cargo test --offline --locked
 .\scripts\probe-t39.ps1
 ```
 
-- `build.ps1` 负责组装 `app\`（仅含三枚 Rust 产物 `rust-fancyzones.exe`、`rust-fancyzones-core.exe`、`rust-fancyzones-editor.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`（v2.0.75 起归档顶层嵌套同名目录 `rust-fancyzones-v<版本>-windows-x64-standalone/`；v2.0.76 起与 `scripts\package.ps1` 一样改用系统 `tar.exe -a -cf` 从父目录打包，避免 PowerShell 7 的 `Compress-Archive -Path <目录>` 摊平顶层目录）。
+- `build.ps1` 负责组装 `app\`（仅含三枚 Rust 产物 `rust-fancyzones.exe`、`rust-fancyzones-core.exe`、`rust-fancyzones-editor.exe` 与 `LICENSE`、`THIRD-PARTY-NOTICES.md`，并清理 `app\` 里的其它残留文件）；需要 zip 时去掉 `-NoZip`（v2.0.75 起归档顶层嵌套同名目录，v2.0.78 起为 `rust-fancyzones-v<版本>-windows-x64-standalone/`，此前为 `FancyZonesTray-v<版本>-windows-x64-standalone/`；v2.0.76 起与 `scripts\package.ps1` 一样改用系统 `tar.exe -a -cf` 从父目录打包，避免 PowerShell 7 的 `Compress-Archive -Path <目录>` 摊平顶层目录）。
 - 源码单文件不得超过 200 行；`src\` 下不得散落临时文件，临时产物统一放 `.tmp\` 并在发布前清理（私钥不落 `.tmp\`，改存 `%USERPROFILE%\.secrets\update-signing-key.dpapi`，见第 3 节）。
 
 ## 3. 发布前置：配置签名 Secret
@@ -53,7 +53,7 @@ git push origin vX.Y.Z
 
 ## 5. 本机补传 Windows 完整独立版并重签
 
-CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；完整独立版 `app\` 由本机组装后补传（v2.0.73 起两者内容一致，只差归档命名）。v2.0.75 起三种打包（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh`）的归档顶层都嵌套同名目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种结构。`scripts\smoke-p2.ps1` 断言 `app\` 恰好 5 个文件（三枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；`scripts\package.ps1` 打包前校验中转目录恰为这 5 个白名单文件（并用系统 `tar.exe -a -cf` 从父目录写 zip，v2.0.76 起），CI 的 `Verify Windows archive contains only 5 files` 步骤断言除顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/` 外无其它目录且去前缀后恰好 5 个文件（目录条目可选）；
+CI 的 Windows 归档含托盘/本体/Rust 原生编辑器三枚二进制与许可文件；完整独立版 `app\` 由本机组装后补传（v2.0.73 起两者内容一致，只差归档命名）。v2.0.75 起三种打包（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh`）的归档顶层都嵌套同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种结构。`scripts\smoke-p2.ps1` 断言 `app\` 恰好 5 个文件（三枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，无子目录）；`scripts\package.ps1` 打包前校验中转目录恰为这 5 个白名单文件（并用系统 `tar.exe -a -cf` 从父目录写 zip，v2.0.76 起），CI 的 `Verify Windows archive contains only 5 files` 步骤断言除顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/` 外无其它目录且去前缀后恰好 5 个文件（目录条目可选）；
 
 1. 在干净提交上构建：`.\build.ps1`，产出 `dist\rust-fancyzones-vX.Y.Z-windows-x64-standalone.zip`（归档顶层目录 `rust-fancyzones-vX.Y.Z-windows-x64-standalone/` 内含 5 个文件、约 1.5 MB，脚本产物在 `dist\`）。
 2. 上传 standalone 到对应 Release（可用 GitHub web 或 REST API：`POST https://uploads.github.com/repos/Tanox/rust-fancyzones/releases/<id>/assets?name=<文件名>`；同名替换需先 `DELETE /releases/assets/<id>`）。

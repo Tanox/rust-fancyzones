@@ -33,7 +33,7 @@
 ## 更新失败
 
 - **提示验签失败 / 缺少 `.sig`**：更新源必须同时提供 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`（官方发布由 CI 用 Secret `UPDATE_SIGNING_KEY` 签名）；`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 只在调试构建对回环地址有效，发布版恒强制 HTTPS 与验签。
-- **找不到可用更新包**：Windows 只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`，CI 的外壳小归档与旧资产名会被忽略。v2.0.75 起的归档顶层带同名目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含必需的 5 个文件」或直接平铺，二者任选其一。
+- **找不到可用更新包**：Windows 只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧版客户端仍认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`），CI 的外壳小归档与旧资产名会被忽略。v2.0.75 起的归档顶层带同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含必需的 5 个文件」或直接平铺，二者任选其一。
 - **检查更新失败**：访问 GitHub API 受限流或断网影响，仅提示失败不影响使用；可稍后重试或手动到 Releases 下载。
 - **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\rust-fancyzones-update\work-<pid>`，新托盘启动后只清理超过 24 小时的旧目录。若提示残留错误现场，可保留 `.rust-fancyzones-failed-*` 供排障后手工删除。
 

@@ -1,6 +1,6 @@
-//! 配置键白名单：`--set` 命令行只允许写入已知的 FancyZones 设置项。
+//! 配置键白名单：`--set` 命令行只允许写入已知的 fancyzones 设置项。
 
-/// FancyZones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 43 项）。
+/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 43 项）。
 #[rustfmt::skip]
 pub(crate) const SETTINGS_KEYS: [&str; 43] = [
     "fancyzones_allowChildWindowSnap",

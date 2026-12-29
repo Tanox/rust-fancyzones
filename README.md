@@ -14,7 +14,7 @@
 
 ## 下载
 
-[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 Windows 完整独立版归档（自 v2.0.37 起命名为 `rust-fancyzones-v<版本>-windows-x64-standalone.zip`，更早的 Release 仍为 `fancyzones-standalone.zip`），解压后双击 `rust-fancyzones.exe` 即可使用：托盘、本体与布局编辑器均为 Rust 原生实现，不需要 .NET 运行时。
+[Releases 页面](https://github.com/Tanox/rust-fancyzones/releases/latest) 提供 Windows 完整独立版归档（自 v2.0.78 起命名为 `rust-fancyzones-v<版本>-windows-x64-standalone.zip`，v2.0.37–v2.0.77 为 `FancyZonesTray-v<版本>-windows-x64-standalone.zip`，更早的 Release 仍为 `fancyzones-standalone.zip`），解压后双击 `rust-fancyzones.exe` 即可使用：托盘、本体与布局编辑器均为 Rust 原生实现，不需要 .NET 运行时。
 
 不想下二进制就克隆源码自己编，见「[构建与验证](#构建与验证)」。
 
@@ -109,7 +109,7 @@ app\rust-fancyzones.exe --update
 Rust 原生编辑器（`src\editor*.rs`，产物 `rust-fancyzones-editor.exe`）自 v2.0.69 起在源码中实现、v2.0.71 完成最小闭环并接入打包，已替代 PowerToys 的 C# WPF 编辑器；运行时 `fzcore::editor::editor_path()` 只拉起程序目录下的 `rust-fancyzones-editor.exe`，旧 `PowerToys.FancyZonesEditor.exe` 回退已于 v2.0.73 移除。
 
 - **当前能力（最小闭环）**：列出已有自定义布局、查看分区预览、新建（默认 2×2 网格，自动命名「新布局 N」）/删除布局（先弹窗确认，删除时清理 `applied-layouts.json` 中引用它的已套用条目）、改名与改网格间距；保存后同步 `applied-layouts.json` 并触发本体热加载。支持 `--version` 与 `--probe`（五项探针由 `scripts\probe-t39.ps1` 断言）。
-- **打包状态**：`build.ps1` 把 `target\release\rust-fancyzones-editor.exe` 复制为 `app\rust-fancyzones-editor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求 `rust-fancyzones-editor.exe`，旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为三枚 exe + 两份许可文件（5 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层同名顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`（`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 5 files` 步骤断言唯一顶层目录为该名且内含恰好 5 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
+- **打包状态**：`build.ps1` 把 `target\release\rust-fancyzones-editor.exe` 复制为 `app\rust-fancyzones-editor.exe`，`scripts\package.ps1` 的 Windows CI 归档与 `.github\workflows\build.yml` 的 exe 资源/版本校验均已纳入该产物；`update::validate_payload` 自 v2.0.73 起要求编辑器 exe（v2.0.78 起为 `rust-fancyzones-editor.exe`，此前为 `FancyZonesEditor.exe`），旧 WPF 编辑器与 .NET 运行时不再随包分发。`scripts\smoke-p2.ps1` 断言运行目录恰好为三枚 exe + 两份许可文件（5 个文件，无子目录）；发行归档自 v2.0.75 起再嵌套一层同名顶层目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`；`build.ps1` standalone zip、`scripts\package.ps1`、`scripts\package.sh` 一致），CI 的 `Verify Windows archive contains only 5 files` 步骤断言唯一顶层目录为该名且内含恰好 5 个文件，更新器 `src\update\archive_layout.rs` 兼容平铺与嵌套两种归档。
 - **尚未提供**：内置模板、画布布局编辑、快速切换热键录制。
 - **测试注意**：`rust-fancyzones-editor.exe --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录下运行**；先按下方方法把 `RUST_FANCYZONES_CONFIG_DIR` 指到 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`（自带合成 fixture 于 `.tmp\config-test-t39\`）。
 
