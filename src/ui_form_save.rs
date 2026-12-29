@@ -23,6 +23,27 @@ impl Form {
             .iter()
             .map(|(key, hwnd)| (*key, hotkey_get(*hwnd)))
             .collect();
+        let mut index = 0;
+        while index < captured.len() {
+            let hotkey = &captured[index].1;
+            let duplicated = hotkey.code != 0
+                && captured
+                    .iter()
+                    .skip(index + 1)
+                    .any(|(_, other)| other.code != 0 && other == hotkey);
+            if duplicated {
+                let text = i18n::tf("hotkey_duplicate", &[&hotkey.describe()]);
+                let _guard = crate::reentry::ModalGuard::enter();
+                p::msg(
+                    Some(self.hwnd),
+                    &text,
+                    i18n::t("app_title"),
+                    MB_OK | MB_ICONWARNING,
+                );
+                return false;
+            }
+            index += 1;
+        }
         for (key, hotkey) in &captured {
             let current = self.store.get_hotkey(key);
             if let Err(conflict) = crate::hotkey_probe::check_change(&current, hotkey) {
