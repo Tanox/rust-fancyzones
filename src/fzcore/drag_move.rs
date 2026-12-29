@@ -50,8 +50,7 @@ fn update(
     let cursor = window::cursor_pos();
     let monitor = monitor::of_point(cursor)?;
     let (_, _, _, shift_drag) = flags(&session.settings);
-    let want_snapping =
-        snapping_state(shift_drag, window::shift_pressed(), session.secondary);
+    let want_snapping = snapping_state(shift_drag, window::shift_pressed(), session.secondary);
     if want_snapping && !session.snapping {
         enter_snapping(session, hwnd, &monitor);
     } else if !want_snapping && session.snapping {
@@ -75,9 +74,14 @@ fn update(
         }
         monitor_changed = true;
     }
-    let current = zones::zone_at(&session.zones, cursor, session.sensitivity, session.algorithm)
-        .map(|id| vec![id])
-        .unwrap_or_default();
+    let current = zones::zone_at(
+        &session.zones,
+        cursor,
+        session.sensitivity,
+        session.algorithm,
+    )
+    .map(|id| vec![id])
+    .unwrap_or_default();
     let select_many = window::ctrl_pressed() || session.middle;
     let highlight = if select_many {
         // 多选：首次命中记为起点，之后取起点与当前命中的包围区间内全部分区

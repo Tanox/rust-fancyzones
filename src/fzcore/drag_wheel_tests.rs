@@ -10,7 +10,11 @@ fn s(items: &[&str]) -> Vec<String> {
 fn cycle_ids_prefer_hotkey_order_and_filter_custom() {
     let custom = s(&["C", "A", "B"]);
     // hotkeys 顺序打乱、含非自定义布局 "X"；应按热键顺序排并过滤掉 X
-    let hotkeys = vec![(2, "A".to_string()), (1, "X".to_string()), (3, "B".to_string())];
+    let hotkeys = vec![
+        (2, "A".to_string()),
+        (1, "X".to_string()),
+        (3, "B".to_string()),
+    ];
     assert_eq!(cycle_ids(&hotkeys, custom), s(&["A", "B"]));
 }
 

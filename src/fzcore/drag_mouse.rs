@@ -51,11 +51,44 @@ fn post(kind: usize) {
 fn wheel_switches() -> bool {
     let guard = super::drag().lock().unwrap_or_else(|e| e.into_inner());
     match guard.as_ref() {
-        Some(s) => {
-            s.snapping && s.settings.mouse_wheel_layout_switch && s.cycle_ids.len() >= 2
-        }
+        Some(s) => s.snapping && s.settings.mouse_wheel_layout_switch && s.cycle_ids.len() >= 2,
         None => false,
     }
+}
+
+/// 主消息循环处理鼠标钩子投递的事件。
+pub(super) fn on_message(kind: usize) {
+    match kind {
+        KIND_SECONDARY => toggle_mouse_state(false),
+        KIND_MIDDLE => toggle_mouse_state(true),
+        KIND_WHEEL_UP => super::drag_wheel::switch_layout(true),
+        KIND_WHEEL_DOWN => super::drag_wheel::switch_layout(false),
+        _ => {}
+    }
+}
+
+/// 副鼠标键/中键切换：更新会话状态后立即重算高亮（光标可能未移动）。
+fn toggle_mouse_state(middle: bool) {
+    {
+        let mut guard = super::drag().lock().unwrap_or_else(|e| e.into_inner());
+        let Some(session) = guard.as_mut() else {
+            return;
+        };
+        if middle {
+            if session.settings.mouse_middle_click_spanning_multiple_zones {
+                session.middle = !session.middle;
+            } else if session.settings.mouse_switch {
+                session.secondary = !session.secondary;
+            } else {
+                return;
+            }
+        } else if session.settings.mouse_switch {
+            session.secondary = !session.secondary;
+        } else {
+            return;
+        }
+    }
+    super::drag_move::refresh();
 }
 
 /// 累积滚轮增量：高分辨率滚轮/触摸板的分包累积满一格（120）才切换；
@@ -115,7 +148,8 @@ pub(super) fn enable(active: bool) {
         let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
             return;
         };
-        if let Ok(hook) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), Some(HINSTANCE(module.0)), 0)
+        if let Ok(hook) =
+            SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), Some(HINSTANCE(module.0)), 0)
         {
             *slot = hook.0 as isize;
             WHEEL_ACC.store(0, Ordering::SeqCst);

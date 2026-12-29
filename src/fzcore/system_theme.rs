@@ -42,9 +42,21 @@ fn read_dword(key: &str, value: &str) -> Option<u32> {
 pub(super) fn accent_and_background() -> ((u8, u8, u8), (u8, u8, u8)) {
     // AccentColor 为 0xAABBGGRR：低字节是 R
     let accent = read_dword(ACCENT_KEY, ACCENT_VALUE)
-        .map(|v| ((v & 0xFF) as u8, ((v >> 8) & 0xFF) as u8, ((v >> 16) & 0xFF) as u8))
+        .map(|v| {
+            (
+                (v & 0xFF) as u8,
+                ((v >> 8) & 0xFF) as u8,
+                ((v >> 16) & 0xFF) as u8,
+            )
+        })
         .unwrap_or(FALLBACK_ACCENT);
-    let light = read_dword(PERSONALIZE_KEY, LIGHT_VALUE).map(|v| v != 0).unwrap_or(false);
-    let background = if light { LIGHT_BACKGROUND } else { DARK_BACKGROUND };
+    let light = read_dword(PERSONALIZE_KEY, LIGHT_VALUE)
+        .map(|v| v != 0)
+        .unwrap_or(false);
+    let background = if light {
+        LIGHT_BACKGROUND
+    } else {
+        DARK_BACKGROUND
+    };
     (accent, background)
 }

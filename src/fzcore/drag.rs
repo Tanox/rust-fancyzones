@@ -16,7 +16,9 @@ use super::window_corner;
 
 #[path = "drag_snap.rs"]
 mod drag_snap;
-use drag_snap::{enter_snapping, flags, hwnd_of, overlay_algorithm, snapping_state, zones_for, DragSession};
+use drag_snap::{
+    enter_snapping, flags, hwnd_of, overlay_algorithm, snapping_state, zones_for, DragSession,
+};
 
 #[path = "drag_move.rs"]
 mod drag_move;
@@ -49,38 +51,7 @@ pub fn set_host(hwnd: HWND) {
 
 /// 主消息循环处理鼠标钩子投递的事件。
 pub fn on_mouse_message(kind: usize) {
-    use drag_mouse::{KIND_MIDDLE, KIND_SECONDARY, KIND_WHEEL_DOWN, KIND_WHEEL_UP};
-    match kind {
-        KIND_SECONDARY => toggle_mouse_state(false),
-        KIND_MIDDLE => toggle_mouse_state(true),
-        KIND_WHEEL_UP => drag_wheel::switch_layout(true),
-        KIND_WHEEL_DOWN => drag_wheel::switch_layout(false),
-        _ => {}
-    }
-}
-
-/// 副鼠标键/中键切换：更新会话状态后立即重算高亮（光标可能未移动）。
-fn toggle_mouse_state(middle: bool) {
-    {
-        let mut guard = drag().lock().unwrap_or_else(|e| e.into_inner());
-        let Some(session) = guard.as_mut() else {
-            return;
-        };
-        if middle {
-            if session.settings.mouse_middle_click_spanning_multiple_zones {
-                session.middle = !session.middle;
-            } else if session.settings.mouse_switch {
-                session.secondary = !session.secondary;
-            } else {
-                return;
-            }
-        } else if session.settings.mouse_switch {
-            session.secondary = !session.secondary;
-        } else {
-            return;
-        }
-    }
-    drag_move::refresh();
+    drag_mouse::on_message(kind);
 }
 
 /// `EVENT_SYSTEM_MOVESIZESTART`：开始拖拽 / 缩放窗口。
