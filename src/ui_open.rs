@@ -106,7 +106,7 @@ pub fn open() -> bool {
         track: HWND::default(),
         track_value: HWND::default(),
         swatch: HWND::default(),
-        hotkey_box: HWND::default(),
+        hotkeys: Vec::new(),
         color,
         list: HWND::default(),
         gray: Vec::new(),

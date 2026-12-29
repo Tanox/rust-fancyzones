@@ -82,7 +82,7 @@ struct Form {
     track: HWND,
     track_value: HWND,
     swatch: HWND,
-    hotkey_box: HWND,
+    hotkeys: Vec<(&'static str, HWND)>,
     color: String,
     list: HWND,
     gray: Vec<bool>,
@@ -100,13 +100,14 @@ struct Form {
 }
 
 // 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应
-const DRAG: [(&str, bool); 7] = [
+const DRAG: [(&str, bool); 8] = [
     ("fancyzones_shiftDrag", true),
     ("fancyzones_mouseSwitch", false),
     ("fancyzones_mouseMiddleClickSpanningMultipleZones", false),
     ("fancyzones_overrideSnapHotkeys", false),
     ("fancyzones_makeDraggedWindowTransparent", true),
     ("fancyzones_allowChildWindowSnap", false),
+    ("fancyzones_allowPopupWindowSnap", false),
     ("fancyzones_disableRoundCornersOnSnap", false),
 ];
 

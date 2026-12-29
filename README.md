@@ -179,7 +179,11 @@ vercel.json               Vercel 静态部署配置：cleanUrls、安全响应�
 .vercelignore             Vercel 上传白名单：只发布 index.html 与 landing\，Rust 源码/文档/产物不进入部署
 assets\app.ico            应用图标源文件（16–256 共 9 个尺寸，深色圆角底 + 蓝色分区条）
 build.rs                  构建脚本：把图标、版本信息与清单资源链进 Windows exe（资源装配见 build\icon_obj.rs，版本资源 build\version_info.rs，COFF 写出 build\coff.rs）
+<<<<<<< HEAD
 dist\rust-fancyzones-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内嵌套一层顶层目录，v2.0.81 起固定为 `rust-fancyzones/`（此前为同名目录），v2.0.78 起内含 3 个文件：单枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
+=======
+dist\rust-fancyzones-v<版本>-windows-x64-standalone.zip   打包好的发版包（build.ps1 按 Cargo.toml 版本命名；v2.0.75 起归档内顶层为同名目录，v2.0.78 起内含 3 个文件：单枚 exe + `LICENSE` + `THIRD-PARTY-NOTICES.md`，v2.0.76 起由系统 tar.exe 打包并写出目录条目），构建产物，不进版本库
+>>>>>>> 75ad69686b3a1a60b649baa0e65d5486aed0b83c
 build.ps1                 cargo 构建（`--release --locked --offline`）并组装 app\（Windows 完整独立版）
 scripts\package.sh        macOS/Linux 发布归档（rust-fancyzones-v<版本>-<os>-<arch>.zip|tar.gz）
 scripts\package.ps1       Windows 外壳发布归档（CI 与本地通用）
@@ -226,7 +230,11 @@ cargo test --offline --locked
 - `build-macos`：独立的 macOS x64 / ARM64 构建作业（`continue-on-error: true`，非阻塞），`needs: [version, check-macos]` + `always()` + `max-parallel: 1` 串行排队，runner 可用时产出 macOS 归档；**GitHub hosted macOS runner 供给不稳定**，截至 v2.0.79 还没有任何 Release 带 macOS 归档（同日可能短暂可用、随后连续排队被取消）；
 - `audit`：RustSec 依赖审计（`rustsec/audit-check`），与 `release` 联动，存在已知漏洞时不发布；
 - `attach-macos`：`needs: [version, build-macos, release]`、`if: needs.build-macos.result == 'success'`——macOS 构建若晚于 `release` 完成，就拉回已发布资产与新归档合并、重算覆盖全部资产的 `SHA256SUMS.txt`、用同一私钥重签后 `gh release upload --clobber`，因此 macOS 归档哪次构建成功就自动补进对应 Release，无需人工补传；macOS 作业被取消时该作业自动跳过。
+<<<<<<< HEAD
 - `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过），先核对 6 个预期资产是否齐备（Windows/Linux 缺失即中止，macOS 缺失只告警）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内固定为顶层目录 `rust-fancyzones/`，内含 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 归档由 CI 直接产出更新器认的 `-standalone.zip`，无需本机二次补传，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
+=======
+- `release`：仅在推送 `v*` tag 时汇总 `version` / `check` / `build` 的产物（并要求 `audit` 通过），先核对 6 个预期资产是否齐备（Windows/Linux 缺失即中止，macOS 缺失只告警）、生成 `SHA256SUMS.txt` 并用仓库 Secret `UPDATE_SIGNING_KEY` 签名产出 `SHA256SUMS.txt.sig`，再发布 GitHub Release（不被 macOS runner 阻塞；Secret 缺失则失败；归档内为顶层目录 `rust-fancyzones-v<版本>-<os>-<arch>/`，内含 `rust-fancyzones.exe` 与 `LICENSE` / `THIRD-PARTY-NOTICES.md`；Windows 归档由 CI 直接产出更新器认的 `-standalone.zip`，无需本机二次补传，见 `docs\SIGNING-KEY-ROTATION.md` 与 `docs\release-process.md`）。
+>>>>>>> 75ad69686b3a1a60b649baa0e65d5486aed0b83c
 
 | 平台 | Rust 目标 | release 归档 |
 |---|---|---|

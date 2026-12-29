@@ -16,7 +16,7 @@ use super::widgets::hinst;
 use super::Form;
 
 /// 设置键 → tooltip 词条键（与 `Form::toggles` 一一对应）。
-const TIPS: [(&str, &str); 25] = [
+const TIPS: [(&str, &str); 26] = [
     ("fancyzones_shiftDrag", "tip_shift_drag"),
     ("fancyzones_mouseSwitch", "tip_mouse_switch"),
     (
@@ -32,6 +32,10 @@ const TIPS: [(&str, &str); 25] = [
         "tip_drag_transparent",
     ),
     ("fancyzones_allowChildWindowSnap", "tip_child_window_snap"),
+    (
+        "fancyzones_allowPopupWindowSnap",
+        "tip_popup_window_snap",
+    ),
     (
         "fancyzones_disableRoundCornersOnSnap",
         "tip_disable_round_corners",
