@@ -59,8 +59,7 @@ impl Form {
         }
 
         for (id, hwnd) in &self.toggles {
-            let checked = w32::send(*hwnd, BM_GETCHECK, 0, 0) == w32::BST_CHECKED_VALUE;
-            self.store.set_bool(id, checked);
+            self.store.set_bool(id, super::toggle::get(*hwnd));
         }
         self.store
             .set_string("fancyzones_zoneHighlightColor", &self.color);
@@ -79,6 +78,8 @@ impl Form {
                 let _ = SetWindowTextW(field.edit, PCWSTR(text.as_ptr()));
             }
         }
+
+        self.save_combos();
 
         let pos = w32::send(self.track, w32::TBM_GETPOS, 0, 0) as i32;
         self.store.set_int("fancyzones_highlight_opacity", pos);

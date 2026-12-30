@@ -30,7 +30,7 @@ impl Form {
             hwnd: color_label,
             group: 3,
             x: 14,
-            y: 76,
+            y: 104,
             w: 84,
             h: 20,
             stretch: false,
@@ -46,7 +46,7 @@ impl Form {
             hwnd: swatch,
             group: 3,
             x: 100,
-            y: 73,
+            y: 101,
             w: 28,
             h: 22,
             stretch: false,
@@ -66,7 +66,7 @@ impl Form {
             hwnd: color_button,
             group: 3,
             x: 136,
-            y: 71,
+            y: 99,
             w: 100,
             h: 26,
             stretch: false,
@@ -86,7 +86,7 @@ impl Form {
             hwnd: opacity_label,
             group: 3,
             x: 14,
-            y: 110,
+            y: 138,
             w: 90,
             h: 20,
             stretch: false,
@@ -113,7 +113,7 @@ impl Form {
             hwnd: track,
             group: 3,
             x: 110,
-            y: 104,
+            y: 132,
             w: 230,
             h: 30,
             stretch: false,
@@ -126,7 +126,7 @@ impl Form {
             hwnd: track_value,
             group: 3,
             x: 348,
-            y: 110,
+            y: 138,
             w: 50,
             h: 20,
             stretch: false,
@@ -135,29 +135,29 @@ impl Form {
 
     pub(super) fn build_extra_rows(&mut self) {
         // 补齐外观颜色、布局名标签与其它设置（T-5 剩余项）
-        self.add_color_row(3, 140, "fancyzones_zoneColor", "#AACDFF");
-        self.add_color_row(3, 168, "fancyzones_zoneBorderColor", "#FFFFFF");
-        self.add_color_row(3, 196, "fancyzones_zoneNumberColor", "#000000");
+        self.add_color_row(3, 168, "fancyzones_zoneColor", "#AACDFF");
+        self.add_color_row(3, 196, "fancyzones_zoneBorderColor", "#FFFFFF");
+        self.add_color_row(3, 224, "fancyzones_zoneNumberColor", "#000000");
 
-        self.add_int_row(6, 48, "fancyzones_layoutNameLabelPlacement", 1, 0, 6);
-        self.add_color_row(6, 76, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
+        self.add_combo_row(6, 64, "fancyzones_layoutNameLabelPlacement");
+        self.add_color_row(6, 92, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
         self.add_color_row(
             6,
-            104,
+            120,
             "fancyzones_layoutNameLabelBackgroundColor",
             "#262626",
         );
-        self.add_int_row(6, 132, "fancyzones_layoutNameLabelFontSize", 36, 8, 128);
-        self.add_int_row(6, 160, "fancyzones_layoutNameLabelPadding", 12, 0, 64);
+        self.add_int_row(6, 148, "fancyzones_layoutNameLabelFontSize", 36, 8, 128);
+        self.add_int_row(6, 176, "fancyzones_layoutNameLabelPadding", 12, 0, 64);
         self.add_int_row(
             6,
-            188,
+            204,
             "fancyzones_layoutNameLabelDuration",
             1500,
             300,
             10000,
         );
 
-        self.add_int_row(7, 76, "fancyzones_overlappingZonesAlgorithm", 0, 0, 3);
+        self.add_combo_row(7, 104, "fancyzones_overlappingZonesAlgorithm");
     }
 }

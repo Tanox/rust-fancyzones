@@ -19,8 +19,9 @@ const FACE: &str = "Microsoft YaHei UI";
 /// 应用图标边长（逻辑像素）。
 const ICON_SIZE: i32 = 56;
 
+/// 卡片自绘与文本/GDI 小工具的共享模块（`ui_toggle` 复用同一套绘制助手）。
 #[path = "ui_about_gdi.rs"]
-mod gdi;
+pub(super) mod gdi;
 #[path = "ui_about_paint.rs"]
 mod paint;
 pub(super) use paint::about_proc;

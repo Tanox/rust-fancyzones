@@ -102,6 +102,7 @@ pub fn open() -> bool {
         view_h: 0,
         dirty: false,
         toggles: Vec::new(),
+        combos: Vec::new(),
         edit: HWND::default(),
         track: HWND::default(),
         track_value: HWND::default(),

@@ -16,7 +16,8 @@ pub const WS_BORDER: u32 = 0x0080_0000;
 
 // ---- 控件样式 ----
 pub const BS_PUSHBUTTON: u32 = 0x0000_0000;
-pub const BS_AUTOCHECKBOX: u32 = 0x0000_0003;
+pub const BS_OWNERDRAW: u32 = 0x0000_000B;
+pub const CBS_DROPDOWNLIST: u32 = 0x0003;
 pub const BS_GROUPBOX: u32 = 0x0000_0007;
 pub const ES_MULTILINE: u32 = 0x0004;
 pub const ES_AUTOVSCROLL: u32 = 0x0040;
@@ -58,6 +59,12 @@ pub const LB_RESETCONTENT: u32 = 0x0182;
 pub const LB_SETCURSEL: u32 = 0x0186;
 pub const LB_GETCURSEL: u32 = 0x0188;
 
+pub const CB_ADDSTRING: u32 = 0x0143;
+pub const CB_GETCURSEL: u32 = 0x0147;
+pub const CB_RESETCONTENT: u32 = 0x014B;
+pub const CB_SETCURSEL: u32 = 0x014E;
+pub const CBN_SELCHANGE: u32 = 1;
+
 // ---- 标签控件（SysTabControl32）----
 pub const TCM_INSERTITEM: u32 = 4926;
 pub const TCM_GETCURSEL: u32 = 4875;
@@ -73,7 +80,13 @@ pub const LVCF_SUBITEM: u32 = 0x0008;
 
 pub const EN_CHANGE: u32 = 0x0300;
 pub const BN_CLICKED: u32 = 0;
-pub const BST_CHECKED_VALUE: isize = 1;
+
+// ---- 自绘控件（WM_DRAWITEM）----
+pub const WM_DRAWITEM: u32 = 0x002B;
+pub const ODT_BUTTON: u32 = 4;
+pub const ODS_SELECTED: u32 = 1;
+pub const ODS_DISABLED: u32 = 4;
+pub const ODS_FOCUS: u32 = 16;
 
 pub const NM_CUSTOMDRAW_CODE: u32 = 0xFFFF_FFF4;
 pub const NM_DBLCLK_CODE: u32 = 0xFFFF_FFFE;

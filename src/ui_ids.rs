@@ -1,0 +1,24 @@
+//! 设置面板控件 ID 常量（`ui.rs` 用 `use ids::*` 统一导出给各 `ui_*` 子模块）。
+
+pub(super) const ID_SAVE: usize = 100;
+pub(super) const ID_CLOSE: usize = 101;
+pub(super) const ID_OPEN_CFG: usize = 102;
+pub(super) const ID_COLOR: usize = 103;
+pub(super) const ID_APPLY_LAYOUT: usize = 104;
+pub(super) const ID_CHECK_UPDATE: usize = 105;
+pub(super) const ID_AUTOSTART_TOGGLE: usize = 106;
+pub(super) const ID_OPEN_HOME: usize = 107;
+pub(super) const ID_OPEN_LICENSE: usize = 108;
+pub(super) const ID_TRACK: usize = 110;
+pub(super) const ID_MONITOR: usize = 111;
+pub(super) const ID_LIST: usize = 120;
+pub(super) const ID_EDIT: usize = 130;
+pub(super) const ID_HOTKEY: usize = 140;
+pub(super) const ID_SWATCH: usize = 150;
+pub(super) const ID_COLOR_BASE: usize = 160;
+pub(super) const ID_INT_BASE: usize = 170;
+pub(super) const ID_EXPORT_BACKUP: usize = 180;
+pub(super) const ID_RESTORE_BACKUP: usize = 181;
+pub(super) const ID_OPEN_BACKUP_DIR: usize = 182;
+pub(super) const ID_COMBO_BASE: usize = 190;
+pub(super) const ID_TOGGLE_BASE: usize = 200;

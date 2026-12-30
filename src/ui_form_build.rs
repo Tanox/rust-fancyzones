@@ -25,8 +25,7 @@ impl Form {
         index: usize,
     ) -> HWND {
         // 所有开关本体均已消费（T-32 之后不再有「未实现」开关）
-        let label = i18n::t(id).to_string();
-        self.add_toggle(group, row, id, &label, default, index)
+        self.add_toggle(group, row, id, default, index)
     }
 
     pub(super) fn build(&mut self) {

@@ -10,9 +10,9 @@ use crate::store;
 use crate::w32::{self, NmLvCustomDraw};
 
 use super::super::{
-    Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR, ID_COLOR_BASE,
-    ID_EDIT, ID_EXPORT_BACKUP, ID_INT_BASE, ID_OPEN_BACKUP_DIR, ID_OPEN_CFG, ID_OPEN_HOME,
-    ID_OPEN_LICENSE, ID_RESTORE_BACKUP, ID_SAVE, ID_TOGGLE_BASE,
+    toggle, Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR,
+    ID_COLOR_BASE, ID_COMBO_BASE, ID_EDIT, ID_EXPORT_BACKUP, ID_INT_BASE, ID_OPEN_BACKUP_DIR,
+    ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE, ID_RESTORE_BACKUP, ID_SAVE, ID_TOGGLE_BASE,
 };
 
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
@@ -61,9 +61,22 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         form.apply_selected_layout();
     } else if (id == ID_EDIT && code == w32::EN_CHANGE)
         || (id >= ID_INT_BASE && id < ID_INT_BASE + form.ints.len() && code == w32::EN_CHANGE)
-        || (id >= ID_TOGGLE_BASE && code == w32::BN_CLICKED)
-        || (id == ID_AUTOSTART_TOGGLE && code == w32::BN_CLICKED)
+        || (id >= ID_COMBO_BASE
+            && id < ID_COMBO_BASE + form.combos.len()
+            && code == w32::CBN_SELCHANGE)
     {
+        form.dirty = true;
+    } else if ((id >= ID_TOGGLE_BASE && id < ID_TOGGLE_BASE + form.toggles.len())
+        || id == ID_AUTOSTART_TOGGLE)
+        && code == w32::BN_CLICKED
+    {
+        // 自绘开关自己翻转状态（系统不认识 BS_OWNERDRAW 的选中态）
+        let control = if id == ID_AUTOSTART_TOGGLE {
+            form.autostart_box
+        } else {
+            form.toggles[id - ID_TOGGLE_BASE].1
+        };
+        toggle::click(control);
         form.dirty = true;
     }
     LRESULT(0)

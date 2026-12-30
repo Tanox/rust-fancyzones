@@ -2,6 +2,33 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.117] - 2026-12-30
+
+### 新增
+
+- **T-88a 设置面板布尔开关改为自绘开关（含行内说明）**：新增 `src\ui_toggle.rs`（+ `src\ui_toggle_tests.rs`，3 项纯逻辑单测）。27 个行为开关与「启动」页的开机自启开关从 `BS_AUTOCHECKBOX` 换成 `BS_OWNERDRAW` 按钮（不新建窗口类，保留 Tab 聚焦 / 空格 / `BN_CLICKED`，窗口文字即无障碍名称）：开关状态（0/1）存 `GWLP_USERDATA`（不分配堆内存，无生命周期与泄漏问题），`get` / `click`（翻转 + `InvalidateRect`）供保存与事件路径调用；`draw(&DRAWITEMSTRUCT)` 画行底色（按下 `ODS_SELECTED` 时 `COLOR_3DLIGHT`）、9pt 标题（`DT_END_ELLIPSIS`，禁用 `ODS_DISABLED` 转灰）、8pt 灰色行内说明、右侧 40×20 胶囊（开：`COLOR_HIGHLIGHT` 填充 + 描边；关：`COLOR_WINDOW` 填充 + `COLOR_GRAYTEXT` 描边；滑块 16px、内嵌 2px，开在右关在左）、`ODS_FOCUS` 时 1px 焦点框；按 `platform::dpi_of` 缩放并现建现删字体（字号随 DPI 跟随，不缓存句柄）；`hDC` 为空 / 尺寸为 0 / `CtlType != ODT_BUTTON` 时安全返回。纯函数 `switch_track(rc, on)`（轨道与滑块不越界且不重叠，比例随行高缩放）与 `switch_colors(on)`。说明键按控件 ID 依创建顺序（`DRAG` → `WINDOW_BEHAVIOR` → `SWITCH` → `APPEARANCE` → `LABEL_TOGGLE` → `MISC_TOGGLES`）反查 `ui_tooltip` 词条表，自启开关固定 `tip_autostart`，**未新增 i18n 词条**。
+  - 接线：`ui_form_rows.rs::add_toggle` 改调 `toggle::create`（标题取 `i18n::t(设置键)`，不再传 label，`ui_form_build.rs::add_flag_toggle` 同步去掉 `label`）；`ui_form_autostart.rs` 自启控件同样改自绘、`autostart_wanted` 改 `toggle::get`；`ui_form_events.rs` 的 `BN_CLICKED` 分支在 `ID_TOGGLE_BASE..` 与自启控件上先 `toggle::click` 再置脏；`ui_form_save.rs` 保存循环改 `toggle::get`（不再 `BM_GETCHECK`）；`ui_form_window.rs` 新增 `WM_DRAWITEM` 分支（`CtlType == ODT_BUTTON` 时 `toggle::draw` 并返回 1），`ui_scroll.rs` 的转发臂加入 `WM_DRAWITEM`（自绘控件挂在滚动容器下，`WM_DRAWITEM` 先到容器再由容器转交窗体）；`w32.rs` 补 `BS_OWNERDRAW` / `WM_DRAWITEM` / `ODT_BUTTON` / `ODS_SELECTED|DISABLED|FOCUS`，删去已无用的 `BS_AUTOCHECKBOX` 与 `BST_CHECKED_VALUE`。
+  - 行高与版面：`ui_metrics.rs` 新增 `TOGGLE_H = 36` / `TOGGLE_STEP = 40` 与 `toggle_rows_height(count)`，`GROUP_HEIGHTS` 重算为 0→360、1→400、2→240、3→258、4→262、5→152、6→240、7→146、8→`rows_height(4)`=144、9→80、10→`ABOUT_H`、11→156；`ui_form_appearance.rs` 的外观分组（高亮色 / 不透明度 / 3 个颜色行，y 整体 +28）与布局名标签分组（开关 + 下拉 + 2 颜色 + 3 数值，行位 64/92/120/148/176/204）重排，其它分组的重叠判定算法行 y 76→104。
+  - 页面重排（守「默认窗口无滚动」577）：`ui_tabs.rs` 把「备份与恢复」分组从「常规」页移到「关于」页（常规 = 拖动与吸附 + 窗口行为 + 启动 = 510；关于 = 自绘卡片 264 + 备份 156 = 450），守门单测 `default_window_fits_every_page_without_scroll` 与 `pages_cover_all_groups_exactly_once` 未删除、未放宽，全部通过。
+- **T-88b 两个枚举设置改为下拉选择**：新增 `src\ui_combo.rs`（4 项单测）。`OVERLAP_OPTIONS`（4 项：Smallest 0 / Largest 1 / Positional 2 / ClosestCenter 3）与 `PLACEMENT_OPTIONS`（7 项：TopLeft 0 / TopCenter 1 / TopRight 2 / **Center 3** / BottomLeft 4 / BottomCenter 5 / BottomRight 6）按上游 `FancyZonesLib\Settings.h:14-35` 实读校正（上游**没有**「左中 / 右中」两项）；`options_for(setting_key)`、`default_for`（算法 0、位置 1，与 `settings_load::in_range_or` 的上游默认一致）、`index_of(opts, value, default)`（值不在表内回落默认项）、`value_of(opts, index, default)`（下标越界回落默认值）、`fill(combo, opts, index)`（`CB_RESETCONTENT` + `CB_ADDSTRING` 当前语言文案 + `CB_SETCURSEL`）、`get(combo, opts, default)`（`CB_GETCURSEL < 0` 回落默认）与 `Form::save_combos()`（保存时读选中项写 `set_int`，并把越界选值归位到默认项以保持回显与落盘一致）。
+  - 接线：`ui.rs` 的 `Form` 增 `combos: Vec<(&'static str, HWND)>`（`ui_open.rs` 字面量补 `combos: Vec::new()`），`ui_ids.rs` 增 `ID_COMBO_BASE = 190`；`ui_form_rows.rs` 新增 `add_combo_row(group, y, id)`（`STATIC` 标签 + `COMBOBOX`，`CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP`，创建高度 200 逻辑像素以给出展开列表高度，压成行高会让下拉只剩一项可见）；`ui_form_appearance.rs` 的 `fancyzones_layoutNameLabelPlacement` 与 `fancyzones_overlappingZonesAlgorithm` 由 `add_int_row` 改 `add_combo_row`（字号 / 内边距 / 时长仍为整数输入 + 范围 clamp）；`ui_form_events.rs` 的 `CBN_SELCHANGE`（`ID_COMBO_BASE..`）置脏；`ui_form_save.rs` 在整数行保存后调 `save_combos()`。
+
+### 变更
+
+- 四语言 i18n 新增 11 个下拉选项词条（`opt_overlap_smallest` / `opt_overlap_largest` / `opt_overlap_positional` / `opt_overlap_closest_center`、`opt_place_top_left` / `opt_place_top_center` / `opt_place_top_right` / `opt_place_center` / `opt_place_bottom_left` / `opt_place_bottom_center` / `opt_place_bottom_right`），并把两条标签改短、去掉开发者口径：`fancyzones_layoutNameLabelPlacement` →「标签位置」/「標籤位置」/`Label placement`/「ラベル位置」、`fancyzones_overlappingZonesAlgorithm` →「重叠判定算法」/「重疊判定演算法」/`Overlap algorithm`/「重なり判定アルゴリズム」；四个语言文件各合并一行短行腾位，仍 198 行、键集完全一致。
+- 纯搬迁（为守住单文件 200 行，行为不变）：控件 ID 常量移到新文件 `src\ui_ids.rs`（`ui.rs` 用 `use ids::*;` 再导出）；颜色行与整数行构建从 `ui_form_rows.rs` 移到新文件 `src\ui_form_fields.rs`；关于页 GDI 助手（`ui_about_gdi.rs`）可见性 `pub(super)` → `pub(crate)` 供自绘开关复用。
+- 版本升至 2.0.117（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）；`README.md` 同步面板描述（27 个自绘开关 + 2 个下拉的控件构成、行内说明与 Dropdown 说明、备份与恢复已移到「关于」页）；`docs\TASKS.md` 的 T-88 段补本轮进展；`docs\STATE.md` 追加第 101 轮。
+
+### 文档
+
+- 按 QA 报告修正三处文档瑕疵：`docs\TASKS.md` 的 T-87 条目把 `docs\upstream-parity-audit.md` 行数由 728 改为实测 731（`wc -l`）；`docs\upstream-parity-audit.md` §10 的 CFG-01 措辞改为「placement / algorithm 对齐上游越界忽略，opacity 上游不校验、本地按 0–100 越界回落默认属有意收紧」；同文件把圆角还原的依据由 `WorkArea::Unsnap` 改为上游真实调用点（`WindowDrag.cpp:133`、`WindowMouseSnap.cpp:134` 的 `ResetRoundCornersPreference` 与 `LayoutAssignedWindows.cpp:20` 的 `DisableRoundCorners`）。
+
+### 验证
+
+- `. .\.tmp\msvc-lib\env.ps1` 后 `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **257 passed / 0 failed / 1 ignored**（基线 250，净增 7：`ui_toggle` 3 + `ui_combo` 4）；`src` 293 个 `.rs` / 33,397 行全部 ≤200 行（贴边 200：`ui_toggle.rs`、`settings_keys.rs`、`window_move.rs`、`settings_load.rs`、`desktop.rs`、`backup_restore_tests.rs`；i18n 四文件 198）。
+- 偏离规格（已在 TASKS 记录）：行内说明为单行、超宽省略（36px 行高放不下两行 8pt 文本，加高行距会让常规 / 外观页超过 577 可视高度，守门单测不允许放宽；代码保留「放得下就折行」的自适应分支，完整文案仍在悬浮提示里）；`switch_track(rc, on)` 多一个 `on` 参数、`switch_colors(on)` 返回系统色下标；开关状态用 `GWLP_USERDATA` 存 0/1 而非 `Box<ToggleState>`。
+- 未做（留待统一门禁）：`build.ps1 -NoRestart`、`scripts\probe-t39.ps1` / `probe-t33.ps1`、T-86 回归与真实窗口可视验收（胶囊对齐、行内说明在 100% / 125% / 150% DPI 下的省略、下拉展开高度）。
+
 ## [2.0.116] - 2026-12-30
 
 ### 修复

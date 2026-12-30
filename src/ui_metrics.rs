@@ -11,9 +11,17 @@ pub(super) const GAP: i32 = 10;
 /// 复选框行距与分组框标题区高度。
 pub(super) const ROW_STEP: i32 = 26;
 pub(super) const GROUP_HEAD: i32 = 40;
+/// 自绘开关的行高（标题 + 一行说明）与行距（行高 36 之后留 4 像素）。
+pub(super) const TOGGLE_H: i32 = 36;
+pub(super) const TOGGLE_STEP: i32 = 40;
 
 pub(super) const fn rows_height(count: i32) -> i32 {
     GROUP_HEAD + count * ROW_STEP
+}
+
+/// 全是自绘开关的分组高度。
+pub(super) const fn toggle_rows_height(count: i32) -> i32 {
+    GROUP_HEAD + count * TOGGLE_STEP
 }
 
 /// 关于页自绘卡片的高度、内边距与卡片内两个原生按钮的尺寸（逻辑像素）。
@@ -24,18 +32,18 @@ pub(super) const ABOUT_BTN_H: i32 = 28;
 
 /// 分组高度表（下标与 `ui_form_build` 的分组定义一一对应）。
 pub(super) const GROUP_HEIGHTS: [i32; 12] = [
-    rows_height(8), // 0 拖动与吸附
-    rows_height(9), // 1 窗口行为
-    rows_height(5), // 2 布局切换
-    230,            // 3 外观
-    262,            // 4 布局
-    152,            // 5 排除的应用
-    222,            // 6 布局名标签
-    rows_height(3), // 7 其它（编辑器屏 + 提权警告开关 + 重叠分区算法）
-    rows_height(4), // 8 热键（4 个热键框）
-    rows_height(1), // 9 启动
-    ABOUT_H,        // 10 关于（自绘卡片，含图标/标题/徽标/描述/信息行与按钮行）
-    156,            // 11 备份与恢复
+    toggle_rows_height(8), // 0 拖动与吸附（8 个自绘开关）
+    toggle_rows_height(9), // 1 窗口行为（9 个自绘开关）
+    toggle_rows_height(5), // 2 布局切换（5 个自绘开关）
+    258,                   // 3 外观（2 个开关 + 高亮色/不透明度 + 3 个颜色行）
+    262,                   // 4 布局
+    152,                   // 5 排除的应用
+    240,                   // 6 布局名标签（开关 + 位置下拉 + 2 颜色 + 3 数值）
+    146,                   // 7 其它（编辑器屏 + 提权警告开关 + 重叠判定算法下拉）
+    rows_height(4),        // 8 热键（4 个热键框）
+    toggle_rows_height(1), // 9 启动（开机自启开关）
+    ABOUT_H,               // 10 关于（自绘卡片，含图标/标题/徽标/描述/信息行与按钮行）
+    156,                   // 11 备份与恢复
 ];
 
 #[cfg(test)]

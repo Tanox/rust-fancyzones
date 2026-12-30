@@ -75,7 +75,7 @@ pub(super) unsafe extern "system" fn scroll_proc(
             LRESULT(0)
         }
         // 子控件都挂在滚动容器下，按钮/编辑框/列表的通知先到容器，必须转交窗体处理
-        WM_COMMAND | WM_NOTIFY | WM_HSCROLL | WM_DIRTY => {
+        WM_COMMAND | WM_NOTIFY | WM_HSCROLL | WM_DIRTY | WM_DRAWITEM => {
             SendMessageW(parent, msg, Some(wparam), Some(lparam))
         }
         WM_CTLCOLORSTATIC => {

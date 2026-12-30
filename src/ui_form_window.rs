@@ -5,12 +5,14 @@ use std::sync::atomic::Ordering;
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::Controls::DRAWITEMSTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
 use crate::platform as p;
+use crate::w32;
 
-use super::{Form, SETTINGS_HWND, WM_DIRTY};
+use super::{toggle, Form, SETTINGS_HWND, WM_DIRTY};
 
 #[path = "ui_form_events.rs"]
 mod events;
@@ -67,6 +69,16 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_COMMAND => handle_command(form, hwnd, wparam),
         WM_NOTIFY => handle_notify(form, lparam),
+        w32::WM_DRAWITEM => {
+            // 自绘开关的绘制请求：滚动容器把消息转交到这里（控件挂在 scroll 下）
+            let draw = &*(lparam.0 as *const DRAWITEMSTRUCT);
+            if draw.CtlType.0 == w32::ODT_BUTTON {
+                toggle::draw(draw);
+                LRESULT(1)
+            } else {
+                LRESULT(0)
+            }
+        }
         WM_HSCROLL => {
             form.sync_track_label();
             form.dirty = true;

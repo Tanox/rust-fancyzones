@@ -1,4 +1,4 @@
-//! 设置面板：Win32 原生控件手工布局（分组框、复选框、滑块、列表、多行编辑、热键框）；实现按职责拆分到各 ui_* 子模块（构建、布局、动作、热键框、样例块、滚动、窗体）。
+//! 设置面板：Win32 原生控件手工布局（分组框、自绘开关、下拉、滑块、列表、多行编辑、热键框）；实现按职责拆分到各 ui_* 子模块（构建、布局、动作、热键框、样例块、滚动、窗体）。
 
 use std::sync::atomic::AtomicIsize;
 
@@ -14,27 +14,9 @@ static SETTINGS_HWND: AtomicIsize = AtomicIsize::new(0);
 
 const WM_DIRTY: u32 = WM_APP + 2;
 
-const ID_SAVE: usize = 100;
-const ID_CLOSE: usize = 101;
-const ID_OPEN_CFG: usize = 102;
-const ID_COLOR: usize = 103;
-const ID_APPLY_LAYOUT: usize = 104;
-const ID_CHECK_UPDATE: usize = 105;
-const ID_AUTOSTART_TOGGLE: usize = 106;
-const ID_OPEN_HOME: usize = 107;
-const ID_OPEN_LICENSE: usize = 108;
-const ID_TRACK: usize = 110;
-const ID_MONITOR: usize = 111;
-const ID_LIST: usize = 120;
-const ID_EDIT: usize = 130;
-const ID_HOTKEY: usize = 140;
-const ID_SWATCH: usize = 150;
-const ID_COLOR_BASE: usize = 160;
-const ID_INT_BASE: usize = 170;
-const ID_EXPORT_BACKUP: usize = 180;
-const ID_RESTORE_BACKUP: usize = 181;
-const ID_OPEN_BACKUP_DIR: usize = 182;
-const ID_TOGGLE_BASE: usize = 200;
+#[path = "ui_ids.rs"]
+mod ids;
+use ids::*;
 
 struct Form {
     hwnd: HWND,
@@ -56,6 +38,7 @@ struct Form {
     view_h: i32,
     dirty: bool,
     toggles: Vec<(&'static str, HWND)>,
+    combos: Vec<(&'static str, HWND)>,
     edit: HWND,
     track: HWND,
     track_value: HWND,
@@ -147,6 +130,8 @@ mod backup_dialog;
 mod backup_restore;
 #[path = "ui_classes.rs"]
 mod classes;
+#[path = "ui_combo.rs"]
+mod combo;
 #[path = "ui_form_about.rs"]
 mod form_about;
 #[path = "ui_form_appearance.rs"]
@@ -159,6 +144,8 @@ mod form_autostart;
 mod form_build;
 #[path = "ui_form_color.rs"]
 mod form_color;
+#[path = "ui_form_fields.rs"]
+mod form_fields;
 #[path = "ui_form_hotkey_field.rs"]
 mod form_hotkey_field;
 #[path = "ui_form_layout.rs"]
@@ -187,6 +174,8 @@ mod scroll;
 mod swatch;
 #[path = "ui_tabs.rs"]
 mod tabs;
+#[path = "ui_toggle.rs"]
+mod toggle;
 #[path = "ui_tooltip.rs"]
 mod tooltip;
 #[path = "ui_widgets.rs"]
