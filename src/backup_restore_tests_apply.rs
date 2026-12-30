@@ -92,6 +92,37 @@ fn toctou_abort_writes_nothing() {
 }
 
 #[test]
+fn apply_plan_rolls_back_all_applied_files_in_reverse() {
+    let src = temp_dir("rb-all-src");
+    let dst = temp_dir("rb-all-dst");
+    seed(&src, 10);
+    seed(&dst, 20);
+    let file = export_from(&src, "2.0.114");
+    let plan = validate_and_plan(&file, &dst).unwrap();
+    // 第 3 个目标（default-layouts.json）设为只读，写入阶段失败：前 2 个已写文件必须被回滚
+    let locked = dst.join("default-layouts.json");
+    let mut perms = fs::metadata(&locked).unwrap().permissions();
+    perms.set_readonly(true);
+    fs::set_permissions(&locked, perms).unwrap();
+    let summary = apply_plan(&plan, &dst, true);
+    let mut perms = fs::metadata(&locked).unwrap().permissions();
+    perms.set_readonly(false);
+    fs::set_permissions(&locked, perms).unwrap();
+    assert_eq!((summary.applied, summary.failed), (2, 1));
+    let error = summary.error.unwrap();
+    assert!(error.contains("已回滚"), "{error}");
+    // 前 2 个已写文件回到确认时内容（20）
+    for name in ["settings.json", "custom-layouts.json"] {
+        let text = fs::read_to_string(dst.join(name)).unwrap();
+        assert!(text.contains("20"), "{name} 未回滚：{text}");
+    }
+    // 第 3 个文件写入失败后仍是确认时内容
+    assert!(fs::read_to_string(&locked).unwrap().contains("20"));
+    let _ = fs::remove_dir_all(src);
+    let _ = fs::remove_dir_all(dst);
+}
+
+#[test]
 fn oversized_backup_is_rejected() {
     let dir = temp_dir("oversize");
     let big = dir.join("huge.json");

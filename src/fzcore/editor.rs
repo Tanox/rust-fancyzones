@@ -90,10 +90,9 @@ pub fn save_parameters() -> Result<(), String> {
     fs::create_dir_all(&dir).map_err(|e| format!("创建配置目录失败：{e}"))?;
     let file = dir.join("editor-parameters.json");
     let text = serde_json::to_string(&root).map_err(|e| e.to_string())?;
-    let tmp = dir.join("editor-parameters.json.tmp");
-    fs::write(&tmp, text).map_err(|e| format!("写 editor-parameters.json 失败：{e}"))?;
-    fs::copy(&tmp, &file).map_err(|e| format!("覆盖 editor-parameters.json 失败：{e}"))?;
-    let _ = fs::remove_file(&tmp);
+    // 一次性参数文件：走统一写层（写互斥 + 临时文件 + 回读校验），按 EDT-02 裁决不写 `.bak`
+    store::replace_verified(&file, &text)
+        .map_err(|e| format!("写 editor-parameters.json 失败：{e}"))?;
     Ok(())
 }
 
