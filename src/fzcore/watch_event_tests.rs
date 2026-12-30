@@ -60,7 +60,7 @@ fn watch_events_start_is_single_instance_and_stop_joins() {
     let previous = std::env::var("RUST_FANCYZONES_CONFIG_DIR").ok();
     std::env::set_var("RUST_FANCYZONES_CONFIG_DIR", &dir);
     // 无效宿主窗口：监听线程照常等待目录事件，但不会真的投递成功（只写诊断日志）
-    let fake = HWND(1 as *mut std::ffi::c_void);
+    let fake = HWND(std::ptr::dangling_mut::<std::ffi::c_void>());
     start_events(fake);
     let first = THREAD
         .lock()

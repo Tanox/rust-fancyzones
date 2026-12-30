@@ -43,7 +43,7 @@ impl AtomicHwnd {
     /// 非 0 即返回（热路径/钩子回调内不额外做系统调用）。
     pub(crate) fn get_unchecked(&self) -> Option<HWND> {
         let raw = self.0.load(Ordering::Acquire);
-        (raw != 0).then(|| HWND(raw as *mut c_void))
+        (raw != 0).then_some(HWND(raw as *mut c_void))
     }
 }
 
