@@ -40,6 +40,7 @@
 3. **第三条 S2 遗留**：`PROC-01` 托盘「布局编辑器」直接拉起 `--editor` 而不写 `editor-parameters.json`（上游 `FancyZones::ToggleEditor` 由本体 `EditorParameters::Save` 先写参数再 `ShellExecuteEx`，`EditorParameters.cpp`）。修复需要新增托盘→本体的消息通道，超出本轮 10 文件预算，登记遗留并给出下轮设计。
 4. **本轮修复集合（9 条）**：`CFG-01`、`CFG-02`、`CFG-03`、`DRG-01`、`DRG-02`、`DRG-03`、`DRG-04`、`OVL-01`、`WIN-01`，展开为 **3 个任务 / 10 个源文件**（§7）。
 5. **依赖面零新增 crate**：上游 `packages.config` 仅 2 个构建期 NuGet 包（CppWinRT / WIL），运行库无一一对应物，已以「不适用 + 理由」登记（§4）。
+6. **落地结果（v2.0.116）**：上列 9 条 `修复` 已全部落地（10 个既有源文件，见 §10 改动索引）；`PROC-01` 与其余 19 条 `遗留` 维持登记。门禁：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` 250 passed / 0 failed / 1 ignored；`build.ps1` / 探针 / T-86 回归留给统一门禁。
 
 ---
 
@@ -674,15 +675,15 @@ graph TD
 
 | ID | 处置（本轮/遗留） | 实际改动（文件:函数/行） | 新增/更新单测 | 复核（命令/输出摘要） | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| DRG-01 | 本轮 / T01 | | | | 未开始 |
-| DRG-02 | 本轮 / T01 | | | | 未开始 |
-| DRG-03 | 本轮 / T01 | | | | 未开始 |
-| WIN-01 | 本轮 / T01+T02 | | | | 未开始 |
-| DRG-04 | 本轮 / T02 | | | | 未开始 |
-| OVL-01 | 本轮 / T02 | | | | 未开始 |
-| CFG-01 | 本轮 / T03 | | | | 未开始 |
-| CFG-02 | 本轮 / T03 | | | | 未开始 |
-| CFG-03 | 本轮 / T03 | | | | 未开始 |
+| DRG-01 | 本轮 / T01 | `src/fzcore/window_move.rs`：新增 `PlacementPlan`（`:59-66`）与纯函数 `plan_placement(show_cmd, visible, snap)`（`:68-79`）、`place_window`（`:80-129`）；`move_window_to`（`:131`）= 迁移语义，新增 `move_window_to_zone`（`:136`）= 吸附语义，`snap_to_zones`（`:158-165`）改调后者 → 最大化窗口吸附后解除最大化、不再重新最大化（`commands_rotate.rs` / `new_window.rs` 调用点未改） | `window_move::placement_tests::placement_plan_split_snap_and_migrate_semantics`（新增） | `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警；`cargo test --offline --locked` **250 passed / 0 failed / 1 ignored** | 已完成 |
+| DRG-02 | 本轮 / T01 | `src/fzcore/window_state.rs`：新增 `LayeredSaved{exstyle, cr_key, alpha, dw_flags, has_attrs}`（`:66-73`）；`set_drag_transparency`（`:84-140`）进入时 `GetLayeredWindowAttributes` 保存原分层属性、退出时 `has_attrs` 为真才按快照 `SetLayeredWindowAttributes` 回写（原本已分层窗口不再丢 alpha）；`transparency_map` 值类型改 `LayeredSaved`（`:144`） | 既有 `window_move_tests::forget_window_clears_restore_and_transparency_entries` 照旧通过（`contains_key` 断言不变） | 同上（250 passed）；`wc -l src/fzcore/window_state.rs` = 159 | 已完成 |
+| DRG-03 | 本轮 / T01 | `src/fzcore/window_state.rs`：新增 `write_exstyle`（`:75-81`，`SetLastError(NO_ERROR)` + 返回值 + `GetLastError` 判失败），`SetLayeredWindowAttributes` 判 `Result`，读取失败 / 设置失败 / 还原失败均走 `log(...)`（`:92-94`、`:117-119`、`:132-135`），不 panic | 无新增（既有假 HWND 测试现在走失败路径也不会 panic） | 同上 | 已完成 |
+| WIN-01 | 本轮 / T01+T02 | `src/fzcore/window_corner.rs`：保存窗口原圆角偏好（`SAVED` map，`current` `:25-38` / `write` `:41-48`），`apply`（`:51-64`）改为 `disable=true` 首次保存原值后设 `DWMWCP_DONOTROUND`（幂等）、`false` 走还原，新增 `restore`（`:66-75`）与 `forget`（`:77-83`）；`src/fzcore/window_state.rs:149-159`（`forget_window`）联动 `window_corner::forget`；`src/fzcore/drag.rs:161`、`:171` 两个「未吸附 / 离开分区」分支在 `window_props::clear` 后补 `window_corner::restore`（对齐上游 `WorkArea::Unsnap`） | `window_corner::tests::corner_preference_values_match_dwm_constants`、`restore_without_saved_value_leaves_window_untouched`（新增，替换原 `preference_follows_setting`） | 同上；`wc -l src/fzcore/window_corner.rs` = 116 | 已完成 |
+| DRG-04 | 本轮 / T02 | `src/fzcore/drag_snap.rs`：新增 `can_start(hwnd, settings)`（`:70-75`，覆盖层 / 不可处理 / 提权 / 尺寸光标四项取反合并）与 `cursor_is_size()`（`:50-61`，`GetCursorInfo` + `LoadCursorW(IDC_SIZENS/IDC_SIZEWE/IDC_SIZENESW/IDC_SIZENWSE)` 比对 `hCursor`，读取失败按非尺寸光标，对齐 `IsCursorTypeIndicatingSizeEvent`），抽纯函数 `is_size_cursor_handle`（`:64-66`）；`src/fzcore/drag.rs:62-67` 入口过滤收敛为一行 `drag_snap::can_start` | `drag_snap::tests::size_cursor_matches_the_four_handles`（新增） | 同上；`wc -l src/fzcore/drag.rs` = 199 | 已完成 |
+| OVL-01 | 本轮 / T02 | `src/fzcore/overlay.rs`：新增 `prune()`（`:180-196`）——`super::monitor::all()` 与 `IsWindow` 判活，失效项 `DestroyWindow` 并移出 `REGISTRY` / `PAYLOADS`；`src/fzcore/app_runtime.rs` 的 `WM_DISPLAYCHANGE` 分支在 `monitor::invalidate_cache()` + `drag::reset()` 后调用 `overlay::prune()`（`:144`）；为守住 200 行，`hide_for` / `hide_all` / `destroy_all` / `prune` 的单语句循环写成 `let _ = unsafe { ... };` 并把取表改成语句式锁（等价压缩，行为不变） | 无新增（`--probe` 覆盖层检查留给统一门禁） | 同上；`wc -l src/fzcore/overlay.rs` = 196、`src/fzcore/app_runtime.rs` = 180 | 已完成 |
+| CFG-01 | 本轮 / T03 | `src/fzcore/settings_load.rs`：新增 `in_range_or(value, min, max, fallback)`（`:22-25`，`.then_some().unwrap_or()` 实现）；`overlapping_algorithm`（`:74-77` 读原值 + `:189-190` 归一）、`highlight_opacity`（`:136` + `:191`）、`layout_name_label_placement`（`:143-146` + `:192-194`）越界一律**回落默认值**（不再夹取到边界，opacity 亦不强制 clamp，对齐 `Settings.cpp:181-186/193-205/323-333`） | `settings_tests::out_of_range_values_fall_back_to_default`（新增）；`reads_values_and_ignores_out_of_range_ints`（原 `reads_values_and_clamps`，opacity 150→50、algorithm 输入 -3→9 断言仍 0）；`reads_layout_name_label_style_keys`（placement 12→1） | 同上；`wc -l src/fzcore/settings_load.rs` = 200 | 已完成 |
+| CFG-02 | 本轮 / T03 | `src/fzcore/default_layouts.rs`：`load()`（`:82-84`）拆为 `load()` + `load_with(read)`（`:86-97`）；读取返回 `None`（半截写入 / 坏 JSON）时直接返回空默认且**不写缓存**，成功路径维持既有缓存写法，下一次查询或配置重载可自动重试 | `default_layouts::tests::parse_failure_is_not_cached_so_next_query_retries`（新增：坏文件 → 好文件 → 命中缓存三段） | 同上；`wc -l src/fzcore/default_layouts.rs` = 192 | 已完成 |
+| CFG-03 | 本轮 / T03 | `src/fzcore/watch_event.rs`：监视线程 `loop` 结束后 `let _ = FindCloseChangeNotification(handle);`（`:58`），两条 `break` 路径（`WaitForSingleObject` 非 0 / `FindNextChangeNotification` 失败）都会走到；补 `FindCloseChangeNotification` 导入（`:10`） | 无新增（句柄释放无法在单测覆盖） | 同上；`wc -l src/fzcore/watch_event.rs` = 81 | 已完成 |
 | CFG-08 | 遗留 | — | — | 登记即可 | 已登记 |
 | DRG-05 | 遗留 | — | — | 登记即可 | 已登记 |
 | DRG-06 | 遗留 | — | — | 登记即可 | 已登记 |
@@ -703,20 +704,22 @@ graph TD
 | PROC-03 | 遗留 | — | — | 登记即可 | 已登记 |
 | PROC-07 | 遗留 | — | — | 随 PROC-01 消除 | 已登记 |
 | DEP-05 | 遗留 | — | — | 登记即可 | 已登记 |
-| ROB-01 | 遗留（`app_history.rs:99/111` 两个 `expect` 改 `let Some`） | | | | 未开始 |
-| ROB-02 | 遗留（`window_move::window_rect` 失败返回 `None`，需改 5 处调用签名） | | | | 未开始 |
+| ROB-01 | 遗留（`app_history.rs:99/111` 两个 `expect` 改 `let Some`） | — | — | 本轮不改（裁决：保持遗留） | 遗留 |
+| ROB-02 | 遗留（`window_move::window_rect` 失败返回 `None`，需改 5 处调用签名） | — | — | 本轮不改（裁决：保持遗留） | 遗留 |
+
+**回填说明（工程师，v2.0.116）**：本地基线为 `2.0.115`，本节所填改动全部落在 `2.0.116`（代码提交 `cced9c4`，版本与文档随后同步）。9 条「本轮」项全部完成，只动 10 个既有源文件（`window_move.rs`、`window_state.rs`、`window_corner.rs`、`drag.rs`、`drag_snap.rs`、`overlay.rs`、`app_runtime.rs`、`settings_load.rs`、`default_layouts.rs`、`watch_event.rs`），未新增源文件 / crate / i18n 键；另更新 `src/fzcore/settings_tests.rs` 3 处断言（该测试原断言旧「夹取」口径，随 CFG-01 必须更新）并加 1 项单测。行数压缩说明：`settings_load.rs`（192→200）与 `window_move.rs`（147→200）经「读原值 + 末尾归一化」「文档行精简」等替换式改写到上限内；`overlay.rs`（183→196）以等价的 `let _ = unsafe { ... };` 与语句式锁压缩。遗留项（含 PROC-01、ROB-01/ROB-02）按裁决维持登记，本轮不扩大范围。
 
 **交付自查清单（工程师填写）**
 
-- [ ] 10 个源文件的 `wc -l` 全部 ≤200（贴输出）
-- [ ] `cargo fmt --all -- --check` 通过
-- [ ] `cargo clippy --offline --locked --all-targets -- -D warnings` 零告警
-- [ ] `cargo test --offline --locked` 全绿（贴 passed/failed/ignored 数）
-- [ ] `.\build.ps1 -NoRestart` 成功且 `app\rust-fancyzones.exe --core --probe` 输出 `PROBE PASS`
-- [ ] T-86 回归（提权警告气球 + 「不再提示」）
-- [ ] 版本 `2.0.116` 五处同步 + `CHANGELOG.md` 小节
-- [ ] `.tmp/` 本轮临时文件已清理，未触碰并行会话改动
-- [ ] 本表全部"本轮"条目已回填
+- [x] 10 个源文件的 `wc -l` 全部 ≤200：`window_move.rs 200`、`window_state.rs 159`、`window_corner.rs 116`、`drag.rs 199`、`drag_snap.rs 188`、`overlay.rs 196`、`app_runtime.rs 180`、`settings_load.rs 200`、`default_layouts.rs 192`、`watch_event.rs 81`（`src` 全域 288 个 `.rs` 最大 200）
+- [x] `cargo fmt --all -- --check` 通过（无输出）
+- [x] `cargo clippy --offline --locked --all-targets -- -D warnings` 零告警（`Finished dev profile`）
+- [x] `cargo test --offline --locked` 全绿：**250 passed / 0 failed / 1 ignored**（HEAD 245 项，净增 5 项）
+- [ ] `.\build.ps1 -NoRestart` 成功且 `app\rust-fancyzones.exe --core --probe` 输出 `PROBE PASS`（**未执行**：按分工留给统一门禁 / QA）
+- [ ] T-86 回归（提权警告气球 + 「不再提示」）（**未执行**：留给统一门禁 / QA；本轮未改 `elevation` / `tray_warning` 相关代码）
+- [x] 版本 `2.0.116` 五处同步（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` 顶部小节）+ `docs/STATE.md` 第 100 轮 + `docs/TASKS.md` T-87 迁入已完成区
+- [x] `.tmp/` 本轮临时文件已清理（fmt 探针目录已删），未触碰并行会话改动
+- [x] 本表全部「本轮」条目已回填
 
 ---
 
