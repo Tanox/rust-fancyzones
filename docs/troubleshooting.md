@@ -20,7 +20,7 @@
 ## 布局编辑器
 
 - **打不开编辑器或仍弹出旧版界面**：本体只以 `--editor` 拉起同一枚 `app\rust-fancyzones.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.74 起支持新建/删除布局），任务管理器里看到的仍是 `rust-fancyzones.exe`（不再是单独的 editor 进程名）；重复打开会被单实例互斥量 `Local\rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
-- **原生编辑器 `--probe` 写了配置**：`rust-fancyzones.exe --editor --probe` 会修改所选自定义布局的名称与间距并写 `.bak`，**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
+- **原生编辑器 `--probe` 写了配置**：`rust-fancyzones.exe --editor --probe` 会修改所选自定义布局的名称与间距并写 `.bak`（并在自身隔离子目录做网格单元格 / 画布分区 / 默认布局写回校验），**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
 - **原生编辑器能力边界**：支持列出已有自定义布局、查看分区预览、改名与改网格间距，网格布局可在预览区拖动选择单元格合并为一个分区（选区按闭包语义扩展到被部分覆盖的分区）、双击已合并分区拆回单元格，以及新建（点「新建」从 2×2 网格、两列、三列、两行、三行、3×3 网格六种内置模板中选一种，自动命名「新布局 N」）与删除布局（先弹窗确认，同时清理 `applied-layouts.json` 中引用该布局的条目）；画布布局可在预览区拖动分区移动、拖右下角缩放、双击分区删除、双击空白处新增（写回 `info.zones`）；画布分区的磁吸对齐与边缘缩放手柄、拖拽网格分区边线调整比例与在编辑器内录制快速切换热键尚未提供（旧 WPF 编辑器已随 v2.0.73 移除，需要这些操作时暂需手工编辑 `custom-layouts.json`、用 `--layout-hotkey` 或等后续版本）。
 
 - **默认布局（`default-layouts.json`）**：编辑器右下「默认…」菜单可把选中自定义布局设为水平/垂直默认（写 `{monitor-configuration-type, layout:{uuid, type:"custom", show-spacing?, spacing?}}`，网格带间距、画布仅 uuid/type），或用「恢复水平/垂直默认」移除该方向条目回退内置默认（水平 `priority-grid` 3 区、垂直 `rows` 3 区）；删除布局会同时清理引用它的默认条目。本体在显示器没有已套用布局时按屏幕方向取默认布局，监视该文件并热加载；列表以 `[水平默认]` / `[垂直默认]` 标记当前默认布局。

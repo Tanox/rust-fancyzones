@@ -1,9 +1,12 @@
 //! 编辑器自动化探针（`rust-fancyzones.exe --editor --probe`）：隔离配置下校验
-//! 读取自定义布局 → 预览缩放绘制像素 → 保存写回（保留未知字段、同步已套用条目）→ 本体热加载 → 新增/删除布局。
-//! 校验子步骤见 `editor_probe_checks.rs`；由 `scripts\probe-t39.ps1` 断言输出。
+//! 读取自定义布局 → 预览缩放绘制像素 → 保存写回（保留未知字段、同步已套用条目）→ 本体热加载
+//! → 新增/删除布局 → 网格单元格 / 画布分区 / 默认布局写回。
+//! 校验子步骤见 `editor_probe_checks.rs` 与 `editor_probe_edits.rs`；由 `scripts\probe-t39.ps1` 断言输出。
 
 #[path = "editor_probe_checks.rs"]
 mod checks;
+#[path = "editor_probe_edits.rs"]
+mod edits;
 
 use std::fs;
 use std::path::Path;
@@ -151,6 +154,7 @@ pub(crate) fn run() -> usize {
         Err(err) => results.push(result("编辑器读取自定义布局", false, err)),
     }
     results.push(check_add_delete(&dir));
+    results.push(edits::check_edits(&dir));
 
     let failed = results.iter().filter(|item| !item.ok).count();
     for item in &results {

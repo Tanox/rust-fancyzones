@@ -27,9 +27,11 @@ mod new;
 #[path = "editor_data_ops.rs"]
 mod ops;
 
-pub(crate) use canvas_io::save_canvas;
-pub(crate) use cells::save_cell_map;
-pub(crate) use defaults_io::{default_uuids, reset_default, set_default};
+pub(crate) use canvas_io::{save_canvas, save_canvas_in};
+pub(crate) use cells::{save_cell_map, save_cell_map_in};
+pub(crate) use defaults_io::{
+    default_uuids, default_uuids_in, reset_default, reset_default_in, set_default, set_default_in,
+};
 pub(crate) use ops::{
     add_layout_from, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
 };

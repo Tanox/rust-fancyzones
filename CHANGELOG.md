@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.107] - 2026-12-30
+
+### 变更
+
+- **编辑器 `--probe` 扩展写回校验**：新增第 6 项探针「编辑器布局编辑写回（网格/画布/默认）」（新 `src\editor_probe_edits.rs`，在配置目录下独立子目录 `edits-check` 自建夹具，跑完即删、不触碰主 fixture 与真实配置）：① 网格：用 `editor_grid::merge` 合并首行两格并 `save_cell_map_in` 写回 `info.cell-child-map`，回读单元格映射一致且 `extra-node` / `unknown-info` 保留；② 画布：`canvas::moved` 移动首个分区并 `canvas::add_at` 新增分区后 `save_canvas_in` 写回 `info.zones`，回读分区与参考尺寸一致且 `ref-width` / `unknown-info` 保留；③ 默认布局：`set_default_in` 写水平默认（校验 `type:"custom"`、`spacing:24`、`show-spacing:false`）、`default_uuids_in` 读回该 uuid 且垂直为空、`reset_default_in` 移除条目后读回为空。`editor_data.rs` 重导出 `save_cell_map_in` / `save_canvas_in` / `set_default_in` / `reset_default_in` / `default_uuids_in`；`scripts\probe-t39.ps1` 断言第 6 项 PASS、汇总改 `6 passed, 0 failed`（共 17 项断言）。
+
+### 文档
+
+- `docs\architecture.md`、`AGENTS.md`：编辑器模块表补 `editor_probe_edits`，探针计数改为六项。
+- `docs\troubleshooting.md`：`--editor --probe` 说明补本次三项写回校验。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 93 轮 / T-82 记录。
+- 版本升至 2.0.107（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.106] - 2026-12-30
 
 ### 新增
