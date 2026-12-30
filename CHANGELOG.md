@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.112] - 2026-12-30
+
+### 修复
+
+- **落地页与文档体积数字更正**：把 `index.html`（meta / og / twitter / 首屏 / 统计栏 / 功能 / 项目数据 / 平台描述）、四语言字典 7 个键（`meta.description`、`meta.ogDescription`、`hero.lead`、`hero.statSizeValue`、`features.lead`、`metrics.sizeNewValue`、`platforms.winDesc`）、`README.md` 与 `docs\landing-page.md` 中的旧产物 `745 KB` / `~745 KB` 统一改为「约 900 KB」（英文 `about 900 KB` / `~900 KB`，繁中与日文「約 900 KB」）；`≈ 99.9%` 体积缩小结论保持不变（1 − 899.5 / (678.9 × 1024) ≈ 99.87%）。
+- **落地页编辑器陈旧文案更正**：`editor.b4` 及四语言对应词条由「内置模板与画布式布局编辑尚未提供」改为「支持内置网格模板、画布式分区编辑与拖动调整，保存后本体热加载立即生效」，与已实现的模板、画布编辑、八向缩放磁吸与网格边线调比例能力一致，且不依赖版本号。
+
+### 验证
+
+- `node --check landing/i18n/*.js landing/i18n.js landing/theme.js` 通过；脚本核对四语言各 181 键且键集一致、`index.html` 的 175 个 i18n 键全部存在、默认简中逐项一致、无内联 script/style 属性、20 处本地相对资源全部存在、无 `2.0.` 硬编码版本号、无 `745 KB` 残留。
+- `. .\.tmp\msvc-lib\env.ps1` 后 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 均通过（224 passed; 0 failed）。
+
+### 文档
+
+- 版本升至 2.0.112（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.111] - 2026-12-30
 
 ### 新增
