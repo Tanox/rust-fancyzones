@@ -17,7 +17,7 @@ use crate::platform;
 use crate::store;
 
 /// 主窗口消息：配置目录有文件变化（`wParam` / `lParam` 不使用）。
-pub(super) const WM_APP_CONFIG_CHANGED: u32 = WM_APP + 6;
+pub(crate) const WM_APP_CONFIG_CHANGED: u32 = WM_APP + 6;
 
 static HOST: AtomicIsize = AtomicIsize::new(0);
 
@@ -62,8 +62,14 @@ mod tests {
 
     #[test]
     fn config_message_does_not_collide_with_other_host_messages() {
-        assert_ne!(WM_APP_CONFIG_CHANGED, crate::fzcore::keyboard::WM_APP_KB_KEY);
-        assert_ne!(WM_APP_CONFIG_CHANGED, crate::fzcore::drag::WM_APP_DRAG_MOUSE);
+        assert_ne!(
+            WM_APP_CONFIG_CHANGED,
+            crate::fzcore::keyboard::WM_APP_KB_KEY
+        );
+        assert_ne!(
+            WM_APP_CONFIG_CHANGED,
+            crate::fzcore::drag::WM_APP_DRAG_MOUSE
+        );
         assert_ne!(
             WM_APP_CONFIG_CHANGED,
             crate::fzcore::new_window::WM_APP_NEW_WINDOW

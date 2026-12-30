@@ -92,6 +92,8 @@ pub fn run(args: &[String]) -> i32 {
         // 虚拟桌面感知：记录当前桌面并同步按应用分区历史；再按窗口属性恢复已吸附记录
         super::desktop::init();
         super::window_props::hydrate();
+        // 配置目录文件事件：配置文件一落盘就触发重载（失败时静默退回 400ms 轮询）
+        super::watch::start_events(hwnd);
         let data = Box::new(WindowData {
             watcher: Watcher::new(),
         });

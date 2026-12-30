@@ -21,7 +21,10 @@ pub(super) fn remove_in(
     layout_uuid: &str,
     desktop: &str,
 ) -> bool {
-    let Some(list) = root.get_mut("app-zone-history").and_then(Value::as_array_mut) else {
+    let Some(list) = root
+        .get_mut("app-zone-history")
+        .and_then(Value::as_array_mut)
+    else {
         return false;
     };
     let Some(pos) = list

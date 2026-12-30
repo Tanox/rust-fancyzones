@@ -8,7 +8,7 @@ use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
 use super::monitor::MonitorGeom;
 use super::rect::RectExt;
-use super::state;
+use super::state::{self, Assignment};
 use super::window;
 use super::zones;
 
