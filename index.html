@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>rust-fancyzones — 轻量、原生的 Windows 窗口分区工具</title>
-  <meta name="description" content="rust-fancyzones用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 745 KB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
+  <meta name="description" content="rust-fancyzones用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 900 KB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
   <meta name="theme-color" content="#070c16">
   <meta name="color-scheme" content="dark light">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="rust-fancyzones">
   <meta property="og:title" content="rust-fancyzones">
-  <meta property="og:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 745 KB，无需 .NET 运行时。">
+  <meta property="og:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 900 KB，无需 .NET 运行时。">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="rust-fancyzones">
-  <meta name="twitter:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 745 KB，无需 .NET 运行时。">
+  <meta name="twitter:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 900 KB，无需 .NET 运行时。">
   <link rel="icon" href="landing/assets/app.ico" sizes="any">
   <link rel="stylesheet" href="landing/base.css">
   <link rel="stylesheet" href="landing/hero.css">
@@ -95,7 +95,7 @@
             <span data-i18n="hero.titleLead">把窗口，</span>
             <em data-i18n="hero.titleAccent">排成你要的样子。</em>
           </h1>
-          <p class="hero-lead" data-i18n="hero.lead">rust-fancyzones把 PowerToys 的窗口分区吸附做成轻量独立应用：托盘、设置面板、吸附本体与布局编辑器全部由 Rust 原生实现。免安装、无运行时依赖，单枚可执行文件仅约 745 KB。</p>
+          <p class="hero-lead" data-i18n="hero.lead">rust-fancyzones把 PowerToys 的窗口分区吸附做成轻量独立应用：托盘、设置面板、吸附本体与布局编辑器全部由 Rust 原生实现。免安装、无运行时依赖，单枚可执行文件仅约 900 KB。</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://github.com/sutchan/rust-fancyzones/releases/latest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -109,7 +109,7 @@
           <p class="hero-notes" data-i18n="hero.notes">免安装 · 便携运行 · MIT 许可 · 非官方项目</p>
           <div class="hero-stats">
             <div class="stat">
-              <strong class="stat-value" data-i18n="hero.statSizeValue">~745 KB</strong>
+              <strong class="stat-value" data-i18n="hero.statSizeValue">~900 KB</strong>
               <span class="stat-label" data-i18n="hero.statSizeLabel">可执行文件体积</span>
             </div>
             <div class="stat">
@@ -174,7 +174,7 @@
         <div class="section-head">
           <span class="eyebrow" data-i18n="features.eyebrow">核心能力</span>
           <h2 data-i18n="features.title">小而完整的窗口管理</h2>
-          <p data-i18n="features.lead">吸附、热键、覆盖层、设置面板与原生编辑器，全部装进一枚约 745 KB 的可执行文件。</p>
+          <p data-i18n="features.lead">吸附、热键、覆盖层、设置面板与原生编辑器，全部装进一枚约 900 KB 的可执行文件。</p>
         </div>
         <div class="features-grid">
           <article class="card feature-card">
@@ -233,7 +233,7 @@
           <div class="size-main">
             <span class="size-kicker" data-i18n="metrics.sizeTitle">体积对比</span>
             <div class="size-figures">
-              <strong class="size-ours" data-i18n="metrics.sizeNewValue">745 KB</strong>
+              <strong class="size-ours" data-i18n="metrics.sizeNewValue">900 KB</strong>
               <span class="size-reduction" data-i18n="metrics.sizeReductionValue">≈ 99.9%</span>
               <span class="size-reduction-label" data-i18n="metrics.sizeReductionLabel">体积缩小</span>
             </div>
@@ -408,7 +408,7 @@
             </li>
             <li>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
-              <span data-i18n="editor.b4">当前为最小闭环，内置模板与画布式布局编辑尚未提供（0–9 快速切换热键已支持）</span>
+              <span data-i18n="editor.b4">支持内置网格模板、画布式分区编辑与拖动调整，保存后本体热加载立即生效</span>
             </li>
           </ul>
           <p class="editor-note" data-i18n="editor.note">提示：发布版里的编辑器就是 rust-fancyzones.exe 的 --editor 角色，与托盘、本体同属一个原生 exe，无需安装任何运行时。</p>
@@ -462,7 +462,7 @@
               </h3>
               <span class="status-pill status-ready" data-i18n="platforms.winStatus">完整可用</span>
             </div>
-            <p data-i18n="platforms.winDesc">原生 Win32 托盘 + 设置面板 + Rust 本体 + 原生编辑器；便携单目录，约 745 KB。</p>
+            <p data-i18n="platforms.winDesc">原生 Win32 托盘 + 设置面板 + Rust 本体 + 原生编辑器；便携单目录，约 900 KB。</p>
           </article>
           <article class="card platform-card">
             <div class="platform-head">

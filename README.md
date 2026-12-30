@@ -8,13 +8,13 @@
 
 `rust-fancyzones` 是 PowerToys **FancyZones** 的独立重写版：托盘宿主、设置面板、吸附本体（拖拽/键盘吸附、热键、分区覆盖层）与布局编辑器全部用 **Rust + 原生 Win32** 实现，编译为**一枚** `rust-fancyzones.exe`，**不依赖 .NET 运行时**。
 
-- **轻量单文件**：`app\` 只有 `rust-fancyzones.exe`（约 745 KB）与两份许可文件共 3 个文件，原版安装体积约 678.9 MB。
+- **轻量单文件**：`app\` 只有 `rust-fancyzones.exe`（约 900 KB）与两份许可文件共 3 个文件，原版安装体积约 678.9 MB。
 - **单文件三角色**：同一枚 exe 按首个参数切换角色——无参数是托盘，`--core` 是吸附本体，`--editor` 是布局编辑器（程序内部拉起时自带开关）。
 - **配置兼容**：沿用 PowerToys FancyZones 配置目录与 `settings.json` / `custom-layouts.json` / `applied-layouts.json` 格式，写入前备份、写后校验，未识别的键原样保留。
 - **可脚本化**：命令行与自动化探针可直接读写设置、套用布局、检查更新与诊断。
 - **跨平台分层**：Windows 功能完整；macOS 已完成原生界面与吸附后端代码（待真机验收）；Linux 仅共享配置核心与命令行。
 
-当前版本 **2.0.111**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
+当前版本 **2.0.112**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
 
 ## 功能特性
 
