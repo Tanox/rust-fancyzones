@@ -10,7 +10,7 @@ use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
 use super::monitor;
 use super::new_window;
 use super::overlay;
-use super::state::{self, Assignment};
+use super::state;
 use super::window;
 use super::window_corner;
 
@@ -138,13 +138,7 @@ pub fn on_movesize_end(hwnd_raw: isize) {
         if !maximized && !session.highlighted.is_empty() {
             window::save_window_size(hwnd);
             if window::snap_to_zones(hwnd, &session.zones, &session.highlighted).is_some() {
-                let assignment = Assignment {
-                    monitor: session.monitor,
-                    zones: session.highlighted.clone(),
-                };
-                state::with(|s| {
-                    s.snapped.insert(hwnd_raw, assignment);
-                });
+                super::window_props::assign(hwnd, session.monitor, &session.highlighted);
                 // 记下最近吸附的分区，供「新窗口回到上次分区」使用
                 let last = state::with(|s| s.snapped.get(&hwnd_raw).cloned());
                 if let Some(last) = last {
@@ -152,13 +146,13 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                 }
                 // 按应用记录上次吸附分区（app-zone-history.json）
                 super::app_history::remember_for(hwnd, session.monitor, &session.highlighted);
-                super::window_props::stamp_zones(hwnd, &session.highlighted);
                 // 吸附后按设置取消窗口圆角
                 window_corner::apply(hwnd, session.settings.disable_round_corners);
             }
         } else if !maximized {
-            // 落在分区外：清除吸附记录，按 restore_size 恢复原始尺寸
+            // 落在分区外：清除吸附记录与按应用历史，按 restore_size 恢复原始尺寸
             super::window_props::clear(hwnd);
+            super::app_history::remove_for(hwnd, session.monitor);
             if restore_size && session.had_saved {
                 window::restore_window_size(hwnd);
             }
@@ -167,6 +161,7 @@ pub fn on_movesize_end(hwnd_raw: isize) {
     } else {
         window::set_drag_transparency(hwnd, false);
         super::window_props::clear(hwnd);
+        super::app_history::remove_for(hwnd, session.monitor);
         if restore_size && session.had_saved && !unsafe { IsZoomed(hwnd).as_bool() } {
             window::restore_window_size(hwnd);
         }

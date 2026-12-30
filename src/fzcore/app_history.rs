@@ -180,6 +180,10 @@ pub fn remember_for(hwnd: HWND, monitor_handle: isize, zones: &[usize]) {
 mod sync;
 pub use sync::sync_virtual_desktops;
 
+#[path = "app_history_remove.rs"]
+mod remove;
+pub use remove::remove_for;
+
 #[cfg(test)]
 #[path = "app_history_tests.rs"]
 mod tests;

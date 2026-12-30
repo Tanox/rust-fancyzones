@@ -8,7 +8,7 @@ use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
 use super::monitor::MonitorGeom;
 use super::rect::RectExt;
-use super::state::{self, Assignment};
+use super::state;
 use super::window;
 use super::zones;
 
@@ -104,17 +104,7 @@ fn snap_to_app_history(hwnd: HWND) {
     if window::snap_to_zones(hwnd, &current, &zones_record).is_none() {
         return;
     }
-    super::window_props::stamp_zones(hwnd, &zones_record);
-    let raw = hwnd.0 as isize;
-    state::with(|s| {
-        s.snapped.insert(
-            raw,
-            Assignment {
-                monitor: monitor.handle,
-                zones: zones_record,
-            },
-        );
-    });
+    super::window_props::assign(hwnd, monitor.handle, &zones_record);
 }
 
 /// 新窗口处理入口（由主窗口消息循环调用，避免在 WinEvent 回调里做窗口操作）。

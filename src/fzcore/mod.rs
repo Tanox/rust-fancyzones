@@ -33,4 +33,5 @@ pub(crate) mod watch;
 pub(crate) mod window;
 pub(crate) mod window_corner;
 pub(crate) mod window_props;
+pub(crate) mod window_tabs;
 pub(crate) mod zones;

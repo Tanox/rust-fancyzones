@@ -9,7 +9,7 @@ use super::flash;
 use super::layout_label;
 use super::monitor::MonitorGeom;
 use super::new_window;
-use super::state::{self, Assignment};
+use super::state;
 use super::viewport;
 use super::window;
 use super::window_corner;
@@ -49,20 +49,10 @@ pub(super) fn snap_to_zones(
     // 吸附后按设置取消窗口圆角
     let disable_corners = state::with(|s| s.settings.disable_round_corners);
     window_corner::apply(hwnd, disable_corners);
-    // 分区集合写入窗口自身属性，重启或状态丢失后仍可读回
-    super::window_props::stamp_zones(hwnd, ids);
-    let raw = hwnd.0 as isize;
-    state::with(|s| {
-        s.snapped.insert(
-            raw,
-            Assignment {
-                monitor: monitor.handle,
-                zones: ids.to_vec(),
-            },
-        );
-    });
+    // 分区集合写入窗口属性（含分区内切换排序键）并更新吸附记录
+    super::window_props::assign(hwnd, monitor.handle, ids);
     // 记下最近吸附的分区，供「新窗口回到上次分区」使用
-    let last = state::with(|s| s.snapped.get(&raw).cloned());
+    let last = state::with(|s| s.snapped.get(&(hwnd.0 as isize)).cloned());
     if let Some(last) = last {
         new_window::remember_zone(last);
     }

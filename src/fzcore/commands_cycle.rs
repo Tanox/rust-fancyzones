@@ -1,10 +1,54 @@
-//! 同分区内窗口环形切换（`nextTab` / `prevTab` 热键）。
+//! 同分区内窗口环形切换（`nextTab` / `prevTab` 热键，对齐上游 `LayoutAssignedWindows::CycleWindows`）：
+//! 候选为同分区集合、同显示器且在当前虚拟桌面的窗口，按分区内排序键（`FancyZones_TabSortKeyWithinZone`）排列。
 
-use windows::Win32::Foundation::HWND;
+use windows::core::BOOL;
+use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindow, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
-    GW_HWNDFIRST, GW_HWNDNEXT,
+    EnumWindows, GetForegroundWindow, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
 };
+
+use crate::fzcore::{desktop, window_props, window_tabs};
+
+unsafe extern "system" fn collect(hwnd: HWND, data: LPARAM) -> BOOL {
+    let list = &mut *(data.0 as *mut Vec<HWND>);
+    list.push(hwnd);
+    BOOL(1)
+}
+
+fn same_zones(a: &[usize], b: &[usize]) -> bool {
+    a.len() == b.len() && a.iter().all(|zone| b.contains(zone))
+}
+
+fn candidates(fg: HWND, assignment: &crate::fzcore::state::Assignment) -> Vec<HWND> {
+    let mut list: Vec<HWND> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
+    }
+    let mut found: Vec<(usize, HWND)> = Vec::new();
+    for hwnd in list {
+        let usable = unsafe {
+            IsWindow(Some(hwnd)).as_bool()
+                && IsWindowVisible(hwnd).as_bool()
+                && !IsIconic(hwnd).as_bool()
+        };
+        if !usable || !desktop::is_window_on_current(hwnd) {
+            continue;
+        }
+        let same = window_props::assignment(hwnd).is_some_and(|a| {
+            a.monitor == assignment.monitor && same_zones(&a.zones, &assignment.zones)
+        });
+        if same {
+            // 排序键缺失（旧窗口 / 未写入）时排到末尾，同键保持枚举顺序
+            found.push((window_tabs::get(hwnd).unwrap_or(usize::MAX), hwnd));
+        }
+    }
+    found.sort_by_key(|(key, _)| *key);
+    let mut ordered: Vec<HWND> = found.into_iter().map(|(_, hwnd)| hwnd).collect();
+    if let Some(pos) = ordered.iter().position(|h| *h == fg) {
+        ordered.rotate_left(pos);
+    }
+    ordered
+}
 
 /// 同一分区内切换窗口（`nextTab` / `prevTab` 热键）。
 pub fn cycle_windows(reverse: bool) -> bool {
@@ -12,40 +56,19 @@ pub fn cycle_windows(reverse: bool) -> bool {
     if fg.0.is_null() {
         return false;
     }
-    let Some(assignment) = crate::fzcore::window_props::assignment(fg) else {
+    let Some(assignment) = window_props::assignment(fg) else {
         return false;
     };
-    // 从 Z 序顶部收集同分区可见且未最小化的窗口（含自身），按环形顺序切换
-    let mut candidates: Vec<HWND> = Vec::new();
-    let mut fg_index = None;
-    let mut current = unsafe { GetWindow(fg, GW_HWNDFIRST).ok() };
-    while let Some(hwnd) = current {
-        let usable = unsafe {
-            IsWindow(Some(hwnd)).as_bool()
-                && IsWindowVisible(hwnd).as_bool()
-                && !IsIconic(hwnd).as_bool()
-        };
-        if usable {
-            let same = crate::fzcore::window_props::assignment(hwnd)
-                .map(|a| a.monitor == assignment.monitor && a.zones == assignment.zones)
-                .unwrap_or(false);
-            if same {
-                if hwnd == fg {
-                    fg_index = Some(candidates.len());
-                }
-                candidates.push(hwnd);
-            }
-        }
-        current = unsafe { GetWindow(hwnd, GW_HWNDNEXT).ok() };
+    let ordered = candidates(fg, &assignment);
+    // 前景窗口必须在候选里（不满足时无从定位相对位置）
+    if ordered.first() != Some(&fg) {
+        return false;
     }
-    let Some(idx) = fg_index else {
-        return false;
-    };
-    let Some(next) = cycle_index(idx, candidates.len(), reverse) else {
+    let Some(next) = cycle_index(0, ordered.len(), reverse) else {
         return false;
     };
     unsafe {
-        let _ = SetForegroundWindow(candidates[next]);
+        let _ = SetForegroundWindow(ordered[next]);
     }
     true
 }

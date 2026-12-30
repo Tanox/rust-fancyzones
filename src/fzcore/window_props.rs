@@ -90,12 +90,29 @@ pub fn remove_zones(hwnd: HWND) {
     }
 }
 
-/// 解除吸附：同时清掉进程内记录与窗口属性。
+/// 吸附到若干分区：写入分区属性与分区内排序键，并更新进程内吸附记录。
+pub fn assign(hwnd: HWND, monitor: isize, zones: &[usize]) {
+    stamp_zones(hwnd, zones);
+    let key = super::window_tabs::next_key(hwnd, monitor, zones);
+    super::window_tabs::set(hwnd, Some(key));
+    state::with(|s| {
+        s.snapped.insert(
+            hwnd.0 as isize,
+            Assignment {
+                monitor,
+                zones: zones.to_vec(),
+            },
+        );
+    });
+}
+
+/// 解除吸附：同时清掉进程内记录、分区属性与分区内排序键。
 pub fn clear(hwnd: HWND) {
     state::with(|s| {
         s.snapped.remove(&(hwnd.0 as isize));
     });
     remove_zones(hwnd);
+    super::window_tabs::set(hwnd, None);
 }
 
 /// 取窗口当前吸附记录：优先进程内状态，缺失时从窗口属性恢复并回填状态。
