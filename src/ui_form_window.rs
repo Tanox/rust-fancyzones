@@ -1,7 +1,6 @@
 //! 设置面板窗口过程（窗口类注册见 `ui_classes.rs`）。
 
 use std::ffi::c_void;
-use std::sync::atomic::Ordering;
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -108,7 +107,7 @@ pub(super) unsafe extern "system" fn form_proc(
             LRESULT(0)
         }
         WM_DESTROY => {
-            SETTINGS_HWND.store(0, Ordering::SeqCst);
+            SETTINGS_HWND.clear();
             if !form.tip.0.is_null() {
                 let _ = DestroyWindow(form.tip);
             }

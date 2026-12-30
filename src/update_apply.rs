@@ -1,10 +1,7 @@
 //! 后台下载与安装执行：共享进度状态、启动下载线程与取回结果。
 
-use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
-
-use windows::Win32::Foundation::HWND;
 
 use crate::update::{self, Stage, UpdateInfo};
 
@@ -43,13 +40,11 @@ pub(super) fn start_apply(info: UpdateInfo) {
     if APPLY_RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
-    let host_value = HOST_HWND.load(Ordering::SeqCst);
-    if host_value == 0 {
+    let Some(host) = HOST_HWND.get() else {
         APPLY_RUNNING.store(false, Ordering::SeqCst);
         return;
-    }
+    };
     let shared = Arc::new(ApplyShared::new(info.release.version.to_string()));
-    let host = HWND(host_value as *mut c_void);
     if !crate::update_progress::open(host, shared.clone()) {
         APPLY_RUNNING.store(false, Ordering::SeqCst);
         return;

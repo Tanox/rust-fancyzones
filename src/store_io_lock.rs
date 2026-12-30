@@ -53,18 +53,13 @@ impl WriteLock {
                 ));
             }
             DEPTH.with(|d| d.set(1));
-            Ok(Self {
-                held: true,
-                handle,
-            })
+            Ok(Self { held: true, handle })
         }
         #[cfg(not(windows))]
         {
             let guard = PROCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
             DEPTH.with(|d| d.set(1));
-            Ok(Self {
-                guard: Some(guard),
-            })
+            Ok(Self { guard: Some(guard) })
         }
     }
 

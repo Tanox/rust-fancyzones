@@ -3,7 +3,7 @@
 //! 避免在钩子回调里耗时导致被系统摘钩（`LowLevelHooksTimeout`）。
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicI32, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Mutex;
 
 use windows::core::PCWSTR;
@@ -15,6 +15,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, PostMessageW, SetWindowsHookExW, UnhookWindowsHookEx, HHOOK, MSLLHOOKSTRUCT,
     WH_MOUSE_LL, WM_MOUSEMOVE,
 };
+
+use crate::atomic_hwnd::AtomicHwnd;
 
 use super::detect::{scaled_threshold, Detector, TRAVEL_LOGICAL};
 
@@ -30,7 +32,7 @@ static HOOK: Mutex<isize> = Mutex::new(0);
 /// 判定状态机；钩子回调里用 `try_lock` 取样，抢不到锁就跳过本次采样，绝不阻塞。
 static DETECTOR: Mutex<Detector> = Mutex::new(Detector::new());
 /// 主消息窗口句柄（触发消息的投递目标）。
-static TARGET: AtomicIsize = AtomicIsize::new(0);
+static TARGET: AtomicHwnd = AtomicHwnd::new();
 
 fn key_down(vk: i32) -> bool {
     unsafe { (GetAsyncKeyState(vk) as u16 & 0x8000) != 0 }
@@ -52,10 +54,11 @@ pub(super) fn escape_down() -> bool {
 }
 
 /// 安装钩子（幂等）：已装时只刷新目标窗口，不重复挂钩也不重置判定状态。
+/// 先装钩、成功后才写目标：失败分支不留悬空目标。
 pub(super) fn install(target: HWND) -> bool {
-    TARGET.store(target.0 as isize, Ordering::Release);
     let mut slot = HOOK.lock().unwrap_or_else(|e| e.into_inner());
     if *slot != 0 {
+        TARGET.set(target);
         return true;
     }
     unsafe {
@@ -67,6 +70,7 @@ pub(super) fn install(target: HWND) -> bool {
                 *slot = hook.0 as isize;
                 // 新装钩子时清空旧判定状态，避免沿用上次的位移统计
                 *DETECTOR.lock().unwrap_or_else(|e| e.into_inner()) = Detector::new();
+                TARGET.set(target);
                 true
             }
             Err(_) => false,
@@ -90,17 +94,12 @@ pub(super) fn uninstall() {
 
 /// 投递触发消息（钩子回调里唯一的非内存操作）。
 fn post_trigger() {
-    let raw = TARGET.load(Ordering::Acquire);
-    if raw == 0 {
+    // 钩子回调内是热路径：只判非 0，不额外做 IsWindow 系统调用
+    let Some(target) = TARGET.get_unchecked() else {
         return;
-    }
+    };
     unsafe {
-        let _ = PostMessageW(
-            Some(HWND(raw as *mut c_void)),
-            super::WM_APP_FIND_MOUSE,
-            WPARAM(0),
-            LPARAM(0),
-        );
+        let _ = PostMessageW(Some(target), super::WM_APP_FIND_MOUSE, WPARAM(0), LPARAM(0));
     }
 }
 
@@ -120,3 +119,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     }
     CallNextHookEx(None, code, wparam, lparam)
 }
+
+#[cfg(test)]
+#[path = "find_mouse_hook_tests.rs"]
+mod tests;

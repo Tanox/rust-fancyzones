@@ -36,7 +36,7 @@ pub(crate) fn px(v: f32, scale: f32) -> i32 {
 
 fn rows_for(count: usize, cols: usize) -> i32 {
     let c = cols.max(1);
-    ((count + c - 1) / c) as i32
+    count.div_ceil(c) as i32
 }
 
 fn block_h(rows: i32, scale: f32) -> i32 {

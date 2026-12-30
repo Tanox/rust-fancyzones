@@ -1,16 +1,15 @@
 //! 设置面板：Win32 原生控件手工布局（分组框、自绘开关、下拉、滑块、列表、多行编辑、热键框）；实现按职责拆分到各 ui_* 子模块（构建、布局、动作、热键框、样例块、滚动、窗体）。
 
-use std::sync::atomic::AtomicIsize;
-
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::HFONT;
 use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 
+use crate::atomic_hwnd::AtomicHwnd;
 use crate::layouts::LayoutView;
 use crate::monitors::Monitor;
 use crate::store::Store;
 
-static SETTINGS_HWND: AtomicIsize = AtomicIsize::new(0);
+static SETTINGS_HWND: AtomicHwnd = AtomicHwnd::new();
 
 const WM_DIRTY: u32 = WM_APP + 2;
 

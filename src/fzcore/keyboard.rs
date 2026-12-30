@@ -4,7 +4,7 @@
 //! 钩子回调只做纯内存判定并投递消息，重磁盘 I/O 与窗口操作移至隐藏窗口的
 //! 消息循环异步执行，避免超过 `LowLevelHooksTimeout` 被系统静默摘钩。
 
-use std::sync::atomic::{AtomicIsize, Ordering};
+use crate::atomic_hwnd::AtomicHwnd;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
@@ -116,14 +116,14 @@ unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> 
         }
         if down {
             let repeat = keyboard_state::press(vk);
-            let target = HOOK_TARGET.load(Ordering::SeqCst);
-            if target != 0 {
+            let target = HOOK_TARGET.get_unchecked();
+            if target.is_some() {
                 let mods = keyboard_state::modifiers();
                 if let Some(swallow) = classify(vk, mods, foreground_ready) {
                     // 自动重复只维持吞键语义，不重复投递热键动作
                     if !repeat {
                         let _ = PostMessageW(
-                            Some(HWND(target as *mut std::ffi::c_void)),
+                            target,
                             WM_APP_KB_KEY,
                             WPARAM(vk as usize),
                             LPARAM(mods as isize),
@@ -136,10 +136,10 @@ unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> 
             }
         } else if up {
             keyboard_state::release(vk);
-            let target = HOOK_TARGET.load(Ordering::SeqCst);
-            if target != 0 && super::rotation_preview::is_active() {
+            let target = HOOK_TARGET.get_unchecked();
+            if target.is_some() && super::rotation_preview::is_active() {
                 let _ = PostMessageW(
-                    Some(HWND(target as *mut std::ffi::c_void)),
+                    target,
                     WM_APP_KB_UP,
                     WPARAM(vk as usize),
                     LPARAM(keyboard_state::modifiers() as isize),
@@ -162,7 +162,7 @@ pub fn install(target: HWND) -> bool {
         match SetWindowsHookExW(WH_KEYBOARD_LL, Some(kb_proc), Some(HINSTANCE(module.0)), 0) {
             Ok(hook) => {
                 *HOOK.lock().unwrap_or_else(|e| e.into_inner()) = hook.0 as isize;
-                HOOK_TARGET.store(target.0 as isize, Ordering::SeqCst);
+                HOOK_TARGET.set(target);
                 seed_modifiers();
                 true
             }
@@ -173,14 +173,14 @@ pub fn install(target: HWND) -> bool {
 
 /// 存原始指针值（`HHOOK` 非 `Send`，静态量只存 `isize`）
 static HOOK: std::sync::Mutex<isize> = std::sync::Mutex::new(0);
-static HOOK_TARGET: AtomicIsize = AtomicIsize::new(0);
+static HOOK_TARGET: AtomicHwnd = AtomicHwnd::new();
 
 pub fn uninstall() {
     let raw = {
         let mut guard = HOOK.lock().unwrap_or_else(|e| e.into_inner());
         std::mem::replace(&mut *guard, 0)
     };
-    HOOK_TARGET.store(0, Ordering::SeqCst);
+    HOOK_TARGET.clear();
     if raw != 0 {
         unsafe {
             let _ = UnhookWindowsHookEx(windows::Win32::UI::WindowsAndMessaging::HHOOK(

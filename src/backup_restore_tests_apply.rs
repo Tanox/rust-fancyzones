@@ -101,13 +101,13 @@ fn apply_plan_rolls_back_all_applied_files_in_reverse() {
     let plan = validate_and_plan(&file, &dst).unwrap();
     // 第 3 个目标（default-layouts.json）设为只读，写入阶段失败：前 2 个已写文件必须被回滚
     let locked = dst.join("default-layouts.json");
-    let mut perms = fs::metadata(&locked).unwrap().permissions();
-    perms.set_readonly(true);
-    fs::set_permissions(&locked, perms).unwrap();
+    let original = fs::metadata(&locked).unwrap().permissions();
+    let mut read_only = original.clone();
+    read_only.set_readonly(true);
+    fs::set_permissions(&locked, read_only).unwrap();
     let summary = apply_plan(&plan, &dst, true);
-    let mut perms = fs::metadata(&locked).unwrap().permissions();
-    perms.set_readonly(false);
-    fs::set_permissions(&locked, perms).unwrap();
+    // 还原原始权限（用原权限对象覆盖，避免平台差异）
+    fs::set_permissions(&locked, original).unwrap();
     assert_eq!((summary.applied, summary.failed), (2, 1));
     let error = summary.error.unwrap();
     assert!(error.contains("已回滚"), "{error}");

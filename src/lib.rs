@@ -57,6 +57,8 @@ mod macos;
 #[cfg(windows)]
 mod applied;
 #[cfg(windows)]
+mod atomic_hwnd;
+#[cfg(windows)]
 mod editor;
 #[cfg(windows)]
 mod editor_templates;

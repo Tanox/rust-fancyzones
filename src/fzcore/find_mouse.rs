@@ -6,12 +6,12 @@
 //! `find_mouse_win`（分层覆盖层窗口与 `UpdateLayeredWindow`）、`find_mouse_session`（一次动画的会话）。
 //! 本模块只做编排：钩子投递消息 → 建会话 → 约 60fps 计时器逐帧合成 → 播完收起窗口。
 
-use std::ffi::c_void;
-use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::Mutex;
 
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_APP};
+
+use crate::atomic_hwnd::AtomicHwnd;
 
 #[path = "find_mouse_anim.rs"]
 mod anim;
@@ -42,24 +42,19 @@ pub(super) const TIMER_FIND_MOUSE: usize = 4;
 /// 帧间隔（毫秒，约 60fps）。
 const FRAME_MS: u32 = 16;
 
-static HOST: AtomicIsize = AtomicIsize::new(0);
+static HOST: AtomicHwnd = AtomicHwnd::new();
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
-
-fn as_hwnd(raw: isize) -> HWND {
-    HWND(raw as *mut c_void)
-}
 
 /// 记录本体主窗口句柄（触发消息的投递目标与计时器宿主）。
 pub(super) fn set_host(hwnd: HWND) {
-    HOST.store(hwnd.0 as isize, Ordering::Release);
+    HOST.set(hwnd);
 }
 
 /// 启动或配置热加载后同步：开启则装钩子，关闭则卸钩子并立刻收起动画与计时器。
 pub(super) fn sync(enabled: bool) {
     if enabled {
-        let raw = HOST.load(Ordering::Acquire);
-        if raw != 0 {
-            hook::install(as_hwnd(raw));
+        if let Some(hwnd) = HOST.get() {
+            hook::install(hwnd);
             // 装钩子后立刻按光标所在显示器校准阈值，首次触发前不必等一次动画播完
             calibrate_threshold();
         }
@@ -133,23 +128,21 @@ pub(super) fn shutdown() {
 }
 
 fn start_timer() {
-    let raw = HOST.load(Ordering::Acquire);
-    if raw == 0 {
+    let Some(host) = HOST.get() else {
         return;
-    }
+    };
     // 同一个 id 重复调用只会重置间隔，不会累积多个计时器
     unsafe {
-        let _ = SetTimer(Some(as_hwnd(raw)), TIMER_FIND_MOUSE, FRAME_MS, None);
+        let _ = SetTimer(Some(host), TIMER_FIND_MOUSE, FRAME_MS, None);
     }
 }
 
 fn stop_timer() {
-    let raw = HOST.load(Ordering::Acquire);
-    if raw == 0 {
+    let Some(host) = HOST.get() else {
         return;
-    }
+    };
     unsafe {
-        let _ = KillTimer(Some(as_hwnd(raw)), TIMER_FIND_MOUSE);
+        let _ = KillTimer(Some(host), TIMER_FIND_MOUSE);
     }
 }
 

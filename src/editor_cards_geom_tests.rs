@@ -26,16 +26,35 @@ fn cols_follow_content_width_and_scale() {
 }
 
 #[test]
+fn name_band_constants_fit_inside_card() {
+    // 卡片名称行位于缩略图之上：内边距、名称行与间距不得挤爆卡片
+    let name_bottom = NAME_TOP + NAME_H + NAME_GAP;
+    assert!(name_bottom < CARD_H);
+    assert!(px(CARD_PAD_X, 1.0) * 2 < px(CARD_W, 1.0));
+    assert!(px(NAME_H, 1.0) > px(NAME_GAP, 1.0));
+    // 段头紧贴在首部留白之下，模板首行卡片正好落在段头下沿
+    assert_eq!(templates_head_top(1.0), PAD as i32);
+    assert_eq!(templates_top(1.0), 28);
+    assert_eq!(
+        templates_head_top(1.0) + SEC_HEAD as i32,
+        templates_top(1.0)
+    );
+}
+
+#[test]
 fn content_height_matches_formula_and_grows_with_custom_cards() {
     let empty = content_height(6, 0, 2, 1.0);
     let one = content_height(6, 1, 2, 1.0);
     let two = content_height(6, 2, 2, 1.0);
+    let three = content_height(6, 3, 2, 1.0);
     let five = content_height(6, 5, 2, 1.0);
     assert_eq!(empty, 518);
     assert_eq!(one, 594);
-    assert_eq!(two, 730);
+    // 2 列下 2 张仍占一行（与 1 张同高），第 3 张才另起一行
+    assert_eq!(two, 594);
+    assert_eq!(three, 730);
     assert_eq!(five, 866);
-    assert!(empty < one && one < two && two < five);
+    assert!(empty < one && one < three && three < five);
 }
 
 #[test]

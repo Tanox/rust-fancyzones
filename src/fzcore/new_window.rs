@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
+use crate::atomic_hwnd::AtomicHwnd;
+
 use super::monitor::MonitorGeom;
 use super::rect::RectExt;
 use super::state::{self, Assignment};
@@ -20,23 +22,22 @@ pub(super) const WM_APP_NEW_WINDOW: u32 = WM_APP + 5;
 static ACTIVE_MONITOR: AtomicIsize = AtomicIsize::new(0);
 
 /// 本体主窗口句柄（用于把新窗口事件转成主窗口消息）。
-static HOST: AtomicIsize = AtomicIsize::new(0);
+static HOST: AtomicHwnd = AtomicHwnd::new();
 
 /// 记录本体主窗口句柄。
 pub(super) fn set_host(hwnd: HWND) {
-    HOST.store(hwnd.0 as isize, Ordering::Release);
+    HOST.set(hwnd);
 }
 
 /// 把新窗口事件投递给主窗口处理（避免在 WinEvent 回调里做窗口操作）。
 pub(super) fn post_created(raw: isize) {
-    let host = HOST.load(Ordering::Acquire);
-    if host == 0 {
+    // WinEvent 回调内是热路径：只判非 0，不额外做 IsWindow 系统调用
+    let Some(host) = HOST.get_unchecked() else {
         return;
-    }
+    };
     unsafe {
-        let hwnd = HWND(host as *mut std::ffi::c_void);
         let _ = PostMessageW(
-            Some(hwnd),
+            Some(host),
             WM_APP_NEW_WINDOW,
             windows::Win32::Foundation::WPARAM(raw as usize),
             windows::Win32::Foundation::LPARAM(0),

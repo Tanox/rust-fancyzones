@@ -4,11 +4,12 @@
 //! `commands::rotate_windows_across_monitors` 并让内容编号随窗口一起轮转
 //! （和弦仍按住则继续预览，否则收起）。
 
-use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicI8, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI8, Ordering};
 
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+
+use crate::atomic_hwnd::AtomicHwnd;
 
 use super::overlay;
 use super::settings::Settings;
@@ -19,18 +20,14 @@ pub(super) const TIMER_ROTATE: usize = 3;
 /// 旋转提交延迟（对齐上游 `MonitorRotationCommitDelayMillis`）。
 const COMMIT_MS: u32 = 760;
 
-static HOST: AtomicIsize = AtomicIsize::new(0);
+static HOST: AtomicHwnd = AtomicHwnd::new();
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 /// 待提交的旋转方向：0 无、1 顺时针（右方向键）、-1 逆时针（左方向键）。
 static PENDING: AtomicI8 = AtomicI8::new(0);
 
-fn as_hwnd(raw: isize) -> HWND {
-    HWND(raw as *mut c_void)
-}
-
 /// 记录本体主窗口句柄（作为计时器宿主）。
 pub(super) fn set_host(hwnd: HWND) {
-    HOST.store(hwnd.0 as isize, Ordering::Release);
+    HOST.set(hwnd);
 }
 
 /// 预览是否正在显示。
@@ -39,10 +36,9 @@ pub fn is_active() -> bool {
 }
 
 fn kill_timer() {
-    let raw = HOST.load(Ordering::Acquire);
-    if raw != 0 {
+    if let Some(host) = HOST.get() {
         unsafe {
-            let _ = KillTimer(Some(as_hwnd(raw)), TIMER_ROTATE);
+            let _ = KillTimer(Some(host), TIMER_ROTATE);
         }
     }
 }
@@ -86,13 +82,12 @@ pub fn request_rotate(settings: &Settings, reverse: bool) {
         return;
     }
     show(settings);
-    let raw = HOST.load(Ordering::Acquire);
-    if raw == 0 {
+    let Some(host) = HOST.get() else {
         PENDING.store(0, Ordering::Release);
         return;
-    }
+    };
     unsafe {
-        if SetTimer(Some(as_hwnd(raw)), TIMER_ROTATE, COMMIT_MS, None) == 0 {
+        if SetTimer(Some(host), TIMER_ROTATE, COMMIT_MS, None) == 0 {
             PENDING.store(0, Ordering::Release);
         }
     }

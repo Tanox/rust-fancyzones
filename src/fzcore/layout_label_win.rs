@@ -1,20 +1,20 @@
 //! 布局名标签窗口：类注册、窗口创建/隐藏与窗口过程。
 
-use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::atomic_hwnd::AtomicHwnd;
 use crate::platform;
 
 /// 标签自绘窗口的计时器 id：到时自动隐藏。
 pub(super) const TIMER_LABEL: usize = 1;
 
 static CLASS_READY: AtomicBool = AtomicBool::new(false);
-static WINDOW: AtomicIsize = AtomicIsize::new(0);
+static WINDOW: AtomicHwnd = AtomicHwnd::new();
 
 fn ensure_class() -> bool {
     if CLASS_READY.load(Ordering::Acquire) {
@@ -46,12 +46,8 @@ pub(super) fn window() -> Option<HWND> {
     if !ensure_class() {
         return None;
     }
-    let existing = WINDOW.load(Ordering::Acquire);
-    if existing != 0 {
-        let hwnd = HWND(existing as *mut c_void);
-        if unsafe { IsWindow(Some(hwnd)).as_bool() } {
-            return Some(hwnd);
-        }
+    if let Some(existing) = WINDOW.get() {
+        return Some(existing);
     }
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
@@ -76,19 +72,17 @@ pub(super) fn window() -> Option<HWND> {
         ) else {
             return None;
         };
-        WINDOW.store(hwnd.0 as isize, Ordering::Release);
+        WINDOW.set(hwnd);
         Some(hwnd)
     }
 }
 
 /// 隐藏标签（切换到别处或退出时调用）。
 pub fn hide() {
-    let raw = WINDOW.load(Ordering::Acquire);
-    if raw == 0 {
+    let Some(hwnd) = WINDOW.get() else {
         return;
-    }
+    };
     unsafe {
-        let hwnd = HWND(raw as *mut c_void);
         let _ = KillTimer(Some(hwnd), TIMER_LABEL);
         let _ = ShowWindow(hwnd, SW_HIDE);
     }

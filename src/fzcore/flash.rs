@@ -1,10 +1,10 @@
 //! 布局切换后闪现分区：短暂显示各显示器当前生效的分区，随后自动隐藏。
 //! 用本体主窗口的计时器收尾，避免额外的消息窗口。
 
-use std::sync::atomic::{AtomicIsize, Ordering};
-
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+
+use crate::atomic_hwnd::AtomicHwnd;
 
 use super::overlay;
 use super::settings::Settings;
@@ -16,11 +16,11 @@ pub(super) const TIMER_FLASH: usize = 2;
 /// 闪现持续时长（毫秒）。
 const FLASH_MS: u32 = 800;
 
-static HOST: AtomicIsize = AtomicIsize::new(0);
+static HOST: AtomicHwnd = AtomicHwnd::new();
 
 /// 记录本体主窗口句柄（作为计时器宿主）。
 pub(super) fn set_host(hwnd: HWND) {
-    HOST.store(hwnd.0 as isize, Ordering::Release);
+    HOST.set(hwnd);
 }
 
 /// 是否需要闪现分区：仅在「快速布局切换」开启且「切换时闪现分区」开启时闪现。
@@ -38,12 +38,10 @@ pub fn show_zones(settings: &Settings) {
         }
         overlay::show_for(&m, &current, &[], settings);
     }
-    let raw = HOST.load(Ordering::Acquire);
-    if raw == 0 {
+    let Some(host) = HOST.get() else {
         return;
-    }
+    };
     unsafe {
-        let host = HWND(raw as *mut std::ffi::c_void);
         let _ = SetTimer(Some(host), TIMER_FLASH, FLASH_MS, None);
     }
 }
@@ -51,12 +49,10 @@ pub fn show_zones(settings: &Settings) {
 /// 计时器到点：收起闪现的分区覆盖层。
 pub(super) fn on_timer() {
     overlay::hide_all();
-    let raw = HOST.load(Ordering::Acquire);
-    if raw == 0 {
+    let Some(host) = HOST.get() else {
         return;
-    }
+    };
     unsafe {
-        let host = HWND(raw as *mut std::ffi::c_void);
         let _ = KillTimer(Some(host), TIMER_FLASH);
     }
 }

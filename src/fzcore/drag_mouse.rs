@@ -3,7 +3,7 @@
 //! 回调只投递消息（滚轮按需吞掉），实际状态修改与布局切换在消息循环里执行。
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicI32, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Mutex;
 
 use windows::core::PCWSTR;
@@ -13,6 +13,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, PostMessageW, SetWindowsHookExW, UnhookWindowsHookEx, HHOOK, MSLLHOOKSTRUCT,
     WH_MOUSE_LL, WM_APP, WM_MBUTTONDOWN, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_XBUTTONDOWN,
 };
+
+use crate::atomic_hwnd::AtomicHwnd;
 
 /// 主消息窗口处理拖拽鼠标事件的异步消息号（`wParam` = 事件种类）。
 pub(crate) const WM_APP_DRAG_MOUSE: u32 = WM_APP + 4;
@@ -27,25 +29,21 @@ pub(crate) const KIND_REFRESH: usize = 5;
 const WHEEL_DELTA: i32 = 120;
 
 static HOOK: Mutex<isize> = Mutex::new(0);
-static TARGET: AtomicIsize = AtomicIsize::new(0);
+static TARGET: AtomicHwnd = AtomicHwnd::new();
 static WHEEL_ACC: AtomicI32 = AtomicI32::new(0);
 
 /// 记录主消息窗口句柄（异步投递事件用）。
 pub(super) fn set_target(hwnd: HWND) {
-    TARGET.store(hwnd.0 as isize, Ordering::SeqCst);
+    TARGET.set(hwnd);
 }
 
 fn post(kind: usize) {
-    let raw = TARGET.load(Ordering::SeqCst);
-    if raw != 0 {
-        unsafe {
-            let _ = PostMessageW(
-                Some(HWND(raw as *mut c_void)),
-                WM_APP_DRAG_MOUSE,
-                WPARAM(kind),
-                LPARAM(0),
-            );
-        }
+    // 钩子回调内是热路径：只判非 0，不额外做 IsWindow 系统调用
+    let Some(target) = TARGET.get_unchecked() else {
+        return;
+    };
+    unsafe {
+        let _ = PostMessageW(Some(target), WM_APP_DRAG_MOUSE, WPARAM(kind), LPARAM(0));
     }
 }
 

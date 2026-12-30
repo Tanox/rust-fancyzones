@@ -69,9 +69,7 @@ fn write_lock_is_reentrant_within_same_thread() {
     let file = dir.join("settings.json");
     // 同线程三层嵌套（with_write_lock → with_write_lock → write_verified → replace_verified）不死锁
     with_write_lock(|| {
-        with_write_lock(|| {
-            write_verified(&file, "{\"v\":1}").unwrap();
-        })
+        with_write_lock(|| write_verified(&file, "{\"v\":1}").unwrap()).unwrap();
     })
     .unwrap();
     assert_eq!(fs::read_to_string(&file).unwrap(), "{\"v\":1}");
@@ -90,9 +88,7 @@ fn write_lock_is_reentrant_within_same_thread() {
             .is_err());
     })
     .unwrap();
-    assert!(rx
-        .recv_timeout(std::time::Duration::from_secs(2))
-        .unwrap());
+    assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).unwrap());
     child.unwrap().join().unwrap();
     assert_eq!(fs::read_to_string(&file).unwrap(), "{\"v\":2}");
     let _ = fs::remove_dir_all(dir);

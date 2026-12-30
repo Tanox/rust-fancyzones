@@ -2,12 +2,13 @@
 //! 结果统一以自定义消息投递给托盘隐藏窗口处理（`WM_UPDATE_CHECKED` / `WM_UPDATE_APPLIED`）。
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::atomic_hwnd::AtomicHwnd;
 use crate::i18n;
 use crate::platform as p;
 use crate::update::{self, CheckResult, UpdateInfo, Version};
@@ -31,7 +32,7 @@ enum CheckOutcome {
     Failed(String),
 }
 
-static HOST_HWND: AtomicIsize = AtomicIsize::new(0);
+static HOST_HWND: AtomicHwnd = AtomicHwnd::new();
 static CHECK_RUNNING: AtomicBool = AtomicBool::new(false);
 static CHECK_AUTO: AtomicBool = AtomicBool::new(false);
 static APPLY_RUNNING: AtomicBool = AtomicBool::new(false);
@@ -46,7 +47,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 pub fn set_host(hwnd: HWND) {
-    HOST_HWND.store(hwnd.0 as isize, Ordering::SeqCst);
+    HOST_HWND.set(hwnd);
 }
 
 fn owner() -> Option<HWND> {
@@ -54,12 +55,7 @@ fn owner() -> Option<HWND> {
     if !fg.0.is_null() {
         return Some(fg);
     }
-    let host = HOST_HWND.load(Ordering::SeqCst);
-    if host != 0 {
-        Some(HWND(host as *mut c_void))
-    } else {
-        None
-    }
+    HOST_HWND.get()
 }
 
 /// 启动后台检查；`auto` 为 true 时只在不打扰用户的情况下通过气泡提示新版本。
@@ -67,11 +63,10 @@ pub fn request_check(auto: bool) {
     if CHECK_RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
-    let host = HOST_HWND.load(Ordering::SeqCst);
-    if host == 0 {
+    let Some(host) = HOST_HWND.get().map(|h| h.0 as isize) else {
         CHECK_RUNNING.store(false, Ordering::SeqCst);
         return;
-    }
+    };
     CHECK_AUTO.store(auto, Ordering::SeqCst);
     std::thread::spawn(move || {
         let outcome = match update::check() {

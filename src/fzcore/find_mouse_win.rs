@@ -2,8 +2,8 @@
 //! 窗口为 `WS_POPUP` + `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
 //! WS_EX_NOACTIVATE`：点击穿透、不抢焦点、不进任务栏与 Alt-Tab、不拦截任何输入。
 
-use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -11,6 +11,7 @@ use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC, AC_SRC_ALPHA, AC_SRC_OVER,
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::atomic_hwnd::AtomicHwnd;
 use crate::platform;
 
 use super::canvas::Canvas;
@@ -19,9 +20,15 @@ use super::geom::Geometry;
 const CLASS_NAME: &str = "rust-fancyzones-find-mouse";
 
 static CLASS_READY: AtomicBool = AtomicBool::new(false);
-static WINDOW: AtomicIsize = AtomicIsize::new(0);
+/// 窗口类注册互斥：并发首次调用只允许一个线程真正 `RegisterClassW`。
+static CLASS_LOCK: Mutex<()> = Mutex::new(());
+static WINDOW: AtomicHwnd = AtomicHwnd::new();
 
 fn ensure_class() -> bool {
+    if CLASS_READY.load(Ordering::Acquire) {
+        return true;
+    }
+    let _guard = CLASS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if CLASS_READY.load(Ordering::Acquire) {
         return true;
     }
@@ -38,7 +45,8 @@ fn ensure_class() -> bool {
             lpszClassName: PCWSTR(name.as_ptr()),
             ..Default::default()
         };
-        if RegisterClassW(&wc) == 0 {
+        // 已注册（另一个线程/实例先注册）视为成功，不当作失败
+        if RegisterClassW(&wc) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS {
             return false;
         }
         CLASS_READY.store(true, Ordering::Release);
@@ -47,12 +55,8 @@ fn ensure_class() -> bool {
 }
 
 fn existing() -> Option<HWND> {
-    let raw = WINDOW.load(Ordering::Acquire);
-    if raw == 0 {
-        return None;
-    }
-    let hwnd = HWND(raw as *mut c_void);
-    unsafe { IsWindow(Some(hwnd)).as_bool().then_some(hwnd) }
+    // AtomicHwnd::get 已含 IsWindow 校验，已销毁窗口视为不存在
+    WINDOW.get()
 }
 
 /// 取（首次则创建）覆盖层窗口：全程只有一个实例，重复触发复用同一窗口，不叠加窗口。
@@ -84,7 +88,7 @@ pub(super) fn ensure_window() -> Option<HWND> {
             None,
         )
         .ok()?;
-        WINDOW.store(hwnd.0 as isize, Ordering::Release);
+        WINDOW.set(hwnd);
         Some(hwnd)
     }
 }
@@ -105,12 +109,13 @@ pub(super) fn hide() {
 
 /// 销毁覆盖层窗口（进程退出时调用，彻底释放窗口资源）。
 pub(super) fn destroy() {
-    let raw = WINDOW.swap(0, Ordering::AcqRel);
-    if raw == 0 {
+    let hwnd = WINDOW.raw();
+    WINDOW.clear();
+    if hwnd.0.is_null() {
         return;
     }
     unsafe {
-        let _ = DestroyWindow(HWND(raw as *mut c_void));
+        let _ = DestroyWindow(hwnd);
     }
 }
 
@@ -124,6 +129,9 @@ pub(super) fn present(hwnd: HWND, geo: &Geometry, canvas: &Canvas) {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
         let screen = GetDC(None);
+        if screen.is_invalid() {
+            return;
+        }
         let dst = POINT { x: geo.x, y: geo.y };
         let size = SIZE {
             cx: geo.width,
@@ -165,3 +173,7 @@ unsafe extern "system" fn overlay_proc(
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }
 }
+
+#[cfg(test)]
+#[path = "find_mouse_win_tests.rs"]
+mod tests;

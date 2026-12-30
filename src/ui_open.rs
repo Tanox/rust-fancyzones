@@ -1,7 +1,6 @@
 //! 设置面板打开入口与对话框键盘消息分发。
 
 use std::ffi::c_void;
-use std::sync::atomic::Ordering;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -19,16 +18,12 @@ use super::widgets::hinst;
 use super::{Form, SETTINGS_HWND, WS_TABSTOP_BIT};
 
 pub fn open() -> bool {
-    let existing = SETTINGS_HWND.load(Ordering::SeqCst);
-    if existing != 0 {
-        let hwnd = HWND(existing as *mut c_void);
+    if let Some(hwnd) = SETTINGS_HWND.get() {
         unsafe {
-            if IsWindow(Some(hwnd)).as_bool() {
-                let _ = ShowWindow(hwnd, SW_SHOW);
-                let _ = SetForegroundWindow(hwnd);
-                return true;
-            }
+            let _ = ShowWindow(hwnd, SW_SHOW);
+            let _ = SetForegroundWindow(hwnd);
         }
+        return true;
     }
 
     let inst = hinst();
@@ -147,7 +142,7 @@ pub fn open() -> bool {
         );
     }
 
-    SETTINGS_HWND.store(hwnd.0 as isize, Ordering::SeqCst);
+    SETTINGS_HWND.set(hwnd);
 
     unsafe {
         let (x, y, width, height) = super::open_size::window_rect(dpi);
@@ -175,15 +170,8 @@ pub fn open() -> bool {
 
 /// 让 Tab / Enter 在面板里按对话框规则走。返回 true 表示消息已被消费。
 pub fn dispatch_dialog_message(msg: &mut MSG) -> bool {
-    let value = SETTINGS_HWND.load(Ordering::SeqCst);
-    if value == 0 {
+    let Some(hwnd) = SETTINGS_HWND.get() else {
         return false;
-    }
-    let hwnd = HWND(value as *mut c_void);
-    unsafe {
-        if !IsWindow(Some(hwnd)).as_bool() {
-            return false;
-        }
-        IsDialogMessageW(hwnd, msg).as_bool()
-    }
+    };
+    unsafe { IsDialogMessageW(hwnd, msg).as_bool() }
 }
