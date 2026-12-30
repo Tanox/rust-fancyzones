@@ -37,14 +37,9 @@ pub struct BackupFile {
     pub entries: BTreeMap<String, BackupEntry>,
 }
 
-/// FNV-1a 64 位哈希的十六进制表示（与 `fzcore/watch.rs::stamp` 同算法）。
+/// FNV-1a 64 位哈希的十六进制表示（与 `fzcore/watch.rs::stamp` 共用 `crate::fnv`）。
 pub fn fnv1a64_hex(bytes: &[u8]) -> String {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    format!("{hash:016x}")
+    format!("{:016x}", crate::fnv::fnv1a64(bytes))
 }
 
 /// 按 JSON 值规范化文件文本，供 checksum 与差异比较共用。

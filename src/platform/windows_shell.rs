@@ -146,14 +146,17 @@ fn shell_exec(file: &str, args: Option<&str>, work_dir: Option<&str>) -> bool {
 pub fn startup_dir() -> String {
     unsafe {
         match SHGetKnownFolderPath(&FOLDERID_Startup, KF_FLAG_DEFAULT, None) {
-            Ok(ptr) => {
-                let text = pwstr_to_string(ptr);
-                CoTaskMemFree(Some(ptr.0 as *const c_void));
-                text
-            }
+            Ok(ptr) => take_pwstr_string(ptr),
             Err(_) => String::new(),
         }
     }
+}
+
+/// 读取由 COM（`CoTaskMemAlloc`）分配的 `PWSTR` 并立即释放，避免每次 Shell 调用泄漏。
+pub fn take_pwstr_string(ptr: PWSTR) -> String {
+    let text = pwstr_to_string(ptr);
+    unsafe { CoTaskMemFree(Some(ptr.0 as *const c_void)) };
+    text
 }
 
 pub fn pwstr_to_string(ptr: PWSTR) -> String {

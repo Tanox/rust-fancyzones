@@ -1,12 +1,20 @@
 //! 恢复校验、逐文件差异清单与写入执行；任何覆盖前先写独立 `<file>.restore.bak`。
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::backup_format::{self, BackupFile, BACKUP_FILES};
-use crate::store;
+
+#[path = "backup_restore_merge.rs"]
+mod merge;
+use merge::{merge_settings, same_json, settings_diff_detail};
+
+/// 备份文件体积上限（32 MB），防止超大文件拖垮面板。
+pub const MAX_BACKUP_BYTES: u64 = 32 * 1024 * 1024;
+/// 确认后配置发生变化的统一中止提示。
+pub const TOCTOU_ERROR: &str = "配置在确认后已变化，已中止恢复，请重新选择并确认";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DiffKind {
@@ -20,6 +28,10 @@ pub struct FileDiff {
     pub name: String,
     pub kind: DiffKind,
     pub detail: String,
+    /// 确认时的当前文件内容（`None` 表示当时不存在），写入前 preflight 逐项复核
+    pub confirmed_content: Option<String>,
+    /// 确认时算出的最终写入文本；`Skip` 或备份缺项时为 `None`
+    pub planned_text: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -42,117 +54,52 @@ pub struct RestoreSummary {
     pub restore_bak: Option<PathBuf>,
 }
 
-/// 合并 settings.json：`properties` 键级合并且保留当前未知键，其它根字段以备份为准。
-pub fn merge_settings(current: &Value, incoming: &Value) -> Value {
-    let mut out = if current.is_object() {
-        current.clone()
-    } else {
-        Value::Object(Map::new())
-    };
-    let Some(obj) = out.as_object_mut() else {
-        return out;
-    };
-    let cur_props = obj
-        .get("properties")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    let inc_props = incoming
-        .get("properties")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    obj.insert(
-        "properties".into(),
-        Value::Object(store::merge_properties(&cur_props, &inc_props)),
-    );
-    if let Some(inc) = incoming.as_object() {
-        for (key, value) in inc {
-            if key != "properties" {
-                obj.insert(key.clone(), value.clone());
-            }
-        }
-    }
-    out
-}
-
-/// settings.json 的键级差异明细（根字段与 `properties` 键名，最多列 6 项）。
-pub fn settings_diff_detail(current: &Value, merged: &Value) -> String {
-    let mut keys: Vec<String> = Vec::new();
-    collect_diff_keys(current.as_object(), merged.as_object(), &mut keys);
-    collect_diff_keys(
-        current.get("properties").and_then(Value::as_object),
-        merged.get("properties").and_then(Value::as_object),
-        &mut keys,
-    );
-    if keys.len() > 6 {
-        keys.truncate(6);
-        keys.push("…".into());
-    }
-    keys.join(", ")
-}
-
-fn collect_diff_keys(
-    cur: Option<&Map<String, Value>>,
-    new: Option<&Map<String, Value>>,
-    keys: &mut Vec<String>,
-) {
-    if let (Some(cur), Some(new)) = (cur, new) {
-        for key in new.keys().chain(cur.keys()) {
-            if key != "properties" && cur.get(key) != new.get(key) && !keys.contains(key) {
-                keys.push(key.clone());
-            }
-        }
-    }
-}
-
-fn same_json(a: &str, b: &str) -> bool {
-    match (
-        backup_format::canonical_json(a),
-        backup_format::canonical_json(b),
-    ) {
-        (Ok(x), Ok(y)) => x == y,
-        _ => a == b,
+/// 读取可选配置文件；不存在返回 `None`，其它 IO 错误原样返回。
+pub(super) fn read_optional(path: &Path) -> io::Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err),
     }
 }
 
 /// 只读校验备份并生成逐文件差异清单；校验失败时 0 写入。
 pub fn validate_and_plan(path: &Path, config_dir: &Path) -> Result<RestorePlan, String> {
+    let meta = fs::metadata(path).map_err(|err| format!("读取备份失败：{err}"))?;
+    if meta.len() > MAX_BACKUP_BYTES {
+        return Err(format!(
+            "备份文件超过 {} MB 上限（{} 字节），已拒绝导入",
+            MAX_BACKUP_BYTES / (1024 * 1024),
+            meta.len()
+        ));
+    }
     let text = fs::read_to_string(path).map_err(|err| format!("读取备份失败：{err}"))?;
     let backup = backup_format::parse_backup(&text)?;
     let mut diffs = Vec::new();
     let (mut add_count, mut overwrite_count, mut skip_count) = (0, 0, 0);
     for name in BACKUP_FILES {
+        let current = read_optional(&config_dir.join(name))
+            .map_err(|err| format!("读取当前 {name} 失败：{err}"))?;
         let Some(entry) = backup.entries.get(name) else {
             diffs.push(FileDiff {
                 name: name.into(),
                 kind: DiffKind::Skip,
                 detail: String::new(),
+                confirmed_content: current,
+                planned_text: None,
             });
             skip_count += 1;
             continue;
         };
-        let current = match fs::read_to_string(config_dir.join(name)) {
-            Ok(text) => Some(text),
-            Err(err) if err.kind() == io::ErrorKind::NotFound => None,
-            Err(err) => return Err(format!("读取当前 {name} 失败：{err}")),
-        };
-        let (planned, detail) = if name == "settings.json" {
-            let cur: Value = current
-                .as_deref()
-                .and_then(|s| serde_json::from_str(s).ok())
-                .unwrap_or_else(|| Value::Object(Map::new()));
-            let inc: Value =
-                serde_json::from_str(&entry.content).unwrap_or_else(|_| Value::Object(Map::new()));
-            let merged = merge_settings(&cur, &inc);
-            let detail = settings_diff_detail(&cur, &merged);
-            (
-                serde_json::to_string_pretty(&merged)
-                    .map_err(|e| format!("合并 settings.json 失败：{e}"))?,
-                detail,
-            )
+        let planned = planned_text(name, current.as_deref(), &entry.content)?;
+        let detail = if name == "settings.json" && current.is_some() {
+            let cur: Value = serde_json::from_str(current.as_deref().unwrap_or("{}"))
+                .map_err(|_| "当前 settings.json 已损坏".to_string())?;
+            let merged: Value = serde_json::from_str(&planned)
+                .map_err(|err| format!("合并 settings.json 失败：{err}"))?;
+            settings_diff_detail(&cur, &merged)
         } else {
-            (entry.content.clone(), String::new())
+            String::new()
         };
         let kind = match &current {
             None => DiffKind::Add,
@@ -168,6 +115,8 @@ pub fn validate_and_plan(path: &Path, config_dir: &Path) -> Result<RestorePlan, 
             name: name.into(),
             kind,
             detail,
+            confirmed_content: current,
+            planned_text: Some(planned),
         });
     }
     Ok(RestorePlan {
@@ -180,6 +129,24 @@ pub fn validate_and_plan(path: &Path, config_dir: &Path) -> Result<RestorePlan, 
     })
 }
 
+/// 计算确认时的最终写入文本：仅 `settings.json` 需与当前内容键级合并。
+fn planned_text(name: &str, current: Option<&str>, incoming: &str) -> Result<String, String> {
+    if name != "settings.json" {
+        return Ok(incoming.to_string());
+    }
+    let cur: Value = match current {
+        None => Value::Object(serde_json::Map::new()),
+        Some(text) => serde_json::from_str(text).map_err(|_| {
+            "当前 settings.json 已损坏，请先从 settings.json.bak 恢复，再重新导入备份（已拒绝合并）"
+                .to_string()
+        })?,
+    };
+    let inc: Value = serde_json::from_str(incoming)
+        .map_err(|err| format!("备份内 settings.json 内容无效：{err}"))?;
+    let merged = merge_settings(&cur, &inc);
+    serde_json::to_string_pretty(&merged).map_err(|e| format!("合并 settings.json 失败：{e}"))
+}
+
 #[path = "backup_restore_apply.rs"]
 mod apply;
 pub use apply::apply_plan;
@@ -187,3 +154,6 @@ pub use apply::apply_plan;
 #[cfg(test)]
 #[path = "backup_restore_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "backup_restore_tests_apply.rs"]
+mod tests_apply;

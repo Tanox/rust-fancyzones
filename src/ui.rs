@@ -155,6 +155,8 @@ mod form_layout;
 mod form_layout_paint;
 #[path = "ui_form_panes.rs"]
 mod form_panes;
+#[path = "ui_form_reload.rs"]
+mod form_reload;
 #[path = "ui_form_rows.rs"]
 mod form_rows;
 #[path = "ui_form_save.rs"]

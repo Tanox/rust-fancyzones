@@ -23,12 +23,7 @@ pub struct Watcher {
 /// 且半截覆盖时会先读到不同哈希，补写完成后还能再触发一次重载。
 fn stamp(path: &PathBuf) -> Option<(u64, u64)> {
     let bytes = std::fs::read(path).ok()?;
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in &bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    Some((bytes.len() as u64, hash))
+    Some((bytes.len() as u64, crate::fnv::fnv1a64(&bytes)))
 }
 
 impl Watcher {

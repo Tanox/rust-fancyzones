@@ -12,6 +12,8 @@ mod store_io;
 pub(crate) use store_io::{backup_path, replace_verified, write_verified};
 // value_to_int 的跨模块使用者只有 Windows 专属的 layout_apply.rs，其它平台不导出，
 // 否则非 Windows 编译会因未用导入而失败（-D warnings）。
+#[cfg(test)]
+pub(crate) use store_io::force_next_tmp;
 #[cfg(windows)]
 pub(crate) use store_io::value_to_int;
 #[path = "store_read.rs"]

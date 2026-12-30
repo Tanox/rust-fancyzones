@@ -42,21 +42,26 @@ pub fn next_free_path_in(dir: &Path) -> PathBuf {
     candidate
 }
 
-/// 生成备份并写入 `dest`；返回实际路径。写后回读校验，失败时不留下半截文件。
+/// 生成备份并写入 `dest`；覆盖已有文件时先留 `<dest>.bak`，失败则从 `.bak` 还原。
 pub fn export_to(config_dir: &Path, dest: &Path, app_version: &str) -> Result<PathBuf, String> {
     let json = build_backup(config_dir, app_version)?;
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).map_err(|err| format!("创建备份目录失败：{err}"))?;
     }
-    fs::write(dest, &json).map_err(|err| format!("写入备份失败：{err}"))?;
-    match fs::read_to_string(dest) {
-        Ok(written) if written == json => Ok(dest.to_path_buf()),
-        Ok(_) => {
-            let _ = fs::remove_file(dest);
-            Err("备份写入后回读校验失败".into())
-        }
-        Err(err) => Err(format!("备份写入后回读失败：{err}")),
+    let bak = store::backup_path(dest);
+    let had_old = dest.exists();
+    if had_old {
+        fs::copy(dest, &bak).map_err(|err| format!("备份已有文件失败：{err}"))?;
     }
+    if let Err(err) = store::replace_verified(dest, &json) {
+        if had_old {
+            if let Ok(old) = fs::read_to_string(&bak) {
+                let _ = store::replace_verified(dest, &old);
+            }
+        }
+        return Err(format!("写入备份失败：{err}"));
+    }
+    Ok(dest.to_path_buf())
 }
 
 /// 按时间倒序列出默认目录内的历史备份；目录不存在时返回空列表。

@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.119] - 2026-12-30
+
+### 修复
+
+- **写层并发与原子性**：`store_io::replace_verified` 临时文件加进程号与递增序号，避免托盘/面板/本体并发写同一配置互相覆盖；`backup_export::export_to` 覆盖旧备份前留 `<dest>.bak`、失败从 `.bak` 还原；`.restore.bak` 改走原子校验写盘，恢复写入失败时从 `.restore.bak` 回滚当前文件，并仅在兜底确实生成后才在提示中提及。
+- **恢复 TOCTOU 与安全限额**：`RestorePlan` 记录确认时每项内容与最终写入文本，`apply_plan` 写入前统一 preflight，配置在确认后变化则 0 写入中止；备份文件 >32 MB 拒绝导入；当前 `settings.json` 损坏时拒绝合并并提示先走 `.bak` 恢复。
+- **COM 资源释放**：`ui_backup_dialog` 仅在 `CoInitializeEx` 返回 `S_OK` 时配对 `CoUninitialize`，Shell 返回的 `PWSTR` 经 `platform::take_pwstr_string` 及时 `CoTaskMemFree`；`startup_dir` 同步复用。
+- **恢复后 UI 回显**：新增 `Form::reload_from_store()` 同步全部开关、热键、颜色、整数、下拉、滑块、排除列表与备份历史，避免后续「保存」把旧控件值写回覆盖恢复结果。
+- **公共层抽取**：FNV-1a 64 抽至 `src\fnv.rs` 供备份校验与热加载指纹共用；恢复合并逻辑拆至 `src\backup_restore_merge.rs`；新增边界测试模块 `src\backup_restore_tests_apply.rs`。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 与隔离配置闭环用例全部通过。
+- 版本升至 2.0.119（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.118] - 2026-12-30
 
 ### 新增

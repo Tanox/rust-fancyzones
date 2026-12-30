@@ -4,6 +4,35 @@ use serde_json::Value;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// 临时文件序号：托盘、面板与本体可能并发写同一配置，必须各自使用独立临时文件。
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+// 仅供测试注入一次临时路径故障点（线程局部，不影响其它并行测试）。
+#[cfg(test)]
+thread_local! {
+    static FORCE_TMP: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) fn force_next_tmp(path: Option<PathBuf>) {
+    FORCE_TMP.with(|cell| *cell.borrow_mut() = path);
+}
+
+/// 生成带进程号与递增序号的临时文件路径，避免并发写互相覆盖。
+pub(crate) fn temp_path(file: &Path) -> PathBuf {
+    #[cfg(test)]
+    if let Some(forced) = FORCE_TMP.with(|cell| cell.borrow_mut().take()) {
+        return forced;
+    }
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    PathBuf::from(format!(
+        "{}.{}.{seq}.tmp",
+        file.display(),
+        std::process::id()
+    ))
+}
 
 pub fn backup_path(file: &Path) -> PathBuf {
     PathBuf::from(format!("{}.bak", file.display()))
@@ -31,7 +60,7 @@ pub fn value_to_int(value: &Value) -> Option<i32> {
 /// 写临时文件并回读校验 → 覆盖目标并回读校验（不触碰 `.bak`）。
 /// 覆盖同一路径才会触发本体 FileWatcher，因此必须复制覆盖而非 rename。
 pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
-    let tmp = PathBuf::from(format!("{}.tmp", file.display()));
+    let tmp = temp_path(file);
     let cleanup = || {
         let _ = fs::remove_file(&tmp);
     };

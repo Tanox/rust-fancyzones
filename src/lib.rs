@@ -25,6 +25,7 @@ mod cli;
 mod cli_hotkey;
 mod cli_layout;
 mod cli_layout_hotkey;
+mod fnv;
 mod hotkey;
 mod ids;
 mod json_util;

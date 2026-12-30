@@ -1,8 +1,8 @@
 //! 恢复差异分类、合并、取消 0 写入与 `.restore.bak` 兜底的单元测试。
 use super::*;
 use crate::backup_export;
-
-fn temp_dir(tag: &str) -> PathBuf {
+use crate::store;
+pub(super) fn temp_dir(tag: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -12,7 +12,7 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn seed(dir: &Path, value: i32) {
+pub(super) fn seed(dir: &Path, value: i32) {
     fs::create_dir_all(dir).unwrap();
     for name in BACKUP_FILES {
         let body = if name == "settings.json" {
@@ -24,7 +24,7 @@ fn seed(dir: &Path, value: i32) {
     }
 }
 
-fn export_from(dir: &Path, version: &str) -> PathBuf {
+pub(super) fn export_from(dir: &Path, version: &str) -> PathBuf {
     let dest = backup_export::next_free_path_in(&dir.join("backups"));
     backup_export::export_to(dir, &dest, version).unwrap()
 }

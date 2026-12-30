@@ -8,7 +8,7 @@ use crate::backup_export;
 use crate::backup_restore::{self, DiffKind, RestorePlan};
 use crate::i18n;
 use crate::platform as p;
-use crate::store::{self, Store};
+use crate::store;
 use crate::w32;
 
 use super::{backup_dialog, Form};
@@ -50,8 +50,8 @@ impl Form {
             return;
         }
         let summary = backup_restore::apply_plan(&plan, &cfg, true);
-        self.store = Store::load();
-        self.dirty = false;
+        // 成功与部分成功后都回显磁盘配置，避免后续「保存」把旧控件值写回
+        self.reload_from_store();
         let mut text = i18n::tf(
             "backup_result",
             &[

@@ -1,12 +1,14 @@
 //! 备份/恢复的系统文件对话框：复用已启用的 Win32 Shell COM 接口，无新增依赖。
+//! COM apartment 与 `PWSTR` 均按 RAII 口径释放；调用方须持有 `ModalGuard`。
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, S_OK};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
+    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
+    COINIT_APARTMENTTHREADED,
 };
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::{
@@ -22,7 +24,17 @@ use crate::platform as p;
 pub(super) fn pick_path(save: bool, owner: HWND) -> Option<PathBuf> {
     let dir = backup_export::backup_dir();
     let _ = fs::create_dir_all(&dir);
-    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    // 仅 S_OK 表示本调用初始化了 apartment；S_FALSE 表示线程已初始化，不得配对释放
+    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let owns_apartment = hr == S_OK;
+    let picked = pick_path_inner(save, owner, &dir);
+    if owns_apartment {
+        unsafe { CoUninitialize() };
+    }
+    picked
+}
+
+fn pick_path_inner(save: bool, owner: HWND, dir: &Path) -> Option<PathBuf> {
     let path_w = p::wide(&dir.to_string_lossy());
     let name = p::wide(&backup_export::default_name());
     let filter = [COMDLG_FILTERSPEC {
@@ -58,8 +70,7 @@ pub(super) fn pick_path(save: bool, owner: HWND) -> Option<PathBuf> {
             }
             d.GetResult().ok()?
         };
-        Some(PathBuf::from(p::pwstr_to_string(
-            item.GetDisplayName(SIGDN_FILESYSPATH).ok()?,
-        )))
+        let ptr = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        Some(PathBuf::from(p::take_pwstr_string(ptr)))
     }
 }
