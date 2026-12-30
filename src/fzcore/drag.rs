@@ -150,9 +150,10 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                 window_corner::apply(hwnd, session.settings.disable_round_corners);
             }
         } else if !maximized {
-            // 落在分区外：清除吸附记录与按应用历史，按 restore_size 恢复原始尺寸
-            super::window_props::clear(hwnd);
+            // 落在分区外：清除按应用历史与吸附记录，按 restore_size 恢复原始尺寸
+            // （先清历史再清窗口属性，对齐上游 `WorkArea::Unsnap` 顺序）
             super::app_history::remove_for(hwnd, session.monitor);
+            super::window_props::clear(hwnd);
             if restore_size && session.had_saved {
                 window::restore_window_size(hwnd);
             }
@@ -160,8 +161,8 @@ pub fn on_movesize_end(hwnd_raw: isize) {
         window::set_drag_transparency(hwnd, false);
     } else {
         window::set_drag_transparency(hwnd, false);
-        super::window_props::clear(hwnd);
         super::app_history::remove_for(hwnd, session.monitor);
+        super::window_props::clear(hwnd);
         if restore_size && session.had_saved && !unsafe { IsZoomed(hwnd).as_bool() } {
             window::restore_window_size(hwnd);
         }

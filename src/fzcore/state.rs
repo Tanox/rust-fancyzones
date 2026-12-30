@@ -132,6 +132,7 @@ pub fn reload_settings() {
 pub fn reload_applied() {
     // 配置/布局文件可能变化，清空自定义布局类型缓存后再刷新
     super::zones::invalidate_custom_cache();
+    super::default_layouts::invalidate();
     // 各文件独立判断：解析失败的跳过更新，其余照常刷新
     let applied = super::applied::try_load_entries();
     let hotkeys = try_load_layout_hotkeys();

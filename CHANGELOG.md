@@ -2,6 +2,29 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.95] - 2026-12-30
+
+### 修复
+
+- **解除吸附清理按应用历史对齐上游 `AppZoneHistory::RemoveAppLastZone`**：`app_history_remove::remove_for` 改为在窗口属性被清除前调用（`drag.rs` 先 `remove_for` 再 `window_props::clear`，对齐上游 `WorkArea::Unsnap` 顺序），并新增规则——同应用其它可见顶层窗口仍带着与本窗口相同的分区属性时保留 `app-zone-history.json` 条目（新增 `another_window_has_zones` 与单测「空分区属性不保留历史」）；此前一处窗口拖离分区就会直接删掉该应用的跨重开历史。
+
+### 文档
+
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 81 轮 / T-70 记录。
+- 版本升至 2.0.95（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
+## [2.0.94] - 2026-12-30
+
+### 新增
+
+- **默认布局回退（对齐上游 `DefaultLayouts` 与 `AppliedLayouts::ApplyDefaultLayout`）**：新增 `src\fzcore\default_layouts.rs`——显示器没有已套用布局时，按显示器完整矩形宽高判方向（高 > 宽为垂直），从 `default-layouts.json`（`default-layouts` 数组，条目 `{monitor-configuration-type, layout: {uuid, type, show-spacing, spacing, zone-count, sensitivity-radius}}`）取对应方向的默认布局，同类条目以后者为准，空 `uuid` 归一为 `NULL_GUID`；文件缺失、解析失败或缺少该方向条目时回退内置默认（水平 `priority-grid` 3 区、垂直 `rows` 3 区）。解析结果带缓存，`state::reload_applied` 时失效（`default-layouts.json` 已在热加载监视列表中）；`applied::find_for_monitor` 未命中已套用条目时改走该回退。新增 4 个单测（方向判定、内置默认、双方向解析与覆盖、空 uuid 回退）。
+
+### 文档
+
+- `docs\architecture.md`：`default-layouts.json` 数据文件说明补充本体回退读取。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 80 轮 / T-69 记录。
+- 版本升至 2.0.94（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.93] - 2026-12-30
 
 ### 新增

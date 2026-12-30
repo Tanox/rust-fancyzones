@@ -99,7 +99,7 @@ pub fn find_for_monitor(entries: &[AppliedEntry], monitor: &MonitorGeom) -> Appl
         .iter()
         .find(|entry| entry_matches(entry, monitor))
         .map(|entry| entry.layout.clone())
-        .unwrap_or_default()
+        .unwrap_or_else(|| super::default_layouts::for_monitor(monitor))
 }
 
 /// 从 `applied-layouts.json` 的设备记录取序列号（编辑器参数用；无记录时为空串）。

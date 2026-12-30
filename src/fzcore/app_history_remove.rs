@@ -1,7 +1,9 @@
 //! 解除吸附时清理按应用分区历史（对齐上游 `AppZoneHistory::RemoveAppLastZone`）。
 
 use serde_json::Value;
-use windows::Win32::Foundation::HWND;
+use windows::core::BOOL;
+use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, IsWindowVisible};
 
 use crate::fzcore::applied::find_for_monitor;
 use crate::fzcore::desktop;
@@ -52,6 +54,29 @@ pub(super) fn remove_in(
     changed
 }
 
+unsafe extern "system" fn collect(hwnd: HWND, data: LPARAM) -> BOOL {
+    let list = &mut *(data.0 as *mut Vec<HWND>);
+    list.push(hwnd);
+    BOOL(1)
+}
+
+/// 同应用其它可见窗口是否仍带着与本窗口相同的分区属性（对齐上游「同应用其它窗口仍占相同 zone 则不删历史」）。
+fn another_window_has_zones(hwnd: HWND, app: &str, zones: &[usize]) -> bool {
+    if zones.is_empty() {
+        return false;
+    }
+    let mut list: Vec<HWND> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
+    }
+    list.into_iter().any(|other| {
+        other != hwnd
+            && unsafe { IsWindowVisible(other).as_bool() }
+            && crate::fzcore::window_props::retrieve_zones(other) == zones
+            && process_path_with_aumid(other).eq_ignore_ascii_case(app)
+    })
+}
+
 /// 窗口解除吸附后移除它所属应用在当前工作区、当前虚拟桌面下的历史记录。
 pub fn remove_for(hwnd: HWND, monitor_handle: isize) {
     let app = process_path_with_aumid(hwnd);
@@ -61,6 +86,11 @@ pub fn remove_for(hwnd: HWND, monitor_handle: isize) {
     let Some(monitor) = viewport::by_handle(monitor_handle) else {
         return;
     };
+    // 须在窗口属性被清除前调用（对齐上游 `WorkArea::Unsnap` 顺序）
+    let zones = crate::fzcore::window_props::retrieve_zones(hwnd);
+    if another_window_has_zones(hwnd, &app, &zones) {
+        return;
+    }
     let layout = state::with(|s| find_for_monitor(&s.applied, &monitor));
     let mut root = load_root();
     if !remove_in(&mut root, &app, &monitor, &layout.uuid, &desktop::current()) {
@@ -68,5 +98,16 @@ pub fn remove_for(hwnd: HWND, monitor_handle: isize) {
     }
     if let Ok(json) = serde_json::to_string_pretty(&root) {
         let _ = store::write_verified(&history_file(), &json);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_zone_stamps_never_keep_history() {
+        // 窗口没有分区属性（从未吸附）时不因其它窗口而保留历史
+        assert!(!another_window_has_zones(HWND::default(), "C:\\a.exe", &[]));
     }
 }

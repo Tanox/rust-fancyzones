@@ -11,6 +11,7 @@ pub(crate) mod app_reapply;
 pub(crate) mod applied;
 pub(crate) mod com;
 pub(crate) mod commands;
+pub(crate) mod default_layouts;
 pub(crate) mod desktop;
 pub(crate) mod diag;
 pub(crate) mod drag;
