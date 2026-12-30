@@ -1,13 +1,28 @@
 //! 配置写互斥：Windows 用命名互斥量串行化托盘/面板/本体跨进程覆盖写；其它平台退化为进程内锁。
+//!
+//! 不变量：同一线程内可多次 `acquire()`（thread_local 深度计数），只有深度 0→1 时真正取系统锁，
+//! 深度 1→0 时释放系统锁；跨线程/跨进程仍互斥（Windows 命名互斥量；非 Windows 的进程内 `Mutex`
+//! 由 `PROCESS_LOCK` 提供，重入判断在它之前）。嵌套加锁（如 `with_write_lock` 内调
+//! `write_verified` → `replace_verified`）不触碰系统锁，因此不会自锁也不会残留持有计数。
 
+use std::cell::Cell;
 use std::io;
 
-/// 写互斥守卫；`replace_verified` 持有，离开作用域自动释放，避免嵌套调用重复加锁。
+thread_local! {
+    /// 当前线程持有写互斥量的递归深度（0 = 未持有）。
+    static DEPTH: Cell<u32> = const { Cell::new(0) };
+}
+
+/// 写互斥守卫；`replace_verified` / `with_write_lock` 持有，离开作用域自动释放。
 pub(crate) struct WriteLock {
+    /// 仅最外层（真正拿到系统锁的那一层）为 `true`；重入分支不持新句柄。
+    #[cfg(windows)]
+    held: bool,
     #[cfg(windows)]
     handle: windows::Win32::Foundation::HANDLE,
+    /// 非 Windows 的进程内锁；重入分支为 `None`。
     #[cfg(not(windows))]
-    _guard: std::sync::MutexGuard<'static, ()>,
+    guard: Option<std::sync::MutexGuard<'static, ()>>,
 }
 
 #[cfg(not(windows))]
@@ -15,6 +30,11 @@ static PROCESS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 impl WriteLock {
     pub(crate) fn acquire() -> io::Result<Self> {
+        // 线程内重入：只递增深度，不触碰系统锁（Windows/非 Windows 同一条路径）
+        if DEPTH.with(|d| d.get()) > 0 {
+            DEPTH.with(|d| d.set(d.get().saturating_add(1)));
+            return Ok(Self::reentrant());
+        }
         #[cfg(windows)]
         {
             use windows::core::PCWSTR;
@@ -32,25 +52,56 @@ impl WriteLock {
                     "等待配置写互斥量超时",
                 ));
             }
-            Ok(Self { handle })
+            DEPTH.with(|d| d.set(1));
+            Ok(Self {
+                held: true,
+                handle,
+            })
         }
         #[cfg(not(windows))]
         {
+            let guard = PROCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            DEPTH.with(|d| d.set(1));
             Ok(Self {
-                _guard: PROCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+                guard: Some(guard),
             })
         }
+    }
+
+    #[cfg(windows)]
+    fn reentrant() -> Self {
+        Self {
+            held: false,
+            handle: windows::Win32::Foundation::HANDLE(std::ptr::null_mut()),
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn reentrant() -> Self {
+        Self { guard: None }
     }
 }
 
 impl Drop for WriteLock {
     fn drop(&mut self) {
+        let depth = DEPTH.with(|d| d.get().saturating_sub(1));
+        DEPTH.with(|d| d.set(depth));
+        if depth > 0 {
+            // 还有外层守卫：系统锁由最外层释放
+            return;
+        }
         #[cfg(windows)]
-        unsafe {
-            use windows::Win32::Foundation::CloseHandle;
-            use windows::Win32::System::Threading::ReleaseMutex;
-            let _ = ReleaseMutex(self.handle);
-            let _ = CloseHandle(self.handle);
+        if self.held {
+            unsafe {
+                use windows::Win32::Foundation::CloseHandle;
+                use windows::Win32::System::Threading::ReleaseMutex;
+                let _ = ReleaseMutex(self.handle);
+                let _ = CloseHandle(self.handle);
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = self.guard.take();
         }
     }
 }

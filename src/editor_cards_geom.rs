@@ -18,7 +18,7 @@ pub(crate) const NAME_TOP: f32 = 6.0;
 pub(crate) const NAME_H: f32 = 18.0;
 pub(crate) const NAME_GAP: f32 = 4.0;
 
-/// 键盘导航方向（`editor_cards_input.rs` 把 VK 映射到这里）。
+/// 键盘导航方向（T-88c T02 的卡片控件 `editor_cards*.rs` 把 VK 映射到这里）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Nav {
     Left,

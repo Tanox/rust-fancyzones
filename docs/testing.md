@@ -24,8 +24,8 @@
 | 命令行 | `cli_tests.rs`、`cli_layout_hotkey_tests.rs` | 参数解析、输出文本、拒绝非法键值 |
 | 备份与恢复 | `backup_format_tests.rs`、`backup_restore_tests*.rs` | 规范化 JSON 与 FNV-1a 校验和、格式解析、恢复计划、TOCTOU 防护、合并与回滚、隔离目录端到端 |
 | 更新 | `src\update\feed_tests.rs`、`tests.rs`、`install_win_tests.rs`、`http_win_tests.rs`、`drill_tests.rs` | 版本比较、Release 解析与资产选择、SHA-256 与 RSA 验签、归档布局归一化、更新助手参数与文件替换、本地演练服务器 |
-| 编辑器 | `editor_data_*_tests.rs`、`editor_grid_tests.rs`、`editor_grid_resize_tests.rs`、`editor_canvas_tests.rs`、`editor_canvas_snap_tests.rs`、`editor_preview_tests.rs`、`editor_backbuffer_tests.rs`、`editor_cards_geom_tests.rs` | `custom-layouts.json` 读写、网格合并/拆分/比例、画布拖动/缩放/磁吸、预览缩放、双缓冲、卡片网格几何 |
-| 托盘与面板 | `ui_toggle_tests.rs`、内联单测（`ui_metrics` 尺寸约束、事件分发、设置键覆盖） | 面板布局高度约束、自绘开关、保存与套用布局 |
+| 编辑器 | `editor_data_*_tests.rs`、`editor_grid_tests.rs`、`editor_grid_resize_tests.rs`、`editor_canvas_tests.rs`、`editor_canvas_snap_tests.rs`、`editor_preview_tests.rs`、`editor_backbuffer_tests.rs`、`editor_cards_geom_tests.rs`、`editor_thumbs_tests.rs` | `custom-layouts.json` 读写、网格合并/拆分/比例、画布拖动/缩放/磁吸、预览缩放、双缓冲、卡片网格几何与缩略图缩放 |
+| 托盘与面板 | `ui_toggle_tests.rs`、内联单测（`ui_metrics` 尺寸约束与页签分组覆盖） | 面板布局高度约束、自绘开关、保存与套用布局（事件分发走 `ui_form_events.rs` 运行时路径，无独立单测） |
 | 本体（Windows） | `src\fzcore\*_tests.rs`：`zones_tests`、`viewport_tests`、`commands_*_tests`、`drag_wheel_tests`、`window_move_tests`、`window_props_tests`、`app_reapply_tests`、`app_history_tests`、`watch_tests`、`overlay_render_tests`、`settings_tests`、`desktop_tests`、`keyboard_tests` | 分区算法、坐标换算、键盘吸附与旋转、拖拽滚轮切换、窗口移动与属性、热加载、历史记录、桌面与设置 |
 | 寻找鼠标指针 | `find_mouse_detect_tests.rs`、`find_mouse_anim_tests.rs`、`find_mouse_geom_tests.rs`、`find_mouse_paint_tests.rs` | 晃动判定状态机、动画时间轴、几何与光晕、逐帧合成（含斜切回归） |
 | macOS | `macos-layouts.json` 读写与格式单测、跨平台编译检查 | 布局绑定存取与校验；原生行为待真机验收 |

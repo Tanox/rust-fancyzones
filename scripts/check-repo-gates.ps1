@@ -1,0 +1,163 @@
+﻿# 仓库门禁（只读、零新依赖）：单文件 <=200 行 / i18n 四语言各 200 行 /
+# mod 树覆盖（无孤儿 .rs）/ 每个 #[path] 目标存在 / app.manifest 版本与 Cargo.toml、Cargo.lock 一致。
+# 用法：pwsh -File scripts\check-repo-gates.ps1 [-Quiet]
+# 退出码：0 = 全部通过；1 = 至少一项失败（逐项输出 GATE PASS/FAIL）。
+param([switch]$Quiet)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$script:failed = 0
+
+function Report-Gate {
+    param([string]$Name, [string[]]$Problems, [string]$OkDetail)
+    if ($Problems.Count -eq 0) {
+        if (-not $Quiet) { Write-Host "GATE PASS $Name $OkDetail" }
+    } else {
+        $script:failed++
+        Write-Host "GATE FAIL $Name $($Problems.Count) 项"
+        foreach ($p in $Problems) { Write-Host "  FAIL $p" }
+    }
+}
+
+# ---------- G1：src/**/*.rs 行数 <= 200 ----------
+$allFiles = Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter '*.rs' | Sort-Object FullName
+$g1 = @()
+$maxLines = 0
+foreach ($f in $allFiles) {
+    $n = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8).Count
+    if ($n -gt $maxLines) { $maxLines = $n }
+    if ($n -gt 200) {
+        $rel = $f.FullName.Substring($root.Length + 1).Replace('\', '/')
+        $g1 += "$rel 共 $n 行（上限 200）"
+    }
+}
+Report-Gate -Name 'G1-src-max-200' -Problems $g1 -OkDetail "$($allFiles.Count) 个 .rs，最大 $maxLines 行"
+
+# ---------- G2：i18n 四语言各恰好 200 行 ----------
+$g2 = @()
+$i18nFiles = @('en.rs', 'ja.rs', 'zh_cn.rs', 'zh_tw.rs') | ForEach-Object { Join-Path $root "src\i18n\$_" }
+foreach ($f in $i18nFiles) {
+    $rel = $f.Substring($root.Length + 1).Replace('\', '/')
+    if (-not (Test-Path -LiteralPath $f)) { $g2 += "$rel 缺失"; continue }
+    $n = @(Get-Content -LiteralPath $f -Encoding UTF8).Count
+    if ($n -ne 200) { $g2 += "$rel 共 $n 行（须恰好 200）" }
+}
+Report-Gate -Name 'G2-i18n-exact-200' -Problems $g2 -OkDetail '4 个语言文件均 200 行'
+
+# ---------- 枚举所有 .rs 的 mod / #[path] 声明（G3/G4 共用） ----------
+$decls = @{}   # 文件绝对路径 -> @{ Paths = @(...); Mods = @(...) }
+$allPathDecls = @()  # 元素：@{ File; Target; TargetExists }
+foreach ($f in $allFiles) {
+    $full = $f.FullName
+    $dir = Split-Path -Parent $full
+    $lines = Get-Content -LiteralPath $full -Encoding UTF8
+    $mods = @()
+    $paths = @()
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        $pathAttr = $null
+        if ($line -match '^\s*#\[path\s*=\s*"([^"]+)"\]\s*$') { $pathAttr = $Matches[1] }
+        $modMatch = [regex]::Match($line, '^\s*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;')
+        if (-not $modMatch.Success) { continue }
+        if (-not $pathAttr) {
+            # 向上跨过连续属性行（如 #[cfg(test)]）找紧邻的 #[path = "..."]
+            for ($k = $i - 1; $k -ge 0; $k--) {
+                $prev = $lines[$k]
+                if ($prev -match '#\[path\s*=\s*"([^"]+)"\]') { $pathAttr = $Matches[1]; break }
+                if ($prev -notmatch '^\s*#\[') { break }
+            }
+        }
+        $name = $modMatch.Groups[1].Value
+        $mods += $name
+        if ($pathAttr) {
+            $target = [System.IO.Path]::GetFullPath((Join-Path $dir $pathAttr))
+            $paths += @{ Name = $name; Target = $target }
+            $allPathDecls += @{ File = $full; Target = $target; Attr = $pathAttr }
+        } else {
+            $paths += @{ Name = $name; Target = $null }
+        }
+    }
+    $decls[$full] = $paths
+}
+
+# ---------- G3：从 lib.rs / main.rs 递归展开 mod 树，src 下无孤儿 .rs ----------
+$reachable = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+$queue = New-Object 'System.Collections.Generic.Queue[string]'
+foreach ($entry in @((Join-Path $root 'src\lib.rs'), (Join-Path $root 'src\main.rs'))) {
+    if (Test-Path -LiteralPath $entry) {
+        if ($reachable.Add($entry)) { $queue.Enqueue($entry) }
+    }
+}
+while ($queue.Count -gt 0) {
+    $cur = $queue.Dequeue()
+    if (-not $decls.ContainsKey($cur)) { continue }
+    $dir = Split-Path -Parent $cur
+    $base = [System.IO.Path]::GetFileNameWithoutExtension($cur)
+    $isRoot = ($base -eq 'lib' -or $base -eq 'main' -or $base -eq 'mod')
+    foreach ($d in $decls[$cur]) {
+        $candidates = @()
+        if ($d.Target) {
+            $candidates += $d.Target
+        } else {
+            $parent = if ($isRoot) { $dir } else { Join-Path $dir $base }
+            $candidates += Join-Path $parent ($d.Name + '.rs')
+            $candidates += Join-Path (Join-Path $parent $d.Name) 'mod.rs'
+        }
+        foreach ($c in $candidates) {
+            $c = [System.IO.Path]::GetFullPath($c)
+            if (Test-Path -LiteralPath $c) {
+                if ($reachable.Add($c)) { $queue.Enqueue($c) }
+            }
+        }
+    }
+}
+$g3 = @()
+foreach ($f in $allFiles) {
+    if (-not $reachable.Contains($f.FullName)) {
+        $g3 += "孤儿文件：$($f.FullName.Substring($root.Length + 1).Replace('\', '/'))"
+    }
+}
+Report-Gate -Name 'G3-no-orphan-rs' -Problems $g3 -OkDetail "$($reachable.Count) 个文件全部可达"
+
+# ---------- G4：每个 #[path] 目标文件存在 ----------
+$g4 = @()
+foreach ($d in $allPathDecls) {
+    if (-not (Test-Path -LiteralPath $d.Target -PathType Leaf)) {
+        $rel = $d.File.Substring($root.Length + 1).Replace('\', '/')
+        $g4 += "$rel 的 #[path = `"$($d.Attr)`"] 目标不存在"
+    }
+}
+Report-Gate -Name 'G4-path-targets-exist' -Problems $g4 -OkDetail "$($allPathDecls.Count) 处 #[path] 全部存在"
+
+# ---------- G5：app.manifest 版本 == Cargo.toml + '.0' 且与 Cargo.lock 一致 ----------
+$g5 = @()
+$cargoToml = Get-Content -LiteralPath (Join-Path $root 'Cargo.toml') -Encoding UTF8 -Raw
+$tomlVer = $null
+if ($cargoToml -match '(?ms)^\[package\].*?^version\s*=\s*"([^"]+)"') { $tomlVer = $Matches[1] }
+if (-not $tomlVer) { $g5 += 'Cargo.toml 未解析到 [package] version' }
+
+$manifest = Get-Content -LiteralPath (Join-Path $root 'app.manifest') -Encoding UTF8 -Raw
+$manifestVer = $null
+if ($manifest -match 'assemblyIdentity[^>]*\bversion\s*=\s*"([^"]+)"') { $manifestVer = $Matches[1] }
+if (-not $manifestVer) { $g5 += 'app.manifest 未解析到 assemblyIdentity version' }
+
+$lock = Get-Content -LiteralPath (Join-Path $root 'Cargo.lock') -Encoding UTF8 -Raw
+$lockVer = $null
+if ($lock -match '(?ms)\[\[package\]\]\s*\r?\nname\s*=\s*"rust-fancyzones"\s*\r?\nversion\s*=\s*"([^"]+)"') { $lockVer = $Matches[1] }
+if (-not $lockVer) { $g5 += 'Cargo.lock 未解析到 rust-fancyzones 版本' }
+
+if ($tomlVer -and $manifestVer -and ($manifestVer -ne ($tomlVer + '.0'))) {
+    $g5 += "app.manifest 版本 $manifestVer != Cargo.toml $tomlVer + .0"
+}
+if ($tomlVer -and $lockVer -and ($lockVer -ne $tomlVer)) {
+    $g5 += "Cargo.lock 版本 $lockVer != Cargo.toml $tomlVer"
+}
+$verDetail = if ($tomlVer) { "Cargo.toml $tomlVer / manifest $manifestVer / lock $lockVer" } else { '未解析到版本' }
+Report-Gate -Name 'G5-manifest-version' -Problems $g5 -OkDetail $verDetail
+
+if ($script:failed -gt 0) {
+    Write-Host "门禁失败：$($script:failed) 项"
+    exit 1
+}
+if (-not $Quiet) { Write-Host 'GATE ALL PASS' }
+exit 0

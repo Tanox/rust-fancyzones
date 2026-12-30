@@ -1,4 +1,6 @@
 //! 卡片缩略图的几何：把布局换算成归一化分区（0..1），再等比映射进卡片的缩略图框。
+//! 当前由 `src/editor.rs` 以 `#[cfg(test)]` 挂载（消费者是 T-88c T02 的卡片控件）；
+//! T-88c T02 启用时只删 `editor.rs` 里 `mod thumbs;` 上的 `#[cfg(test)]`，不改本文件。
 
 use windows::Win32::Foundation::RECT;
 
@@ -8,7 +10,7 @@ use crate::zone_geometry::zones_from_grid;
 use super::data::EditorLayout;
 use super::params::TargetMonitor;
 use super::preview;
-use super::templates;
+use crate::editor_templates as templates;
 
 /// 布局 → 归一化分区（0..1，相对目标工作区）；复用预览同一套几何（含间距内缩与画布分区）。
 pub(crate) fn zones_of(layout: &EditorLayout, work: &TargetMonitor) -> Vec<ZoneRect> {

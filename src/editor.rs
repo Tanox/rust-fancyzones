@@ -1,6 +1,8 @@
 //! Rust 原生布局编辑器（Win32 + GDI）：替代 PowerToys C# WPF 的 `PowerToys.FancyZonesEditor.exe`。
 //! 最小闭环：读取 `custom-layouts.json` → 列表选择 → 分区预览 → 改名/改间距保存
 //! （同步 `applied-layouts.json` 已套用条目）→ 本体热加载生效。
+//! 卡片几何与缩略图模块（`cards_geom` / `thumbs`）的消费者是 T-88c T02 的卡片控件（尚未接入），
+//! 本轮先以 `#[cfg(test)]` 挂载保住既有单测；T-88c T02 启用时只删两处 `#[cfg(test)]`。
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
@@ -18,6 +20,9 @@ mod canvas_drag;
 mod canvas_snap;
 #[path = "editor_canvas_ui.rs"]
 mod canvas_ui;
+#[cfg(test)]
+#[path = "editor_cards_geom.rs"]
+mod cards_geom;
 #[path = "editor_commands_ops.rs"]
 mod command_ops;
 #[path = "editor_commands_save.rs"]
@@ -42,6 +47,9 @@ mod preview;
 mod probe;
 #[path = "editor_template_menu.rs"]
 mod template_menu;
+#[cfg(test)]
+#[path = "editor_thumbs.rs"]
+mod thumbs;
 #[path = "editor_ui.rs"]
 mod ui;
 

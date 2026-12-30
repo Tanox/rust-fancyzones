@@ -43,24 +43,29 @@ pub fn next_free_path_in(dir: &Path) -> PathBuf {
 }
 
 /// 生成备份并写入 `dest`；覆盖已有文件时先留 `<dest>.bak`，失败则从 `.bak` 还原。
+/// 备份与覆盖在同一把写互斥量内完成（同线程内可重入，允许外层已持锁）。
 pub fn export_to(config_dir: &Path, dest: &Path, app_version: &str) -> Result<PathBuf, String> {
     let json = build_backup(config_dir, app_version)?;
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).map_err(|err| format!("创建备份目录失败：{err}"))?;
     }
-    let bak = store::backup_path(dest);
-    let had_old = dest.exists();
-    if had_old {
-        fs::copy(dest, &bak).map_err(|err| format!("备份已有文件失败：{err}"))?;
-    }
-    if let Err(err) = store::replace_verified(dest, &json) {
+    let write = || -> Result<(), String> {
+        let bak = store::backup_path(dest);
+        let had_old = dest.exists();
         if had_old {
-            if let Ok(old) = fs::read_to_string(&bak) {
-                let _ = store::replace_verified(dest, &old);
-            }
+            fs::copy(dest, &bak).map_err(|err| format!("备份已有文件失败：{err}"))?;
         }
-        return Err(format!("写入备份失败：{err}"));
-    }
+        if let Err(err) = store::replace_verified(dest, &json) {
+            if had_old {
+                if let Ok(old) = fs::read_to_string(&bak) {
+                    let _ = store::replace_verified(dest, &old);
+                }
+            }
+            return Err(format!("写入备份失败：{err}"));
+        }
+        Ok(())
+    };
+    store::with_write_lock(write).map_err(|err| format!("等待配置写互斥量超时：{err}"))??;
     Ok(dest.to_path_buf())
 }
 

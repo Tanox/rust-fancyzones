@@ -64,7 +64,7 @@ pub fn value_to_int(value: &Value) -> Option<i32> {
 /// 写临时文件并回读校验 → 覆盖目标并回读校验（不触碰 `.bak`）。
 /// 覆盖同一路径才会触发本体 FileWatcher，因此必须复制覆盖而非 rename。
 pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
-    // 覆盖写全程持写互斥量；write_verified 只调用本函数，不重复加锁
+    // 覆盖写全程持写互斥量；write_verified 外层已持锁时走线程内重入分支
     let _lock = WriteLock::acquire()?;
     let tmp = temp_path(file);
     let cleanup = || {
@@ -103,23 +103,33 @@ pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
 }
 
 /// 备份 → `replace_verified` 覆盖；失败时尽量从 `.bak` 还原（还原也走校验覆盖）。
+/// 整个「备份 + 覆盖 + 回滚」在同一把写互斥量内完成（多进程并发写不交错）。
 pub fn write_verified(file: &Path, json: &str) -> io::Result<()> {
-    let bak = backup_path(file);
-    let had_old = file.exists();
-    if had_old {
-        fs::copy(file, &bak)?;
-    }
-    match replace_verified(file, json) {
-        Ok(()) => Ok(()),
-        Err(err) => {
-            if had_old {
-                if let Ok(text) = fs::read_to_string(&bak) {
-                    let _ = replace_verified(file, &text);
-                }
-            }
-            Err(err)
+    with_write_lock(|| {
+        let bak = backup_path(file);
+        let had_old = file.exists();
+        if had_old {
+            fs::copy(file, &bak)?;
         }
-    }
+        match replace_verified(file, json) {
+            Ok(()) => Ok(()),
+            Err(err) => {
+                if had_old {
+                    if let Ok(text) = fs::read_to_string(&bak) {
+                        let _ = replace_verified(file, &text);
+                    }
+                }
+                Err(err)
+            }
+        }
+    })?
+}
+
+/// 在配置写互斥量内执行闭包（多步写盘：备份 / 覆盖 / 回滚必须同一把锁）。
+/// 同线程内可重入（`replace_verified` / `write_verified` 可安全嵌套调用）；拿锁超时返回 `Err`。
+pub(crate) fn with_write_lock<T>(f: impl FnOnce() -> T) -> io::Result<T> {
+    let _lock = WriteLock::acquire()?;
+    Ok(f())
 }
 
 #[cfg(test)]
