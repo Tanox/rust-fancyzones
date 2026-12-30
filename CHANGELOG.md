@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.102] - 2026-12-30
+
+### 修复
+
+- **键盘吸附不再吞掉不可处理窗口的 `Win+方向键`**：对齐上游 `FancyZones::ShouldProcessSnapHotkey`（`IsProcessableManually`）：开启 `override_snap_hotkeys` 时，仅当前景窗口可被手动吸附才吞 `Win[+Ctrl+Alt/Alt]+方向键` 并投递吸附动作；桌面、任务栏、被排除应用、非当前虚拟桌面等场景不吞键也不投递，交还系统原生吸附。`keyboard_match::classify` 新增 `snap_ready` 回调参数（只在命中吸附和弦时求值，不给其它按键增加开销），新增 `foreground_ready`（`GetForegroundWindow` + `window::is_processable`，仅读无锁快照），`keyboard.rs::kb_proc` 传入；单测更新并新增 `classify_snap_chord_requires_processable_foreground`。
+- 核对结论：`Win+Alt+方向`、`Win+Ctrl+Alt+方向` 的修饰键口径与上游 `(win && !shift && !ctrl) || (win && ctrl && alt)` 一致；后者携带 Alt 仅在 `moveWindowsBasedOnPosition` 开启时触发 Extend，与上游 `WM_PRIV_SNAP_HOTKEY` 分支一致，无需改动。
+- 说明：未复刻上游 `ShouldProcessSnapHotkey` 的「工作区布局存在且分区数 > 0」前置检查（需持状态锁，钩子回调内不做），该情形下 `snap_by_keyboard` 返回 false。
+
+### 文档
+
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 88 轮 / T-77 记录。
+- 版本升至 2.0.102（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.101] - 2026-12-30
 
 ### 新增
