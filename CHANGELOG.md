@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.98] - 2026-12-30
+
+### 新增
+
+- **高对比度主题支持**：系统开启高对比度时，分区覆盖层与编辑器预览的配色优先改用系统高对比度配色（`COLOR_WINDOW` 底色、`COLOR_HIGHLIGHT` 边框/高亮、`COLOR_HIGHLIGHTTEXT` 编号），不再沿用 `fancyzones_systemTheme` 或自定义配色。`src\fzcore\system_theme.rs` 新增 `ContrastColors` 与 `high_contrast_colors()`（`SystemParametersInfoW(SPI_GETHIGHCONTRAST)` + `GetSysColor`，另有 `colorref_rgb` / `high_contrast_enabled` 2 个单测）；`overlay_render::zone_style` 入口优先返回高对比度样式（拖拽/闪现覆盖层、编辑器预览与探针共用同一入口）。
+
+### 文档
+
+- `docs\settings-reference.md`：`fancyzones_systemTheme` 行补充高对比度主题优先说明。
+- `docs\architecture.md`：`fzcore\` 模块表补 `system_theme`（系统强调色/背景色与高对比度分区配色）。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 84 轮 / T-73 记录。
+- 版本升至 2.0.98（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.97] - 2026-12-30
 
 ### 新增

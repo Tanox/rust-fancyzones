@@ -29,9 +29,20 @@ pub(crate) fn rgb(color: (u8, u8, u8)) -> COLORREF {
     COLORREF(color.0 as u32 | ((color.1 as u32) << 8) | ((color.2 as u32) << 16))
 }
 
-/// 统一的分区样式入口：`fancyzones_systemTheme` 为真时取系统强调色/背景色
-/// （对齐上游 `Colors::GetZoneColors`），否则取设置面板配色。
+/// 统一的分区样式入口：高对比度主题开启时优先取系统高对比度配色（保可读性）；
+/// 否则 `fancyzones_systemTheme` 为真取系统强调色/背景色
+/// （对齐上游 `Colors::GetZoneColors`），最后取设置面板配色。
 pub(crate) fn zone_style(settings: &Settings, dpi: u32) -> ZoneStyle {
+    if let Some(colors) = system_theme::high_contrast_colors() {
+        return ZoneStyle {
+            zone_color: rgb(colors.fill),
+            border_color: rgb(colors.border),
+            highlight_color: rgb(colors.highlight),
+            number_color: rgb(colors.number),
+            show_number: settings.show_zone_number,
+            dpi,
+        };
+    }
     if settings.system_theme {
         let (accent, background) = system_theme::accent_and_background();
         let number = if background == (0, 0, 0) {

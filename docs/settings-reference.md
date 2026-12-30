@@ -54,7 +54,7 @@
 | 键 | 含义 | 类型 | 默认 | 面板 |
 |---|---|---|---|---|
 | `fancyzones_showZoneNumber` | 分区显示编号 | bool | true | ✅ |
-| `fancyzones_systemTheme` | 跟随系统主题取色（系统强调色作边框/高亮，浅色/深色背景色作底色，编号色按底色自动取黑/白） | bool | true | ✅ |
+| `fancyzones_systemTheme` | 跟随系统主题取色（系统强调色作边框/高亮，浅色/深色背景色作底色，编号色按底色自动取黑/白）；系统开启高对比度主题时优先改用高对比度配色（窗口色作底色、高亮色作边框/高亮、高亮文字色作编号） | bool | true | ✅ |
 | `fancyzones_zoneHighlightColor` | 吸附高亮色 | string `#RRGGBB` | `#008CFF` | ✅（取色器） |
 | `fancyzones_highlight_opacity` | 高亮不透明度 | int 0–100 | 50 | ✅（滑块） |
 | `fancyzones_zoneColor` | 分区底色 | string | `#AACDFF` | ✅ |
