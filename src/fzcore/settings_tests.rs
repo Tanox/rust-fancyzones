@@ -171,3 +171,17 @@ fn out_of_range_values_fall_back_to_default() {
     assert_eq!(r(0, 0, 3, 0), 0);
     assert_eq!(r(100, 0, 100, 50), 100);
 }
+
+#[test]
+fn find_my_mouse_defaults_on_and_reads_config() {
+    // 默认开启（缺键时 true）
+    let s = Settings::from_store(&store_with(&[]));
+    assert!(s.find_my_mouse);
+    // 显式关闭后读回 false，重新开启读回 true
+    let off = store_with(&[("find_my_mouse", json!(false))]);
+    assert!(!Settings::from_store(&off).find_my_mouse);
+    let on = store_with(&[("find_my_mouse", json!(true))]);
+    assert!(Settings::from_store(&on).find_my_mouse);
+    // 默认值本身也必须是 true（面板开关与 i18n 的默认态以此为准）
+    assert!(Settings::default().find_my_mouse);
+}

@@ -18,6 +18,7 @@ pub(crate) mod drag;
 pub(crate) mod editor;
 pub(crate) mod elevation;
 pub(crate) mod flash;
+pub(crate) mod find_mouse;
 pub(crate) mod keyboard;
 pub(crate) mod layout_label;
 pub(crate) mod monitor;

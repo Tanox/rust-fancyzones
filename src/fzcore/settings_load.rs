@@ -136,42 +136,7 @@ impl Settings {
             highlight_opacity: s.get_int("fancyzones_highlight_opacity", d.highlight_opacity),
             show_zone_number: b("fancyzones_showZoneNumber", d.show_zone_number),
             system_theme: b("fancyzones_systemTheme", d.system_theme),
-            layout_name_label_enabled: b(
-                "fancyzones_layoutNameLabelEnabled",
-                d.layout_name_label_enabled,
-            ),
-            layout_name_label_placement: s.get_int(
-                "fancyzones_layoutNameLabelPlacement",
-                d.layout_name_label_placement,
-            ),
-            layout_name_label_text_color: color_of(
-                s,
-                "fancyzones_layoutNameLabelTextColor",
-                d.layout_name_label_text_color,
-            ),
-            layout_name_label_background_color: color_of(
-                s,
-                "fancyzones_layoutNameLabelBackgroundColor",
-                d.layout_name_label_background_color,
-            ),
-            layout_name_label_font_size: s
-                .get_int(
-                    "fancyzones_layoutNameLabelFontSize",
-                    d.layout_name_label_font_size,
-                )
-                .clamp(8, 128),
-            layout_name_label_padding: s
-                .get_int(
-                    "fancyzones_layoutNameLabelPadding",
-                    d.layout_name_label_padding,
-                )
-                .clamp(0, 64),
-            layout_name_label_duration: s
-                .get_int(
-                    "fancyzones_layoutNameLabelDuration",
-                    d.layout_name_label_duration,
-                )
-                .clamp(300, 10_000),
+            // 布局名标签的位置/颜色/字号/边距/时长由 `style` 读取（拆出以守单文件行数）
             editor_hotkey: hotkey_or(s, "fancyzones_editor_hotkey", d.editor_hotkey),
             window_switching: b("fancyzones_windowSwitching", d.window_switching),
             next_tab_hotkey: hotkey_or(s, "fancyzones_nextTab_hotkey", d.next_tab_hotkey),
@@ -182,19 +147,21 @@ impl Settings {
                 "fancyzones_monitorRotation_hotkey",
                 d.monitor_rotation_hotkey,
             ),
+            find_my_mouse: b("find_my_mouse", d.find_my_mouse),
             excluded_apps,
+            ..d.clone()
         };
-        // 越界忽略而非夹取（对齐上游 `Settings.cpp`）：placement 合法 0–6（1=顶部居中）、algorithm 合法
-        // 0–3、opacity 不做强制夹取；越界值保留默认值。
+        // 越界忽略而非夹取（对齐上游 `Settings.cpp`）：algorithm 合法 0–3、opacity 上游不校验、
+        // 本地按 0–100 越界回落默认。
         cfg.overlapping_algorithm =
             in_range_or(cfg.overlapping_algorithm, 0, 3, d.overlapping_algorithm);
         cfg.highlight_opacity = in_range_or(cfg.highlight_opacity, 0, 100, d.highlight_opacity);
-        let placement = cfg.layout_name_label_placement;
-        let placement_default = d.layout_name_label_placement;
-        cfg.layout_name_label_placement = in_range_or(placement, 0, 6, placement_default);
+        style::apply(&mut cfg, s);
         cfg
     }
 }
 
 #[path = "settings_excluded.rs"]
 mod excluded;
+#[path = "settings_load_style.rs"]
+mod style;

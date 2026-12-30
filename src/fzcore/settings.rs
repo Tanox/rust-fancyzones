@@ -61,6 +61,8 @@ pub struct Settings {
     pub prev_tab_hotkey: Hotkey,
     pub monitor_rotation: bool,
     pub monitor_rotation_hotkey: Hotkey,
+    /// 寻找鼠标指针：晃动鼠标时在光标处放大显示指针（对齐本仓库新增设置键 `find_my_mouse`）。
+    pub find_my_mouse: bool,
     pub excluded_apps: Vec<String>,
 }
 
@@ -126,6 +128,7 @@ impl Default for Settings {
                 code: 0x58,
                 ..Default::default()
             },
+            find_my_mouse: true,
             excluded_apps: Vec::new(),
         }
     }

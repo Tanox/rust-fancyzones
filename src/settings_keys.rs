@@ -2,9 +2,11 @@
 
 /// 提权窗口警告气泡开关（对齐上游 `enable_warnings_elevated_apps`，默认 true）。
 pub(crate) const ENABLE_WARNINGS_ELEVATED_APPS: &str = "enable_warnings_elevated_apps";
-/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 44 项）。
+/// 寻找鼠标指针开关（本仓库新增键 `find_my_mouse`，默认 true：晃动鼠标时放大指针）。
+pub(crate) const FIND_MY_MOUSE: &str = "find_my_mouse";
+/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 45 项）。
 #[rustfmt::skip]
-pub(crate) const SETTINGS_KEYS: [&str; 44] = [
+pub(crate) const SETTINGS_KEYS: [&str; 45] = [
     ENABLE_WARNINGS_ELEVATED_APPS,
     "fancyzones_allowChildWindowSnap",
     "fancyzones_allowPopupWindowSnap",
@@ -48,6 +50,7 @@ pub(crate) const SETTINGS_KEYS: [&str; 44] = [
     "fancyzones_zoneHighlightColor",
     "fancyzones_zoneNumberColor",
     "fancyzones_zoneSetChange_moveWindows",
+    FIND_MY_MOUSE,
     "use_cursorpos_editor_startupscreen",
 ];
 
@@ -60,7 +63,7 @@ pub(crate) const HOTKEY_KEYS: [&str; 4] = [
 ];
 
 /// 布尔设置键（`--set` 只接受 true/false）。
-const BOOL_KEYS: [&str; 27] = [
+const BOOL_KEYS: [&str; 28] = [
     ENABLE_WARNINGS_ELEVATED_APPS,
     "fancyzones_allowChildWindowSnap",
     "fancyzones_allowPopupWindowSnap",
@@ -87,6 +90,7 @@ const BOOL_KEYS: [&str; 27] = [
     "fancyzones_systemTheme",
     "fancyzones_windowSwitching",
     "fancyzones_zoneSetChange_moveWindows",
+    FIND_MY_MOUSE,
     "use_cursorpos_editor_startupscreen",
 ];
 
