@@ -1,5 +1,5 @@
-//! 编辑器快速切换热键控件（0–9 数字键）：创建、排布、回显与读取。
-//! 保存时的合法性/占用校验与写盘见 `editor_commands.rs`。
+//! 编辑器快速切换热键控件（0–9 数字键）：创建、排布、按键录制、回显与读取。
+//! 保存时的合法性/占用校验与写盘见 `editor_commands_save.rs`，录入时的即时冲突提示见 `on_hotkey_change`。
 
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::HINSTANCE;
@@ -10,7 +10,7 @@ use crate::platform as p;
 
 use super::Editor;
 
-const ID_HOTKEY: usize = 1008;
+pub(super) const ID_HOTKEY: usize = 1008;
 /// ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP
 const EDIT_STYLE: u32 = 0x0000_0080 | 0x0080_0000 | 0x0001_0000;
 

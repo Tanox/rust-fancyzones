@@ -46,6 +46,8 @@ pub(crate) struct Editor {
     pub(super) btn_new: HWND,
     pub(super) btn_delete: HWND,
     pub(super) btn_defaults: HWND,
+    pub(super) hotkey_value: Option<i32>,
+    pub(super) hotkey_syncing: bool,
     pub(super) layouts: Vec<EditorLayout>,
     pub(super) selected: Option<usize>,
     pub(super) target: TargetMonitor,

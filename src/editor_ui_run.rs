@@ -62,6 +62,8 @@ pub(super) fn run() -> i32 {
             btn_new: HWND::default(),
             btn_delete: HWND::default(),
             btn_defaults: HWND::default(),
+            hotkey_value: None,
+            hotkey_syncing: false,
             layouts: Vec::new(),
             selected: None,
             target: params::load_target(),
