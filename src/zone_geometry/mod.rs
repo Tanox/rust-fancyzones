@@ -26,6 +26,15 @@ pub fn zones_for_view(view: &LayoutView) -> Vec<ZoneRect> {
     default_zones(&view.apply_type, view.zone_count)
 }
 
+/// 由内存中的网格行列百分比与单元格表生成归一化分区（编辑器拖动网格边线时实时预览）。
+pub fn zones_from_grid(
+    row_percent: &[i32],
+    col_percent: &[i32],
+    map: &[Vec<i32>],
+) -> Vec<ZoneRect> {
+    parse::grid_from_percents(row_percent, col_percent, map)
+}
+
 /// 内置布局分区：对齐本体 `LayoutConfigurator` 的 Rows / Columns / Grid / PriorityGrid / Focus。
 pub fn default_zones(kind: &str, zone_count: i32) -> Vec<ZoneRect> {
     let count = zone_count.max(1) as usize;

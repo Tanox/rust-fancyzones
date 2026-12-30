@@ -1,5 +1,4 @@
-//! 编辑器分区预览：按目标显示器工作区等比缩放，分区换算复用本体 `zones::zones_for`
-//! （同一套几何解析与间距规则），绘制复用覆盖层 `overlay_render::paint_zones`。
+//! 编辑器分区预览：按目标显示器工作区等比缩放，分区换算复用本体 `zones::zones_for`（同一套几何解析与间距规则），绘制复用覆盖层 `overlay_render::paint_zones`。
 
 use windows::Win32::Foundation::{COLORREF, RECT};
 use windows::Win32::Graphics::Gdi::*;
@@ -10,6 +9,7 @@ use crate::fzcore::overlay_render::{paint_zones, zone_style, ZoneStyle};
 use crate::fzcore::settings::Settings;
 use crate::fzcore::zones::{self, PixelZone};
 use crate::monitors::Monitor;
+use crate::zone_geometry::zones_from_grid;
 
 use super::canvas;
 use super::data::EditorLayout;
@@ -66,6 +66,11 @@ pub(crate) fn preview_zones(layout: &EditorLayout, work: &TargetMonitor) -> Vec<
         zone_count: 1,
         sensitivity_radius: layout.sensitivity_radius,
     };
+    // 网格布局用内存中的行列百分比与单元格表，拖动边线时实时反映（不读盘）
+    if let Some(grid) = &layout.grid {
+        let normalized = zones_from_grid(&grid.row_percent, &grid.col_percent, &grid.cell_map);
+        return zones::zones_for_normalized(&preview_monitor(work), &applied, &normalized);
+    }
     zones::zones_for(&preview_monitor(work), &applied)
 }
 

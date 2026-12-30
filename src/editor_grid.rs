@@ -5,9 +5,12 @@
 mod grid_parse;
 #[path = "editor_grid_ops.rs"]
 mod ops;
+#[path = "editor_grid_resize.rs"]
+mod resize;
 
 pub(crate) use grid_parse::parse;
 pub(crate) use ops::{merge, selection_rect, split};
+pub(crate) use resize::{divider_at, resize_percents, Divider};
 
 /// 网格布局编辑所需的归一化信息（百分比与单元格表补齐为 rows×cols）。
 #[derive(Clone, Debug, PartialEq)]

@@ -26,6 +26,8 @@ mod defaults_io;
 mod new;
 #[path = "editor_data_ops.rs"]
 mod ops;
+#[path = "editor_data_percents.rs"]
+mod percents;
 
 pub(crate) use canvas_io::{save_canvas, save_canvas_in};
 pub(crate) use cells::{save_cell_map, save_cell_map_in};
@@ -35,6 +37,7 @@ pub(crate) use defaults_io::{
 pub(crate) use ops::{
     add_layout_from, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
 };
+pub(crate) use percents::{save_percents, save_percents_in};
 
 /// 间距允许范围（配置里存在负值历史数据，保留下限以兼容）。
 pub(crate) const MIN_SPACING: i32 = -100;

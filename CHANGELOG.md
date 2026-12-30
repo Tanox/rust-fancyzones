@@ -2,6 +2,27 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.111] - 2026-12-30
+
+### 新增
+
+- **编辑器交互补齐（画布八向缩放 + 磁吸对齐，网格边线调比例）**：
+  - 画布布局：缩放手柄由仅右下角扩展为四角与四边中点共 8 向（新 `src\editor_canvas_resize.rs`：`handle_at` 返回 `(分区索引, Anchor)`，上层分区优先、按命中半径判定边或角；`resize_zone(origin, anchor, dx, dy, ref_w, ref_h)` 按锚点移动对应边，最小边长 5%、钳制在参考区域内）；拖动移动或缩放时磁吸对齐（新 `src\editor_canvas_snap.rs`：阈值为预览区 8px 换算的参考坐标量，吸附目标为参考区域边界/中线与其它分区的边缘；移动吸附左/中/右与上/中/下，缩放只吸附正在拖动的边）。
+  - 网格布局：拖动内部行/列边线调整相邻两段比例（新 `src\editor_grid_resize.rs`：`divider_at` 按归一化阈值命中更近的水平/垂直边线，`resize_percents` 只重分配两侧两段并保持其总和，每段下限为总和的 5%，靠近均分位置时磁吸对齐）；新 `src\editor_grid_divider.rs` 负责拖动状态与松手写回（无改动不写盘、写盘失败回滚重读）；新 `src\editor_data_percents.rs` 的 `save_percents` / `save_percents_in` 只改 `info.rows-percentage` / `columns-percentage`，保留未知字段与 `.bak` 备份，拒绝非正整数与非网格布局。
+  - 拖动期间实时预览：`editor_preview::preview_zones` 对网格布局改用内存态比例（新 `zone_geometry::zones_from_grid` 与 `fzcore::zones::zones_for_normalized`，后者从 `zones_for` 拆出的像素换算与间距规则）；画布布局沿用内存态 `canvas::preview_zones`。
+  - 状态栏与提示：新词条 `editor_grid_resized`（四语言齐全）；`editor_grid_hint` / `editor_canvas_hint` 四语言更新为「拖动网格边线可调整行列比例」「拖动八向手柄可缩放（自动磁吸对齐）」。
+  - 编辑器 `--probe` 第 6 项 `check_grid` 追加 `save_percents_in` 写回校验（行 `[4000, 6000]` / 列 `[3500, 6500]` 回读一致）；探针项数与脚本断言数不变。
+
+### 测试
+
+- 新增 `src\editor_canvas_snap_tests.rs`（3 项：阈值换算、移动吸附、缩放只吸附拖动边）、`src\editor_grid_resize_tests.rs`（3 项：边线命中、两侧重分配与磁吸、三列与非法下标）、`src\editor_data_percents_tests.rs`（2 项：保留未知字段与备份、拒绝非法输入与非网格布局）；`editor_canvas_tests.rs` 手柄断言更新为 `Anchor` 并新增 `resize_zone_supports_eight_anchors_with_clamping`。
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **224 passed**；`src` 无超 200 行文件（`ui.rs` / `desktop.rs` 恰 200，`zh_cn.rs` / `zh_tw.rs` / `en.rs` / `ja.rs` 199）。
+- `.\build.ps1 -NoZip -NoRestart` 通过（release 编译 37.34s，`app\` 0.9 MB / 3 文件）；`.\scripts\probe-t39.ps1` **15/15 通过**（第 6 项「编辑器布局编辑写回（网格/画布/默认）」含新增的行列百分比写回校验，汇总 `6 passed, 0 failed`，真实配置三文件未变）；`.\scripts\probe-t33.ps1` **13/13 通过**。调试版 `target\debug\rust-fancyzones.exe --editor --probe` 在 `.tmp\probe-t84` 隔离空目录实跑时第 6 项 PASS（空目录缺夹具致第 1 项按预期 FAIL，未作为验证依据）。
+
+### 文档
+
+- 版本升至 2.0.111（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）；`README.md` 编辑器能力与「暂未提供」同步（已补齐的三项移出未提供清单，暂未提供仅保留编辑器内录制快速切换热键）；`docs\troubleshooting.md`、`docs\architecture.md`、`AGENTS.md` 模块表、`docs\STATE.md`、`docs\TASKS.md` 同步。
+
 ## [2.0.110] - 2026-12-30
 
 ### 修复

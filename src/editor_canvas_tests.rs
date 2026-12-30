@@ -61,11 +61,54 @@ fn hit_test_prefers_topmost_zone_and_corner_handle() {
     assert_eq!(zone_at(&gi, 300, 300), Some(1));
     assert_eq!(zone_at(&gi, 150, 150), Some(0));
     assert_eq!(zone_at(&gi, 700, 700), None);
-    // 手柄只在右下角附近命中（重叠区域优先上层，下层手柄在其未被覆盖的角落命中）
-    assert_eq!(handle_at(&gi, 590, 590, 20), Some(1));
-    assert_eq!(handle_at(&gi, 490, 490, 20), Some(0));
+    // 手柄在四角与四边中点附近命中（重叠区域优先上层，下层手柄在其未被覆盖的角落命中）
+    assert_eq!(handle_at(&gi, 590, 590, 20), Some((1, Anchor::BottomRight)));
+    assert_eq!(handle_at(&gi, 490, 490, 20), Some((0, Anchor::BottomRight)));
     assert_eq!(handle_at(&gi, 250, 250, 20), None);
     assert_eq!(handle_at(&gi, 790, 790, 20), None);
+    // 边中点手柄：上边 / 左边 / 右边
+    assert_eq!(handle_at(&gi, 300, 105, 20), Some((0, Anchor::Top)));
+    assert_eq!(handle_at(&gi, 105, 300, 20), Some((0, Anchor::Left)));
+    assert_eq!(handle_at(&gi, 495, 250, 20), Some((0, Anchor::Right)));
+}
+
+#[test]
+fn resize_zone_supports_eight_anchors_with_clamping() {
+    let origin = zone(100, 100, 200, 150);
+    // 左上角：同时移动左边与上边，右下角固定
+    assert_eq!(
+        resize_zone(origin, Anchor::TopLeft, 50, 30, 1000, 1000),
+        zone(150, 130, 150, 120)
+    );
+    // 左上越界钳制到 0
+    assert_eq!(
+        resize_zone(origin, Anchor::TopLeft, -500, -500, 1000, 1000),
+        zone(0, 0, 300, 250)
+    );
+    // 左上向内推超过最小边长（5%）时停在最小尺寸
+    assert_eq!(
+        resize_zone(origin, Anchor::TopLeft, 5000, 5000, 1000, 1000),
+        zone(250, 200, 50, 50)
+    );
+    // 单边手柄只改对应方向（另一方向位移忽略）
+    assert_eq!(
+        resize_zone(origin, Anchor::Right, 100, 999, 1000, 1000),
+        zone(100, 100, 300, 150)
+    );
+    assert_eq!(
+        resize_zone(origin, Anchor::Top, 999, 50, 1000, 1000),
+        zone(100, 150, 200, 100)
+    );
+    // 左下角：左边与下边同时调整
+    assert_eq!(
+        resize_zone(origin, Anchor::BottomLeft, -50, 50, 1000, 1000),
+        zone(50, 100, 250, 200)
+    );
+    // 放大不超过参考区域
+    assert_eq!(
+        resize_zone(origin, Anchor::Right, 5000, 0, 1000, 1000),
+        zone(100, 100, 900, 150)
+    );
 }
 
 #[test]
@@ -81,11 +124,11 @@ fn move_and_resize_stay_inside_reference_with_min_span() {
     );
     // 缩小受最小边长限制（5% = 50），放大不超过参考边界
     assert_eq!(
-        resized(origin, -500, -500, 1000, 1000),
+        resize_zone(origin, Anchor::BottomRight, -500, -500, 1000, 1000),
         zone(100, 100, 50, 50)
     );
     assert_eq!(
-        resized(origin, 5000, 5000, 1000, 1000),
+        resize_zone(origin, Anchor::BottomRight, 5000, 5000, 1000, 1000),
         zone(100, 100, 900, 900)
     );
 }

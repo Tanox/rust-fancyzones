@@ -7,6 +7,11 @@ use windows::Win32::Foundation::RECT;
 use crate::fzcore::zones::PixelZone;
 use crate::json_util::number;
 
+#[path = "editor_canvas_resize.rs"]
+mod resize;
+
+pub(crate) use resize::{handle_at, resize_zone, Anchor};
+
 /// 画布上的一个分区（参考坐标，与原文件 `zones` 字段一致）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CanvasZone {
@@ -97,24 +102,6 @@ pub(crate) fn moved(origin: CanvasZone, dx: i32, dy: i32, ref_w: i32, ref_h: i32
     )
 }
 
-/// 拖动右下角缩放分区：宽高不小于最小边长，右/下边界不超过参考区域。
-pub(crate) fn resized(origin: CanvasZone, dx: i32, dy: i32, ref_w: i32, ref_h: i32) -> CanvasZone {
-    let low_right = (origin.x + min_span(ref_w)).min(ref_w);
-    let low_bottom = (origin.y + min_span(ref_h)).min(ref_h);
-    let right = (origin.x + origin.w + dx).clamp(low_right, ref_w.max(low_right));
-    let bottom = (origin.y + origin.h + dy).clamp(low_bottom, ref_h.max(low_bottom));
-    clamp_zone(
-        CanvasZone {
-            x: origin.x,
-            y: origin.y,
-            w: right - origin.x,
-            h: bottom - origin.y,
-        },
-        ref_w,
-        ref_h,
-    )
-}
-
 fn hits(zone: &CanvasZone, rx: i32, ry: i32) -> bool {
     rx >= zone.x && rx <= zone.x + zone.w && ry >= zone.y && ry <= zone.y + zone.h
 }
@@ -122,14 +109,6 @@ fn hits(zone: &CanvasZone, rx: i32, ry: i32) -> bool {
 /// 参考坐标命中的分区索引（后添加的分区在上层，优先命中）。
 pub(crate) fn zone_at(info: &CanvasInfo, rx: i32, ry: i32) -> Option<usize> {
     info.zones.iter().rposition(|z| hits(z, rx, ry))
-}
-
-/// 命中的右下角缩放手柄（`radius` 为参考坐标下的手柄半径）。
-pub(crate) fn handle_at(info: &CanvasInfo, rx: i32, ry: i32, radius: i32) -> Option<usize> {
-    let r = radius.max(1);
-    info.zones
-        .iter()
-        .rposition(|z| hits(z, rx, ry) && rx >= z.x + z.w - r && ry >= z.y + z.h - r)
 }
 
 /// 在光标处新增一个约 1/4 参考尺寸的分区（超出边界时钳制），返回新分区索引。

@@ -186,7 +186,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_add_failed", "新建失败：{0}"),
     ("editor_new_name", "新布局"),
     ("editor_tpl_grid_2x2", "网格 2×2"), ("editor_tpl_cols_2", "两列"), ("editor_tpl_cols_3", "三列"), ("editor_tpl_rows_2", "两行"), ("editor_tpl_rows_3", "三行"), ("editor_tpl_grid_3x3", "网格 3×3"),
-    ("editor_grid_hint", "拖动选择网格单元格可合并为一个分区；双击已合并的分区可拆分为单元格。"), ("editor_grid_merged", "已合并为分区，本体将自动重载"), ("editor_grid_split", "已拆分为单元格，本体将自动重载"), ("editor_canvas_hint", "拖动分区可移动，拖动右下角可缩放；双击分区删除，双击空白处新增分区。"), ("editor_canvas_changed", "已更新画布分区，本体将自动重载"), ("editor_canvas_keep_one", "至少保留一个分区，无法删除"),
+    ("editor_grid_hint", "拖动选择网格单元格可合并为一个分区；双击已合并的分区可拆分为单元格；拖动网格边线可调整行列比例。"), ("editor_grid_merged", "已合并为分区，本体将自动重载"), ("editor_grid_split", "已拆分为单元格，本体将自动重载"), ("editor_grid_resized", "已调整网格行列比例，本体将自动重载"), ("editor_canvas_hint", "拖动分区可移动，拖动八向手柄可缩放（自动磁吸对齐）；双击分区删除，双击空白处新增分区。"), ("editor_canvas_changed", "已更新画布分区，本体将自动重载"), ("editor_canvas_keep_one", "至少保留一个分区，无法删除"),
     ("editor_defaults", "默认…"), ("editor_default_set_h", "设为水平默认"), ("editor_default_set_v", "设为垂直默认"), ("editor_default_reset_h", "恢复水平默认"), ("editor_default_reset_v", "恢复垂直默认"), ("editor_default_horizontal", "水平"), ("editor_default_vertical", "垂直"), ("editor_default_set", "{0} 已设为{1}默认"), ("editor_default_reset", "已恢复{0}默认布局"), ("editor_default_tag_h", "水平默认"), ("editor_default_tag_v", "垂直默认"),
     ("tab_about", "关于"),
     ("group_about", "关于 rust-fancyzones"),

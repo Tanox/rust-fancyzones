@@ -1,4 +1,4 @@
-//! 编辑器画布布局交互：预览区拖动分区移动、拖动右下角缩放、双击分区删除、双击空白处新增。
+//! 编辑器画布布局交互：预览区拖动分区移动、八向手柄缩放（带磁吸对齐）、双击分区删除、双击空白处新增。
 //! 拖拽状态与坐标换算见 `editor_canvas_drag.rs`，模型纯逻辑见 `editor_canvas.rs`。
 
 use windows::Win32::Foundation::{LPARAM, LRESULT, RECT};
@@ -12,6 +12,7 @@ use crate::w32;
 
 use super::canvas::{self, CanvasInfo};
 use super::canvas_drag::{drag, handle_radius, point, to_ref, Drag, Mode};
+use super::canvas_snap;
 use super::preview;
 use super::ui::Editor;
 
@@ -62,14 +63,13 @@ impl Editor {
         let Some((rx, ry)) = to_ref(work, &info, x, y) else {
             return;
         };
-        let Some(zone) = canvas::zone_at(&info, rx, ry) else {
-            return;
-        };
         let radius = handle_radius(work, &info);
-        let mode = if canvas::handle_at(&info, rx, ry, radius) == Some(zone) {
-            Mode::Resize
-        } else {
-            Mode::Move
+        let (zone, mode) = match canvas::handle_at(&info, rx, ry, radius) {
+            Some((zone, anchor)) => (zone, Mode::Resize(anchor)),
+            None => match canvas::zone_at(&info, rx, ry) {
+                Some(zone) => (zone, Mode::Move),
+                None => return,
+            },
         };
         *drag() = Some(Drag {
             zone,
@@ -93,9 +93,18 @@ impl Editor {
             return;
         };
         let (dx, dy) = (rx - state.start.0, ry - state.start.1);
+        let thr = canvas_snap::threshold(work.right - work.left, work.bottom - work.top, &info);
         let updated = match state.mode {
-            Mode::Move => canvas::moved(state.origin, dx, dy, info.ref_w, info.ref_h),
-            Mode::Resize => canvas::resized(state.origin, dx, dy, info.ref_w, info.ref_h),
+            Mode::Move => {
+                let (sdx, sdy) =
+                    canvas_snap::snap_move(state.origin, dx, dy, &info, state.zone, thr);
+                canvas::moved(state.origin, sdx, sdy, info.ref_w, info.ref_h)
+            }
+            Mode::Resize(anchor) => {
+                let (sdx, sdy) =
+                    canvas_snap::snap_resize(state.origin, anchor, dx, dy, &info, state.zone, thr);
+                canvas::resize_zone(state.origin, anchor, sdx, sdy, info.ref_w, info.ref_h)
+            }
         };
         let Some(canvas) = self
             .layouts

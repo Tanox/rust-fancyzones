@@ -9,6 +9,22 @@ use crate::json_util::{number, text};
 mod parse_grid;
 pub(super) use parse_grid::{equal_edges, grid_from_map, grid_zones};
 
+/// 由内存中的网格行列百分比与单元格表生成归一化分区（编辑器实时预览用）。
+pub(super) fn grid_from_percents(
+    row_percent: &[i32],
+    col_percent: &[i32],
+    map: &[Vec<i32>],
+) -> Vec<ZoneRect> {
+    let rows = map.len();
+    let cols = map.first().map(|row| row.len()).unwrap_or(0);
+    if rows == 0 || cols == 0 {
+        return Vec::new();
+    }
+    let row_edges = parse_grid::edges(row_percent, rows);
+    let col_edges = parse_grid::edges(col_percent, cols);
+    parse_grid::grid_from_map(rows, cols, &row_edges, &col_edges, map)
+}
+
 /// 解析 `custom-layouts.json` 的一条布局定义（grid 或 canvas）。
 pub(super) fn custom_zones(node: &Value) -> Vec<ZoneRect> {
     let kind = text(node.get("type")).to_ascii_lowercase();

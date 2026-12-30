@@ -1,4 +1,5 @@
-//! 编辑器网格单元格交互：预览区拖动选择单元格合并为一个分区、双击已合并分区拆回单元格。
+//! 编辑器网格单元格交互：预览区拖动选择单元格合并为一个分区、双击已合并分区拆回单元格；
+//! 拖动网格边线调整行列比例见 `editor_grid_divider.rs`。
 //! 鼠标拖拽状态保存在模块内（编辑器单实例），选区像素框供预览绘制高亮。
 
 use std::sync::Mutex;
@@ -14,6 +15,9 @@ use crate::w32;
 
 use super::grid::{self, CellRect, GridInfo};
 use super::ui::Editor;
+
+#[path = "editor_grid_divider.rs"]
+mod divider;
 
 #[derive(Clone, Copy)]
 struct DragSel {
@@ -79,6 +83,9 @@ impl Editor {
 
     fn grid_down(&mut self, lparam: LPARAM) {
         let (x, y) = point(lparam);
+        if self.divider_down(x, y) {
+            return;
+        }
         let Some(cell) = self.cell_at_cursor(x, y, false) else {
             return;
         };
@@ -91,10 +98,13 @@ impl Editor {
     }
 
     fn grid_move(&mut self, lparam: LPARAM) {
+        let (x, y) = point(lparam);
+        if self.divider_move(x, y) {
+            return;
+        }
         if drag().is_none() {
             return;
         }
-        let (x, y) = point(lparam);
         let Some(cell) = self.cell_at_cursor(x, y, true) else {
             return;
         };
@@ -110,6 +120,9 @@ impl Editor {
     }
 
     fn grid_up(&mut self) {
+        if self.divider_up() {
+            return;
+        }
         let Some(state) = drag().take() else {
             return;
         };

@@ -4,15 +4,15 @@ use std::sync::{Mutex, MutexGuard};
 
 use windows::Win32::Foundation::{LPARAM, RECT};
 
-use super::canvas::{CanvasInfo, CanvasZone};
+use super::canvas::{Anchor, CanvasInfo, CanvasZone};
 
-/// 右下角缩放手柄在预览区的逻辑命中半径（像素）。
+/// 缩放手柄在预览区的逻辑命中半径（像素）。
 const HANDLE_PX: i32 = 10;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Mode {
     Move,
-    Resize,
+    Resize(Anchor),
 }
 
 #[derive(Clone, Copy)]

@@ -57,7 +57,8 @@ fn read_json(dir: &Path, name: &str) -> Option<Value> {
     serde_json::from_str(&raw).ok()
 }
 
-/// 网格：合并首行两格并写回 `info.cell-child-map`，重新读取一致且未知字段保留。
+/// 网格：合并首行两格并写回 `info.cell-child-map`，再写回行/列百分比；
+/// 重新读取一致且未知字段保留。
 fn check_grid(sub: &Path) -> bool {
     let Ok(list) = data::load_layouts_in(sub) else {
         return false;
@@ -84,7 +85,17 @@ fn check_grid(sub: &Path) -> bool {
     let kept = fs::read_to_string(sub.join("custom-layouts.json"))
         .map(|raw| raw.contains("extra-node") && raw.contains("unknown-info"))
         .unwrap_or(false);
-    map_ok && kept
+    let percents_ok = data::save_percents_in(sub, GRID_UUID, &[4000, 6000], &[3500, 6500]).is_ok()
+        && data::load_layouts_in(sub)
+            .ok()
+            .and_then(|list| {
+                list.into_iter()
+                    .find(|l| l.uuid.eq_ignore_ascii_case(GRID_UUID))
+                    .and_then(|l| l.grid)
+            })
+            .map(|g| g.row_percent == vec![4000, 6000] && g.col_percent == vec![3500, 6500])
+            .unwrap_or(false);
+    map_ok && kept && percents_ok
 }
 
 /// 画布：移动首个分区并新增一个分区后写回 `info.zones`，参考尺寸与未知字段保留。

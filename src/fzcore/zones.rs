@@ -7,6 +7,7 @@ use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::Foundation::RECT;
 
+use crate::backend::ZoneRect;
 use crate::json_util::{read_array, text};
 use crate::layouts::LayoutView;
 use crate::zone_geometry;
@@ -81,6 +82,15 @@ pub fn zones_for(monitor: &MonitorGeom, layout: &AppliedLayout) -> Vec<PixelZone
         apply_type: layout.layout_type.clone(),
     };
     let normalized = zone_geometry::zones_for_view(&view);
+    zones_for_normalized(monitor, layout, &normalized)
+}
+
+/// 由已解析的归一化分区生成工作区像素矩形并应用间距（编辑器拖动网格边线时用内存态比例实时预览）。
+pub fn zones_for_normalized(
+    monitor: &MonitorGeom,
+    layout: &AppliedLayout,
+    normalized: &[ZoneRect],
+) -> Vec<PixelZone> {
     if normalized.is_empty() {
         return Vec::new();
     }

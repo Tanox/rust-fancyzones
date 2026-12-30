@@ -12,6 +12,8 @@ use crate::platform;
 mod canvas;
 #[path = "editor_canvas_drag.rs"]
 mod canvas_drag;
+#[path = "editor_canvas_snap.rs"]
+mod canvas_snap;
 #[path = "editor_canvas_ui.rs"]
 mod canvas_ui;
 #[path = "editor_commands_ops.rs"]

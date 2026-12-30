@@ -73,7 +73,7 @@ pub(crate) fn equal_edges(count: usize) -> Vec<f32> {
 }
 
 /// 把百分比列表转成累积边界（0.0–1.0）；长度不符或全为 0 时退化为均分，否则按实际总和归一化。
-fn edges(percents: &[i32], count: usize) -> Vec<f32> {
+pub(super) fn edges(percents: &[i32], count: usize) -> Vec<f32> {
     if percents.len() != count {
         return equal_edges(count);
     }
