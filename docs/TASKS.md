@@ -5,13 +5,20 @@
 
 ## 未完成
 
+### T-87 与上游 PowerToys FancyZones 逐模块比对及稳定性/鲁棒性优化（进行中）
+
+- **范围**：以 `E:/Github/PowerToys/src/modules/FancyZones` 的 FancyZonesLib 为上游基准，逐模块比对核心逻辑（拖拽吸附、键盘吸附、覆盖层、配置读写与热加载、编辑器语义），并核对依赖版本、配置项（44 键 / 27 布尔）、错误处理与异常兜底路径；不改 PowerToys 源码。
+- **分类评估**：按功能性差异、安全性差异、性能差异、兼容性差异逐条登记，标注严重度、影响与证据（文件/行号/上游对应实现）。
+- **预期产出**：`docs/upstream-parity-audit.md` 完整比对与改进记录；针对高稳定性风险与异常兜底差异的代码修改与单测；四语言 i18n 与文档同步；最终统一门禁（fmt / clippy / test / `build.ps1` / `probe-t39.ps1` / `probe-t33.ps1`）同时覆盖 T-86 回归验证。
+- **硬约束**：单源码文件 ≤200 行；cargo 一律 `--offline --locked`；配置写盘走 `store::Store` / `write_verified`；临时文件仅 `.tmp/`；不覆盖并行会话未提交改动。
+
 ### T-86 提权窗口警告开关与气泡「不再提示」按钮（✅ 已完成，2026-12-30，v2.0.114）
 
 - **状态**：已完成（完整条目见下方「已完成」区顶部；本轮登记在未完成区并标记完成）。
 - **摘要**：`settings.json` 支持 `enable_warnings_elevated_apps`（默认 true）；本体 `fzcore\elevation.rs::warn_once` 按该设置门控（关闭不弹不记）；托盘警告气泡提供「不再提示」按钮经 `store::Store` 持久化；设置面板「高级 → 其它」新增开关；四语言同步；新增 6 个纯逻辑单测。
 - **验收**：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **242 passed / 0 failed / 1 ignored**；`src` 无超 200 行文件。
 
-（其余无未完成项，受阻项见下。）
+（受阻项见下。）
 
 ## 已完成
 

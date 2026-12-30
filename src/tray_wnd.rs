@@ -77,7 +77,11 @@ pub(super) unsafe extern "system" fn tray_proc(
     match msg {
         WM_TRAY => {
             match lparam.0 as u32 {
-                WM_LBUTTONDBLCLK => tray.open_editor(),
+                // 双击打开设置面板：投递 WM_OPEN_SETTINGS（在构造 &mut Tray 之前处理），
+                // 避免在本分支直接调用 ui::open() 造成模态重入时再次借用 &mut Tray。
+                WM_LBUTTONDBLCLK => {
+                    let _ = PostMessageW(Some(hwnd), WM_OPEN_SETTINGS, WPARAM(0), LPARAM(0));
+                }
                 WM_RBUTTONUP | WM_CONTEXTMENU => tray.show_menu(),
                 _ => {}
             }

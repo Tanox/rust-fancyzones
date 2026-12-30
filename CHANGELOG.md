@@ -2,6 +2,23 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.115] - 2026-12-30
+
+### 修复
+
+- **布局编辑器预览区离屏双缓冲，消除拖拽/缩放时的闪烁与撕裂**：
+  - 新增 `src\editor_backbuffer.rs`：缓存与客户区同尺寸的兼容位图和内存 DC；`WM_PAINT` 中整帧（客户区底色 + 分区预览 + 网格选区高亮）先在离屏位图画完，再一次性 `BitBlt` 上屏，不再逐笔露出中间态。位图随客户区尺寸（含 DPI 缩放后的版面变化）重建，`Drop` 在 `WM_DESTROY` 释放 `Editor` 时选回原位图再删位图/DC，避免 GDI 泄漏。新增 3 项单测（`src\editor_backbuffer_tests.rs`）覆盖同尺寸复用、尺寸变化重建与释放后重建。
+  - `src\editor_paint.rs` 抽出 `draw_frame` 与 `redraw_preview` / `redraw_all`：拖拽分区、拖动网格边线、切换布局等只失效 `preview_rect` 且 `erase = false`，并 `UpdateWindow` 同步刷新；`WM_SIZE` 整窗不擦底色同步重绘，窗口类移除 `CS_HREDRAW | CS_VREDRAW`；`WM_ERASEBKGND` 维持 `TRUE`，未引入 `WS_EX_COMPOSITED`（避免 SysListView32 渲染异常）。`editor_preview::paint` 与 `editor_probe_checks` 的既有绘制复用保持不变。
+- **双击托盘图标改为打开设置面板**：`src\tray_wnd.rs` 的 `WM_TRAY / WM_LBUTTONDBLCLK` 改为向自身投递 `WM_OPEN_SETTINGS`（在构造 `&mut Tray` 之前处理的既有安全路径），不直接调 `ui::open()`，规避模态窗口消息重入导致的 `&mut Tray` 重复借用；右键菜单「打开布局编辑器」(`ID_EDITOR`) 与设置面板布局列表双击进编辑器保持不变。
+
+### 变更
+
+- 版本升至 2.0.115（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）；`README.md` 与 `docs\architecture.md` 同步托盘双击与预览双缓冲说明（`docs\troubleshooting.md` 原已写「双击图标打开设置面板」，核对一致）。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **245 passed / 0 failed / 1 ignored**（本轮新增 3 项离屏缓冲单测）；`src` 无超 200 行文件。未做：真实窗口拖拽/高 DPI 下的人工可视验收与 `build.ps1` 产物构建。
+
 ## [2.0.114] - 2026-12-30
 
 ### 新增
