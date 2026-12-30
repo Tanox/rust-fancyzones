@@ -1,5 +1,7 @@
 # 架构说明
 
+> 维护者：Sut（[sutchan](https://github.com/sutchan)） · 更新日期：2026-12-30 · 适用版本：2.0.120
+
 ## 为什么会有这个项目
 
 PowerToys 的 FancyZones 分成三块：

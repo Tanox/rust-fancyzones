@@ -19,6 +19,9 @@
 - `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 与隔离配置闭环用例全部通过；工作区源码单文件 ≤200 行。
 - 版本升至 2.0.120（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
 
+### 文档
+
+- **补齐项目文档体系**：新增 `docs\usage.md`（使用指南：托盘/面板/编辑器操作、命令行参数与输出、备份恢复、更新）、`docs\module-reference.md`（模块分层与共享核心接口签名/参数/返回值/示例、命令行契约、数据文件 schema）、`docs\development.md`（目录结构、代码风格、分支与提交、版本纪律、文档同步责任与维护责任）、`docs\testing.md`（测试层级与范围、运行方式、隔离要求、CI 作业）；`README.md`、`.github\CONTRIBUTING.md` 与各核心文档补充维护者（Sut / sutchan）、更新日期与适用版本，`README.md` 文档索引登记新文档。
 ## [2.0.119] - 2026-12-30
 
 ### 修复

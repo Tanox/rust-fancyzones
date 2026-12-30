@@ -1,6 +1,8 @@
 # 参与贡献
 
-感谢你愿意花时间改进本项目。这里说明怎么把改动顺畅地合进来。
+> 维护者：Sut（[`sutchan`](https://github.com/sutchan)） · 更新日期：2026-12-30 · 适用版本：2.0.120
+
+感谢你愿意花时间改进本项目。这里说明怎么把改动顺畅地合进来。完整的目录结构、代码风格、分支与提交规范见 [`docs/development.md`](../docs/development.md)，测试范围与运行方式见 [`docs/testing.md`](../docs/testing.md)，模块/接口说明见 [`docs/module-reference.md`](../docs/module-reference.md)。
 
 ## 本项目是什么
 
@@ -13,11 +15,12 @@ PowerToys FancyZones 的**独立版**：托盘宿主 + 设置面板 + FancyZones
 - **保持零 warning**：改动提交前至少跑 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`，以及 `cargo check --offline` 与 `cargo build --release --offline`，全部零 error、零 warning。
 - **写配置只走专门的写入层**：`settings.json` 走 `store::Store`，`applied-layouts.json` 走 `applied.rs`/`applied_io.rs`；它们负责 `.bak` 备份、临时文件替换、保留未知键、写后校验。绕过它们直接写文件会破坏 JSON 结构。
 - 动手改界面或热键前，先读 [`AGENTS.md`](../AGENTS.md) 的「硬约束」，里面是本仓库积累的 Win32 布局坑。
+- **同步版本与文档**：任何代码改动按最小版本号 +1，同步 `Cargo.toml`、`Cargo.lock`、`app.manifest`、`README.md` 与 `CHANGELOG.md`；涉及设置键、命令行、模块接口时同步 `docs/` 对应文档（对照 [`docs/development.md`](../docs/development.md)「文档同步责任」）。
 
 ## 环境
 
-- Rust `stable-x86_64-pc-windows-msvc`（链接器随 Visual Studio 安装）
-- PowerShell 7（构建脚本用）
+- Rust `1.88+`（`stable-x86_64-pc-windows-msvc`，链接器随 Visual Studio 安装）
+- PowerShell 5.1 或 7（`build.ps1` 等脚本需 UTF-8 BOM 保存）
 
 ## 构建与冒烟
 
@@ -51,7 +54,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 
 ## 提交信息约定
 
-沿用仓库现有风格，中文、祈使句、`<类型>: <简述>`，例如：
+沿用仓库现有风格，中文、祈使句、`<类型>: <简述>`，类型取 `feat` / `fix` / `docs` / `style` / `refactor` / `test` / `chore` / `perf` / `ci` / `revert`，例如：
 
 ```
 feat: 面板布局列表增加双击进编辑器
@@ -62,7 +65,9 @@ docs: README 补构建步骤
 ## 代码风格
 
 - `cargo fmt` 统一格式；命名与现有模块保持一致（`store.rs` 的键常量、`ui.rs` 的 `build_group` 分组写法、`cli.rs` 的 `--xxx` 长参数）。
+- 源代码单文件不超过 200 行，超过即按职责拆分；`clippy -D warnings` 零警告。
 - 不重复实现本体能力（如布局编辑、热键注册），外壳只做托盘、面板、配置读写。
+- 完整规范（目录结构、i18n、文档同步责任、版本纪律）见 [`docs/development.md`](../docs/development.md)。
 
 ## 需要帮助
 

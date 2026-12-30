@@ -4,6 +4,8 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明功能对应关系。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
+**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2026-12-30 · **当前版本**：2.0.120
+
 ## 项目简介与目标
 
 `rust-fancyzones` 是 PowerToys **FancyZones** 的独立重写版：托盘宿主、设置面板、吸附本体（拖拽/键盘吸附、热键、分区覆盖层）与布局编辑器全部用 **Rust + 原生 Win32** 实现，编译为**一枚** `rust-fancyzones.exe`，**不依赖 .NET 运行时**。
@@ -133,6 +135,8 @@ cargo test --offline --locked
 
 ## 使用示例
 
+更完整的上手步骤、界面操作与命令行参数说明见 [`docs/usage.md`](docs/usage.md)。
+
 ### 托盘与设置面板
 
 右键托盘图标：打开布局编辑器、设置…、重启 rust-fancyzones、打开配置目录、开机自启、检查更新…、退出；双击托盘图标打开设置面板。设置面板如下（截图为 v2.0.75 实拍，当时为 4 个标签页；v2.0.79 起新增第 5 个「关于」页，高级页「热键」分组现有 4 个热键输入框）：
@@ -255,14 +259,18 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 
 | 文件 | 内容 |
 |---|---|
+| [`docs/usage.md`](docs/usage.md) | 使用指南：安装后上手、托盘/面板/编辑器操作、命令行示例、备份恢复与更新 |
 | [`docs/architecture.md`](docs/architecture.md) | 进程结构、热加载链路、数据文件、多平台分层 |
+| [`docs/module-reference.md`](docs/module-reference.md) | 模块与接口说明：共享核心签名（参数/返回值/示例）、角色模块、命令行契约与数据文件 schema |
 | [`docs/settings-reference.md`](docs/settings-reference.md) | 45 个设置键、热键结构与命令行 |
+| [`docs/development.md`](docs/development.md) | 开发规范：目录结构、代码风格、分支与提交、版本纪律、文档同步责任、维护责任 |
+| [`docs/testing.md`](docs/testing.md) | 测试说明：测试层级与范围、运行方式、隔离要求、CI 作业对应 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见故障排查（托盘/配置/热键/吸附/更新/构建） |
 | [`docs/roadmap.md`](docs/roadmap.md) | 未完成路线与明确不做边界 |
 | [`docs/release-process.md`](docs/release-process.md) / [`docs/SIGNING-KEY-ROTATION.md`](docs/SIGNING-KEY-ROTATION.md) | 发布流程、签名密钥轮换与泄露应急 |
 | [`docs/landing-page.md`](docs/landing-page.md) | 落地页（`index.html` + `landing\`）维护与 Vercel 部署 |
 | [`docs/temp-files.md`](docs/temp-files.md) | 临时文件规范（统一放 `.tmp\`） |
-| [`docs/TASKS.md`](docs/TASKS.md) / [`docs/STATE.md`](docs/STATE.md) | 任务清单与受阻项 / 接力状态与基线数字 |
+| [`docs/TASKS.md`](docs/TASKS.md) / [`docs/tasks-done.md`](docs/tasks-done.md) / [`docs/STATE.md`](docs/STATE.md) | 任务清单与受阻项 / 已完成归档 / 接力状态与基线数字 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 各版本变更记录 |
 
 ## 许可证信息

@@ -1,6 +1,8 @@
 # 路线图
 
-已完成事项的完整记录见 `docs\TASKS.md`（已完成区）与 `CHANGELOG.md`，本文件只保留未完成路线与明确边界。
+> 维护者：Sut（[sutchan](https://github.com/sutchan)） · 更新日期：2026-12-30 · 适用版本：2.0.120
+
+已完成事项的完整记录见 `docs\tasks-done.md` 与 `CHANGELOG.md`，当前任务清单见 `docs\TASKS.md`（只保留未完成 / 受阻 / 明确不做）；本文件只保留未完成路线与明确边界。
 
 ## 待做
 

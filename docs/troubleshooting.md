@@ -1,5 +1,7 @@
 # 故障排查
 
+> 维护者：Sut（[sutchan](https://github.com/sutchan)） · 更新日期：2026-12-30 · 适用版本：2.0.120
+
 排障前先确认版本：托盘、本体与编辑器是同一枚 `app\rust-fancyzones.exe` 的三个角色，`--version`（托盘）、`--core --version`、`--editor --version` 与设置面板页脚应给出同一版本号；配置默认位于 `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\`（可用 `RUST_FANCYZONES_CONFIG_DIR` 临时指向副本）。
 
 ## 托盘与启动

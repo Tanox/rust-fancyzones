@@ -1,5 +1,7 @@
 # 发布流程
 
+> 维护者：Sut（[sutchan](https://github.com/sutchan)） · 更新日期：2026-12-30 · 适用版本：2.0.120
+
 适用对象：维护本仓库 Release 的发布者。签名密钥的生成、轮换与泄露应急见 `docs\SIGNING-KEY-ROTATION.md`；设置项与更新链路细节见 `docs\architecture.md` 与 `docs\settings-reference.md`。
 
 ## 1. 版本升级与文档同步
