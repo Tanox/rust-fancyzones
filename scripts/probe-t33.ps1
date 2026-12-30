@@ -1,11 +1,15 @@
 ﻿# T-33 自动化探针：覆盖层高亮像素级校验、非零工作区原点换算、换分辨率布局重算与已吸附窗口重摆。
-# 用法：scripts\probe-t33.ps1 [-ExpectedVersion <x.y.z>]
-param([string]$ExpectedVersion = '')
+# 用法：scripts\probe-t33.ps1 [-ExpectedVersion <x.y.z>] [-ExePath <exe 路径>]
+param([string]$ExpectedVersion = '', [string]$ExePath = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$core = Join-Path $root 'app\rust-fancyzones.exe'
-if (-not (Test-Path -LiteralPath $core -PathType Leaf)) { throw "缺少产物：$core（先运行 build.ps1 -NoRestart）" }
+$core = if ($ExePath) {
+    if ([System.IO.Path]::IsPathRooted($ExePath)) { $ExePath } else { Join-Path $root $ExePath }
+} else {
+    Join-Path $root 'app\rust-fancyzones.exe'
+}
+if (-not (Test-Path -LiteralPath $core -PathType Leaf)) { throw "缺少产物：$core（先运行 build.ps1 -NoRestart，或用 -ExePath 指定）" }
 
 if (-not $ExpectedVersion) {
     $inPackage = $false
@@ -21,7 +25,8 @@ $stage = Join-Path $root '.tmp\config-test-t33'
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 $realDir = Join-Path $env:LOCALAPPDATA 'Microsoft\PowerToys\FancyZones'
-foreach ($name in @('settings.json', 'applied-layouts.json', 'custom-layouts.json', 'layout-hotkeys.json', 'editor-parameters.json')) {
+$stageNames = @('settings.json', 'applied-layouts.json', 'custom-layouts.json', 'layout-hotkeys.json', 'editor-parameters.json')
+foreach ($name in $stageNames) {
     $src = Join-Path $realDir $name
     if (Test-Path -LiteralPath $src -PathType Leaf) { Copy-Item -LiteralPath $src -Destination (Join-Path $stage $name) }
 }
@@ -34,7 +39,14 @@ $realHashBefore = $null
 if (Test-Path -LiteralPath $realSettings -PathType Leaf) {
     $realHashBefore = (Get-FileHash -LiteralPath $realSettings -Algorithm SHA256).Hash
 }
-$stageHashBefore = (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash
+# 隔离副本基线哈希：探针运行后逐个核对未被改写（只比对当时存在的文件，.bak 不算）
+$stageHashes = @{}
+foreach ($name in $stageNames) {
+    $path = Join-Path $stage $name
+    if (Test-Path -LiteralPath $path -PathType Leaf) {
+        $stageHashes[$name] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+    }
+}
 
 $env:RUST_FANCYZONES_CONFIG_DIR = $stage
 $pass = 0
@@ -80,9 +92,14 @@ try {
     }
     $failedLines = @($lines | Where-Object { $_.StartsWith('PROBE FAIL') })
     Assert-Pass ($failedLines.Count -eq 0) '无 FAIL 项'
-    Assert-Pass ($probe.Text -match 'PROBE SUMMARY: \d+ passed, 0 failed') '汇总 0 失败'
+    Assert-Pass ($probe.Text -match ('PROBE SUMMARY: {0} passed, 0 failed' -f $expectedProbes.Count)) '汇总 N 通过 0 失败'
     Assert-Pass ($probe.Code -eq 0) '探针退出码 0'
-    Assert-Pass ((Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash -eq $stageHashBefore) '隔离配置未被改写'
+    foreach ($name in $stageHashes.Keys) {
+        $path = Join-Path $stage $name
+        $now = $null
+        if (Test-Path -LiteralPath $path -PathType Leaf) { $now = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
+        Assert-Pass ($now -eq $stageHashes[$name]) "隔离配置未被改写：$name"
+    }
     if ($realHashBefore) {
         Assert-Pass ((Get-FileHash -LiteralPath $realSettings -Algorithm SHA256).Hash -eq $realHashBefore) '真实配置未被改写'
     }

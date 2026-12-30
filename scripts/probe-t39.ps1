@@ -1,12 +1,16 @@
 ﻿# T-39 自动化探针：Rust 原生布局编辑器（`rust-fancyzones.exe --editor --probe`）
 # 隔离配置下校验：读取自定义布局 → 预览分区绘制 → 保存写回 → 本体热加载 → 新增/删除布局 → 网格单元格 / 画布分区 / 默认布局写回。
-# 用法：scripts\probe-t39.ps1 [-ExpectedVersion <x.y.z>]
-param([string]$ExpectedVersion = '')
+# 用法：scripts\probe-t39.ps1 [-ExpectedVersion <x.y.z>] [-ExePath <exe 路径>]
+param([string]$ExpectedVersion = '', [string]$ExePath = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$editor = Join-Path $root 'app\rust-fancyzones.exe'
-if (-not (Test-Path -LiteralPath $editor -PathType Leaf)) { throw "缺少产物：$editor（先运行 build.ps1 -NoRestart）" }
+$editor = if ($ExePath) {
+    if ([System.IO.Path]::IsPathRooted($ExePath)) { $ExePath } else { Join-Path $root $ExePath }
+} else {
+    Join-Path $root 'app\rust-fancyzones.exe'
+}
+if (-not (Test-Path -LiteralPath $editor -PathType Leaf)) { throw "缺少产物：$editor（先运行 build.ps1 -NoRestart，或用 -ExePath 指定）" }
 
 if (-not $ExpectedVersion) {
     $inPackage = $false
@@ -116,7 +120,7 @@ try {
     }
     $failedLines = @($lines | Where-Object { $_.StartsWith('PROBE FAIL') })
     Assert-Pass ($failedLines.Count -eq 0) '无 FAIL 项'
-    Assert-Pass ($probe.Text -match 'PROBE SUMMARY: 6 passed, 0 failed') '汇总 6 通过 0 失败'
+    Assert-Pass ($probe.Text -match ('PROBE SUMMARY: {0} passed, 0 failed' -f $expectedProbes.Count)) '汇总 N 通过 0 失败'
     Assert-Pass ($probe.Code -eq 0) '探针退出码 0'
     $bak = Join-Path $stage 'custom-layouts.json.bak'
     Assert-Pass ((Test-Path -LiteralPath $bak) -and ([System.IO.File]::ReadAllText($bak) -eq $fixtureBefore)) '保存前原文已备份为 .bak'

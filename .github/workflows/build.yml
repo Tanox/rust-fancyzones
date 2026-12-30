@@ -98,28 +98,20 @@ jobs:
       - name: Build (debug)
         run: cargo build --locked
 
-      - name: Probe smoke (Windows, isolated config)
+      - name: Repo gates (200 行 / i18n / mod 树 / manifest 版本)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          $root = (Get-Location).Path
-          $cfg = Join-Path $root '.tmp\config-probe'
-          $out = Join-Path $root '.tmp\probe.out'
-          New-Item -ItemType Directory -Force -Path (Split-Path $cfg -Parent) | Out-Null
-          New-Item -ItemType Directory -Force -Path $cfg | Out-Null
-          $env:RUST_FANCYZONES_CONFIG_DIR = $cfg
-          try {
-            # GUI 子系统进程在 PowerShell 直出抓不到 stdout，必须 cmd 重定向到文件
-            cmd /c "`"target\debug\rust-fancyzones.exe`" --core --probe > `"$out`" 2>&1"
-            $code = $LASTEXITCODE
-            Get-Content -LiteralPath $out -Encoding utf8
-            if ($code -ne 0 -or -not (Select-String -LiteralPath $out -Pattern 'PROBE PASS' -Quiet)) {
-              throw "Windows 实窗探针失败（退出码 $code）"
-            }
-          } finally {
-            Remove-Item -LiteralPath $cfg -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $out -Force -Confirm:$false -ErrorAction SilentlyContinue
-          }
+        run: ./scripts/check-repo-gates.ps1
+
+      - name: Core probe t33 (Windows, isolated config)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/probe-t33.ps1 -ExePath 'target\debug\rust-fancyzones.exe'
+
+      - name: Editor probe t39 (Windows, isolated config)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/probe-t39.ps1 -ExePath 'target\debug\rust-fancyzones.exe'
 
       - name: Verify exe resources and version info (Windows)
         if: runner.os == 'Windows'
