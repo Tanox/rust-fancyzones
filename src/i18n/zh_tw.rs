@@ -187,6 +187,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_canvas_hint", "拖曳分區可移動，拖曳右下角可縮放；雙擊分區刪除，雙擊空白處新增分區。"),
     ("editor_canvas_changed", "已更新畫布分區，本體將自動重新載入"),
     ("editor_canvas_keep_one", "至少保留一個分區，無法刪除"),
+    ("editor_defaults", "預設…"), ("editor_default_set_h", "設為水平預設"), ("editor_default_set_v", "設為垂直預設"), ("editor_default_reset_h", "恢復水平預設"), ("editor_default_reset_v", "恢復垂直預設"), ("editor_default_horizontal", "水平"), ("editor_default_vertical", "垂直"), ("editor_default_set", "{0} 已設為{1}預設"), ("editor_default_reset", "已恢復{0}預設佈局"), ("editor_default_tag_h", "水平預設"), ("editor_default_tag_v", "垂直預設"),
     ("tab_about", "關於"),
     ("group_about", "關於 rust-fancyzones"),
     ("about_version", "rust-fancyzones {0}"),

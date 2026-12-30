@@ -20,6 +20,8 @@ mod applied;
 mod canvas_io;
 #[path = "editor_data_cells.rs"]
 mod cells;
+#[path = "editor_data_default.rs"]
+mod defaults_io;
 #[path = "editor_data_new.rs"]
 mod new;
 #[path = "editor_data_ops.rs"]
@@ -27,6 +29,7 @@ mod ops;
 
 pub(crate) use canvas_io::save_canvas;
 pub(crate) use cells::save_cell_map;
+pub(crate) use defaults_io::{default_uuids, reset_default, set_default};
 pub(crate) use ops::{
     add_layout_from, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
 };
@@ -105,6 +108,9 @@ fn parse_layout(node: &Value) -> EditorLayout {
     }
 }
 
+#[cfg(test)]
+#[path = "editor_data_default_tests.rs"]
+mod default_tests;
 #[cfg(test)]
 #[path = "editor_data_ops_tests.rs"]
 mod ops_tests;

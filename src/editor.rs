@@ -16,10 +16,14 @@ mod canvas_drag;
 mod canvas_ui;
 #[path = "editor_commands_ops.rs"]
 mod command_ops;
+#[path = "editor_commands_save.rs"]
+mod command_save;
 #[path = "editor_commands.rs"]
 mod commands;
 #[path = "editor_data.rs"]
 mod data;
+#[path = "editor_default_menu.rs"]
+mod default_menu;
 #[path = "editor_grid.rs"]
 mod grid;
 #[path = "editor_grid_ui.rs"]

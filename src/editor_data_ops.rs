@@ -115,6 +115,7 @@ pub(crate) fn delete_layout_in(dir: &Path, uuid: &str) -> Result<(), String> {
     }
     write_json(&file, &root)?;
     prune_applied(dir, trimmed)?;
+    super::defaults_io::clear_referencing(dir, trimmed)?;
     crate::layout_hotkeys::prune_in(dir, trimmed)
 }
 

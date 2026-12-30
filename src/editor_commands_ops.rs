@@ -8,6 +8,7 @@ use crate::platform as p;
 use crate::w32;
 
 use super::data;
+use super::default_menu::Action;
 use super::ui::Editor;
 
 impl Editor {
@@ -52,6 +53,41 @@ impl Editor {
                 self.set_status(i18n::t("editor_deleted"));
             }
             Err(err) => self.set_status(&i18n::tf("editor_delete_failed", &[&err])),
+        }
+    }
+
+    /// 「默认」按钮：把选中布局设为水平/垂直默认或恢复内置默认，写回后刷新列表标记。
+    pub(super) fn defaults_menu(&mut self) {
+        let Some(index) = self.selected else {
+            return;
+        };
+        let Some(layout) = self.layouts.get(index).cloned() else {
+            return;
+        };
+        let Some(action) = super::default_menu::choose(self.hwnd, self.btn_defaults) else {
+            return;
+        };
+        let (vertical, set) = match action {
+            Action::Set { vertical } => (vertical, true),
+            Action::Reset { vertical } => (vertical, false),
+        };
+        let orient = i18n::t(if vertical {
+            "editor_default_vertical"
+        } else {
+            "editor_default_horizontal"
+        });
+        let outcome = if set {
+            data::set_default(&layout.uuid, vertical)
+                .map(|()| i18n::tf("editor_default_set", &[&layout.name, orient]))
+        } else {
+            data::reset_default(vertical).map(|()| i18n::tf("editor_default_reset", &[orient]))
+        };
+        match outcome {
+            Ok(message) => {
+                self.reload_layouts(Some(index));
+                self.set_status(&message);
+            }
+            Err(err) => self.set_status(&i18n::tf("editor_save_failed", &[&err])),
         }
     }
 

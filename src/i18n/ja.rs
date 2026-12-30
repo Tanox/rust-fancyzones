@@ -187,6 +187,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_canvas_hint", "ゾーンをドラッグすると移動、右下角をドラッグするとサイズ変更できます。ゾーンをダブルクリックすると削除、空白をダブルクリックすると追加します。"),
     ("editor_canvas_changed", "キャンバスのゾーンを更新しました。コアが自動的に再読み込みします"),
     ("editor_canvas_keep_one", "ゾーンは少なくとも 1 つ必要です"),
+    ("editor_defaults", "既定…"), ("editor_default_set_h", "横方向の既定に設定"), ("editor_default_set_v", "縦方向の既定に設定"), ("editor_default_reset_h", "横方向の既定を元に戻す"), ("editor_default_reset_v", "縦方向の既定を元に戻す"), ("editor_default_horizontal", "横方向"), ("editor_default_vertical", "縦方向"), ("editor_default_set", "{0} を{1}の既定に設定しました"), ("editor_default_reset", "{0}の既定レイアウトを元に戻しました"), ("editor_default_tag_h", "横既定"), ("editor_default_tag_v", "縦既定"),
     ("tab_about", "情報"),
     ("group_about", "rust-fancyzones について"),
     ("about_version", "rust-fancyzones {0}"),

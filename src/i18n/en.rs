@@ -187,6 +187,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_canvas_hint", "Drag a zone to move it, drag its bottom-right corner to resize; double-click a zone to delete it, or double-click empty space to add one."),
     ("editor_canvas_changed", "Canvas zones updated; the core reloads automatically"),
     ("editor_canvas_keep_one", "At least one zone must remain"),
+    ("editor_defaults", "Defaults…"), ("editor_default_set_h", "Set as horizontal default"), ("editor_default_set_v", "Set as vertical default"), ("editor_default_reset_h", "Reset horizontal default"), ("editor_default_reset_v", "Reset vertical default"), ("editor_default_horizontal", "horizontal"), ("editor_default_vertical", "vertical"), ("editor_default_set", "{0} set as the {1} default"), ("editor_default_reset", "{0} default layout reset"), ("editor_default_tag_h", "H default"), ("editor_default_tag_v", "V default"),
     ("tab_about", "About"),
     ("group_about", "About rust-fancyzones"),
     ("about_version", "rust-fancyzones {0}"),

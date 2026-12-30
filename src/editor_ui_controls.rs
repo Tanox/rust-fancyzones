@@ -11,7 +11,9 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::{Editor, ID_CLOSE, ID_DELETE, ID_LIST, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING};
+use super::{
+    Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_LIST, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING,
+};
 
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
 pub(super) fn register(inst: HINSTANCE) -> bool {
@@ -98,6 +100,15 @@ impl Editor {
             ID_DELETE,
             inst,
         );
+        self.btn_defaults = p::child_window(
+            hwnd,
+            w!("BUTTON"),
+            i18n::t("editor_defaults"),
+            BUTTON_STYLE,
+            0,
+            ID_DEFAULTS,
+            inst,
+        );
         let controls = [
             self.list_label,
             self.preview_label,
@@ -112,6 +123,7 @@ impl Editor {
             self.btn_close,
             self.btn_new,
             self.btn_delete,
+            self.btn_defaults,
         ];
         for ctrl in controls {
             p::set_font(ctrl, self.font);
@@ -166,12 +178,18 @@ impl Editor {
         let btn_w = px(80.0);
         let btn_h = px(28.0);
         let right = client.right - margin;
-        let buttons_w = btn_w * 4 + gap * 3;
+        let buttons_w = btn_w * 5 + gap * 4;
         let info_w = (right - buttons_w - margin - gap).max(px(160.0));
         place(self.monitor_label, margin, y2, info_w, label_h);
         place(self.status, margin, y2 + px(22.0), info_w, label_h);
         let mut x = right - btn_w;
-        for hwnd in [self.btn_close, self.btn_save, self.btn_delete, self.btn_new] {
+        for hwnd in [
+            self.btn_close,
+            self.btn_save,
+            self.btn_delete,
+            self.btn_new,
+            self.btn_defaults,
+        ] {
             place(hwnd, x, y2, btn_w, btn_h);
             x -= btn_w + gap;
         }

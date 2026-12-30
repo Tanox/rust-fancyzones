@@ -1,5 +1,5 @@
-//! 布局编辑器控件事件：列表选中、保存写回（名称/间距）与状态提示；
-//! 新增/删除布局的按钮动作见 `editor_commands_ops.rs`。
+//! 布局编辑器控件事件：列表选中、列表刷新与状态提示；
+//! 保存写回见 `editor_commands_save.rs`，新增/删除/默认布局的按钮动作见 `editor_commands_ops.rs`。
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -11,32 +11,34 @@ use crate::platform as p;
 use crate::w32;
 
 use super::data;
-use super::ui::{Editor, ID_CLOSE, ID_DELETE, ID_LIST, ID_NEW, ID_SAVE};
+use super::ui::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_LIST, ID_NEW, ID_SAVE};
 
 const LBN_SELCHANGE: u32 = 1;
 const LB_RESETCONTENT: u32 = 0x0184;
 
-fn layout_text(layout: &data::EditorLayout) -> String {
+fn layout_text(layout: &data::EditorLayout, defaults: &(Option<String>, Option<String>)) -> String {
     let kind = if layout.kind == "grid" {
         i18n::t("editor_kind_grid")
     } else {
         i18n::t("editor_kind_canvas")
     };
-    format!("{}  [{kind}]", layout.name)
-}
-
-fn read_text(hwnd: HWND) -> String {
-    let len = unsafe { GetWindowTextLengthW(hwnd) };
-    if len <= 0 {
-        return String::new();
+    let mut text = format!("{}  [{kind}]", layout.name);
+    for (uuid, key) in [
+        (&defaults.0, "editor_default_tag_h"),
+        (&defaults.1, "editor_default_tag_v"),
+    ] {
+        if uuid
+            .as_deref()
+            .is_some_and(|u| u.eq_ignore_ascii_case(&layout.uuid))
+        {
+            text.push_str(&format!("  [{}]", i18n::t(key)));
+        }
     }
-    let mut buf = vec![0u16; len as usize + 1];
-    let copied = unsafe { GetWindowTextW(hwnd, &mut buf) };
-    String::from_utf16_lossy(&buf[..copied.max(0) as usize])
+    text
 }
 
 impl Editor {
-    fn set_text(&self, hwnd: HWND, text: &str) {
+    pub(super) fn set_text(&self, hwnd: HWND, text: &str) {
         let wide = p::wide(text);
         unsafe {
             let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
@@ -59,6 +61,8 @@ impl Editor {
             self.add_layout();
         } else if id == ID_DELETE && code == w32::BN_CLICKED {
             self.delete_layout();
+        } else if id == ID_DEFAULTS && code == w32::BN_CLICKED {
+            self.defaults_menu();
         } else if id == ID_SAVE && code == w32::BN_CLICKED {
             self.save();
         } else if id == ID_CLOSE && code == w32::BN_CLICKED {
@@ -82,8 +86,9 @@ impl Editor {
             }
         }
         w32::send(self.list, LB_RESETCONTENT, 0, 0);
+        let defaults = data::default_uuids();
         for layout in &self.layouts {
-            let wide = p::wide(&layout_text(layout));
+            let wide = p::wide(&layout_text(layout, &defaults));
             w32::send(self.list, w32::LB_ADDSTRING, 0, wide.as_ptr() as isize);
         }
         if self.layouts.is_empty() {
@@ -105,6 +110,7 @@ impl Editor {
         unsafe {
             let _ = EnableWindow(self.spacing_edit, false);
             let _ = EnableWindow(self.btn_delete, false);
+            let _ = EnableWindow(self.btn_defaults, false);
         }
     }
 
@@ -122,6 +128,7 @@ impl Editor {
         unsafe {
             let _ = EnableWindow(self.spacing_edit, layout.kind == "grid");
             let _ = EnableWindow(self.btn_delete, true);
+            let _ = EnableWindow(self.btn_defaults, true);
         }
         if layout.kind == "grid" && layout.grid.is_some() {
             self.set_status(i18n::t("editor_grid_hint"));
@@ -131,60 +138,5 @@ impl Editor {
             self.set_status("");
         }
         w32::invalidate(self.hwnd);
-    }
-
-    fn save(&mut self) {
-        let Some(index) = self.selected else {
-            return;
-        };
-        let Some(layout) = self.layouts.get(index).cloned() else {
-            return;
-        };
-        let name = read_text(self.name_edit).trim().to_string();
-        if name.is_empty() {
-            self.set_status(i18n::t("editor_name_empty"));
-            return;
-        }
-        let spacing = match read_text(self.spacing_edit).trim().parse::<i32>() {
-            Ok(value) if (data::MIN_SPACING..=data::MAX_SPACING).contains(&value) => value,
-            _ => {
-                self.set_status(i18n::t("editor_invalid_spacing"));
-                return;
-            }
-        };
-        let hotkey_text = self.read_hotkey().trim().to_string();
-        let hotkey = if hotkey_text.is_empty() {
-            None
-        } else {
-            match hotkey_text.parse::<i32>() {
-                Ok(k) if (0..=9).contains(&k) => Some(k),
-                _ => {
-                    self.set_status(i18n::t("editor_invalid_hotkey"));
-                    return;
-                }
-            }
-        };
-        if let Some(k) = hotkey {
-            let taken = crate::layout_hotkeys::map()
-                .into_iter()
-                .any(|(uuid, v)| v == k && !uuid.eq_ignore_ascii_case(&layout.uuid));
-            if taken {
-                self.set_status(&i18n::tf("editor_hotkey_taken", &[&k.to_string()]));
-                return;
-            }
-        }
-        match data::save_edit(&layout.uuid, &name, spacing) {
-            Ok(()) => {}
-            Err(err) => {
-                self.set_status(&i18n::tf("editor_save_failed", &[&err]));
-                return;
-            }
-        }
-        if let Err(err) = crate::layout_hotkeys::set(&layout.uuid, hotkey) {
-            self.set_status(&i18n::tf("editor_save_failed", &[&err]));
-            return;
-        }
-        self.reload_layouts(Some(index));
-        self.set_status(i18n::t("editor_saved"));
     }
 }

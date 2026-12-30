@@ -43,8 +43,7 @@ fn read_defaults(file: &Path) -> Result<Option<Value>, String> {
 
 /// 从 `custom-layouts.json` 构造自定义布局的默认条目（网格附带间距字段，画布只有 uuid/type）。
 fn custom_entry(custom_root: &mut Value, uuid: &str) -> Result<Value, String> {
-    let node =
-        find_layout(custom_root, uuid).ok_or_else(|| format!("找不到布局：{uuid}"))?;
+    let node = find_layout(custom_root, uuid).ok_or_else(|| format!("找不到布局：{uuid}"))?;
     let kind = text(node.get("type")).to_ascii_lowercase();
     let info = node.get("info");
     let pick = |key: &str| info.and_then(|i| i.get(key)).cloned();

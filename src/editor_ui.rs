@@ -5,23 +5,16 @@
 mod controls;
 #[path = "editor_hotkey.rs"]
 mod hotkey;
+#[path = "editor_ui_run.rs"]
+mod runner;
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::fzcore::{overlay_render::ZoneStyle, settings::Settings};
-use crate::i18n;
-use crate::platform as p;
-use crate::w32;
+use crate::fzcore::overlay_render::ZoneStyle;
 
-use super::{
-    data::EditorLayout,
-    params::{self, TargetMonitor},
-    preview,
-};
+use super::{data::EditorLayout, params::TargetMonitor};
 
 pub(super) const ID_LIST: usize = 1001;
 pub(super) const ID_NAME: usize = 1002;
@@ -30,6 +23,7 @@ pub(super) const ID_SAVE: usize = 1004;
 pub(super) const ID_CLOSE: usize = 1005;
 pub(super) const ID_NEW: usize = 1006;
 pub(super) const ID_DELETE: usize = 1007;
+pub(super) const ID_DEFAULTS: usize = 1009;
 
 const MAIN_STYLE: u32 = 0x00CE_0000 | 0x0200_0000; // WS_OVERLAPPEDWINDOW 去最大化 + WS_CLIPCHILDREN
 
@@ -51,6 +45,7 @@ pub(crate) struct Editor {
     pub(super) btn_close: HWND,
     pub(super) btn_new: HWND,
     pub(super) btn_delete: HWND,
+    pub(super) btn_defaults: HWND,
     pub(super) layouts: Vec<EditorLayout>,
     pub(super) selected: Option<usize>,
     pub(super) target: TargetMonitor,
@@ -109,91 +104,7 @@ unsafe extern "system" fn editor_proc(
     }
 }
 
-/// 创建编辑器窗口并运行消息循环，直到窗口关闭。
+/// 创建编辑器窗口并运行消息循环，直到窗口关闭（实现见 `editor_ui_run.rs`）。
 pub(crate) fn run() -> i32 {
-    unsafe {
-        let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
-            return 1;
-        };
-        let inst = HINSTANCE(module.0);
-        if !controls::register(inst) {
-            return 1;
-        }
-        let class_name = p::wide(crate::role::EDITOR_WINDOW_CLASS);
-        let title = p::wide(i18n::t("editor_title"));
-        let Ok(hwnd) = CreateWindowExW(
-            WS_EX_CONTROLPARENT,
-            PCWSTR(class_name.as_ptr()),
-            PCWSTR(title.as_ptr()),
-            w32::style(MAIN_STYLE),
-            CW_USEDEFAULT,
-            CW_USEDEFAULT,
-            720,
-            500,
-            None,
-            None,
-            Some(inst),
-            None,
-        ) else {
-            return 1;
-        };
-        let dpi = p::dpi_of(hwnd);
-        let settings = Settings::load();
-        let ed = Box::new(Editor {
-            hwnd,
-            list: HWND::default(),
-            list_label: HWND::default(),
-            preview_label: HWND::default(),
-            name_label: HWND::default(),
-            spacing_label: HWND::default(),
-            hotkey_label: HWND::default(),
-            name_edit: HWND::default(),
-            spacing_edit: HWND::default(),
-            hotkey_edit: HWND::default(),
-            monitor_label: HWND::default(),
-            status: HWND::default(),
-            btn_save: HWND::default(),
-            btn_close: HWND::default(),
-            btn_new: HWND::default(),
-            btn_delete: HWND::default(),
-            layouts: Vec::new(),
-            selected: None,
-            target: params::load_target(),
-            preview_rect: RECT::default(),
-            scale: dpi as f32 / 96.0,
-            font: p::font("Microsoft YaHei UI", 9.0, dpi, false),
-            style: preview::style_from(&settings),
-        });
-        SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ed) as isize);
-        let form = &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Editor);
-        form.build(inst);
-        let width = (720.0 * dpi as f32 / 96.0) as i32;
-        let height = (500.0 * dpi as f32 / 96.0) as i32;
-        let screen_w = GetSystemMetrics(SM_CXSCREEN);
-        let screen_h = GetSystemMetrics(SM_CYSCREEN);
-        let _ = SetWindowPos(
-            hwnd,
-            None,
-            (screen_w - width) / 2,
-            (screen_h - height) / 2,
-            width,
-            height,
-            SWP_NOZORDER | SWP_NOACTIVATE,
-        );
-        form.layout();
-        let _ = ShowWindow(hwnd, SW_SHOW);
-        let _ = SetForegroundWindow(hwnd);
-        let _ = UpdateWindow(hwnd);
-
-        let mut msg = MSG::default();
-        loop {
-            let ret = GetMessageW(&mut msg, None, 0, 0).0;
-            if ret == 0 || ret == -1 {
-                break;
-            }
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    }
-    0
+    runner::run()
 }

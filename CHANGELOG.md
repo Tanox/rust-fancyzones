@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.106] - 2026-12-30
+
+### 新增
+
+- **编辑器默认布局可视化管理**：布局编辑器新增「默认…」按钮（菜单：设为水平默认 / 设为垂直默认 / 恢复水平默认 / 恢复垂直默认），把选中的自定义布局写入 `default-layouts.json`（对齐上游 `FancyZonesEditorIO::SerializeDefaultLayouts`：条目 `{monitor-configuration-type: "horizontal"|"vertical", layout: {uuid, type: "custom", show-spacing?, spacing?}}`，网格附带间距字段、画布仅 uuid/type；同方向条目替换、保留其它方向 / 未知配置类型条目与未知字段，经 `store::write_verified` 备份与写后校验）；「恢复默认」移除该方向条目，本体回退内置默认（水平 `priority-grid` 3 区、垂直 `rows` 3 区）；删除布局时同步清理引用它的默认条目（对应上游 `DefaultLayoutsModel::Reset(uuid)`）。列表条目以 `[水平默认]` / `[垂直默认]` 标记当前默认布局，写回后状态栏提示并刷新列表。新增 `src\editor_data_default.rs`（`set_default_in` / `reset_default_in` / `clear_referencing` / `default_uuids_in` 与 4 个单测）、`editor_default_menu.rs`（弹出菜单与 `Action`）；`editor_ui` 增 `ID_DEFAULTS` 与 `btn_defaults`；`editor_commands` 列表文本带默认标记、按钮禁用/启用；`editor_commands_ops` 增 `defaults_menu`；保存写回拆到 `editor_commands_save.rs`，窗口创建与消息循环拆到 `editor_ui_run.rs`（保持源文件 ≤200 行）；四语言新增 `editor_defaults` / `editor_default_set_h|v` / `editor_default_reset_h|v` / `editor_default_horizontal|vertical` / `editor_default_set` / `editor_default_reset` / `editor_default_tag_h|v` 共 11 键。
+
+### 文档
+
+- `README.md`、`docs\troubleshooting.md`：编辑器能力补默认布局管理，能力边界去掉「默认布局未可视化管理」。
+- `docs\architecture.md`、`AGENTS.md`：编辑器模块表补 `editor_data_default` / `editor_default_menu` / `editor_commands_save` / `editor_ui_run`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 92 轮 / T-81 记录。
+- 版本升至 2.0.106（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.105] - 2026-12-30
 
 ### 新增
