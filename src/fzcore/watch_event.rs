@@ -89,7 +89,9 @@ pub fn start_events(host: HWND) {
                 WaitOutcome::Signaled => {
                     notify_host(HOST.load(Ordering::Acquire));
                     if FindNextChangeNotification(handle).is_err() {
-                        crate::fzcore::app::app_runtime::log("配置目录事件续订失败，已退回 400ms 轮询");
+                        crate::fzcore::app::app_runtime::log(
+                            "配置目录事件续订失败，已退回 400ms 轮询",
+                        );
                         break;
                     }
                 }
