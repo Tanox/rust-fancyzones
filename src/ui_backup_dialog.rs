@@ -11,8 +11,8 @@ use windows::Win32::System::Com::{
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::{
     FileOpenDialog, FileSaveDialog, IFileOpenDialog, IFileSaveDialog, IShellItem,
-    FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST,
-    SHCreateItemFromParsingName, SIGDN_FILESYSPATH,
+    SHCreateItemFromParsingName, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT,
+    FOS_PATHMUSTEXIST, SIGDN_FILESYSPATH,
 };
 
 use crate::backup_export;
@@ -25,7 +25,10 @@ pub(super) fn pick_path(save: bool, owner: HWND) -> Option<PathBuf> {
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let path_w = p::wide(&dir.to_string_lossy());
     let name = p::wide(&backup_export::default_name());
-    let filter = [COMDLG_FILTERSPEC { pszName: w!("JSON (*.json)"), pszSpec: w!("*.json") }];
+    let filter = [COMDLG_FILTERSPEC {
+        pszName: w!("JSON (*.json)"),
+        pszSpec: w!("*.json"),
+    }];
     unsafe {
         let folder: Option<IShellItem> =
             SHCreateItemFromParsingName(PCWSTR(path_w.as_ptr()), None).ok();
@@ -33,20 +36,30 @@ pub(super) fn pick_path(save: bool, owner: HWND) -> Option<PathBuf> {
             let d: IFileSaveDialog =
                 CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER).ok()?;
             let _ = d.SetOptions(FOS_OVERWRITEPROMPT | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM);
-            if let Some(f) = &folder { let _ = d.SetDefaultFolder(f); }
+            if let Some(f) = &folder {
+                let _ = d.SetDefaultFolder(f);
+            }
             let _ = d.SetFileName(PCWSTR(name.as_ptr()));
             let _ = d.SetFileTypes(&filter);
-            if d.Show(Some(owner)).is_err() { return None; }
+            if d.Show(Some(owner)).is_err() {
+                return None;
+            }
             d.GetResult().ok()?
         } else {
             let d: IFileOpenDialog =
                 CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
             let _ = d.SetOptions(FOS_FILEMUSTEXIST | FOS_FORCEFILESYSTEM);
-            if let Some(f) = &folder { let _ = d.SetDefaultFolder(f); }
+            if let Some(f) = &folder {
+                let _ = d.SetDefaultFolder(f);
+            }
             let _ = d.SetFileTypes(&filter);
-            if d.Show(Some(owner)).is_err() { return None; }
+            if d.Show(Some(owner)).is_err() {
+                return None;
+            }
             d.GetResult().ok()?
         };
-        Some(PathBuf::from(p::pwstr_to_string(item.GetDisplayName(SIGDN_FILESYSPATH).ok()?)))
+        Some(PathBuf::from(p::pwstr_to_string(
+            item.GetDisplayName(SIGDN_FILESYSPATH).ok()?,
+        )))
     }
 }

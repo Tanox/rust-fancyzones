@@ -7,6 +7,20 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::w32::{self, LvItemW};
 
+pub struct ColorField {
+    pub id: &'static str,
+    pub swatch: HWND,
+    pub color: String,
+}
+
+pub struct IntField {
+    pub id: &'static str,
+    pub edit: HWND,
+    pub default: i32,
+    pub min: i32,
+    pub max: i32,
+}
+
 pub(super) fn hinst() -> HINSTANCE {
     unsafe { HINSTANCE(GetModuleHandleW(PCWSTR::null()).unwrap_or_default().0) }
 }

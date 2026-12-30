@@ -6,7 +6,8 @@ use crate::backup_export;
 fn temp_dir(tag: &str) -> std::path::PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos()).unwrap_or(0);
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     let dir = std::env::temp_dir().join(format!("fz-fmt-{tag}-{}-{nanos}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -14,14 +15,21 @@ fn temp_dir(tag: &str) -> std::path::PathBuf {
 
 fn seed(dir: &Path) {
     for name in BACKUP_FILES {
-        fs::write(dir.join(name), format!("{{\"file\":\"{name}\",\"value\":1}}")).unwrap();
+        fs::write(
+            dir.join(name),
+            format!("{{\"file\":\"{name}\",\"value\":1}}"),
+        )
+        .unwrap();
     }
 }
 
 #[test]
 fn fnv_basis_and_canonical_checksum() {
     assert_eq!(fnv1a64_hex(b""), "cbf29ce484222325");
-    assert_eq!(entry_checksum("{\"b\":2,\"a\":1}").unwrap(), entry_checksum("{\"a\": 1,\n\"b\": 2}").unwrap());
+    assert_eq!(
+        entry_checksum("{\"b\":2,\"a\":1}").unwrap(),
+        entry_checksum("{\"a\": 1,\n\"b\": 2}").unwrap()
+    );
     assert!(entry_checksum("{broken").is_err());
 }
 
@@ -40,8 +48,10 @@ fn build_and_parse_roundtrip_covers_six_files() {
     assert_eq!(stamp.len(), 25);
     assert!(stamp.contains('T') && (stamp.contains('+') || stamp.contains('-')));
     assert!(stamp.get(19..20) == Some("+") || stamp.get(19..20) == Some("-"));
-    assert_eq!(backup.entries["settings.json"].content,
-        fs::read_to_string(dir.join("settings.json")).unwrap());
+    assert_eq!(
+        backup.entries["settings.json"].content,
+        fs::read_to_string(dir.join("settings.json")).unwrap()
+    );
     let _ = fs::remove_dir_all(dir);
 }
 
@@ -69,14 +79,18 @@ fn rejects_invalid_json_foreign_format_and_future_version() {
     seed(&dir);
     let mut value: Value = serde_json::from_str(&build_backup(&dir, "2.0.114").unwrap()).unwrap();
     value["format"] = Value::String("other-app".into());
-    assert!(parse_backup(&value.to_string()).unwrap_err().contains("不是本应用"));
+    assert!(parse_backup(&value.to_string())
+        .unwrap_err()
+        .contains("不是本应用"));
     let mut value: Value = serde_json::from_str(&build_backup(&dir, "2.0.114").unwrap()).unwrap();
     value["format_version"] = Value::from(2);
     let err = parse_backup(&value.to_string()).unwrap_err();
     assert!(err.contains("高于当前支持"), "{err}");
     let mut value: Value = serde_json::from_str(&build_backup(&dir, "2.0.114").unwrap()).unwrap();
     value["entries"]["evil.txt"] = Value::Object(serde_json::Map::new());
-    assert!(parse_backup(&value.to_string()).unwrap_err().contains("未知的配置项"));
+    assert!(parse_backup(&value.to_string())
+        .unwrap_err()
+        .contains("未知的配置项"));
     let _ = fs::remove_dir_all(dir);
 }
 
@@ -87,7 +101,9 @@ fn build_backup_skips_missing_and_errors_when_empty() {
     let backup = parse_backup(&build_backup(&dir, "2.0.114").unwrap()).unwrap();
     assert_eq!(backup.entries.len(), 1);
     let empty = temp_dir("empty");
-    assert!(build_backup(&empty, "2.0.114").unwrap_err().contains("没有可备份"));
+    assert!(build_backup(&empty, "2.0.114")
+        .unwrap_err()
+        .contains("没有可备份"));
     let _ = fs::remove_dir_all(dir);
     let _ = fs::remove_dir_all(empty);
 }

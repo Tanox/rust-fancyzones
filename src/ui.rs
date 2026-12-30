@@ -46,20 +46,6 @@ struct Placement {
     stretch: bool,
 }
 
-struct ColorField {
-    id: &'static str,
-    swatch: HWND,
-    color: String,
-}
-
-struct IntField {
-    id: &'static str,
-    edit: HWND,
-    default: i32,
-    min: i32,
-    max: i32,
-}
-
 struct Form {
     hwnd: HWND,
     tip: HWND,
@@ -149,6 +135,8 @@ const APPEARANCE: [(&str, bool); 2] = [
 const WS_TABSTOP_BIT: u32 = 0x0001_0000;
 const WS_VSCROLL_BIT: u32 = 0x0020_0000;
 const WS_EX_CLIENTEDGE_BIT: u32 = 0x0000_0200;
+
+pub(super) use widgets::{ColorField, IntField};
 
 impl Form {
     fn px(&self, base: i32) -> i32 {

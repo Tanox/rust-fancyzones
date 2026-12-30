@@ -6,7 +6,8 @@ use crate::backup_export;
 fn temp_dir(tag: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos()).unwrap_or(0);
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     let dir = std::env::temp_dir().join(format!("fz-restore-{tag}-{}-{nanos}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -29,7 +30,11 @@ fn export_from(dir: &Path, version: &str) -> PathBuf {
 }
 
 fn kind_of(plan: &RestorePlan, name: &str) -> DiffKind {
-    plan.diffs.iter().find(|d| d.name == name).map(|d| d.kind).unwrap()
+    plan.diffs
+        .iter()
+        .find(|d| d.name == name)
+        .map(|d| d.kind)
+        .unwrap()
 }
 
 #[test]
@@ -39,7 +44,11 @@ fn diff_classification_add_overwrite_skip() {
     seed(&src, 10);
     let file = export_from(&src, "2.0.114");
     // 目标仅有部分文件：settings.json 内容相同，其它缺失 → Add
-    fs::write(dst.join("settings.json"), fs::read_to_string(src.join("settings.json")).unwrap()).unwrap();
+    fs::write(
+        dst.join("settings.json"),
+        fs::read_to_string(src.join("settings.json")).unwrap(),
+    )
+    .unwrap();
     let plan = validate_and_plan(&file, &dst).unwrap();
     assert_eq!(kind_of(&plan, "settings.json"), DiffKind::Skip);
     assert_eq!(kind_of(&plan, "custom-layouts.json"), DiffKind::Add);
@@ -50,7 +59,13 @@ fn diff_classification_add_overwrite_skip() {
     let plan = validate_and_plan(&file, &dst).unwrap();
     assert_eq!(kind_of(&plan, "settings.json"), DiffKind::Overwrite);
     assert_eq!(plan.overwrite_count, 6);
-    assert!(plan.diffs.iter().find(|d| d.name == "settings.json").unwrap().detail.contains('a'));
+    assert!(plan
+        .diffs
+        .iter()
+        .find(|d| d.name == "settings.json")
+        .unwrap()
+        .detail
+        .contains('a'));
     let _ = fs::remove_dir_all(src);
     let _ = fs::remove_dir_all(dst);
 }
@@ -65,10 +80,14 @@ fn higher_app_version_missing_keys_merge_keeps_current() {
         r#"{"name":"FancyZones","version":"1.0","properties":{"a":{"value":99},"newer":{"value":42}}}"#).unwrap();
     let file = export_from(&src, "2.0.114");
     let plan = validate_and_plan(&file, &dst).unwrap();
-    assert!(backup_export::is_newer_version(&plan.backup.app_version, "2.0.113"));
+    assert!(backup_export::is_newer_version(
+        &plan.backup.app_version,
+        "2.0.113"
+    ));
     let summary = apply_plan(&plan, &dst, true);
     assert_eq!(summary.failed, 0);
-    let merged: Value = serde_json::from_str(&fs::read_to_string(dst.join("settings.json")).unwrap()).unwrap();
+    let merged: Value =
+        serde_json::from_str(&fs::read_to_string(dst.join("settings.json")).unwrap()).unwrap();
     assert_eq!(merged["properties"]["a"]["value"], 10);
     assert_eq!(merged["properties"]["newer"]["value"], 42);
     assert_eq!(merged["properties"]["keep"]["value"], 7);
@@ -84,12 +103,19 @@ fn cancel_means_zero_writes() {
     seed(&dst, 20);
     let file = export_from(&src, "2.0.114");
     let plan = validate_and_plan(&file, &dst).unwrap();
-    let before: Vec<String> = BACKUP_FILES.iter()
-        .map(|name| fs::read_to_string(dst.join(name)).unwrap()).collect();
+    let before: Vec<String> = BACKUP_FILES
+        .iter()
+        .map(|name| fs::read_to_string(dst.join(name)).unwrap())
+        .collect();
     let summary = apply_plan(&plan, &dst, false);
-    assert_eq!((summary.applied, summary.failed, summary.skipped), (0, 0, 6));
-    let after: Vec<String> = BACKUP_FILES.iter()
-        .map(|name| fs::read_to_string(dst.join(name)).unwrap()).collect();
+    assert_eq!(
+        (summary.applied, summary.failed, summary.skipped),
+        (0, 0, 6)
+    );
+    let after: Vec<String> = BACKUP_FILES
+        .iter()
+        .map(|name| fs::read_to_string(dst.join(name)).unwrap())
+        .collect();
     assert_eq!(before, after);
     assert!(!dst.join("settings.json.restore.bak").exists());
     let _ = fs::remove_dir_all(src);
@@ -127,11 +153,20 @@ fn failure_stops_immediately_and_reports_restore_bak() {
     let file = export_from(&src, "2.0.114");
     let plan = validate_and_plan(&file, &dst).unwrap();
     // 让第一个目标文件的 .restore.bak 无法写入，立即中止且不触及后续文件
-    fs::create_dir_all(format!("{}.restore.bak", dst.join("settings.json").display())).unwrap();
+    fs::create_dir_all(format!(
+        "{}.restore.bak",
+        dst.join("settings.json").display()
+    ))
+    .unwrap();
     let summary = apply_plan(&plan, &dst, true);
     assert_eq!((summary.applied, summary.failed), (0, 1));
     assert!(summary.error.unwrap().contains("settings.json.restore.bak"));
-    assert_eq!(fs::read_to_string(dst.join("custom-layouts.json")).unwrap().contains("20"), true);
+    assert_eq!(
+        fs::read_to_string(dst.join("custom-layouts.json"))
+            .unwrap()
+            .contains("20"),
+        true
+    );
     let _ = fs::remove_dir_all(src);
     let _ = fs::remove_dir_all(dst);
 }
@@ -141,17 +176,23 @@ fn failure_stops_immediately_and_reports_restore_bak() {
 #[ignore]
 fn isolated_config_roundtrip() {
     let configured = std::env::var("RUST_FANCYZONES_CONFIG_DIR").unwrap_or_default();
-    assert!(configured.ends_with(".tmp/config-test"),
-        "拒绝在真实配置目录运行闭环验收：{configured}");
+    assert!(
+        configured.ends_with(".tmp/config-test"),
+        "拒绝在真实配置目录运行闭环验收：{configured}"
+    );
     let dir = store::config_dir();
     seed(&dir, 11);
     let backup_path = export_from(&dir, env!("CARGO_PKG_VERSION"));
-    fs::write(dir.join("settings.json"),
-        r#"{"name":"FancyZones","version":"1.0","properties":{"a":{"value":77}}}"#).unwrap();
+    fs::write(
+        dir.join("settings.json"),
+        r#"{"name":"FancyZones","version":"1.0","properties":{"a":{"value":77}}}"#,
+    )
+    .unwrap();
     let plan = validate_and_plan(&backup_path, &dir).unwrap();
     let summary = apply_plan(&plan, &dir, true);
     assert_eq!((summary.applied, summary.failed), (6, 0));
-    let restored: Value = serde_json::from_str(&fs::read_to_string(dir.join("settings.json")).unwrap()).unwrap();
+    let restored: Value =
+        serde_json::from_str(&fs::read_to_string(dir.join("settings.json")).unwrap()).unwrap();
     assert_eq!(restored["properties"]["a"]["value"], 11);
     assert_eq!(restored["properties"]["keep"]["value"], 7);
 }
