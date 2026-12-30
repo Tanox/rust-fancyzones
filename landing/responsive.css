@@ -25,8 +25,20 @@
   }
 
   .editor-grid {
-    grid-template-columns: 1fr;
+    /* minmax(0,1fr) 防止英文/日文长不可断词把单列网格撑出视口 */
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
+  }
+
+  .editor-copy {
+    min-width: 0;
+  }
+
+  .backup-section .editor-copy h2,
+  .backup-section .editor-copy > p,
+  .backup-actions .btn {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 

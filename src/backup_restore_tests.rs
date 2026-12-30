@@ -1,5 +1,4 @@
 //! 恢复差异分类、合并、取消 0 写入与 `.restore.bak` 兜底的单元测试。
-
 use super::*;
 use crate::backup_export;
 
@@ -171,8 +170,9 @@ fn failure_stops_immediately_and_reports_restore_bak() {
 #[ignore]
 fn isolated_config_roundtrip() {
     let configured = std::env::var("RUST_FANCYZONES_CONFIG_DIR").unwrap_or_default();
+    let normalized = configured.replace('\\', "/");
     assert!(
-        configured.ends_with(".tmp/config-test"),
+        normalized.ends_with(".tmp/config-test"),
         "拒绝在真实配置目录运行闭环验收：{configured}"
     );
     let dir = store::config_dir();

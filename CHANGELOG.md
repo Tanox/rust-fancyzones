@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.118] - 2026-12-30
+
+### 修复
+
+- 落地页 `#backup` 区块在英文 / 日文 360×640 与 390×844 下的横向溢出：`landing/responsive.css` 把 `.editor-grid` 单列改为 `minmax(0, 1fr)`，补 `.editor-copy { min-width: 0 }` 与标题/段落/CTA 的 `overflow-wrap: anywhere; white-space: normal`，纯静态、沿用既有断点、CSP 不变。
+- `src\backup_restore_tests.rs` 的隔离配置闭环守卫兼容 Windows 反斜杠与正斜杠路径，避免 `.tmp\config-test` 被误拒。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过；落地页四语言键集一致与 360×640 / 390×844 × 4 语言横向溢出检查均为 0。
+- 版本升至 2.0.118（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.117] - 2026-12-30
 
 ### 新增
