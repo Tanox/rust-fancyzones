@@ -6,7 +6,7 @@
 
 ### 变更
 
-- **编辑器 `--probe` 扩展写回校验**：新增第 6 项探针「编辑器布局编辑写回（网格/画布/默认）」（新 `src\editor_probe_edits.rs`，在配置目录下独立子目录 `edits-check` 自建夹具，跑完即删、不触碰主 fixture 与真实配置）：① 网格：用 `editor_grid::merge` 合并首行两格并 `save_cell_map_in` 写回 `info.cell-child-map`，回读单元格映射一致且 `extra-node` / `unknown-info` 保留；② 画布：`canvas::moved` 移动首个分区并 `canvas::add_at` 新增分区后 `save_canvas_in` 写回 `info.zones`，回读分区与参考尺寸一致且 `ref-width` / `unknown-info` 保留；③ 默认布局：`set_default_in` 写水平默认（校验 `type:"custom"`、`spacing:24`、`show-spacing:false`）、`default_uuids_in` 读回该 uuid 且垂直为空、`reset_default_in` 移除条目后读回为空。`editor_data.rs` 重导出 `save_cell_map_in` / `save_canvas_in` / `set_default_in` / `reset_default_in` / `default_uuids_in`；`scripts\probe-t39.ps1` 断言第 6 项 PASS、汇总改 `6 passed, 0 failed`（共 17 项断言）。
+- **编辑器 `--probe` 扩展写回校验**：新增第 6 项探针「编辑器布局编辑写回（网格/画布/默认）」（新 `src\editor_probe_edits.rs`，在配置目录下独立子目录 `edits-check` 自建夹具，跑完即删、不触碰主 fixture 与真实配置）：① 网格：用 `editor_grid::merge` 合并首行两格并 `save_cell_map_in` 写回 `info.cell-child-map`，回读单元格映射一致且 `extra-node` / `unknown-info` 保留；② 画布：`canvas::moved` 移动首个分区并 `canvas::add_at` 新增分区后 `save_canvas_in` 写回 `info.zones`，回读分区与参考尺寸一致且 `ref-width` / `unknown-info` 保留；③ 默认布局：`set_default_in` 写水平默认（校验 `type:"custom"`、`spacing:24`、`show-spacing:false`）、`default_uuids_in` 读回该 uuid 且垂直为空、`reset_default_in` 移除条目后读回为空。`editor_data.rs` 重导出 `save_cell_map_in` / `save_canvas_in` / `set_default_in` / `reset_default_in` / `default_uuids_in`；`scripts\probe-t39.ps1` 断言第 6 项 PASS、汇总改 `6 passed, 0 failed`（共 17 项断言）。验证：调试版 `target\debug\rust-fancyzones.exe --editor --probe` 在 `.tmp` 隔离配置实跑 `PROBE SUMMARY: 6 passed, 0 failed`（退出码 0）。
 
 ### 文档
 
