@@ -77,12 +77,20 @@ pub fn invalidate() {
     *cache().lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
+/// 读缓存；解析失败（半截写入 / 坏 JSON）时**不写缓存**并返回空默认，
+/// 使下一次查询或配置重载能自动重试，而不是把空默认缓存到下次 `invalidate()`。
 fn load() -> Defaults {
+    load_with(|| read_array_checked("default-layouts.json", "default-layouts"))
+}
+
+fn load_with(read: impl FnOnce() -> Option<Vec<Value>>) -> Defaults {
     let mut guard = cache().lock().unwrap_or_else(|e| e.into_inner());
     if let Some(cached) = guard.clone() {
         return cached;
     }
-    let items = read_array_checked("default-layouts.json", "default-layouts").unwrap_or_default();
+    let Some(items) = read() else {
+        return (None, None);
+    };
     let parsed = parse_defaults(&items);
     *guard = Some(parsed.clone());
     parsed
@@ -159,5 +167,26 @@ mod tests {
         })];
         let (_, vertical) = parse_defaults(&items);
         assert_eq!(vertical.expect("垂直默认").uuid, NULL_UUID);
+    }
+
+    #[test]
+    fn parse_failure_is_not_cached_so_next_query_retries() {
+        invalidate();
+        // 解析失败：返回空默认，且不把空结果写进缓存
+        let failed = load_with(|| None);
+        assert!(failed.0.is_none() && failed.1.is_none());
+        assert!(cache().lock().unwrap_or_else(|e| e.into_inner()).is_none());
+        // 文件修好后下一次查询能读到内容
+        let retried = load_with(|| {
+            Some(vec![json!({
+                "monitor-configuration-type": "horizontal",
+                "layout": { "uuid": "retry", "type": "grid" }
+            })])
+        });
+        assert_eq!(retried.0.expect("重试后读到水平默认").uuid, "retry");
+        // 成功后命中缓存，不再读盘
+        let cached = load_with(|| panic!("命中缓存时不应再次读取默认布局"));
+        assert_eq!(cached.0.expect("缓存命中").uuid, "retry");
+        invalidate();
     }
 }

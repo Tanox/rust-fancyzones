@@ -35,12 +35,12 @@ fn defaults_when_keys_missing() {
 }
 
 #[test]
-fn reads_values_and_clamps() {
+fn reads_values_and_ignores_out_of_range_ints() {
     let store = store_with(&[
         ("fancyzones_shiftDrag", json!(false)),
         ("fancyzones_overrideSnapHotkeys", json!(true)),
         ("fancyzones_highlight_opacity", json!(150)),
-        ("fancyzones_overlappingZonesAlgorithm", json!(-3)),
+        ("fancyzones_overlappingZonesAlgorithm", json!(9)),
         ("fancyzones_zoneColor", json!("#F5FCFF")),
         ("fancyzones_zoneBorderColor", json!("bad")),
         (
@@ -51,7 +51,8 @@ fn reads_values_and_clamps() {
     let s = Settings::from_store(&store);
     assert!(!s.shift_drag);
     assert!(s.override_snap_hotkeys);
-    assert_eq!(s.highlight_opacity, 100);
+    // 越界忽略（对齐上游 Settings.cpp）：不夹取成边界值，保留默认（opacity 50、algorithm 0）
+    assert_eq!(s.highlight_opacity, 50);
     assert_eq!(s.overlapping_algorithm, 0);
     assert_eq!(s.zone_color, (245, 252, 255));
     assert_eq!(s.zone_border_color, (255, 255, 255));
@@ -152,10 +153,21 @@ fn reads_layout_name_label_style_keys() {
     ]);
     let s = Settings::from_store(&store);
     assert!(!s.layout_name_label_enabled);
-    assert_eq!(s.layout_name_label_placement, 6);
+    // 越界 placement 忽略取默认 1（顶部居中），不夹取成 6
+    assert_eq!(s.layout_name_label_placement, 1);
     assert_eq!(s.layout_name_label_text_color, (0x11, 0x22, 0x33));
     assert_eq!(s.layout_name_label_background_color, (0x44, 0x55, 0x66));
     assert_eq!(s.layout_name_label_font_size, 128);
     assert_eq!(s.layout_name_label_padding, 0);
     assert_eq!(s.layout_name_label_duration, 300);
+}
+
+#[test]
+fn out_of_range_values_fall_back_to_default() {
+    let r = super::settings_load::in_range_or;
+    assert_eq!(r(101, 0, 100, 50), 50);
+    assert_eq!(r(-1, 0, 6, 1), 1);
+    assert_eq!(r(3, 0, 6, 1), 3);
+    assert_eq!(r(0, 0, 3, 0), 0);
+    assert_eq!(r(100, 0, 100, 50), 100);
 }

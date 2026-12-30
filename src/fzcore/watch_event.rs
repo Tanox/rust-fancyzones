@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::Storage::FileSystem::{
-    FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_CREATION,
-    FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
+    FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification,
+    FILE_NOTIFY_CHANGE_CREATION, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+    FILE_NOTIFY_CHANGE_SIZE,
 };
 use windows::Win32::System::Threading::{WaitForSingleObject, INFINITE};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
@@ -53,6 +54,8 @@ pub fn start_events(host: HWND) {
                 break;
             }
         }
+        // 线程退出前关闭通知句柄（对齐上游 `wil::unique_hfile` 的 RAII 关闭）
+        let _ = FindCloseChangeNotification(handle);
     });
 }
 

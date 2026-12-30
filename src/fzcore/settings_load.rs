@@ -18,6 +18,12 @@ fn hotkey_or(store: &Store, key: &str, fallback: Hotkey) -> Hotkey {
     }
 }
 
+/// 越界忽略语义（对齐上游 placement / algorithm 的校验）：值落在 `[min, max]` 内才采纳，否则取默认值。
+pub(super) fn in_range_or(value: i32, min: i32, max: i32, fallback: i32) -> i32 {
+    let inside = (min..=max).contains(&value).then_some(value);
+    inside.unwrap_or(fallback)
+}
+
 impl Settings {
     pub fn load() -> Self {
         Self::from_store(&Store::load())
@@ -45,7 +51,7 @@ impl Settings {
             .filter(|line| !line.is_empty())
             .collect();
         let b = |key: &str, fallback: bool| s.get_bool(key, fallback);
-        Self {
+        let mut cfg = Self {
             shift_drag: b("fancyzones_shiftDrag", d.shift_drag),
             mouse_switch: b("fancyzones_mouseSwitch", d.mouse_switch),
             mouse_middle_click_spanning_multiple_zones: b(
@@ -65,12 +71,10 @@ impl Settings {
                 "fancyzones_moveWindowsBasedOnPosition",
                 d.move_windows_based_on_position,
             ),
-            overlapping_algorithm: s
-                .get_int(
-                    "fancyzones_overlappingZonesAlgorithm",
-                    d.overlapping_algorithm,
-                )
-                .clamp(0, 3),
+            overlapping_algorithm: s.get_int(
+                "fancyzones_overlappingZonesAlgorithm",
+                d.overlapping_algorithm,
+            ),
             display_or_work_area_change_move_windows: b(
                 "fancyzones_displayOrWorkAreaChange_moveWindows",
                 d.display_or_work_area_change_move_windows,
@@ -129,22 +133,17 @@ impl Settings {
                 d.zone_highlight_color,
             ),
             zone_number_color: color_of(s, "fancyzones_zoneNumberColor", d.zone_number_color),
-            highlight_opacity: s
-                .get_int("fancyzones_highlight_opacity", d.highlight_opacity)
-                .clamp(0, 100),
+            highlight_opacity: s.get_int("fancyzones_highlight_opacity", d.highlight_opacity),
             show_zone_number: b("fancyzones_showZoneNumber", d.show_zone_number),
             system_theme: b("fancyzones_systemTheme", d.system_theme),
             layout_name_label_enabled: b(
                 "fancyzones_layoutNameLabelEnabled",
                 d.layout_name_label_enabled,
             ),
-            // 对齐上游 7 位置（0–6，1=顶部居中）；历史 7/8 等越界值收敛到范围内。
-            layout_name_label_placement: s
-                .get_int(
-                    "fancyzones_layoutNameLabelPlacement",
-                    d.layout_name_label_placement,
-                )
-                .clamp(0, 6),
+            layout_name_label_placement: s.get_int(
+                "fancyzones_layoutNameLabelPlacement",
+                d.layout_name_label_placement,
+            ),
             layout_name_label_text_color: color_of(
                 s,
                 "fancyzones_layoutNameLabelTextColor",
@@ -184,7 +183,16 @@ impl Settings {
                 d.monitor_rotation_hotkey,
             ),
             excluded_apps,
-        }
+        };
+        // 越界忽略而非夹取（对齐上游 `Settings.cpp`）：placement 合法 0–6（1=顶部居中）、algorithm 合法
+        // 0–3、opacity 不做强制夹取；越界值保留默认值。
+        cfg.overlapping_algorithm =
+            in_range_or(cfg.overlapping_algorithm, 0, 3, d.overlapping_algorithm);
+        cfg.highlight_opacity = in_range_or(cfg.highlight_opacity, 0, 100, d.highlight_opacity);
+        let placement = cfg.layout_name_label_placement;
+        let placement_default = d.layout_name_label_placement;
+        cfg.layout_name_label_placement = in_range_or(placement, 0, 6, placement_default);
+        cfg
     }
 }
 

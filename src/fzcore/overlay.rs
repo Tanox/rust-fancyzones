@@ -145,14 +145,11 @@ pub(crate) use preview::show_preview;
 
 /// 隐藏某块显示器的覆盖层。
 pub fn hide_for(monitor_handle: isize) {
-    let raw = {
-        let reg = registry().lock().unwrap_or_else(|e| e.into_inner());
-        reg.windows.get(&monitor_handle).copied()
-    };
+    let reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+    let raw = reg.windows.get(&monitor_handle).copied();
+    drop(reg);
     if let Some(raw) = raw {
-        unsafe {
-            let _ = ShowWindow(as_hwnd(raw), SW_HIDE);
-        }
+        let _ = unsafe { ShowWindow(as_hwnd(raw), SW_HIDE) };
     }
 }
 
@@ -163,9 +160,7 @@ pub fn hide_all() {
         reg.windows.values().copied().collect()
     };
     for raw in handles {
-        unsafe {
-            let _ = ShowWindow(as_hwnd(raw), SW_HIDE);
-        }
+        let _ = unsafe { ShowWindow(as_hwnd(raw), SW_HIDE) };
     }
 }
 
@@ -176,8 +171,26 @@ pub fn destroy_all() {
         reg.windows.drain().map(|(_, raw)| raw).collect()
     };
     for raw in handles {
-        unsafe {
-            let _ = DestroyWindow(as_hwnd(raw));
-        }
+        let _ = unsafe { DestroyWindow(as_hwnd(raw)) };
+    }
+}
+
+/// 清理失效覆盖层（显示器热插拔 / 分辨率变更后调用）：窗口已销毁，或其显示器已不在当前
+/// 显示器集合中的条目，连同覆盖层窗口一起销毁并移出注册表与绘制负载。
+pub fn prune() {
+    let alive: Vec<isize> = super::monitor::all().iter().map(|m| m.handle).collect();
+    let dead: Vec<(isize, isize)> = {
+        let reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+        let stale = reg.windows.iter().filter(|(m, r)| {
+            !alive.contains(m) || !unsafe { IsWindow(Some(as_hwnd(**r))).as_bool() }
+        });
+        stale.map(|(m, r)| (*m, *r)).collect()
+    };
+    for (monitor, raw) in dead {
+        let _ = unsafe { DestroyWindow(as_hwnd(raw)) };
+        let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+        reg.windows.remove(&monitor);
+        let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
+        map.remove(&raw);
     }
 }

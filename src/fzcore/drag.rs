@@ -60,11 +60,8 @@ pub fn on_mouse_message(kind: usize) {
 /// `EVENT_SYSTEM_MOVESIZESTART`：开始拖拽 / 缩放窗口。
 pub fn on_movesize_start(hwnd_raw: isize) {
     let hwnd = hwnd_of(hwnd_raw);
-    if window::is_overlay(hwnd) {
-        return;
-    }
     let settings = state::with(|s| s.settings.clone());
-    if !window::is_processable(hwnd, &settings) || drag_snap::blocked_by_elevation(hwnd) {
+    if !drag_snap::can_start(hwnd, &settings) {
         return;
     }
     let cursor = window::cursor_pos();
@@ -160,6 +157,8 @@ pub fn on_movesize_end(hwnd_raw: isize) {
             // （先清历史再清窗口属性，对齐上游 `WorkArea::Unsnap` 顺序）
             super::app_history::remove_for(hwnd, session.monitor);
             super::window_props::clear(hwnd);
+            // 解除吸附：还原窗口原有的圆角偏好（对齐上游 `WorkArea::Unsnap`）
+            window_corner::restore(hwnd);
             if restore_size && session.had_saved {
                 window::restore_window_size(hwnd);
             }
@@ -169,6 +168,7 @@ pub fn on_movesize_end(hwnd_raw: isize) {
         window::set_drag_transparency(hwnd, false);
         super::app_history::remove_for(hwnd, session.monitor);
         super::window_props::clear(hwnd);
+        window_corner::restore(hwnd);
         if restore_size && session.had_saved && !unsafe { IsZoomed(hwnd).as_bool() } {
             window::restore_window_size(hwnd);
         }

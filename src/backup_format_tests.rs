@@ -113,16 +113,19 @@ fn export_dedupes_names_and_lists_newest_first() {
     let cfg = temp_dir("export-cfg");
     let out = temp_dir("export-out");
     seed(&cfg);
+    let mut dests = Vec::new();
     for _ in 0..3 {
         let dest = backup_export::next_free_path_in(&out);
         backup_export::export_to(&cfg, &dest, "2.0.114").unwrap();
+        dests.push(dest);
     }
     fs::write(out.join("notes.txt"), "ignore").unwrap();
     let list = backup_export::list_backups_in(&out);
     assert_eq!(list.len(), 3);
-    assert!(list[0].name.ends_with("-3.json"), "{:?}", list[0].name);
-    assert!(list[1].name.ends_with("-2.json"), "{:?}", list[1].name);
-    assert!(list[2].name.ends_with(".json") && !list[2].name.contains("-2.json"));
+    // 三次导出可能跨越秒边界：按实际生成顺序断言「最新在前」，不假定同秒 -2/-3 后缀。
+    for (info, dest) in list.iter().zip(dests.iter().rev()) {
+        assert_eq!(info.name, dest.file_name().unwrap().to_string_lossy());
+    }
     assert_eq!(list[0].app_version, "2.0.114");
     assert!(!list[0].created_at.is_empty());
     assert!(backup_export::is_newer_version("2.0.114", "2.0.113"));

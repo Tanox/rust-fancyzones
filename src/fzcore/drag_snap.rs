@@ -1,6 +1,9 @@
 //! 拖拽吸附会话状态与覆盖层显示辅助。
 
 use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetCursorInfo, LoadCursorW, CURSORINFO, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE,
+};
 
 use crate::fzcore::applied::find_for_monitor;
 use crate::fzcore::monitor::{self, MonitorGeom};
@@ -40,6 +43,35 @@ pub(super) fn blocked_by_elevation(hwnd: HWND) -> bool {
     }
     crate::fzcore::elevation::warn_once();
     true
+}
+
+/// 当前光标是否为缩放窗口用的尺寸光标（对齐上游 `IsCursorTypeIndicatingSizeEvent`：
+/// `GetCursorInfo` 后与四种 `IDC_SIZE*` 光标句柄比对；读取失败按非尺寸光标处理）。
+pub(super) fn cursor_is_size() -> bool {
+    let mut info = CURSORINFO {
+        cbSize: std::mem::size_of::<CURSORINFO>() as u32,
+        ..Default::default()
+    };
+    if unsafe { GetCursorInfo(&mut info) }.is_err() {
+        return false;
+    }
+    let ids = [IDC_SIZENS, IDC_SIZEWE, IDC_SIZENESW, IDC_SIZENWSE]
+        .map(|id| unsafe { LoadCursorW(None, id) }.map_or(0, |c| c.0 as isize));
+    is_size_cursor_handle(info.hCursor.0 as isize, ids)
+}
+
+/// 纯判定：光标句柄是否命中四种尺寸光标（句柄为 0 表示无效/未加载）。
+fn is_size_cursor_handle(hcursor: isize, ids: [isize; 4]) -> bool {
+    hcursor != 0 && ids.contains(&hcursor)
+}
+
+/// 拖拽入口过滤：覆盖层窗口、不可处理窗口、提权窗口与尺寸光标（拖边框缩放）都放弃本次拖拽
+/// （对齐上游 `WindowDrag::Create` 的入口判定）。
+pub(super) fn can_start(hwnd: HWND, settings: &Settings) -> bool {
+    !window::is_overlay(hwnd)
+        && window::is_processable(hwnd, settings)
+        && !blocked_by_elevation(hwnd)
+        && !cursor_is_size()
 }
 
 /// 吸附开关：Shift 与副鼠标键状态按异或决定（对齐上游 `DraggingState::UpdateDraggingState`）。
@@ -137,4 +169,20 @@ pub(super) fn clear_session(hwnd_raw: isize) -> bool {
 /// 无条件清空拖拽会话。
 pub(super) fn reset_session() {
     *super::drag().lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_size_cursor_handle;
+
+    #[test]
+    fn size_cursor_matches_the_four_handles() {
+        let ids = [11, 22, 33, 44];
+        for id in ids {
+            assert!(is_size_cursor_handle(id, ids));
+        }
+        assert!(!is_size_cursor_handle(99, ids));
+        // 句柄为 0（未加载/读取失败）一律不算尺寸光标
+        assert!(!is_size_cursor_handle(0, [0, 0, 0, 0]));
+    }
 }

@@ -140,6 +140,8 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             log("显示配置已变更");
             monitor::invalidate_cache();
             drag::reset();
+            // 失效显示器/失效句柄的覆盖层窗口一并销毁并移出注册表
+            overlay::prune();
             reapply_snapped(ReapplyReason::DisplayChanged);
             LRESULT(0)
         }
