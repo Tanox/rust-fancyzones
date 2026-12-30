@@ -154,11 +154,8 @@ fn failure_stops_immediately_and_reports_restore_bak() {
     let file = export_from(&src, "2.0.114");
     let plan = validate_and_plan(&file, &dst).unwrap();
     // 让第一个目标文件的 .restore.bak 无法写入，立即中止且不触及后续文件
-    fs::create_dir_all(format!(
-        "{}.restore.bak",
-        dst.join("settings.json").display()
-    ))
-    .unwrap();
+    let bak_dir = format!("{}.restore.bak", dst.join("settings.json").display());
+    fs::create_dir_all(bak_dir).unwrap();
     let summary = apply_plan(&plan, &dst, true);
     assert_eq!((summary.applied, summary.failed), (0, 1));
     assert!(summary.error.unwrap().contains("settings.json.restore.bak"));
@@ -186,20 +183,18 @@ fn isolated_config_roundtrip() {
         r#"{"name":"FancyZones","version":"1.0","properties":{"a":{"value":77}}}"#,
     )
     .unwrap();
-    fs::write(
-        dir.join("custom-layouts.json"),
-        r#"{"file":"custom-layouts.json","value":99}"#,
-    )
-    .unwrap();
+    let other = dir.join("custom-layouts.json");
+    fs::write(&other, "{\"value\":99}").unwrap();
     let plan = validate_and_plan(&backup_path, &dir).unwrap();
     let summary = apply_plan(&plan, &dir, true);
-    assert_eq!((summary.applied, summary.skipped, summary.failed), (2, 4, 0));
+    assert_eq!(
+        (summary.applied, summary.skipped, summary.failed),
+        (2, 4, 0)
+    );
     let restored: Value =
         serde_json::from_str(&fs::read_to_string(dir.join("settings.json")).unwrap()).unwrap();
     assert_eq!(restored["properties"]["a"]["value"], 11);
     assert_eq!(restored["properties"]["keep"]["value"], 7);
     assert!(dir.join("settings.json.restore.bak").exists());
-    assert!(fs::read_to_string(dir.join("custom-layouts.json"))
-        .unwrap()
-        .contains("11"));
+    assert!(fs::read_to_string(&other).unwrap().contains("11"));
 }
