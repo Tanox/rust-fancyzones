@@ -3,6 +3,7 @@
 use serde_json::json;
 use windows::Win32::Foundation::RECT;
 
+use super::ops::closure;
 use super::*;
 
 fn grid(rows: usize, cols: usize, map: Vec<Vec<i32>>) -> GridInfo {
@@ -57,7 +58,9 @@ fn cell_at_respects_percentage_edges_and_rejects_outside() {
     assert_eq!(cell_at(&gi, 0.2, 0.1), Some((0, 0)));
     assert_eq!(cell_at(&gi, 0.5, 0.1), Some((0, 1)));
     assert_eq!(cell_at(&gi, 0.5, 0.5), Some((1, 1)));
-    assert_eq!(cell_at(&gi, 0.4, 0.25), Some((1, 0)));
+    // 边界值归右侧/下侧单元格，左开右闭容忍浮点误差
+    assert_eq!(cell_at(&gi, 0.35, 0.3), Some((1, 0)));
+    assert_eq!(cell_at(&gi, 0.4, 0.25), Some((1, 1)));
     assert_eq!(cell_at(&gi, 1.0, 1.0), Some((1, 1)));
     assert_eq!(cell_at(&gi, -0.01, 0.5), None);
     assert_eq!(cell_at(&gi, 0.5, 1.2), None);

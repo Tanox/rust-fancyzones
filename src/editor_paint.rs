@@ -2,6 +2,7 @@
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
 use super::preview;
 use super::ui::Editor;

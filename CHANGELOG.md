@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.101] - 2026-12-30
+
+### 新增
+
+- **编辑器网格单元格编辑**：在原生编辑器的分区预览区，对网格布局支持鼠标拖动选择单元格合并为一个分区（选区按上游 `GridData::ComputeClosure` 语义扩展到被部分覆盖的分区，闭包内不足两个分区时不合并），双击已合并的分区可拆回逐格独立分区；写回只修改 `custom-layouts.json` 对应布局的 `info.cell-child-map`（经备份 + 写后校验，保留未知字段），画布布局或非法输入不改写；保存后编辑器重载列表并提示「本体将自动重新加载」，本体热加载生效。新增 `src\editor_grid.rs`（网格模型 `GridInfo` / `CellRect`、百分比边界 `edges`、单元格命中 `cell_at`、编号归一 `normalize`）、`editor_grid_parse.rs`（info 解析与回退）、`editor_grid_ops.rs`（`closure` / `merge` / `split` / `selection_rect`）、`editor_grid_tests.rs`（7 个单测）、`editor_grid_ui.rs`（`WM_LBUTTONDOWN`/`WM_MOUSEMOVE`/`WM_LBUTTONUP`/`WM_LBUTTONDBLCLK` 交互、捕获鼠标与选区高亮框）、`editor_data_cells.rs`（`save_cell_map` 与 3 个单测）、`editor_paint.rs`（编辑器背景与预览自绘），窗口类补 `CS_DBLCLKS`；`EditorLayout` 增 `grid: Option<GridInfo>`，`editor_preview::paint` 支持选区双线高亮；四语言新增 `editor_grid_hint` / `editor_grid_merged` / `editor_grid_split`。
+- 说明：未移植上游拖拽分区边线调整比例（`GridResizer`），画布布局编辑仍未提供。
+
+### 文档
+
+- `docs\troubleshooting.md`：原生编辑器能力边界补网格单元格合并/拆分。
+- `docs\architecture.md`：编辑器模块表补 `editor_grid*` / `editor_data_cells` / `editor_paint`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 87 轮 / T-76 记录。
+- 版本升至 2.0.101（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.100] - 2026-12-30
 
 ### 新增

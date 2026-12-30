@@ -7,7 +7,7 @@ mod grid_parse;
 mod ops;
 
 pub(crate) use grid_parse::parse;
-pub(crate) use ops::{closure, merge, selection_rect, split};
+pub(crate) use ops::{merge, selection_rect, split};
 
 /// 网格布局编辑所需的归一化信息（百分比与单元格表补齐为 rows×cols）。
 #[derive(Clone, Debug, PartialEq)]
