@@ -32,26 +32,24 @@ impl Editor {
     }
 
     pub(super) fn layout_hotkey(&self, left: i32, y1: i32, edit_y: i32, edit_h: i32) {
-        let s = self.scale;
-        let px = |v: f32| (v * s).round() as i32;
-        let label_h = px(18.0);
+        let (label, edit) = hotkey_rects(self.scale, left, y1, edit_y, edit_h);
         unsafe {
             let _ = SetWindowPos(
                 self.hotkey_label,
                 None,
-                left,
-                y1,
-                px(130.0),
-                label_h,
+                label.0,
+                label.1,
+                label.2,
+                label.3,
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
             let _ = SetWindowPos(
                 self.hotkey_edit,
                 None,
-                left + px(132.0),
-                edit_y,
-                px(64.0),
-                edit_h,
+                edit.0,
+                edit.1,
+                edit.2,
+                edit.3,
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
         }
@@ -75,5 +73,65 @@ impl Editor {
         let mut buf = vec![0u16; len as usize + 1];
         let copied = unsafe { GetWindowTextW(self.hotkey_edit, &mut buf) };
         String::from_utf16_lossy(&buf[..copied.max(0) as usize])
+    }
+}
+
+/// 控件矩形 `(x, y, width, height)`。
+type Rect = (i32, i32, i32, i32);
+
+/// 计算热键标签与输入框矩形：二者同 x 左对齐，宽度分别为 130 / 90 逻辑像素。
+/// 标签与输入框位于不同行（y1 与 edit_y），因此宽度不同也不会互相遮挡。
+pub(super) fn hotkey_rects(
+    scale: f32,
+    left: i32,
+    y1: i32,
+    edit_y: i32,
+    edit_h: i32,
+) -> (Rect, Rect) {
+    let px = |v: f32| (v * scale).round() as i32;
+    (
+        (left, y1, px(130.0), px(18.0)),
+        (left, edit_y, px(90.0), edit_h),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hotkey_rects;
+
+    #[test]
+    fn label_and_edit_share_left_edge_at_any_dpi() {
+        // 与 editor_ui_controls.rs::layout 的起始 x 保持一致（逻辑像素）
+        let margin = 12.0f32;
+        let name_w = 340.0f32;
+        let spacing_x = margin + name_w + 16.0;
+        let hotkey_left = spacing_x + 102.0;
+        let spacing_edit_right = spacing_x + 90.0;
+        // WM_GETMINMAXINFO 的最小窗口宽度扣去左右窗口边框
+        let min_client_w = 640.0 - 16.0;
+
+        for scale in [1.0f32, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0] {
+            let px = |v: f32| (v * scale).round() as i32;
+            let left = px(hotkey_left);
+            let y1 = px(200.0);
+            let edit_y = y1 + px(20.0);
+            let edit_h = px(24.0);
+            let (label, edit) = hotkey_rects(scale, left, y1, edit_y, edit_h);
+            assert_eq!(label.0, edit.0, "scale={scale} 标签与输入框应左对齐");
+            assert_eq!(label.1, y1);
+            assert_eq!(label.2, px(130.0));
+            assert_eq!(label.3, px(18.0));
+            assert_eq!(edit.1, edit_y);
+            assert_eq!(edit.2, px(90.0));
+            assert_eq!(edit.3, edit_h);
+            assert!(
+                px(spacing_edit_right) < left,
+                "scale={scale} 不应压住间距输入框"
+            );
+            assert!(
+                left + label.2 <= px(min_client_w),
+                "scale={scale} 不应超出最小窗口宽度"
+            );
+        }
     }
 }
