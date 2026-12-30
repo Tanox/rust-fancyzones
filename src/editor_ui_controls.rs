@@ -16,12 +16,14 @@ use super::{
 };
 
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
+/// 不带 `CS_HREDRAW | CS_VREDRAW`：尺寸变化时整窗重绘改由 `WM_SIZE` 里同步做一次（双缓冲整帧），
+/// 避免系统在拖动边框过程中反复整窗失效导致的闪烁。
 pub(super) fn register(inst: HINSTANCE) -> bool {
     unsafe {
         let class_name = p::wide(crate::role::EDITOR_WINDOW_CLASS);
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
-            style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
+            style: CS_DBLCLKS,
             lpfnWndProc: Some(super::editor_proc),
             hInstance: inst,
             hIcon: crate::icon::app_icon(GetSystemMetrics(SM_CXICON)),

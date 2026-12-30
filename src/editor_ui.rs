@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::fzcore::overlay_render::ZoneStyle;
 
-use super::{data::EditorLayout, params::TargetMonitor};
+use super::{backbuffer::BackBuffer, data::EditorLayout, params::TargetMonitor};
 
 pub(super) const ID_LIST: usize = 1001;
 pub(super) const ID_NAME: usize = 1002;
@@ -56,6 +56,8 @@ pub(crate) struct Editor {
     pub(super) scale: f32,
     font: HFONT,
     pub(super) style: ZoneStyle,
+    /// 预览区离屏双缓冲（位图随客户区尺寸重建，`Drop` 释放 GDI 资源）。
+    pub(super) buffer: BackBuffer,
 }
 
 unsafe extern "system" fn editor_proc(
@@ -72,6 +74,8 @@ unsafe extern "system" fn editor_proc(
     match msg {
         WM_SIZE => {
             form.layout();
+            // 版面整体改变：整窗同步重绘一次，新画面一帧到位（不擦底色，靠离屏整帧覆盖）
+            form.redraw_all();
             LRESULT(0)
         }
         WM_GETMINMAXINFO => {
@@ -99,6 +103,7 @@ unsafe extern "system" fn editor_proc(
                 let _ = DeleteObject(form.font.into());
             }
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+            // 释放 Editor 本体：字体已删，离屏位图与内存 DC 由 BackBuffer 的 Drop 释放
             drop(Box::from_raw(ptr));
             PostQuitMessage(0);
             LRESULT(0)

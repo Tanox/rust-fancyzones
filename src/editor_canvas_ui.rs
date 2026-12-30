@@ -8,7 +8,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::i18n;
-use crate::w32;
 
 use super::canvas::{self, CanvasInfo};
 use super::canvas_drag::{drag, handle_radius, point, to_ref, Drag, Mode};
@@ -78,7 +77,7 @@ impl Editor {
             origin: info.zones[zone],
         });
         let _ = unsafe { SetCapture(self.hwnd) };
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
     }
 
     fn canvas_move(&mut self, x: i32, y: i32) {
@@ -115,7 +114,7 @@ impl Editor {
         };
         if canvas.zones.get(state.zone).copied() != Some(updated) {
             canvas.zones[state.zone] = updated;
-            w32::invalidate(self.hwnd);
+            self.redraw_preview();
         }
     }
 
@@ -124,7 +123,7 @@ impl Editor {
             return;
         };
         let _ = unsafe { ReleaseCapture() };
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
         let Some((index, info)) = self.current_canvas() else {
             return;
         };
@@ -164,7 +163,7 @@ impl Editor {
             Ok(()) => {
                 self.reload_layouts(Some(index));
                 self.set_status(i18n::t("editor_canvas_changed"));
-                w32::invalidate(self.hwnd);
+                self.redraw_preview();
             }
             Err(err) => {
                 // 写盘失败：重新读取布局，丢弃内存中的未保存改动

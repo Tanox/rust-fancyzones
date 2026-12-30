@@ -11,7 +11,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::super::{params, preview};
+use super::super::{backbuffer::BackBuffer, params, preview};
 use super::{controls, Editor, MAIN_STYLE};
 
 /// 创建编辑器窗口并运行消息循环，直到窗口关闭。
@@ -71,6 +71,7 @@ pub(super) fn run() -> i32 {
             scale: dpi as f32 / 96.0,
             font: p::font("Microsoft YaHei UI", 9.0, dpi, false),
             style: preview::style_from(&settings),
+            buffer: BackBuffer::new(),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ed) as isize);
         let form = &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Editor);

@@ -11,7 +11,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::i18n;
-use crate::w32;
 
 use super::grid::{self, CellRect, GridInfo};
 use super::ui::Editor;
@@ -94,7 +93,7 @@ impl Editor {
             current: cell,
         });
         let _ = unsafe { SetCapture(self.hwnd) };
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
     }
 
     fn grid_move(&mut self, lparam: LPARAM) {
@@ -115,7 +114,7 @@ impl Editor {
         if state.current != cell {
             state.current = cell;
             drop(guard);
-            w32::invalidate(self.hwnd);
+            self.redraw_preview();
         }
     }
 
@@ -127,7 +126,7 @@ impl Editor {
             return;
         };
         let _ = unsafe { ReleaseCapture() };
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
         let sel = CellRect::between(state.anchor, state.current);
         if sel.is_single_cell() {
             return;
@@ -161,7 +160,7 @@ impl Editor {
             Ok(()) => {
                 self.reload_layouts(Some(index));
                 self.set_status(i18n::t(status_key));
-                w32::invalidate(self.hwnd);
+                self.redraw_preview();
             }
             Err(err) => self.set_status(&i18n::tf("editor_save_failed", &[&err])),
         }

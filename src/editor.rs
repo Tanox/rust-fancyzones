@@ -8,6 +8,8 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use crate::platform;
 
+#[path = "editor_backbuffer.rs"]
+mod backbuffer;
 #[path = "editor_canvas.rs"]
 mod canvas;
 #[path = "editor_canvas_drag.rs"]

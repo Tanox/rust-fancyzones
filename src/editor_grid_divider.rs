@@ -5,7 +5,6 @@ use std::sync::Mutex;
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 
 use crate::i18n;
-use crate::w32;
 
 use super::super::grid::{self, Divider};
 use super::super::ui::Editor;
@@ -60,7 +59,7 @@ impl Editor {
             moved: false,
         });
         let _ = unsafe { SetCapture(self.hwnd) };
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
         true
     }
 
@@ -87,7 +86,7 @@ impl Editor {
         grid_info.col_percent = col;
         state.moved = true;
         drop(guard);
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
         true
     }
 
@@ -97,7 +96,7 @@ impl Editor {
             return false;
         };
         let _ = unsafe { ReleaseCapture() };
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
         if !state.moved {
             return true;
         }

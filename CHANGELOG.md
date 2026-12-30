@@ -20,7 +20,7 @@
 
 ### 验证
 
-- `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **242 passed**（本轮新增 6 项；含并行会话的备份与文档归档改动）；`src` 无超 200 行文件（`settings_keys.rs` / `ui.rs` / 四个语言文件 / `desktop.rs` 恰 200，`tray.rs` 197，`tray_warning.rs` 148，`tray_warning_paint.rs` 108）。
+- `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **242 passed / 0 failed / 1 ignored**（本轮新增 6 项；含并行会话的备份与文档归档改动）；`src` 无超 200 行文件（`settings_keys.rs` / 四个语言文件 / `desktop.rs` / `backup_restore_tests.rs` 恰 200，`ui.rs` 195，`tray.rs` 197，`tray_warning.rs` 151，`tray_warning_paint.rs` 115）。
 
 ### 文档
 

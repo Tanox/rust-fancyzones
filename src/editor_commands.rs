@@ -84,7 +84,7 @@ impl Editor {
                 self.clear_fields();
                 w32::send(self.list, LB_RESETCONTENT, 0, 0);
                 self.set_status(&i18n::tf("editor_save_failed", &[&err]));
-                w32::invalidate(self.hwnd);
+                self.redraw_preview();
                 return;
             }
         }
@@ -98,7 +98,7 @@ impl Editor {
             self.selected = None;
             self.clear_fields();
             self.set_status(i18n::t("editor_no_layouts"));
-            w32::invalidate(self.hwnd);
+            self.redraw_preview();
             return;
         }
         let index = keep.unwrap_or(0).min(self.layouts.len() - 1);
@@ -140,6 +140,6 @@ impl Editor {
         } else {
             self.set_status("");
         }
-        w32::invalidate(self.hwnd);
+        self.redraw_preview();
     }
 }
