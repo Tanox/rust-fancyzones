@@ -16,6 +16,8 @@ use super::window_corner;
 
 #[path = "drag_snap.rs"]
 mod drag_snap;
+#[path = "drag_tabs.rs"]
+mod drag_tabs;
 use drag_snap::{
     enter_snapping, flags, hwnd_of, overlay_algorithm, snapping_state, zones_for, DragSession,
 };
@@ -91,6 +93,7 @@ pub fn on_movesize_start(hwnd_raw: isize) {
         middle: false,
         initial_highlight: Vec::new(),
         cycle_ids,
+        tabs: drag_tabs::capture(hwnd),
     };
     let active = snapping_state(session.settings.shift_drag, window::shift_pressed(), false);
     let need_mouse_hook = session.settings.mouse_switch
@@ -134,7 +137,9 @@ pub fn on_movesize_end(hwnd_raw: isize) {
     let hwnd = hwnd_of(hwnd_raw);
     let (_, _, restore_size, _) = flags(&session.settings);
     if session.snapping {
-        let maximized = unsafe { IsZoomed(hwnd).as_bool() };
+        // 合并回原窗口的 Chromium 标签页（或已销毁窗口）与最大化窗口都放弃吸附
+        let aborted = drag_tabs::merged_back(&session.tabs, hwnd);
+        let maximized = aborted || unsafe { IsZoomed(hwnd).as_bool() };
         if !maximized && !session.highlighted.is_empty() {
             window::save_window_size(hwnd);
             if window::snap_to_zones(hwnd, &session.zones, &session.highlighted).is_some() {

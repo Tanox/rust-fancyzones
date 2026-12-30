@@ -28,6 +28,8 @@ pub(super) struct DragSession {
     pub(super) initial_highlight: Vec<usize>,
     /// 滚轮切换布局的候选 uuid 列表（拖拽开始时计算）
     pub(super) cycle_ids: Vec<String>,
+    /// 拖拽开始时的窗口特征（用于识别合并回原窗口的 Chromium 标签页）
+    pub(super) tabs: super::drag_tabs::TabState,
 }
 
 /// 吸附开关：Shift 与副鼠标键状态按异或决定（对齐上游 `DraggingState::UpdateDraggingState`）。
