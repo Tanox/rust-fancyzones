@@ -6,9 +6,12 @@
 // 本体入口：仅 `app` 供入口按 `--core` 角色调用，其余模块限 crate 内。
 pub mod app;
 pub(crate) mod app_history;
+pub(crate) mod app_id;
 pub(crate) mod app_reapply;
 pub(crate) mod applied;
+pub(crate) mod com;
 pub(crate) mod commands;
+pub(crate) mod desktop;
 pub(crate) mod diag;
 pub(crate) mod drag;
 pub(crate) mod editor;
@@ -29,4 +32,5 @@ pub(crate) mod viewport;
 pub(crate) mod watch;
 pub(crate) mod window;
 pub(crate) mod window_corner;
+pub(crate) mod window_props;
 pub(crate) mod zones;

@@ -98,6 +98,10 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
                 log("配置已重载");
                 reapply_snapped(ReapplyReason::ZoneSetChanged);
             }
+            if crate::fzcore::desktop::poll() {
+                log("虚拟桌面已切换");
+                monitor::invalidate_cache();
+            }
             LRESULT(0)
         }
         // 布局切换后的分区闪现到点：收起覆盖层

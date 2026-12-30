@@ -6,16 +6,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GW_HWNDFIRST, GW_HWNDNEXT,
 };
 
-use crate::fzcore::state;
-
 /// 同一分区内切换窗口（`nextTab` / `prevTab` 热键）。
 pub fn cycle_windows(reverse: bool) -> bool {
     let fg = unsafe { GetForegroundWindow() };
     if fg.0.is_null() {
         return false;
     }
-    let assignment = state::with(|s| s.snapped.get(&(fg.0 as isize)).cloned());
-    let Some(assignment) = assignment else {
+    let Some(assignment) = crate::fzcore::window_props::assignment(fg) else {
         return false;
     };
     // 从 Z 序顶部收集同分区可见且未最小化的窗口（含自身），按环形顺序切换
@@ -29,12 +26,9 @@ pub fn cycle_windows(reverse: bool) -> bool {
                 && !IsIconic(hwnd).as_bool()
         };
         if usable {
-            let same = state::with(|s| {
-                s.snapped
-                    .get(&(hwnd.0 as isize))
-                    .map(|a| a.monitor == assignment.monitor && a.zones == assignment.zones)
-                    .unwrap_or(false)
-            });
+            let same = crate::fzcore::window_props::assignment(hwnd)
+                .map(|a| a.monitor == assignment.monitor && a.zones == assignment.zones)
+                .unwrap_or(false);
             if same {
                 if hwnd == fg {
                     fg_index = Some(candidates.len());

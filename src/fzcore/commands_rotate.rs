@@ -154,9 +154,7 @@ pub fn rotate_windows_across_monitors(reverse: bool) -> usize {
         let target = &monitors[rotated_index(source_index, monitors.len(), reverse)];
         let mapped = map_rect(&rect, &monitors[source_index].work, &target.work);
         // 先解除原吸附记录，再把窗口移到目标显示器
-        state::with(|s| {
-            s.snapped.remove(&(hwnd.0 as isize));
-        });
+        crate::fzcore::window_props::clear(hwnd);
         window::move_window_to(hwnd, mapped);
         moved += 1;
     }

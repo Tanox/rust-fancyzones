@@ -1,13 +1,12 @@
-//! Windows 侧布局套用入口：把已保存的 applied-layouts 身份信息（serial-number、
-//! virtual-desktop）补进当前枚举到的显示器，并解析命令行目标后写入配置。
+//! Windows 侧布局套用入口：把已保存的 applied-layouts 身份信息（serial-number）补进
+//! 当前枚举到的显示器，并解析命令行目标后写入配置（virtual-desktop 始终取当前桌面）。
 
-use crate::ids::NULL_GUID;
 use crate::json_util::{read_array, text};
 use crate::layouts;
 use crate::monitors::{self, Monitor};
 
 /// 当前显示器列表；若 applied-layouts.json 里有同设备的旧条目，沿用它的
-/// serial-number / virtual-desktop，避免每次切换把这两项丢掉。
+/// serial-number，避免每次切换把序列号丢掉。
 pub fn current_monitors() -> Vec<Monitor> {
     let entries = read_array("applied-layouts.json", "applied-layouts");
     let mut monitors = monitors::monitors();
@@ -40,12 +39,6 @@ pub fn current_monitors() -> Vec<Monitor> {
             if !serial.is_empty() {
                 monitor.serial = serial;
             }
-            let vd = text(device.get("virtual-desktop"));
-            monitor.virtual_desktop = if vd.is_empty() {
-                NULL_GUID.to_string()
-            } else {
-                vd
-            };
         }
     }
     monitors

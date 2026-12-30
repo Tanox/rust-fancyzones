@@ -43,19 +43,17 @@ pub fn snap_by_keyboard(vk: u32, alt: bool) -> bool {
     }
 }
 
-/// 窗口在指定工作区当前占用的分区编号（升序）。
+/// 窗口在指定工作区当前占用的分区编号（升序；状态缺失时从窗口属性恢复）。
 pub(super) fn assigned_zones(hwnd: HWND, monitor_handle: isize) -> Vec<usize> {
-    state::with(|s| {
-        s.snapped
-            .get(&(hwnd.0 as isize))
-            .filter(|a| a.monitor == monitor_handle)
-            .map(|a| {
-                let mut zones = a.zones.clone();
-                zones.sort_unstable();
-                zones
-            })
-            .unwrap_or_default()
-    })
+    let Some(found) = crate::fzcore::window_props::assignment(hwnd) else {
+        return Vec::new();
+    };
+    if found.monitor != monitor_handle {
+        return Vec::new();
+    }
+    let mut zones = found.zones;
+    zones.sort_unstable();
+    zones
 }
 
 /// 按分区序号吸附（`moveWindowsBasedOnPosition` 关）。

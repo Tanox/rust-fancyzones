@@ -152,14 +152,13 @@ pub fn on_movesize_end(hwnd_raw: isize) {
                 }
                 // 按应用记录上次吸附分区（app-zone-history.json）
                 super::app_history::remember_for(hwnd, session.monitor, &session.highlighted);
+                super::window_props::stamp_zones(hwnd, &session.highlighted);
                 // 吸附后按设置取消窗口圆角
                 window_corner::apply(hwnd, session.settings.disable_round_corners);
             }
         } else if !maximized {
             // 落在分区外：清除吸附记录，按 restore_size 恢复原始尺寸
-            state::with(|s| {
-                s.snapped.remove(&hwnd_raw);
-            });
+            super::window_props::clear(hwnd);
             if restore_size && session.had_saved {
                 window::restore_window_size(hwnd);
             }
@@ -167,9 +166,7 @@ pub fn on_movesize_end(hwnd_raw: isize) {
         window::set_drag_transparency(hwnd, false);
     } else {
         window::set_drag_transparency(hwnd, false);
-        state::with(|s| {
-            s.snapped.remove(&hwnd_raw);
-        });
+        super::window_props::clear(hwnd);
         if restore_size && session.had_saved && !unsafe { IsZoomed(hwnd).as_bool() } {
             window::restore_window_size(hwnd);
         }

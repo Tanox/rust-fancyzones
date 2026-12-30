@@ -17,7 +17,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY,
 };
 
-use crate::ids::NULL_GUID;
 use crate::platform::{from_wide, wide};
 
 #[derive(Clone, Debug)]
@@ -93,7 +92,7 @@ pub fn monitors() -> Vec<Monitor> {
                 instance: String::new(),
                 number: digits_number(&device),
                 serial: String::new(),
-                virtual_desktop: NULL_GUID.to_string(),
+                virtual_desktop: crate::fzcore::desktop::current(),
                 device_name: device.clone(),
                 width: info.monitorInfo.rcMonitor.right - info.monitorInfo.rcMonitor.left,
                 height: info.monitorInfo.rcMonitor.bottom - info.monitorInfo.rcMonitor.top,

@@ -89,6 +89,9 @@ pub fn run(args: &[String]) -> i32 {
         }
 
         state::with(|_| {});
+        // 虚拟桌面感知：记录当前桌面并同步按应用分区历史；再按窗口属性恢复已吸附记录
+        super::desktop::init();
+        super::window_props::hydrate();
         let data = Box::new(WindowData {
             watcher: Watcher::new(),
         });

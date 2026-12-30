@@ -62,7 +62,7 @@ dependencies = [
 
 [[package]]
 name = "rust-fancyzones"
-version = "2.0.90"
+version = "2.0.91"
 dependencies = [
  "serde_json",
  "windows",

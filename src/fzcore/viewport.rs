@@ -4,7 +4,6 @@
 
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 
-use crate::ids::NULL_GUID;
 use crate::monitors::Monitor;
 
 use super::monitor::{self, MonitorGeom};
@@ -46,7 +45,7 @@ pub fn combined() -> Option<MonitorGeom> {
             instance: SPAN_MONITOR_INSTANCE.into(),
             number: 0,
             serial: String::new(),
-            virtual_desktop: NULL_GUID.to_string(),
+            virtual_desktop: super::desktop::current(),
             device_name: String::new(),
             width: work.width(),
             height: work.height(),

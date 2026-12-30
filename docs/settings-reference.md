@@ -31,7 +31,7 @@
 |---|---|---|---|---|
 | `fancyzones_zoneSetChange_moveWindows` | 换布局后重排窗口 | bool | false | ✅ |
 | `fancyzones_displayOrWorkAreaChange_moveWindows` | 分辨率/工作区变化后重排 | bool | true | ✅ |
-| `fancyzones_appLastZone_moveWindows` | 新窗口按应用回到上次分区：吸附成功后写入 `app-zone-history.json`（按进程路径 + 工作区设备 + 布局记录分区集合），新窗口出现时查同应用在本工作区与当前布局下的记录并吸附 | bool | false | ✅ 已实现|
+| `fancyzones_appLastZone_moveWindows` | 新窗口按应用回到上次分区：吸附成功后写入 `app-zone-history.json`（按进程路径 + `?AUMID`、显示器、当前虚拟桌面与布局记录分区集合），新窗口出现时查同应用在当前工作区、当前虚拟桌面与当前布局下的记录并吸附 | bool | false | ✅ 已实现|
 | `fancyzones_openWindowOnActiveMonitor` | 新窗口开在活动显示器 | bool | false | ✅ 已实现|
 | `fancyzones_restoreSize` | 移动时恢复窗口原大小；键盘吸附按分区序号在单屏/跨屏合成工作区无目标可吸附时，恢复吸附前的位置与尺寸（`restore_window_rect`） | bool | false | ✅ |
 | `fancyzones_moveWindowAcrossMonitors` | 跨显示器移动/吸附窗口：键盘吸附多显示器时先留在当前屏（按位置不循环 / 按序号不绕回），再沿显示器顺序跨屏找目标，所有显示器都找不到时按位置从另一侧屏外循环重试 | bool | false | ✅ |

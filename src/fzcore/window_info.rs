@@ -164,7 +164,7 @@ pub fn is_processable(hwnd: HWND, settings: &Settings) -> bool {
             return false;
         }
     }
-    true
+    crate::fzcore::desktop::is_window_on_current(hwnd)
 }
 
 pub fn cursor_pos() -> POINT {

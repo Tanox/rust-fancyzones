@@ -1,5 +1,5 @@
 //! 按应用持久化上次吸附分区（`app-zone-history.json`，字段对齐上游 `AppZoneHistory`）：
-//! 以进程完整路径为键，按工作区身份（显示器 + 布局 uuid）记录分区集合，
+//! 以「进程完整路径 + `?AUMID`」为键，按工作区身份（显示器 + 虚拟桌面 + 布局 uuid）记录分区集合，
 //! 供 `appLastZone_moveWindows` 在同类应用新窗口出现时回到上次分区。
 
 use std::fs;
@@ -8,14 +8,16 @@ use std::path::PathBuf;
 use serde_json::{json, Value};
 use windows::Win32::Foundation::HWND;
 
+use crate::ids::NULL_GUID;
 use crate::json_util::{number, text};
 use crate::store;
 
+use super::app_id::process_path_with_aumid;
 use super::applied::find_for_monitor;
+use super::desktop;
 use super::monitor::MonitorGeom;
 use super::state;
 use super::viewport;
-use super::window;
 
 fn history_file() -> PathBuf {
     store::config_dir().join("app-zone-history.json")
@@ -29,10 +31,20 @@ fn load_root() -> Value {
         .unwrap_or_else(|| json!({ "app-zone-history": [] }))
 }
 
-fn device_matches(device: &Value, monitor: &MonitorGeom) -> bool {
+/// 设备条目是否属于当前虚拟桌面（旧版本写入的空值 / `NULL_GUID` 视为任意桌面）。
+fn desktop_matches(device: &Value, desktop: &str) -> bool {
+    let stored = text(device.get("virtual-desktop"));
+    stored.is_empty()
+        || stored.eq_ignore_ascii_case(NULL_GUID)
+        || stored.eq_ignore_ascii_case(desktop)
+}
+
+/// 设备条目是否匹配该显示器与虚拟桌面。
+fn device_matches(device: &Value, monitor: &MonitorGeom, desktop: &str) -> bool {
     text(device.get("monitor")) == monitor.monitor.monitor
         && text(device.get("monitor-instance")) == monitor.monitor.instance
         && number(device.get("monitor-number"), 0) == monitor.monitor.number
+        && desktop_matches(device, desktop)
 }
 
 /// 在历史根节点里查某应用在指定工作区与布局下的分区集合（空集合视为无记录）。
@@ -41,6 +53,7 @@ fn lookup_in(
     app_path: &str,
     monitor: &MonitorGeom,
     layout_uuid: &str,
+    desktop: &str,
 ) -> Option<Vec<usize>> {
     let list = root.get("app-zone-history")?.as_array()?;
     let entry = list
@@ -49,7 +62,7 @@ fn lookup_in(
     for item in entry.get("history")?.as_array()? {
         let device = item.get("device")?;
         let uuid_ok = text(item.get("zoneset-uuid")).eq_ignore_ascii_case(layout_uuid);
-        if !device_matches(device, monitor) || !uuid_ok {
+        if !device_matches(device, monitor, desktop) || !uuid_ok {
             continue;
         }
         let zones: Vec<usize> = item
@@ -73,13 +86,14 @@ fn upsert_in(
     monitor: &MonitorGeom,
     layout_uuid: &str,
     zones: &[usize],
+    desktop: &str,
 ) {
     let device = json!({
         "monitor": monitor.monitor.monitor,
         "monitor-instance": monitor.monitor.instance,
         "serial-number": monitor.monitor.serial,
         "monitor-number": monitor.monitor.number,
-        "virtual-desktop": monitor.monitor.virtual_desktop,
+        "virtual-desktop": desktop,
     });
     let indexes: Vec<Value> = zones.iter().map(|z| json!(*z as i64)).collect();
     let obj = root.as_object_mut().expect("root is object");
@@ -103,11 +117,13 @@ fn upsert_in(
     for item in history.iter_mut() {
         let matches = item
             .get("device")
-            .map(|d| device_matches(d, monitor))
+            .map(|d| device_matches(d, monitor, desktop))
             .unwrap_or(false);
         if matches {
             item["zoneset-uuid"] = json!(layout_uuid);
             item["zone-index-set"] = Value::Array(indexes);
+            // 旧条目为空值 / NULL_GUID 桌面时补记为当前桌面
+            item["device"]["virtual-desktop"] = json!(desktop);
             return;
         }
     }
@@ -120,11 +136,17 @@ fn upsert_in(
 
 /// 查询窗口所属应用在当前工作区与布局下的上次分区。
 pub fn lookup(hwnd: HWND, monitor: &MonitorGeom, layout_uuid: &str) -> Option<Vec<usize>> {
-    let app = window::process_path(hwnd);
+    let app = process_path_with_aumid(hwnd);
     if app.is_empty() {
         return None;
     }
-    lookup_in(&load_root(), &app, monitor, layout_uuid)
+    lookup_in(
+        &load_root(),
+        &app,
+        monitor,
+        layout_uuid,
+        &desktop::current(),
+    )
 }
 
 /// 记录窗口吸附结果（拖拽或键盘吸附成功后调用）。
@@ -132,7 +154,7 @@ pub fn remember_for(hwnd: HWND, monitor_handle: isize, zones: &[usize]) {
     if zones.is_empty() {
         return;
     }
-    let app = window::process_path(hwnd);
+    let app = process_path_with_aumid(hwnd);
     if app.is_empty() {
         return;
     }
@@ -141,11 +163,22 @@ pub fn remember_for(hwnd: HWND, monitor_handle: isize, zones: &[usize]) {
     };
     let layout = state::with(|s| find_for_monitor(&s.applied, &monitor));
     let mut root = load_root();
-    upsert_in(&mut root, &app, &monitor, &layout.uuid, zones);
+    upsert_in(
+        &mut root,
+        &app,
+        &monitor,
+        &layout.uuid,
+        zones,
+        &desktop::current(),
+    );
     if let Ok(json) = serde_json::to_string_pretty(&root) {
         let _ = store::write_verified(&history_file(), &json);
     }
 }
+
+#[path = "app_history_sync.rs"]
+mod sync;
+pub use sync::sync_virtual_desktops;
 
 #[cfg(test)]
 #[path = "app_history_tests.rs"]

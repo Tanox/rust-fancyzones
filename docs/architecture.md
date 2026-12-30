@@ -144,7 +144,8 @@ lib.rs（共享库 rust_fancyzones，统一声明并编译全部模块）
 | `default-layouts.json` | 内置模板（priority-grid 等） | 布局编辑器 |
 | `layout-hotkeys.json` | 布局快速切换热键（`{"layout-hotkeys":[{"layout-id":"{GUID}","key":0..9}]}`） | 布局编辑器 / `--layout-hotkey` 写；Rust 本体读取 |
 | `editor-parameters.json` | 主程序传给编辑器的上下文（当前分区、目标显示器等） | Rust 本体在拉起编辑器前写 |
-| `app-zone-history.json` | 每个应用上次所在分区 | PowerToys 原版本体（当前 Rust 本体只读不写，原文件保留） |
+| `app-zone-history.json` | 每个应用上次所在分区（应用键 = 进程路径 + 可选 `?AUMID`；设备 = 显示器 + 虚拟桌面；另有布局 uuid 与分区集合） | Rust 本体 `fzcore` 读写（先备份 `.bak`，写后回读校验；虚拟桌面切换/启动时同步迁移与清理） |
+| `last-used-virtual-desktop.json` | 上次使用的虚拟桌面 GUID（`{"last-used-virtual-desktop":"{GUID}"}`） | Rust 本体 `fzcore` 写（启动与检测到虚拟桌面切换时） |
 
 macOS 侧另用同配置目录下的 `macos-layouts.json` 保存「显示器 id（`display-{CGDirectDisplayID}`）→ 布局 uuid/名称 + 归一化分区列表」绑定（`layout_assignments`，不属于 Windows 本体文件）。
 

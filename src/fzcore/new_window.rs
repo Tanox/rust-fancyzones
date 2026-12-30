@@ -49,8 +49,7 @@ pub fn track_foreground(hwnd: HWND) {
     if let Some(m) = crate::fzcore::viewport::for_window(hwnd) {
         ACTIVE_MONITOR.store(m.handle, Ordering::Release);
     }
-    let raw = hwnd.0 as isize;
-    let assignment = state::with(|s| s.snapped.get(&raw).cloned());
+    let assignment = super::window_props::assignment(hwnd);
     if let Some(assignment) = assignment {
         state::with(|s| s.last_zone = Some(assignment));
     }
@@ -105,6 +104,7 @@ fn snap_to_app_history(hwnd: HWND) {
     if window::snap_to_zones(hwnd, &current, &zones_record).is_none() {
         return;
     }
+    super::window_props::stamp_zones(hwnd, &zones_record);
     let raw = hwnd.0 as isize;
     state::with(|s| {
         s.snapped.insert(
@@ -126,9 +126,8 @@ pub fn handle(hwnd: HWND) {
     if !window::is_processable(hwnd, &settings) {
         return;
     }
-    let raw = hwnd.0 as isize;
     // 已在吸附记录里的窗口是已有窗口，不按新窗口处理
-    if state::with(|s| s.snapped.contains_key(&raw)) {
+    if super::window_props::assignment(hwnd).is_some() {
         return;
     }
     if settings.open_window_on_active_monitor {

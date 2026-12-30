@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.91] - 2026-12-29
+
+### 新增
+
+- **虚拟桌面感知（对齐上游 `VirtualDesktop` 与 `SyncVirtualDesktops`）**：新增 `src\fzcore\desktop.rs`（读取 `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops` 的 `CurrentVirtualDesktop` / `VirtualDesktopIDs`，读不到回退 `NULL_GUID`；`last-used-virtual-desktop.json` 持久化上次使用的桌面，启动与 400ms 轮询检测切换）与 `src\fzcore\com.rs`（按线程惰性 `CoInitializeEx`）。`app-zone-history.json` 的设备条目写入当前桌面并只匹配当前桌面（旧版本空值 / `NULL_GUID` 视为任意桌面，下次写入时补记为当前桌面）；启动/切换桌面时 `app_history_sync` 把上次使用桌面的历史迁移到当前桌面并清理已不存在的桌面。`is_processable` 用 `IVirtualDesktopManager::IsWindowOnCurrentVirtualDesktop` 排除非当前桌面窗口（查询失败时放行）；显示器描述、跨屏合成工作区与共享 `monitors` 枚举的 `virtual-desktop` 由 `NULL_GUID` 改为当前桌面 GUID，切换桌面后使显示器缓存失效；`applied-layouts.json` 写入时 `virtual-desktop` 一律取当前桌面（不再沿用文件里的旧值）。
+- **应用分区历史按 AUMID 区分**：新增 `src\fzcore\app_id.rs`，`process_path_with_aumid` 经 `SHGetPropertyStoreForWindow` + `IPropertyStore::GetValue(PKEY_AppUserModel_ID)` 读取窗口 AUMID，按上游格式拼成 `路径?AUMID`（取不到时与原路径一致）；`AppZoneHistory` 的查询与写入改用该键。`Cargo.toml` 新增 `Win32_System_Com_StructuredStorage` / `Win32_System_Variant` / `Win32_UI_Shell_PropertiesSystem` 特性（`Cargo.lock` 不变）。
+- **已吸附窗口属性持久化（对齐上游 `FancyZonesWindowProperties`）**：新增 `src\fzcore\window_props.rs`，分区集合以两段 64 位位掩码写入窗口属性 `FancyZones_zones`（0–63）与 `FancyZones_zones_max128`（64–127）；键盘吸附、拖拽吸附、历史回放吸附时写入，落在分区外/取消吸附/跨屏轮转时清除。`window_props::assignment` 在进程内记录缺失时从窗口属性恢复并回填状态，启动时 `hydrate()` 扫描顶层窗口恢复已吸附记录（重启后同分区切换、键盘按序号吸附、重排继续生效）；新窗口去重、同分区切换、键盘 `assigned_zones` 改走该入口。新增 `desktop_tests.rs`（3）、`window_props_tests.rs`（2）、`app_id` 单测（1），`app_history_tests.rs` 扩至 5 个（虚拟桌面匹配、旧格式升级、桌面同步迁移/清理）。
+
+### 文档
+
+- `docs\architecture.md`：数据文件表更新 `app-zone-history.json`（Rust 本体读写，键含 `?AUMID`、虚拟桌面）并新增 `last-used-virtual-desktop.json`。
+- `docs\settings-reference.md`：`fancyzones_appLastZone_moveWindows` 补充 AUMID 与虚拟桌面维度。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 77 轮 / T-66 记录。
+- 版本升至 2.0.91（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.90] - 2026-12-29
 
 ### 变更

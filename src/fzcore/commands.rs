@@ -49,6 +49,8 @@ pub(super) fn snap_to_zones(
     // 吸附后按设置取消窗口圆角
     let disable_corners = state::with(|s| s.settings.disable_round_corners);
     window_corner::apply(hwnd, disable_corners);
+    // 分区集合写入窗口自身属性，重启或状态丢失后仍可读回
+    super::window_props::stamp_zones(hwnd, ids);
     let raw = hwnd.0 as isize;
     state::with(|s| {
         s.snapped.insert(
