@@ -4,22 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>rust-fancyzones — 轻量、原生的 Windows 窗口分区工具</title>
-  <meta name="description" content="rust-fancyzones用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 1.5 MB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
+  <meta name="description" content="rust-fancyzones用 Rust 与原生 Win32 重写了托盘、设置面板、吸附本体与布局编辑器。免 .NET、约 745 KB、解压即用，支持拖拽与键盘吸附、四语言界面与应用内更新。">
   <meta name="theme-color" content="#070c16">
   <meta name="color-scheme" content="dark light">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="rust-fancyzones">
   <meta property="og:title" content="rust-fancyzones">
-  <meta property="og:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 1.5 MB，无需 .NET 运行时。">
+  <meta property="og:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 745 KB，无需 .NET 运行时。">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="rust-fancyzones">
-  <meta name="twitter:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 1.5 MB，无需 .NET 运行时。">
+  <meta name="twitter:description" content="轻量、原生的 Windows 窗口分区工具：全 Rust 实现，约 745 KB，无需 .NET 运行时。">
   <link rel="icon" href="landing/assets/app.ico" sizes="any">
   <link rel="stylesheet" href="landing/base.css">
   <link rel="stylesheet" href="landing/hero.css">
   <link rel="stylesheet" href="landing/showcase.css">
   <link rel="stylesheet" href="landing/sections.css">
   <link rel="stylesheet" href="landing/responsive.css">
+  <link rel="stylesheet" href="landing/badges.css">
   <script src="landing/theme.js"></script>
   <script src="landing/i18n/zh-cn.js" defer></script>
   <script src="landing/i18n/zh-tw.js" defer></script>
@@ -64,12 +65,37 @@
     <section class="hero" id="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <span class="hero-badge" data-i18n="hero.badge">Rust · 原生 Win32 · 零 .NET 依赖</span>
+          <div class="hero-badges" role="list" aria-label="项目特性徽章" data-i18n-attr="aria-label:hero.badge">
+            <span class="p-badge is-accent" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-6.2-6.2a2 2 0 0 1-.6-1.4V4a1 1 0 0 1 1-1h9a2 2 0 0 1 1.4.6l6.2 6.2a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+              <span data-i18n="badge.version">v2.0.108</span>
+            </span>
+            <span class="p-badge" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 21h12M5 7h14M7 7l-3 7h6L7 7Zm10 0-3 7h6l-3-7Z"/></svg>
+              <span data-i18n="badge.license">MIT License</span>
+            </span>
+            <span class="p-badge" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 4l-4 16"/></svg>
+              <span data-i18n="badge.stack">Rust · Win32</span>
+            </span>
+            <span class="p-badge" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              <span data-i18n="badge.os">Windows 10 / 11</span>
+            </span>
+            <span class="p-badge" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/></svg>
+              <span data-i18n="badge.dotnet">0 .NET 依赖</span>
+            </span>
+            <span class="p-badge" role="listitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
+              <span data-i18n="badge.roles">1 exe · 3 角色</span>
+            </span>
+          </div>
           <h1>
             <span data-i18n="hero.titleLead">把窗口，</span>
             <em data-i18n="hero.titleAccent">排成你要的样子。</em>
           </h1>
-          <p class="hero-lead" data-i18n="hero.lead">rust-fancyzones把 PowerToys 的窗口分区吸附做成轻量独立应用：托盘、设置面板、吸附本体与布局编辑器全部由 Rust 原生实现。免安装、无运行时依赖，整包只有约 1.5 MB。</p>
+          <p class="hero-lead" data-i18n="hero.lead">rust-fancyzones把 PowerToys 的窗口分区吸附做成轻量独立应用：托盘、设置面板、吸附本体与布局编辑器全部由 Rust 原生实现。免安装、无运行时依赖，单枚可执行文件仅约 745 KB。</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://github.com/sutchan/rust-fancyzones/releases/latest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
