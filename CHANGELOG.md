@@ -10,7 +10,7 @@
 
 ### 验证
 
-- `.\build.ps1 -NoZip -NoRestart`：`cargo build --release --locked` 通过，`app\` 产物 0.9 MB / 3 文件（`rust-fancyzones.exe` 895,488 字节，v2.0.107 资源）。
+- `.\build.ps1 -NoZip -NoRestart`：`cargo build --release --locked` 通过，`app\` 产物 0.9 MB / 3 文件（`rust-fancyzones.exe` 921,088 字节，v2.0.108 资源）。
 - `.\scripts\probe-t39.ps1`：**15/15 通过**（含第 6 项「编辑器布局编辑写回（网格/画布/默认）」、汇总 `6 passed, 0 failed`、退出码 0、真实配置三文件哈希未变）。
 - `.\scripts\probe-t33.ps1`：**13/13 通过**（隔离配置与真实配置均未被改写）。
 
