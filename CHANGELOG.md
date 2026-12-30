@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.105] - 2026-12-30
+
+### 新增
+
+- **编辑器画布布局编辑**：在原生编辑器的分区预览区，对画布（canvas）布局支持鼠标自由编辑：拖动分区移动、拖动右下角手柄（预览区 10px 命中半径）缩放、双击分区删除（至少保留一个分区，否则状态栏提示）、双击空白处新增约 1/4 画布大小的分区（居中于光标并钳制在参考区域内）；拖动时预览实时反映内存中的分区位置（`canvas::preview_zones`，不读盘），松开鼠标或增删后写回 `custom-layouts.json` 的 `info.zones`（保留 `ref-width` / `ref-height` 与未知字段，备份 + 写后校验，非画布布局拒绝写入），写盘失败时重新读取布局丢弃未保存改动。新增 `src\editor_canvas.rs`（`CanvasZone` / `CanvasInfo`、`parse` 参考尺寸缺失回退最大外延、`clamp_zone` / `moved` / `resized` / `zone_at` / `handle_at` / `add_at` / `remove` / `preview_zones`）、`editor_canvas_tests.rs`（6 个单测）、`editor_canvas_drag.rs`（拖拽态与预览像素 ↔ 参考坐标换算）、`editor_canvas_ui.rs`（`on_pointer` 按布局类型分发、画布鼠标交互与写回）、`editor_data_canvas.rs`（`save_canvas` 与 2 个单测）；`EditorLayout` 增 `canvas: Option<CanvasInfo>`，`editor_preview::preview_zones` 优先用内存画布分区，`editor_commands::select_index` 选中画布布局时状态栏显示操作提示；四语言新增 `editor_canvas_hint` / `editor_canvas_changed` / `editor_canvas_keep_one`。
+- 说明：未移植上游的 8 向缩放手柄、磁吸对齐与边缘吸附；新增分区用双击空白处手势（上游为「+」按钮），删除无 Delete 键入口。
+
+### 文档
+
+- `README.md`、`docs\troubleshooting.md`：编辑器能力与边界补画布布局编辑。
+- `docs\architecture.md`、`AGENTS.md`：编辑器模块表补 `editor_canvas*` / `editor_data_canvas` / `editor_paint` / `editor_grid*` / `editor_data_cells`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 91 轮 / T-80 记录。
+- 版本升至 2.0.105（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.104] - 2026-12-30
 
 ### 修复
