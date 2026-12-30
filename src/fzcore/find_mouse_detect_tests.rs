@@ -42,9 +42,9 @@ fn travel_boundary_matches_threshold_exactly() {
     let sequence = [(0u64, 0i32), (20, 25), (40, 0), (60, 25), (80, 0)];
     let run = |threshold: i32| -> bool {
         let mut d = Detector::new();
-        sequence
-            .iter()
-            .fold(false, |fired, &(now, x)| d.on_move(now, x, false, threshold) || fired)
+        sequence.iter().fold(false, |fired, &(now, x)| {
+            d.on_move(now, x, false, threshold) || fired
+        })
     };
     assert!(run(100), "累计位移等于阈值应触发");
     assert!(!run(101), "累计位移差 1 像素不应触发");
@@ -55,7 +55,7 @@ fn window_expiry_drops_earlier_motion() {
     let mut d = detector_at(0, 0);
     assert!(!d.on_move(50, 60, false, 100)); // 向右 60
     assert!(!d.on_move(100, 0, false, 100)); // 反转 1，累计 120（差一次反转）
-    // 距窗口起点 760ms > 700ms：窗口过期，只把本次采样当作新起点，反转计数被丢弃
+                                             // 距窗口起点 760ms > 700ms：窗口过期，只把本次采样当作新起点，反转计数被丢弃
     assert!(!d.on_move(760, 60, false, 100));
     assert!(!d.on_move(800, 0, false, 100)); // 新窗里的第一段位移，无反转
     assert!(!d.on_move(840, 60, false, 100)); // 新窗里第 1 次反转
@@ -66,7 +66,7 @@ fn window_expiry_drops_earlier_motion() {
 fn pressed_buttons_suppress_and_clear_state() {
     let mut d = detector_at(0, 0);
     assert!(!d.on_move(30, 60, false, 100)); // 位移 60
-    // 按住左键拖动时来回：一次都不触发，且清空已有统计
+                                             // 按住左键拖动时来回：一次都不触发，且清空已有统计
     assert!(!d.on_move(60, 0, true, 100));
     assert!(!d.on_move(90, 60, true, 100));
     assert!(!d.on_move(120, 0, true, 100));
@@ -83,7 +83,7 @@ fn cooldown_blocks_retrigger_then_allows_again() {
     assert!(!d.on_move(30, 60, false, 100));
     assert!(!d.on_move(60, 0, false, 100));
     assert!(d.on_move(90, 60, false, 100)); // 首次成立，冷却到 590ms
-    // 冷却期内继续晃动：不触发
+                                            // 冷却期内继续晃动：不触发
     assert!(!d.on_move(150, 0, false, 100));
     assert!(!d.on_move(180, 60, false, 100));
     assert!(!d.on_move(210, 0, false, 100));

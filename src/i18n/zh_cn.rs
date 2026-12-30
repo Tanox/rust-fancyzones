@@ -196,4 +196,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_invalid", "备份校验失败，未修改任何配置：{0}"), ("backup_confirm_title", "确认恢复备份"), ("backup_confirm_body", "备份时间：{0}\n备份应用版本：{1}\n当前应用版本：{2}\n新增 {3} 项 / 覆盖 {4} 项 / 跳过 {5} 项\n\n逐项明细：\n{6}\n\n覆盖前将写入 <文件名>.restore.bak。默认聚焦「取消」。"),
     ("backup_result", "恢复完成：成功 {0} 项 / 跳过 {1} 项 / 失败 {2} 项"), ("backup_reload_hint", "恢复后不会自动重启托盘；若热键或布局未立即生效，请重启托盘。"),
     ("backup_dir_created", "备份目录不存在，已创建：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆盖"), ("backup_item_skip", "跳过"), ("backup_diff_changed", "变更字段：{0}"), ("backup_newer_merge_note", "备份来自更高版本，缺失字段将保留当前值。"),
+    ("find_my_mouse", "晃动鼠标时放大指针"), ("tip_find_my_mouse", "快速左右晃动鼠标时，在光标处平滑放大显示指针并自动淡出，方便在密集窗口中找回指针；按 Esc 可提前结束。"),
 ];

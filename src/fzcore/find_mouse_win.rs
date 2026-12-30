@@ -7,16 +7,14 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::{
-    GetDC, ReleaseDC, AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION, ULW_ALPHA,
-};
+use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC, AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform;
 
+use super::canvas::Canvas;
 use super::geom::Geometry;
-use super::paint::Canvas;
 
 const CLASS_NAME: &str = "rust-fancyzones-find-mouse";
 
@@ -121,10 +119,7 @@ pub(super) fn destroy() {
 pub(super) fn present(hwnd: HWND, geo: &Geometry, canvas: &Canvas) {
     unsafe {
         let screen = GetDC(None);
-        let dst = POINT {
-            x: geo.x,
-            y: geo.y,
-        };
+        let dst = POINT { x: geo.x, y: geo.y };
         let size = SIZE {
             cx: geo.width,
             cy: geo.height,

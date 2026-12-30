@@ -16,7 +16,7 @@ use super::widgets::hinst;
 use super::Form;
 
 /// 设置键 → tooltip 词条键（与 `Form::toggles` 一一对应）。
-const TIPS: [(&str, &str); 27] = [
+const TIPS: [(&str, &str); 28] = [
     ("fancyzones_shiftDrag", "tip_shift_drag"),
     ("fancyzones_mouseSwitch", "tip_mouse_switch"),
     (
@@ -71,6 +71,7 @@ const TIPS: [(&str, &str); 27] = [
     ("use_cursorpos_editor_startupscreen", "tip_cursorpos_editor"),
     ("fancyzones_layoutNameLabelEnabled", "tip_layout_name_label"),
     ("enable_warnings_elevated_apps", "tip_elevated_warnings"),
+    ("find_my_mouse", "tip_find_my_mouse"),
 ];
 
 pub(super) fn tip_key(id: &str) -> Option<&'static str> {

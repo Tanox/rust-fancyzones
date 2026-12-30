@@ -196,4 +196,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_invalid", "備份驗證失敗，未修改任何設定：{0}"), ("backup_confirm_title", "確認還原備份"), ("backup_confirm_body", "備份時間：{0}\n備份應用程式版本：{1}\n目前應用程式版本：{2}\n新增 {3} 項 / 覆寫 {4} 項 / 略過 {5} 項\n\n逐項明細：\n{6}\n\n覆寫前將寫入 <檔名>.restore.bak。預設聚焦「取消」。"),
     ("backup_result", "還原完成：成功 {0} 項 / 略過 {1} 項 / 失敗 {2} 項"), ("backup_reload_hint", "還原後不會自動重新啟動系統匣；若快捷鍵或配置未立即生效，請重新啟動系統匣。"),
     ("backup_dir_created", "備份目錄不存在，已建立：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆寫"), ("backup_item_skip", "略過"), ("backup_diff_changed", "變更欄位：{0}"), ("backup_newer_merge_note", "備份來自更高版本，缺少的欄位將保留目前值。"),
+    ("find_my_mouse", "搖晃滑鼠時放大指標"), ("tip_find_my_mouse", "快速左右搖晃滑鼠時，在游標位置平順放大顯示指標並自動淡出，方便在眾多視窗中找回游標；按 Esc 可提前結束。"),
 ];

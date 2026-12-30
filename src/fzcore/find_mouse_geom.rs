@@ -46,7 +46,8 @@ pub(crate) fn geometry(
     let (hx, hy) = (hotspot.0.clamp(0, iw), hotspot.1.clamp(0, ih));
     let scale = max_scale.max(MIN_SCALE_GUARD);
     let dpi_scale = dpi.max(96) as f32 / 96.0;
-    let margin = (MARGIN_RATIO * iw.max(ih) as f32 * scale + MARGIN_LOGICAL * dpi_scale).ceil() as i32;
+    let margin =
+        (MARGIN_RATIO * iw.max(ih) as f32 * scale + MARGIN_LOGICAL * dpi_scale).ceil() as i32;
     let left = (hx as f32 * scale).ceil() as i32 + margin;
     let right = ((iw - hx) as f32 * scale).ceil() as i32 + margin;
     let top = (hy as f32 * scale).ceil() as i32 + margin;

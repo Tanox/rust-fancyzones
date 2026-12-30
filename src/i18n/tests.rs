@@ -80,3 +80,15 @@ fn elevated_warning_keys_present_in_all_languages() {
     }
     assert_eq!(lookup(Lang::ZhCn, "elevated_warn_dismiss"), "不再提示");
 }
+
+#[test]
+fn find_my_mouse_keys_present_in_all_languages() {
+    for lang in [Lang::ZhCn, Lang::ZhTw, Lang::En, Lang::Ja] {
+        for key in ["find_my_mouse", "tip_find_my_mouse"] {
+            assert!(!lookup(lang, key).is_empty(), "{lang:?} 缺少 {key}");
+            assert_ne!(lookup(lang, key), key, "{lang:?} 缺少 {key}");
+        }
+    }
+    // 繁体用台湾用语
+    assert_eq!(lookup(Lang::ZhTw, "find_my_mouse"), "搖晃滑鼠時放大指標");
+}

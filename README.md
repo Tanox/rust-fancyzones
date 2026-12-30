@@ -27,6 +27,7 @@
 - 窗口行为：换布局/换分辨率后重排窗口、新窗口回到上次分区、新窗口开在活动显示器、移动时恢复原大小等。
 - 4 个可录制、也可用命令行设置的热键（编辑器、下一/上一标签页切换、旋转模式）加上由布局编辑器分配的 `Win+Ctrl+Alt+数字` 快速布局切换热键。
 - 排除应用列表（每行一个进程名）。
+- 寻找鼠标指针：快速左右晃动鼠标，在光标处平滑放大显示指针（柔和光晕 + 轻微回弹，约 0.8s 自动淡出），便于在密集窗口中找回指针；按 `Esc` 可提前结束，再晃动一次可平滑重启；可在「高级 → 其它」或 `--set find_my_mouse=false` 关闭。
 
 **托盘与设置面板**
 
@@ -37,7 +38,7 @@
   - **外观**：外观、布局名标签；
   - **高级**：热键（编辑器 / 下一标签页 / 上一标签页 / 旋转模式）、排除的应用、其它；
   - **关于**：版本、平台、许可与项目主页/许可证入口、备份与恢复（导出 / 从文件恢复 / 打开备份目录）。
-- 控件覆盖全部 **44 个设置键**（27 个自绘开关 + 4 个热键 + 6 个颜色 + 1 个滑块 + 3 个整数输入 + 2 个下拉 + 1 个排除应用列表），保存时按范围收敛；热键录制后保存前会试注册探测冲突，并与其它已配置热键查重，冲突时提示且不保存。
+- 控件覆盖全部 **45 个设置键**（28 个自绘开关 + 4 个热键 + 6 个颜色 + 1 个滑块 + 3 个整数输入 + 2 个下拉 + 1 个排除应用列表），保存时按范围收敛；热键录制后保存前会试注册探测冲突，并与其它已配置热键查重，冲突时提示且不保存。
 - 布尔开关为自绘开关（右侧胶囊 + 标题下一句行内说明，支持 Tab 聚焦、空格切换，悬停仍给出完整说明）；两个枚举设置（重叠判定算法、布局名标签位置）为下拉选择，选项顺序与取值对齐上游 FancyZones。
 - 写盘后本体通过内容指纹热加载立即重载，一般无需重启。
 - 四语言界面：简体中文（默认）/ 繁体中文 / English / 日本語，按系统 UI 语言自动选择，缺失回退简中。
@@ -194,7 +195,7 @@ app\rust-fancyzones.exe --check-update
 app\rust-fancyzones.exe --update
 ```
 
-**写盘与校验**：`--set` 只接受白名单内的非热键键（44 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
+**写盘与校验**：`--set` 只接受白名单内的非热键键（45 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
 
 ### 诊断与自动化探针
 
@@ -232,6 +233,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 - **能和原版 PowerToys FancyZones 同时用吗？** 不能。共用配置目录与单实例/吸附逻辑，请二选一。
 - **刚改完设置要重启吗？** 不需要。设置面板与 `--set` / `--sethotkey` 写盘后，本体通过指纹热加载立即生效；只有更改系统 UI 语言后需重启托盘。
 - **拖拽管理员窗口的警告气泡怎么关掉？** 气泡上的「不再提示」按钮会把 `enable_warnings_elevated_apps` 写为 `false`（走 `store::Store` 备份与写后校验），之后不再弹；也可在设置面板「高级 → 其它」取消「提示提权窗口警告」，或用 `--set enable_warnings_elevated_apps=False`。要恢复提示可重新勾选或 `--set enable_warnings_elevated_apps=True`。
+- **晃动鼠标后指针没有放大 / 想关掉？** 需要 700ms 内至少 2 次方向反转且累计水平位移 ≥100 逻辑像素（高 DPI 按比例提高），按住任意鼠标键期间不触发。关闭可在设置面板「高级 → 其它」取消「晃动鼠标时放大指针」，或 `--set find_my_mouse=False`（热加载后立即卸载鼠标钩子并收起动画）。
 - **命令行抓不到输出或设置「没生效」？** 程序是 GUI 子系统进程，PowerShell 直接重定向可能为空，请用 `cmd /c "app\rust-fancyzones.exe --get > .tmp\out.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；另外 `--` 参数恒返回退出码 0，请检查输出文本判断成败。
 - **热键设置失败？** 面板与 Windows 下的 `--sethotkey` 会在保存前试注册：组合被其他程序占用，或与其它已配置热键重复，都会提示并拒绝保存（与当前配置相同则放行）。
 - **`--editor --probe` 会改配置吗？** 会。它会给所选布局改名、改间距并写 `.bak`，请务必配合 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`。
@@ -254,7 +256,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 | 文件 | 内容 |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | 进程结构、热加载链路、数据文件、多平台分层 |
-| [`docs/settings-reference.md`](docs/settings-reference.md) | 44 个设置键、热键结构与命令行 |
+| [`docs/settings-reference.md`](docs/settings-reference.md) | 45 个设置键、热键结构与命令行 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见故障排查（托盘/配置/热键/吸附/更新/构建） |
 | [`docs/roadmap.md`](docs/roadmap.md) | 未完成路线与明确不做边界 |
 | [`docs/release-process.md`](docs/release-process.md) / [`docs/SIGNING-KEY-ROTATION.md`](docs/SIGNING-KEY-ROTATION.md) | 发布流程、签名密钥轮换与泄露应急 |

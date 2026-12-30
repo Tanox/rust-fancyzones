@@ -158,6 +158,7 @@ impl Form {
             10000,
         );
 
-        self.add_combo_row(7, 104, "fancyzones_overlappingZonesAlgorithm");
+        // 第 3 个开关占位到 y=100..136，枚举行随之下移（否则会与开关重叠）
+        self.add_combo_row(7, 144, "fancyzones_overlappingZonesAlgorithm");
     }
 }

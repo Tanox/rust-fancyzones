@@ -76,6 +76,8 @@ fn poll_watcher(data: &mut WindowData) {
     if data.watcher.poll() {
         log("配置已重载");
         reapply_snapped(ReapplyReason::ZoneSetChanged);
+        // 设置可能改了「寻找鼠标指针」：按新值装/卸鼠标钩子并收起正在播的动画
+        crate::fzcore::find_mouse::reload();
     }
 }
 
@@ -135,11 +137,23 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             crate::fzcore::new_window::handle(HWND(raw as *mut std::ffi::c_void));
             LRESULT(0)
         }
+        // 晃动鼠标成立：在光标处播放放大指针动画（或从当前帧平滑重启）
+        m if m == crate::fzcore::find_mouse::WM_APP_FIND_MOUSE => {
+            crate::fzcore::find_mouse::on_shake();
+            LRESULT(0)
+        }
+        // 放大指针动画逐帧推进（约 60fps）
+        WM_TIMER if wparam.0 == crate::fzcore::find_mouse::TIMER_FIND_MOUSE => {
+            crate::fzcore::find_mouse::on_timer();
+            LRESULT(0)
+        }
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
         WM_DISPLAYCHANGE => {
             log("显示配置已变更");
             monitor::invalidate_cache();
             drag::reset();
+            // 覆盖层几何已失效：先收起正在播的放大指针动画
+            crate::fzcore::find_mouse::stop();
             // 失效显示器/失效句柄的覆盖层窗口一并销毁并移出注册表
             overlay::prune();
             reapply_snapped(ReapplyReason::DisplayChanged);
@@ -161,6 +175,7 @@ pub(super) fn panic_free_hooks(
         drag::reset();
         overlay::destroy_all();
         layout_label::hide();
+        crate::fzcore::find_mouse::shutdown();
         for hook in [
             move_hook,
             loc_hook,

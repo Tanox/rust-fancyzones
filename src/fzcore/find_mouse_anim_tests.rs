@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// 整段动画时长（三阶段之和）。
+const TOTAL_MS: u64 = GROW_MS + HOLD_MS + FADE_MS;
+
 fn close(a: f32, b: f32, eps: f32) -> bool {
     (a - b).abs() <= eps
 }
@@ -21,7 +24,10 @@ fn easing_curves_hit_endpoints() {
     let peak = (0..=100)
         .map(|i| ease_out_back(i as f32 / 100.0, OVERSHOOT))
         .fold(0.0f32, f32::max);
-    assert!(peak > 1.02 && peak <= RENDER_SCALE / MAX_SCALE, "峰值 {peak}");
+    assert!(
+        peak > 1.02 && peak <= RENDER_SCALE / MAX_SCALE,
+        "峰值 {peak}"
+    );
 }
 
 #[test]
@@ -75,7 +81,10 @@ fn frames_stay_within_render_bounds() {
     let mut tl = Timeline::new(0);
     for t in (0..=TOTAL_MS + 100).step_by(4) {
         let f = tl.tick(t);
-        assert!(f.scale >= MIN_SCALE - 1e-4 && f.scale <= RENDER_SCALE, "倍率越界 {f:?}");
+        assert!(
+            f.scale >= MIN_SCALE - 1e-4 && f.scale <= RENDER_SCALE,
+            "倍率越界 {f:?}"
+        );
         assert!((0.0..=1.0).contains(&f.alpha), "透明度越界 {f:?}");
     }
 }

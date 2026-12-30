@@ -85,11 +85,14 @@ pub fn run(args: &[String]) -> i32 {
         super::rotation_preview::set_host(hwnd);
         super::new_window::set_host(hwnd);
         super::drag::set_host(hwnd);
+        super::find_mouse::set_host(hwnd);
         if let Some(pid) = parent_pid(args) {
             watch_parent(pid);
         }
 
         state::with(|_| {});
+        // 按已加载的设置决定是否启用「寻找鼠标指针」的鼠标钩子
+        super::find_mouse::reload();
         // 虚拟桌面感知：记录当前桌面并同步按应用分区历史；再按窗口属性恢复已吸附记录
         super::desktop::init();
         super::window_props::hydrate();

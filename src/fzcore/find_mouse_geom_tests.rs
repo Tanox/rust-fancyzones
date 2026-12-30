@@ -85,13 +85,21 @@ fn halo_fades_to_zero_at_both_ends() {
     let mut prev_dark = f32::MAX;
     for i in 0..=100 {
         let (d, _) = halo_layers(i as f32 / 100.0);
-        assert!(d <= prev_dark + 1e-6, "深色阴影在 t={} 处回升", i as f32 / 100.0);
+        assert!(
+            d <= prev_dark + 1e-6,
+            "深色阴影在 t={} 处回升",
+            i as f32 / 100.0
+        );
         prev_dark = d;
     }
     let mut prev_light = f32::MAX;
     for i in 50..=100 {
         let (_, l) = halo_layers(i as f32 / 100.0);
-        assert!(l <= prev_light + 1e-6, "浅色光带在 t={} 处回升", i as f32 / 100.0);
+        assert!(
+            l <= prev_light + 1e-6,
+            "浅色光带在 t={} 处回升",
+            i as f32 / 100.0
+        );
         prev_light = l;
     }
     // 越界处像素全透明（不污染画布）
@@ -100,5 +108,5 @@ fn halo_fades_to_zero_at_both_ends() {
     let px = halo_pixel(0.5);
     assert_eq!(px[0], px[1]);
     assert_eq!(px[1], px[2]);
-    assert!(px[3] > px[0] && px[3] <= 255);
+    assert!(px[3] > px[0], "总 alpha 应大于浅色层的白色亮度");
 }

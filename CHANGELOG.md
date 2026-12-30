@@ -4,6 +4,12 @@
 
 ## [2.0.118] - 2026-12-30
 
+### 新增
+
+- **T-89 寻找鼠标指针（仿 macOS 晃动放大指针）**：快速左右晃动鼠标即在光标处平滑放大显示指针并自动淡出。触发为「700ms 时间窗内 ≥2 次方向反转且累计水平位移 ≥100 逻辑像素（按 DPI 缩放）」，左/右/中/X1/X2 任一键按下期间抑制（避免拖拽窗口/框选误触），触发后冷却 500ms。新增模块（全部 ≤200 行）：`src\fzcore\find_mouse_detect.rs`（纯判定状态机 `Detector` + `scaled_threshold`，+ `find_mouse_detect_tests.rs` 11 项单测：正例、单向移动、单次反转、位移阈值边界 100/101、时间窗过期、按键抑制、冷却、亚阈值抖动、纯纵向移动、DPI 换算、零阈值）、`src\fzcore\find_mouse_anim.rs`（时间轴 `Timeline` + 缓动 `ease_out_back(overshoot 1.1)` / `ease_out_cubic` / `ease_in_out`，+ `find_mouse_anim_tests.rs` 7 项：0.15s 放大峰值越界检查、停留、淡出单调、重触发接续、Esc 提前收尾、总时长 800ms）、`src\fzcore\find_mouse_geom.rs`（窗口几何 `geometry` / 图标落位 `placement` / 光晕 `halo_radius` / `halo_layers` / `halo_pixel`，+ `find_mouse_geom_tests.rs` 5 项：热点对齐、负虚拟屏坐标、最大倍率下窗口容纳整个光晕、DPI 留白、光晕两端为 0）、`src\fzcore\find_mouse_hook.rs`（`WH_MOUSE_LL` 回调只做 `GetTickCount64` + 键位查询 + `try_lock` 判定，成立时 `PostMessageW` 投递 `WM_APP + 8`）、`src\fzcore\find_mouse_icon.rs`（`GetCursorInfo` → `CopyIcon` 副本 → `GetIconInfo` 读尺寸/热点，取不到时回退 `IDC_ARROW`）、`src\fzcore\find_mouse_canvas.rs`（32 位预乘 alpha 自上而下 DIB + 内存 DC，`Drop` 释放）、`src\fzcore\find_mouse_paint.rs`（逐帧合成：清屏 → 径向光晕（深色阴影 + 浅色光带，端点为 0 无硬边）→ `DrawIconEx` 放大指针（先画进临时画布再自行 over 合成，透明区不擦光晕）→ 整体不透明度同乘）、`src\fzcore\find_mouse_win.rs`（`WS_POPUP` + `WS_EX_LAYERED / TRANSPARENT / TOPMOST / TOOLWINDOW / NOACTIVATE` 单一覆盖层窗口，`UpdateLayeredWindow(ULW_ALPHA)` 呈现，`WM_NCHITTEST → HTTRANSPARENT`、`WM_MOUSEACTIVATE → MA_NOACTIVATE`）、`src\fzcore\find_mouse_session.rs`（会话：光标副本 + 几何 + 两块画布，`start` / `restart` / `advance` / `present`）、`src\fzcore\find_mouse.rs`（编排：`set_host` / `sync` / `reload` / `on_shake` / `on_timer` / `stop` / `shutdown`，主窗口计时器 id 4、帧间隔 16ms，+ 消息号/计时器 id 不冲突单测）。
+- **设置键 `find_my_mouse`（默认 true）**：`src\settings_keys.rs` 新增常量 `FIND_MY_MOUSE` 并加入 `SETTINGS_KEYS`（44 → 45 项）与 `BOOL_KEYS`（27 → 28 项），`--set find_my_mouse=true/false` 走既有白名单与布尔校验；该文件的单测移到 `src\settings_keys_tests.rs`（+1 项新键校验）。`fzcore\settings.rs` 增字段与默认值，`settings_load.rs` 用 `b(...)` 读取；布局名标签样式键的解析拆到新文件 `fzcore\settings_load_style.rs`（`..d.clone()` + `style::apply`，行为不变）以守住 200 行。`src\fzcore\settings_tests.rs` 补 `find_my_mouse_defaults_on_and_reads_config`。
+- **面板开关与热加载**：`ui.rs` 的 `MISC_TOGGLES` 增第 3 项（高级 → 其它），`ui_tooltip.rs` 的 `TIPS` 增 `tip_find_my_mouse`，`ui_metrics.rs` 分组 7 高度 146 → 186、`ui_form_appearance.rs` 的重叠判定算法下拉随之下移到 y=144（两个守门单测断言未放宽且通过）；四语言 `src\i18n\` 新增 `find_my_mouse` 与 `tip_find_my_mouse`（zh_TW 用「搖晃滑鼠時放大指標」等台湾用语），四文件各 +1 行仍 200 行、键集一致，`i18n\tests.rs` 补对应键存在性单测。`fzcore\app.rs` 在状态初始化后调 `find_mouse::reload()`、`app_runtime.rs` 的 `poll_watcher` 在重载后同步开关（关闭即卸钩子并收起动画、重新开启恢复监测），`WM_APP_FIND_MOUSE` / `TIMER_FIND_MOUSE` 接入 `core_wnd_proc`，`WM_DISPLAYCHANGE` 收起动画，`panic_free_hooks` 调 `shutdown()`（卸钩子 + 隐藏 + 销毁覆盖层窗口 + 释放图标副本与画布）。
+
 ### 修复
 
 - 落地页 `#backup` 区块在英文 / 日文 360×640 与 390×844 下的横向溢出：`landing/responsive.css` 把 `.editor-grid` 单列改为 `minmax(0, 1fr)`，补 `.editor-copy { min-width: 0 }` 与标题/段落/CTA 的 `overflow-wrap: anywhere; white-space: normal`，纯静态、沿用既有断点、CSP 不变。
@@ -11,7 +17,7 @@
 
 ### 验证
 
-- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过；落地页四语言键集一致与 360×640 / 390×844 × 4 语言横向溢出检查均为 0。
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（**284 passed / 0 failed / 1 ignored**，T-89 新增 27 项）；落地页四语言键集一致与 360×640 / 390×844 × 4 语言横向溢出检查均为 0；`src` 无超 200 行文件（i18n 四文件贴边 200）。
 - 版本升至 2.0.118（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
 
 ## [2.0.117] - 2026-12-30

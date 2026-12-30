@@ -14,8 +14,10 @@ pub(super) fn apply(cfg: &mut Settings, s: &Store) {
         "fancyzones_layoutNameLabelPlacement",
         d.layout_name_label_placement,
     );
-    cfg.layout_name_label_enabled =
-        s.get_bool("fancyzones_layoutNameLabelEnabled", d.layout_name_label_enabled);
+    cfg.layout_name_label_enabled = s.get_bool(
+        "fancyzones_layoutNameLabelEnabled",
+        d.layout_name_label_enabled,
+    );
     cfg.layout_name_label_placement = in_range_or(placement, 0, 6, d.layout_name_label_placement);
     cfg.layout_name_label_text_color = color(
         "fancyzones_layoutNameLabelTextColor",

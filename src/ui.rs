@@ -98,9 +98,10 @@ const SWITCH: [(&str, bool); 5] = [
 ];
 
 const LABEL_TOGGLE: (&str, bool) = ("fancyzones_layoutNameLabelEnabled", true);
-const MISC_TOGGLES: [(&str, bool); 2] = [
+const MISC_TOGGLES: [(&str, bool); 3] = [
     ("use_cursorpos_editor_startupscreen", true),
     ("enable_warnings_elevated_apps", true),
+    ("find_my_mouse", true),
 ];
 
 const APPEARANCE: [(&str, bool); 2] = [

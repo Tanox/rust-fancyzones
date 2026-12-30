@@ -8,8 +8,6 @@ pub(crate) const GROW_MS: u64 = 150;
 pub(crate) const HOLD_MS: u64 = 450;
 /// 淡出阶段时长（毫秒）。
 pub(crate) const FADE_MS: u64 = 200;
-/// 整段动画时长（毫秒）。
-pub(crate) const TOTAL_MS: u64 = GROW_MS + HOLD_MS + FADE_MS;
 /// 静止倍率：原始图标尺寸的倍数（即不放大）。
 pub(crate) const MIN_SCALE: f32 = 1.0;
 /// 放大目标倍率：放大到 2.4 倍。
