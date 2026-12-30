@@ -72,7 +72,7 @@ impl Editor {
     }
 
     /// 录入输入框变更：按 0–9 即时录制（末位数字生效）、空串清除、非法字符还原。
-    pub(super) fn on_hotkey_change(&mut self) {
+    pub(crate) fn on_hotkey_change(&mut self) {
         if self.hotkey_syncing {
             return;
         }
@@ -122,24 +122,6 @@ impl Editor {
     }
 }
 
-/// 解析录入文本：`Ok(Some(k))` 录制数字 `k`、`Ok(None)` 清除、`Err(())` 非法输入。
-/// 连续输入数字时取最后按下的数字，符合「按键即录制」语义。
-fn parse_input(raw: &str) -> Result<Option<i32>, ()> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if !trimmed.chars().all(|c| c.is_ascii_digit()) {
-        return Err(());
-    }
-    let last = trimmed
-        .chars()
-        .last()
-        .and_then(|c| c.to_digit(10))
-        .ok_or(())?;
-    Ok(Some(last as i32))
-}
-
 /// 控件矩形 `(x, y, width, height)`。
 type Rect = (i32, i32, i32, i32);
 
@@ -161,21 +143,7 @@ pub(super) fn hotkey_rects(
 
 #[cfg(test)]
 mod tests {
-    use super::{hotkey_rects, parse_input};
-
-    #[test]
-    fn recorded_input_accepts_digits_and_empty_and_rejects_letters() {
-        assert_eq!(parse_input(""), Ok(None));
-        assert_eq!(parse_input("   "), Ok(None));
-        assert_eq!(parse_input("3"), Ok(Some(3)));
-        assert_eq!(parse_input(" 9 "), Ok(Some(9)));
-        // 连续按键取最后按下的数字（按键即录制）
-        assert_eq!(parse_input("07"), Ok(Some(7)));
-        assert_eq!(parse_input("10"), Ok(Some(0)));
-        assert_eq!(parse_input("a"), Err(()));
-        assert_eq!(parse_input("3a"), Err(()));
-        assert_eq!(parse_input("-1"), Err(()));
-    }
+    use super::hotkey_rects;
 
     #[test]
     fn label_and_edit_share_left_edge_at_any_dpi() {

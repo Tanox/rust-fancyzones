@@ -2,6 +2,25 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.113] - 2026-12-30
+
+### 新增
+
+- **编辑器内 0–9 快速切换热键即时录制**：`editor_hotkey.rs` 在 `EN_CHANGE` 时调用 `on_hotkey_change`，按 0–9 即刻录入（连续输入取末位数字）、清空即取消、非法字符还原上次合法值；即时比对 `layout_hotkeys::map()` 提示数字是否被其它布局占用（`editor_hotkey_taken`）或录制成功（`editor_hotkey_recorded`），点「保存」仍走原有冲突校验并写 `layout-hotkeys.json`。新 `src\editor_hotkey_record.rs` 提供纯解析 `parse_input` 与单测；`Editor` 新增 `hotkey_value` / `hotkey_syncing` 字段屏蔽回显触发的递归变更；四语言新增 `editor_hotkey_recorded`，并合并 `editor_quick_hotkey` / `editor_hotkey_none` 行保持 199 行。
+
+### 修复
+
+- `on_hotkey_change` 可见性由 `pub(super)` 改为 `pub(crate)`（跨 `editor::ui::hotkey` 与 `editor::commands` 调用），并清理 `editor_hotkey.rs` 中重复的 `parse_input` 定义与测试，统一使用 `editor_hotkey_record.rs`。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **225 passed**；`src` 无超 200 行文件（`ui.rs` / `desktop.rs` 恰 200，四个语言文件均 199）。
+- `.\build.ps1 -NoZip -NoRestart` 通过（release 编译 37.03s，`app\` 0.9 MB / 3 文件）；`.\scripts\probe-t39.ps1` **15/15 通过**（汇总 `6 passed, 0 failed`，真实配置未变）；`.\scripts\probe-t33.ps1` **13/13 通过**。
+
+### 文档
+
+- 版本升至 2.0.113（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）；`README.md` / `docs\troubleshooting.md` 移除「编辑器内录制热键未提供」并同步录制说明；`docs\architecture.md`、`AGENTS.md`、`docs\STATE.md`、`docs\TASKS.md` 同步。
+
 ## [2.0.112] - 2026-12-30
 
 ### 修复
