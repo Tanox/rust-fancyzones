@@ -112,8 +112,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_canceling", "正在取消…"),
     ("update_failed", "更新失敗：{0}"),
     ("elevated_warn_title", "無法吸附該視窗"),
-    ("elevated_warn_body", "正在拖曳的視窗以系統管理員身分執行。若要讓 rust-fancyzones 吸附它，請以系統管理員身分執行 rust-fancyzones，或改用一般權限執行該應用程式。"),
-    ("tab_general", "一般"),
+    ("elevated_warn_body", "正在拖曳的視窗以系統管理員身分執行。若要讓 rust-fancyzones 吸附它，請以系統管理員身分執行 rust-fancyzones，或改用一般權限執行該應用程式。"), ("elevated_warn_dismiss", "不再提示"),
+    ("tab_general", "一般"), ("enable_warnings_elevated_apps", "提示提權視窗警告"), ("tip_elevated_warnings", "本體未以系統管理員身分執行時，拖曳系統管理員視窗無法吸附；開啟時每個工作階段提示一次並顯示「不再提示」按鈕，關閉後不再提示。"),
     ("tab_layouts", "版面配置"),
     ("tab_appearance", "外觀"),
     ("tab_advanced", "進階"),
@@ -196,5 +196,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_export_ok", "備份已儲存至 {0}"), ("backup_export_failed", "備份失敗：{0}"), ("backup_cancel", "已取消，未修改任何設定"),
     ("backup_invalid", "備份驗證失敗，未修改任何設定：{0}"), ("backup_confirm_title", "確認還原備份"), ("backup_confirm_body", "備份時間：{0}\n備份應用程式版本：{1}\n目前應用程式版本：{2}\n新增 {3} 項 / 覆寫 {4} 項 / 略過 {5} 項\n\n逐項明細：\n{6}\n\n覆寫前將寫入 <檔名>.restore.bak。預設聚焦「取消」。"),
     ("backup_result", "還原完成：成功 {0} 項 / 略過 {1} 項 / 失敗 {2} 項"), ("backup_reload_hint", "還原後不會自動重新啟動系統匣；若快捷鍵或配置未立即生效，請重新啟動系統匣。"),
-    ("backup_dir_created", "備份目錄不存在，已建立：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆寫"), ("backup_item_skip", "略過"), ("backup_diff_changed", "變更欄位：{0}"),
+    ("backup_dir_created", "備份目錄不存在，已建立：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆寫"), ("backup_item_skip", "略過"), ("backup_diff_changed", "變更欄位：{0}"), ("backup_newer_merge_note", "備份來自更高版本，缺少的欄位將保留目前值。"),
 ];

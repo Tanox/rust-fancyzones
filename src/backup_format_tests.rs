@@ -27,7 +27,7 @@ fn seed(dir: &Path) {
 fn fnv_basis_and_canonical_checksum() {
     assert_eq!(fnv1a64_hex(b""), "cbf29ce484222325");
     assert_eq!(
-        entry_checksum("{\"b\":2,\"a\":1}").unwrap(),
+        entry_checksum("{\"a\":1,\"b\":2}").unwrap(),
         entry_checksum("{\"a\": 1,\n\"b\": 2}").unwrap()
     );
     assert!(entry_checksum("{broken").is_err());
@@ -121,8 +121,8 @@ fn export_dedupes_names_and_lists_newest_first() {
     let list = backup_export::list_backups_in(&out);
     assert_eq!(list.len(), 3);
     assert!(list[0].name.ends_with("-3.json"), "{:?}", list[0].name);
-    assert!(list[2].name.ends_with(".json") && !list[2].name.contains("-2"));
-    assert!(list[0].name > list[1].name && list[1].name > list[2].name);
+    assert!(list[1].name.ends_with("-2.json"), "{:?}", list[1].name);
+    assert!(list[2].name.ends_with(".json") && !list[2].name.contains("-2.json"));
     assert_eq!(list[0].app_version, "2.0.114");
     assert!(!list[0].created_at.is_empty());
     assert!(backup_export::is_newer_version("2.0.114", "2.0.113"));

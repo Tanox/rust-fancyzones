@@ -73,6 +73,8 @@ mod shortcut;
 #[cfg(windows)]
 mod tray;
 #[cfg(windows)]
+mod tray_warning;
+#[cfg(windows)]
 mod ui;
 #[cfg(windows)]
 mod w32;

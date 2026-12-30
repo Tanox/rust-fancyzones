@@ -16,7 +16,7 @@ use super::widgets::hinst;
 use super::Form;
 
 /// 设置键 → tooltip 词条键（与 `Form::toggles` 一一对应）。
-const TIPS: [(&str, &str); 26] = [
+const TIPS: [(&str, &str); 27] = [
     ("fancyzones_shiftDrag", "tip_shift_drag"),
     ("fancyzones_mouseSwitch", "tip_mouse_switch"),
     (
@@ -70,6 +70,7 @@ const TIPS: [(&str, &str); 26] = [
     ("fancyzones_monitorRotation", "tip_monitor_rotation"),
     ("use_cursorpos_editor_startupscreen", "tip_cursorpos_editor"),
     ("fancyzones_layoutNameLabelEnabled", "tip_layout_name_label"),
+    ("enable_warnings_elevated_apps", "tip_elevated_warnings"),
 ];
 
 pub(super) fn tip_key(id: &str) -> Option<&'static str> {
@@ -153,7 +154,7 @@ fn add_tip(tip: HWND, owner: HWND, control: HWND, text: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{APPEARANCE, DRAG, LABEL_TOGGLE, MISC_TOGGLE, SWITCH, WINDOW_BEHAVIOR};
+    use super::super::{APPEARANCE, DRAG, LABEL_TOGGLE, MISC_TOGGLES, SWITCH, WINDOW_BEHAVIOR};
     use super::*;
     use crate::i18n::{lookup, Lang};
 
@@ -169,7 +170,7 @@ mod tests {
             ids.push(id);
         }
         ids.push(LABEL_TOGGLE.0);
-        ids.push(MISC_TOGGLE.0);
+        ids.extend(MISC_TOGGLES.iter().map(|(id, _)| *id));
         assert_eq!(ids.len(), TIPS.len());
         for id in ids {
             let key = tip_key(id).unwrap_or_else(|| panic!("缺少 tooltip 映射：{id}"));

@@ -112,8 +112,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_canceling", "Cancelling…"),
     ("update_failed", "Update failed: {0}"),
     ("elevated_warn_title", "Can't snap this window"),
-    ("elevated_warn_body", "The window you are dragging is running as administrator. To snap it, run rust-fancyzones as administrator or start that app with standard permissions."),
-    ("tab_general", "General"),
+    ("elevated_warn_body", "The window you are dragging is running as administrator. To snap it, run rust-fancyzones as administrator or start that app with standard permissions."), ("elevated_warn_dismiss", "Don't show again"),
+    ("tab_general", "General"), ("enable_warnings_elevated_apps", "Warn about elevated windows"), ("tip_elevated_warnings", "When the core is not elevated, dragging an administrator window cannot snap. When enabled, warns once per session with a \"Don't show again\" button; when disabled, no warning is shown."),
     ("tab_layouts", "Layouts"),
     ("tab_appearance", "Appearance"),
     ("tab_advanced", "Advanced"),
@@ -196,5 +196,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_export_ok", "Backup saved to {0}"), ("backup_export_failed", "Backup failed: {0}"), ("backup_cancel", "Cancelled; no configuration was modified"),
     ("backup_invalid", "Backup validation failed; no configuration was modified: {0}"), ("backup_confirm_title", "Confirm Backup Restore"), ("backup_confirm_body", "Backup time: {0}\nBackup app version: {1}\nCurrent app version: {2}\nAdd {3} / Overwrite {4} / Skip {5}\n\nDetails:\n{6}\n\nA <filename>.restore.bak is written before each overwrite. Cancel is focused by default."),
     ("backup_result", "Restore finished: {0} applied / {1} skipped / {2} failed"), ("backup_reload_hint", "The tray is not restarted automatically; restart it if hotkeys or layouts do not take effect immediately."),
-    ("backup_dir_created", "Backup folder did not exist and was created: {0}"), ("backup_item_add", "Add"), ("backup_item_overwrite", "Overwrite"), ("backup_item_skip", "Skip"), ("backup_diff_changed", "Changed keys: {0}"),
+    ("backup_dir_created", "Backup folder did not exist and was created: {0}"), ("backup_item_add", "Add"), ("backup_item_overwrite", "Overwrite"), ("backup_item_skip", "Skip"), ("backup_diff_changed", "Changed keys: {0}"), ("backup_newer_merge_note", "Backup is from a newer version; missing fields keep their current values."),
 ];

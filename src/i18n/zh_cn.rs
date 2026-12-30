@@ -123,8 +123,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "取消"),
     ("update_btn_canceling", "正在取消…"),
     ("update_failed", "更新失败：{0}"),
-    ("elevated_warn_title", "无法吸附该窗口"), ("elevated_warn_body", "正在拖拽的窗口以管理员身份运行。要让 rust-fancyzones 吸附它，请以管理员身份运行 rust-fancyzones，或改用普通权限运行该应用。"),
-    ("tab_general", "常规"),
+    ("elevated_warn_title", "无法吸附该窗口"), ("elevated_warn_body", "正在拖拽的窗口以管理员身份运行。要让 rust-fancyzones 吸附它，请以管理员身份运行 rust-fancyzones，或改用普通权限运行该应用。"), ("elevated_warn_dismiss", "不再提示"),
+    ("tab_general", "常规"), ("enable_warnings_elevated_apps", "提示提权窗口警告"), ("tip_elevated_warnings", "本体未以管理员身份运行时，拖拽管理员窗口无法吸附；开启时每会话提示一次并显示「不再提示」按钮，关闭后不再提示。"),
     ("tab_layouts", "布局"),
     ("tab_appearance", "外观"),
     ("tab_advanced", "高级"),
@@ -196,5 +196,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_export_ok", "备份已保存至 {0}"), ("backup_export_failed", "备份失败：{0}"), ("backup_cancel", "已取消，未修改任何配置"),
     ("backup_invalid", "备份校验失败，未修改任何配置：{0}"), ("backup_confirm_title", "确认恢复备份"), ("backup_confirm_body", "备份时间：{0}\n备份应用版本：{1}\n当前应用版本：{2}\n新增 {3} 项 / 覆盖 {4} 项 / 跳过 {5} 项\n\n逐项明细：\n{6}\n\n覆盖前将写入 <文件名>.restore.bak。默认聚焦「取消」。"),
     ("backup_result", "恢复完成：成功 {0} 项 / 跳过 {1} 项 / 失败 {2} 项"), ("backup_reload_hint", "恢复后不会自动重启托盘；若热键或布局未立即生效，请重启托盘。"),
-    ("backup_dir_created", "备份目录不存在，已创建：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆盖"), ("backup_item_skip", "跳过"), ("backup_diff_changed", "变更字段：{0}"),
+    ("backup_dir_created", "备份目录不存在，已创建：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆盖"), ("backup_item_skip", "跳过"), ("backup_diff_changed", "变更字段：{0}"), ("backup_newer_merge_note", "备份来自更高版本，缺失字段将保留当前值。"),
 ];

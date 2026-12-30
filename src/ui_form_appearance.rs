@@ -158,6 +158,6 @@ impl Form {
             10000,
         );
 
-        self.add_int_row(7, 48, "fancyzones_overlappingZonesAlgorithm", 0, 0, 3);
+        self.add_int_row(7, 76, "fancyzones_overlappingZonesAlgorithm", 0, 0, 3);
     }
 }

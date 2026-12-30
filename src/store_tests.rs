@@ -1,4 +1,5 @@
 use super::*;
+use crate::settings_keys::ENABLE_WARNINGS_ELEVATED_APPS;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -94,5 +95,42 @@ fn write_verified_keeps_previous_backup_and_content() {
         "old-content"
     );
     assert!(!PathBuf::from(format!("{}.tmp", file.display())).exists());
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn dismiss_button_disables_warning_and_preserves_unknown_keys() {
+    let initial = r#"{"name":"FancyZones","version":"1.0","properties":{"fancyzones_shiftDrag":{"value":true},"unknown_key":{"value":42}}}"#;
+    let mut store = Store::from_text(initial).unwrap();
+    assert!(store.get_bool(ENABLE_WARNINGS_ELEVATED_APPS, true));
+    store.disable_elevated_warnings();
+    assert!(!store.get_bool(ENABLE_WARNINGS_ELEVATED_APPS, true));
+    assert!(store.get_bool("fancyzones_shiftDrag", false));
+    assert_eq!(
+        store.root["properties"]["unknown_key"]["value"].as_i64(),
+        Some(42)
+    );
+    assert!(store.load_error().is_none());
+}
+
+#[test]
+fn dismiss_button_persists_via_store_with_backup() {
+    let dir = temp_dir("warn");
+    let file = dir.join("settings.json");
+    let initial =
+        r#"{"name":"FancyZones","version":"1.0","properties":{"unknown_key":{"value":42}}}"#;
+    fs::write(&file, initial).unwrap();
+    let mut store = Store::load_from(&file);
+    store.disable_elevated_warnings();
+    store.save_to(&file).unwrap();
+    assert_eq!(fs::read_to_string(backup_path(&file)).unwrap(), initial);
+    assert!(!PathBuf::from(format!("{}.tmp", file.display())).exists());
+    let reloaded = Store::load_from(&file);
+    assert!(reloaded.load_error().is_none());
+    assert!(!reloaded.get_bool(ENABLE_WARNINGS_ELEVATED_APPS, true));
+    assert_eq!(
+        reloaded.root["properties"]["unknown_key"]["value"].as_i64(),
+        Some(42)
+    );
     let _ = fs::remove_dir_all(dir);
 }

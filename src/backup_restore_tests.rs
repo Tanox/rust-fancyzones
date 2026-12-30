@@ -14,6 +14,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 }
 
 fn seed(dir: &Path, value: i32) {
+    fs::create_dir_all(dir).unwrap();
     for name in BACKUP_FILES {
         let body = if name == "settings.json" {
             format!("{{\"name\":\"FancyZones\",\"version\":\"1.0\",\"properties\":{{\"a\":{{\"value\":{value}}},\"keep\":{{\"value\":7}}}}}}")
@@ -161,12 +162,9 @@ fn failure_stops_immediately_and_reports_restore_bak() {
     let summary = apply_plan(&plan, &dst, true);
     assert_eq!((summary.applied, summary.failed), (0, 1));
     assert!(summary.error.unwrap().contains("settings.json.restore.bak"));
-    assert_eq!(
-        fs::read_to_string(dst.join("custom-layouts.json"))
-            .unwrap()
-            .contains("20"),
-        true
-    );
+    assert!(fs::read_to_string(dst.join("custom-layouts.json"))
+        .unwrap()
+        .contains("20"));
     let _ = fs::remove_dir_all(src);
     let _ = fs::remove_dir_all(dst);
 }

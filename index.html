@@ -217,6 +217,11 @@
             <h3 data-i18n="features.f8Title">四语言界面</h3>
             <p data-i18n="features.f8Desc">简体中文、繁体中文、英文与日文自动跟随系统语言，也可用环境变量随时覆盖。</p>
           </article>
+          <article class="card feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12M4 12h16M4 17h9"/><path d="m16 15 2 2 3-3"/></svg></span>
+            <h3 data-i18n="features.f9Title">备份与恢复</h3>
+            <p data-i18n="features.f9Desc">一键导出六类配置到单文件 JSON；恢复前逐项差异确认，覆盖前保留独立 .restore.bak 兜底。</p>
+          </article>
         </div>
       </div>
     </section>
@@ -437,6 +442,63 @@
                 <div class="mock-actions">
                   <span class="mock-btn ghost" data-i18n="editor.mockClose">关闭</span>
                   <span class="mock-btn" data-i18n="editor.mockSave">保存</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 备份与恢复 -->
+    <section class="section backup-section" id="backup">
+      <div class="wrap editor-grid">
+        <div class="editor-copy">
+          <span class="eyebrow" data-i18n="backup.eyebrow">备份与恢复</span>
+          <h2 data-i18n="backup.title">配置随时可带回</h2>
+          <p data-i18n="backup.lead">在 Windows 桌面设置面板中一键导出与恢复；手机端仅查阅说明并通过下载入口获取程序，不提供移动 App。</p>
+          <ul class="editor-list">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
+              <span data-i18n="backup.b1">覆盖 settings.json、custom-layouts.json、default-layouts.json、applied-layouts.json、layout-hotkeys.json 与 app-zone-history.json 共 6 类配置。</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
+              <span data-i18n="backup.b2">单文件 UTF-8 JSON（format_version = 1），含 FNV-1a 64 校验和；默认保存在配置目录下的 backups/，文件名带本地时间与去重序号。</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
+              <span data-i18n="backup.b3">恢复前校验格式、版本与校验和并列出新增/覆盖/跳过明细，二次确认默认聚焦「取消」；覆盖前写入独立 文件名.restore.bak，失败即停并提示备份路径。</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
+              <span data-i18n="backup.b4">版本兼容边界：format_version 高于 1 时拒绝恢复；更高 app_version 且 format_version = 1 时合并 settings.json 并保留当前缺失字段；恢复后不自动重启托盘，热键或布局未立即生效时请重启托盘。</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
+              <span data-i18n="backup.b5">手机端仅提供说明与下载入口，不提供移动端备份操作或移动 App。</span>
+            </li>
+          </ul>
+          <p class="editor-note" data-i18n="backup.note">历史备份列表只读，按时间倒序显示文件名、时间与程序版本；不会自动清理旧备份。</p>
+          <div class="backup-actions">
+            <a class="btn btn-primary" href="https://github.com/sutchan/rust-fancyzones/releases/latest"><span data-i18n="backup.cta">下载 Windows 版以使用备份与恢复</span></a>
+          </div>
+        </div>
+        <div class="editor-mock" aria-hidden="true">
+          <div class="mock-titlebar">
+            <img src="landing/assets/app.ico" width="18" height="18" alt="">
+            <span data-i18n="backup.mockTitle">备份与恢复</span>
+          </div>
+          <div class="mock-body">
+            <div class="mock-main">
+              <div class="mock-preview">
+                <div class="mock-fields">
+                  <span data-i18n="backup.mockFile">fancyzones-backup-v1-20261230-152345.json</span>
+                  <span data-i18n="backup.mockMeta">format_version = 1 · 6 项配置 · FNV-1a 64</span>
+                </div>
+                <div class="mock-actions">
+                  <span class="mock-btn ghost" data-i18n="btn_export_backup">导出备份</span>
+                  <span class="mock-btn" data-i18n="btn_restore_backup">从文件恢复</span>
                 </div>
               </div>
             </div>

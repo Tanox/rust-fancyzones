@@ -112,6 +112,21 @@
   .cta-panel {
     padding: 48px 22px;
   }
+
+  .backup-section .editor-list li {
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+
+  .backup-section .editor-list span,
+  .backup-section .editor-note {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .backup-actions {
+    margin-top: 22px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -167,6 +182,24 @@
     left: 8px;
     bottom: 8px;
     display: none;
+  }
+
+  .backup-section .editor-list li {
+    font-size: 14px;
+    gap: 9px;
+  }
+
+  .backup-section .editor-list svg {
+    margin-top: 4px;
+  }
+
+  .backup-section .editor-note {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .backup-actions .btn {
+    width: 100%;
   }
 }
 

@@ -112,8 +112,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_canceling", "キャンセル中…"),
     ("update_failed", "更新に失敗しました: {0}"),
     ("elevated_warn_title", "このウィンドウをスナップできません"),
-    ("elevated_warn_body", "ドラッグ中のウィンドウは管理者として実行されています。スナップするには、rust-fancyzones を管理者として実行するか、そのアプリを標準ユーザー権限で実行してください。"),
-    ("tab_general", "一般"),
+    ("elevated_warn_body", "ドラッグ中のウィンドウは管理者として実行されています。スナップするには、rust-fancyzones を管理者として実行するか、そのアプリを標準ユーザー権限で実行してください。"), ("elevated_warn_dismiss", "今後表示しない"),
+    ("tab_general", "一般"), ("enable_warnings_elevated_apps", "管理者権限ウィンドウの警告を表示"), ("tip_elevated_warnings", "本体が管理者権限でない場合、管理者権限のウィンドウはスナップできません。有効時はセッションごとに一度「今後表示しない」ボタン付きで警告し、無効時は警告を表示しません。"),
     ("tab_layouts", "レイアウト"),
     ("tab_appearance", "外観"),
     ("tab_advanced", "詳細"),
@@ -196,5 +196,5 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_export_ok", "バックアップを保存しました: {0}"), ("backup_export_failed", "バックアップに失敗しました: {0}"), ("backup_cancel", "キャンセルしました。設定は変更されていません"),
     ("backup_invalid", "バックアップの検証に失敗しました。設定は変更されていません: {0}"), ("backup_confirm_title", "バックアップ復元の確認"), ("backup_confirm_body", "バックアップ時刻: {0}\nバックアップ作成バージョン: {1}\n現在のバージョン: {2}\n追加 {3} 件 / 上書き {4} 件 / スキップ {5} 件\n\n項目一覧:\n{6}\n\n上書き前に <ファイル名>.restore.bak を書き出します。既定のフォーカスは「キャンセル」です。"),
     ("backup_result", "復元完了: 成功 {0} 件 / スキップ {1} 件 / 失敗 {2} 件"), ("backup_reload_hint", "トレイは自動再起動しません。ホットキーやレイアウトが反映されない場合はトレイを再起動してください。"),
-    ("backup_dir_created", "バックアップ フォルダーが存在しなかったため作成しました: {0}"), ("backup_item_add", "追加"), ("backup_item_overwrite", "上書き"), ("backup_item_skip", "スキップ"), ("backup_diff_changed", "変更キー: {0}"),
+    ("backup_dir_created", "バックアップ フォルダーが存在しなかったため作成しました: {0}"), ("backup_item_add", "追加"), ("backup_item_overwrite", "上書き"), ("backup_item_skip", "スキップ"), ("backup_diff_changed", "変更キー: {0}"), ("backup_newer_merge_note", "バックアップは新しいバージョンです。欠けている項目は現在の値を保持します。"),
 ];

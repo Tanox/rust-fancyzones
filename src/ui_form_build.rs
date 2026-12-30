@@ -12,7 +12,7 @@ use super::metrics;
 use super::widgets::{child, hinst};
 use super::{
     Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE, LABEL_TOGGLE,
-    MISC_TOGGLE, SWITCH, WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
+    MISC_TOGGLES, SWITCH, WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
 };
 
 impl Form {
@@ -86,7 +86,9 @@ impl Form {
         }
         let _ = self.add_flag_toggle(6, 0, LABEL_TOGGLE.0, LABEL_TOGGLE.1, toggle_index);
         toggle_index += 1;
-        let _ = self.add_flag_toggle(7, 0, MISC_TOGGLE.0, MISC_TOGGLE.1, toggle_index);
+        for (row, (id, default)) in MISC_TOGGLES.iter().enumerate() {
+            let _ = self.add_flag_toggle(7, row, id, *default, toggle_index + row);
+        }
         self.build_autostart_row(9, 0);
         self.build_appearance(inst);
         self.build_hotkey_field(inst);

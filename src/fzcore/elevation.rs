@@ -16,6 +16,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::platform as p;
+use crate::settings_keys::ENABLE_WARNINGS_ELEVATED_APPS;
+use crate::store::Store;
 use crate::tray::WM_ELEVATION_WARNING;
 
 /// 本次本体会话是否已经提示过（对齐上游 `m_warningShown`，每个会话最多一次）。
@@ -29,6 +31,16 @@ pub(super) fn blocks_drag(current_elevated: bool, window_elevated: bool) -> bool
 /// 一次性提示开关：首次返回 true，之后均返回 false。
 fn first_warning(warned: &AtomicBool) -> bool {
     !warned.swap(true, Ordering::AcqRel)
+}
+
+/// 设置门控：键缺失默认 true（对齐上游 `ShowWarningForElevatedApps` 默认开启）。
+fn warnings_enabled_in(store: &Store) -> bool {
+    store.get_bool(ENABLE_WARNINGS_ELEVATED_APPS, true)
+}
+
+/// 关闭时不弹气泡、也不消耗本会话的一次性提示名额；开启时维持每会话一次。
+fn should_warn(warnings_enabled: bool, warned: &AtomicBool) -> bool {
+    warnings_enabled && first_warning(warned)
 }
 
 fn token_elevated(token: HANDLE) -> bool {
@@ -97,9 +109,11 @@ unsafe fn request_tray_balloon() {
     }
 }
 
-/// 每个本体会话最多提示一次。
+/// 触发提权拖拽警告前先读取 `enable_warnings_elevated_apps`：关闭时不弹气泡、不记已警告；
+/// 开启时每个本体会话最多提示一次。
 pub(super) fn warn_once() {
-    if !first_warning(&WARNED) {
+    let enabled = warnings_enabled_in(&Store::load());
+    if !should_warn(enabled, &WARNED) {
         return;
     }
     unsafe { request_tray_balloon() }
@@ -123,5 +137,32 @@ mod tests {
         assert!(first_warning(&flag));
         assert!(!first_warning(&flag));
         assert!(!first_warning(&flag));
+    }
+
+    #[test]
+    fn warnings_enabled_defaults_true_and_honors_setting() {
+        let empty = Store::from_text(r#"{"properties":{}}"#).unwrap();
+        assert!(warnings_enabled_in(&empty));
+        let off =
+            Store::from_text(r#"{"properties":{"enable_warnings_elevated_apps":{"value":false}}}"#)
+                .unwrap();
+        assert!(!warnings_enabled_in(&off));
+        let on =
+            Store::from_text(r#"{"properties":{"enable_warnings_elevated_apps":{"value":true}}}"#)
+                .unwrap();
+        assert!(warnings_enabled_in(&on));
+    }
+
+    #[test]
+    fn should_warn_disabled_never_consumes_session_flag() {
+        let flag = AtomicBool::new(false);
+        assert!(!should_warn(false, &flag));
+        assert!(!flag.load(Ordering::Acquire));
+        assert!(!should_warn(false, &flag));
+        assert!(!flag.load(Ordering::Acquire));
+        // 允许后再开启时仍保有本会话的一次提示机会
+        assert!(should_warn(true, &flag));
+        assert!(flag.load(Ordering::Acquire));
+        assert!(!should_warn(true, &flag));
     }
 }

@@ -76,9 +76,9 @@ impl Tray {
         self.balloon_icon(title, text, NIIF_INFO);
     }
 
-    /// 警告气泡（本体放弃吸附提权窗口时的提示）。
+    /// 警告气泡（本体放弃吸附提权窗口时的提示，带「不再提示」按钮）。
     fn balloon_warning(&self, title: &str, text: &str) {
-        self.balloon_icon(title, text, NIIF_WARNING);
+        crate::tray_warning::show(self.hwnd, title, text);
     }
 
     fn balloon_icon(&self, title: &str, text: &str, icon: NOTIFY_ICON_INFOTIP_FLAGS) {

@@ -79,7 +79,12 @@ pub fn list_backups_in(dir: &Path) -> Vec<BackupInfo> {
         }
         let (created_at, app_version) = read_header(&path);
         let name = name.to_string();
-        list.push(BackupInfo { path, name, created_at, app_version });
+        list.push(BackupInfo {
+            path,
+            name,
+            created_at,
+            app_version,
+        });
     }
     list.sort_by(|a, b| {
         (stamp_of(&b.name), seq_of(&b.name)).cmp(&(stamp_of(&a.name), seq_of(&a.name)))
@@ -117,7 +122,7 @@ fn seq_of(name: &str) -> u32 {
         .unwrap_or(name)
         .trim_end_matches(".json");
     body.split('-')
-        .last()
+        .next_back()
         .and_then(|s| if s.len() <= 3 { s.parse().ok() } else { None })
         .unwrap_or(1)
 }

@@ -130,6 +130,13 @@ impl Store {
         self.set_value(id, Value::String(value.to_string()));
     }
 
+    /// 提权警告气泡「不再提示」写回：关闭 `enable_warnings_elevated_apps`；
+    /// 调用方随后通过 `save()` 走 `.bak` 备份与写后校验落盘。
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn disable_elevated_warnings(&mut self) {
+        self.set_bool(crate::settings_keys::ENABLE_WARNINGS_ELEVATED_APPS, false);
+    }
+
     pub fn set_hotkey(&mut self, id: &str, hotkey: &Hotkey) {
         let mut obj = Map::new();
         obj.insert("win".into(), Value::Bool(hotkey.win));

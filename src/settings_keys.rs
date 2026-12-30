@@ -1,8 +1,12 @@
 //! 配置键白名单：`--set` 命令行只允许写入已知的 fancyzones 设置项。
 
-/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 43 项）。
+/// 提权窗口警告气泡开关（对齐上游 `enable_warnings_elevated_apps`，默认 true）。
+pub(crate) const ENABLE_WARNINGS_ELEVATED_APPS: &str = "enable_warnings_elevated_apps";
+
+/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 44 项）。
 #[rustfmt::skip]
-pub(crate) const SETTINGS_KEYS: [&str; 43] = [
+pub(crate) const SETTINGS_KEYS: [&str; 44] = [
+    ENABLE_WARNINGS_ELEVATED_APPS,
     "fancyzones_allowChildWindowSnap",
     "fancyzones_allowPopupWindowSnap",
     "fancyzones_appLastZone_moveWindows",
@@ -57,7 +61,8 @@ pub(crate) const HOTKEY_KEYS: [&str; 4] = [
 ];
 
 /// 布尔设置键（`--set` 只接受 true/false）。
-const BOOL_KEYS: [&str; 26] = [
+const BOOL_KEYS: [&str; 27] = [
+    ENABLE_WARNINGS_ELEVATED_APPS,
     "fancyzones_allowChildWindowSnap",
     "fancyzones_allowPopupWindowSnap",
     "fancyzones_appLastZone_moveWindows",
@@ -151,10 +156,20 @@ mod tests {
 
     #[test]
     fn accepts_known_non_hotkey_keys() {
-        assert_eq!(SETTINGS_KEYS.len(), 43);
+        assert_eq!(SETTINGS_KEYS.len(), 44);
         assert!(validate_set_key("fancyzones_shiftDrag").is_ok());
         assert!(validate_set_key("fancyzones_highlight_opacity").is_ok());
         assert!(validate_set_key("use_cursorpos_editor_startupscreen").is_ok());
+    }
+
+    #[test]
+    fn validates_elevated_warnings_toggle() {
+        assert!(SETTINGS_KEYS.contains(&ENABLE_WARNINGS_ELEVATED_APPS));
+        assert!(BOOL_KEYS.contains(&ENABLE_WARNINGS_ELEVATED_APPS));
+        assert!(validate_set_key(ENABLE_WARNINGS_ELEVATED_APPS).is_ok());
+        assert!(validate_set_value(ENABLE_WARNINGS_ELEVATED_APPS, "false").is_ok());
+        assert!(validate_set_value(ENABLE_WARNINGS_ELEVATED_APPS, "True").is_ok());
+        assert!(validate_set_value(ENABLE_WARNINGS_ELEVATED_APPS, "yes").is_err());
     }
 
     #[test]

@@ -65,3 +65,18 @@ fn all_languages_have_identical_complete_keys() {
         assert_eq!(unique.len(), keys.len(), "{lang:?} 存在重复键");
     }
 }
+
+#[test]
+fn elevated_warning_keys_present_in_all_languages() {
+    for lang in [Lang::ZhCn, Lang::ZhTw, Lang::En, Lang::Ja] {
+        for key in [
+            "enable_warnings_elevated_apps",
+            "tip_elevated_warnings",
+            "elevated_warn_dismiss",
+        ] {
+            assert!(!lookup(lang, key).is_empty(), "{lang:?} 缺少 {key}");
+            assert_ne!(lookup(lang, key), key, "{lang:?} 缺少 {key}");
+        }
+    }
+    assert_eq!(lookup(Lang::ZhCn, "elevated_warn_dismiss"), "不再提示");
+}

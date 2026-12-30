@@ -36,16 +36,6 @@ const ID_RESTORE_BACKUP: usize = 181;
 const ID_OPEN_BACKUP_DIR: usize = 182;
 const ID_TOGGLE_BASE: usize = 200;
 
-struct Placement {
-    hwnd: HWND,
-    group: usize,
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
-    stretch: bool,
-}
-
 struct Form {
     hwnd: HWND,
     tip: HWND,
@@ -125,7 +115,10 @@ const SWITCH: [(&str, bool); 5] = [
 ];
 
 const LABEL_TOGGLE: (&str, bool) = ("fancyzones_layoutNameLabelEnabled", true);
-const MISC_TOGGLE: (&str, bool) = ("use_cursorpos_editor_startupscreen", true);
+const MISC_TOGGLES: [(&str, bool); 2] = [
+    ("use_cursorpos_editor_startupscreen", true),
+    ("enable_warnings_elevated_apps", true),
+];
 
 const APPEARANCE: [(&str, bool); 2] = [
     ("fancyzones_showZoneNumber", true),
@@ -136,7 +129,7 @@ const WS_TABSTOP_BIT: u32 = 0x0001_0000;
 const WS_VSCROLL_BIT: u32 = 0x0020_0000;
 const WS_EX_CLIENTEDGE_BIT: u32 = 0x0000_0200;
 
-pub(super) use widgets::{ColorField, IntField};
+pub(super) use widgets::{ColorField, IntField, Placement};
 
 impl Form {
     fn px(&self, base: i32) -> i32 {
@@ -150,6 +143,8 @@ mod about;
 mod backup;
 #[path = "ui_backup_dialog.rs"]
 mod backup_dialog;
+#[path = "ui_backup_restore.rs"]
+mod backup_restore;
 #[path = "ui_classes.rs"]
 mod classes;
 #[path = "ui_form_about.rs"]

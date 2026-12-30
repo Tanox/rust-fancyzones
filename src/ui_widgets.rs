@@ -13,6 +13,17 @@ pub struct ColorField {
     pub color: String,
 }
 
+/// 控件在所属分组内的位置与尺寸（逻辑像素，由 `ui_form_layout` 按 DPI 换算）。
+pub struct Placement {
+    pub hwnd: HWND,
+    pub group: usize,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub stretch: bool,
+}
+
 pub struct IntField {
     pub id: &'static str,
     pub edit: HWND,
