@@ -2,7 +2,8 @@
 
 use serde_json::{Map, Value};
 use std::fs;
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use crate::store;
 
@@ -25,6 +26,13 @@ pub fn restore_backup() -> Result<String, String> {
     parse_root(&bak_text).map_err(|e| format!("备份文件也解析不了：{e}"))?;
     store::replace_verified(&file, &bak_text).map_err(|e| format!("恢复备份失败：{e}"))?;
     Ok(format!("已从备份恢复 {}", file.display()))
+}
+
+/// 恢复写回 applied-layouts.json：校验后写 `.tmp` 再 `fs::copy` 同路径覆盖以触发 FileWatcher，
+/// 禁止 `rename` 替换（同路径覆盖是本体热加载的前提），且不触碰日常 `.bak`。
+pub fn apply_restored(file: &Path, text: &str) -> io::Result<()> {
+    parse_root(text).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    store::replace_verified(file, text)
 }
 
 pub fn parse_root(text: &str) -> Result<Value, String> {

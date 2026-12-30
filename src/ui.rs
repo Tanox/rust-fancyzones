@@ -31,6 +31,9 @@ const ID_HOTKEY: usize = 140;
 const ID_SWATCH: usize = 150;
 const ID_COLOR_BASE: usize = 160;
 const ID_INT_BASE: usize = 170;
+const ID_EXPORT_BACKUP: usize = 180;
+const ID_RESTORE_BACKUP: usize = 181;
+const ID_OPEN_BACKUP_DIR: usize = 182;
 const ID_TOGGLE_BASE: usize = 200;
 
 struct Placement {
@@ -96,6 +99,11 @@ struct Form {
     btn_open: HWND,
     btn_update: HWND,
     autostart_box: HWND,
+    backup_list: HWND,
+    btn_export_backup: HWND,
+    btn_restore_backup: HWND,
+    btn_open_backup_dir: HWND,
+    backup_infos: Vec<crate::backup_export::BackupInfo>,
 }
 
 // 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应
@@ -150,6 +158,10 @@ impl Form {
 
 #[path = "ui_about.rs"]
 mod about;
+#[path = "ui_backup.rs"]
+mod backup;
+#[path = "ui_backup_dialog.rs"]
+mod backup_dialog;
 #[path = "ui_classes.rs"]
 mod classes;
 #[path = "ui_form_about.rs"]

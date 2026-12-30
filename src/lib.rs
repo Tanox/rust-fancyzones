@@ -18,6 +18,9 @@ mod cross_platform;
 
 // 跨平台共享核心
 mod applied_io;
+mod backup_export;
+mod backup_format;
+mod backup_restore;
 mod cli;
 mod cli_hotkey;
 mod cli_layout;

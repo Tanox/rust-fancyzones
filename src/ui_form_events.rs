@@ -11,7 +11,8 @@ use crate::w32::{self, NmLvCustomDraw};
 
 use super::super::{
     Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR, ID_COLOR_BASE,
-    ID_EDIT, ID_INT_BASE, ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE, ID_SAVE, ID_TOGGLE_BASE,
+    ID_EDIT, ID_EXPORT_BACKUP, ID_INT_BASE, ID_OPEN_BACKUP_DIR, ID_OPEN_CFG, ID_OPEN_HOME,
+    ID_OPEN_LICENSE, ID_RESTORE_BACKUP, ID_SAVE, ID_TOGGLE_BASE,
 };
 
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
@@ -43,6 +44,12 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         } else {
             p::shell_open(&file.to_string_lossy(), None);
         }
+    } else if id == ID_EXPORT_BACKUP && code == w32::BN_CLICKED {
+        form.export_backup();
+    } else if id == ID_RESTORE_BACKUP && code == w32::BN_CLICKED {
+        form.restore_backup();
+    } else if id == ID_OPEN_BACKUP_DIR && code == w32::BN_CLICKED {
+        form.open_backup_dir();
     } else if id == ID_COLOR {
         form.pick_color();
     } else if id >= ID_COLOR_BASE

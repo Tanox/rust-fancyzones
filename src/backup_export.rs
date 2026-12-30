@@ -17,19 +17,13 @@ pub struct BackupInfo {
     pub app_version: String,
 }
 
-pub fn backup_dir() -> PathBuf {
-    store::config_dir().join("backups")
-}
+pub fn backup_dir() -> PathBuf { store::config_dir().join("backups") }
 
 /// 默认文件名 `fancyzones-backup-v1-YYYYMMDD-HHMMSS.json`。
-pub fn default_name() -> String {
-    format!("{BACKUP_PREFIX}{}.json", local_stamp())
-}
+pub fn default_name() -> String { format!("{BACKUP_PREFIX}{}.json", local_stamp()) }
 
 /// 在备份目录内找空闲文件名；重名追加 `-2` / `-3`，不设上限。
-pub fn next_free_path() -> PathBuf {
-    next_free_path_in(&backup_dir())
-}
+pub fn next_free_path() -> PathBuf { next_free_path_in(&backup_dir()) }
 
 pub fn next_free_path_in(dir: &Path) -> PathBuf {
     let stem = default_name().trim_end_matches(".json").to_string();
@@ -46,8 +40,7 @@ pub fn next_free_path_in(dir: &Path) -> PathBuf {
 pub fn export_to(config_dir: &Path, dest: &Path, app_version: &str) -> Result<PathBuf, String> {
     let json = build_backup(config_dir, app_version)?;
     if let Some(parent) = dest.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|err| format!("创建备份目录失败：{err}"))?;
+        fs::create_dir_all(parent).map_err(|err| format!("创建备份目录失败：{err}"))?;
     }
     fs::write(dest, &json).map_err(|err| format!("写入备份失败：{err}"))?;
     match fs::read_to_string(dest) {
@@ -61,9 +54,7 @@ pub fn export_to(config_dir: &Path, dest: &Path, app_version: &str) -> Result<Pa
 }
 
 /// 按时间倒序列出默认目录内的历史备份；目录不存在时返回空列表。
-pub fn list_backups() -> Vec<BackupInfo> {
-    list_backups_in(&backup_dir())
-}
+pub fn list_backups() -> Vec<BackupInfo> { list_backups_in(&backup_dir()) }
 
 pub fn list_backups_in(dir: &Path) -> Vec<BackupInfo> {
     let Ok(entries) = fs::read_dir(dir) else { return Vec::new(); };
@@ -75,12 +66,7 @@ pub fn list_backups_in(dir: &Path) -> Vec<BackupInfo> {
             continue;
         }
         let (created_at, app_version) = read_header(&path);
-        list.push(BackupInfo {
-            path,
-            name: name.to_string(),
-            created_at,
-            app_version,
-        });
+        list.push(BackupInfo { path, name: name.to_string(), created_at, app_version });
     }
     list.sort_by(|a, b| {
         (stamp_of(&b.name), seq_of(&b.name)).cmp(&(stamp_of(&a.name), seq_of(&a.name)))
@@ -98,7 +84,7 @@ fn read_header(path: &Path) -> (String, String) {
     (pick("created_at"), pick("app_version"))
 }
 
-/// 文件名中的 `YYYYMMDD-HHMMSS` 部分，用于稳定倒序；损坏文件按字典序兜底。
+/// 文件名中的 `YYYYMMDD-HHMMSS` 部分，用于稳定倒序。
 fn stamp_of(name: &str) -> String {
     let body = name.strip_prefix(BACKUP_PREFIX).unwrap_or(name);
     body.get(..15).unwrap_or(body).to_string()
@@ -106,13 +92,24 @@ fn stamp_of(name: &str) -> String {
 
 /// 同秒重名时取 `-2` / `-3` 序号，保证较新的副本排在前面。
 fn seq_of(name: &str) -> u32 {
-    let body = name.strip_prefix(BACKUP_PREFIX).unwrap_or(name)
-        .trim_end_matches(".json");
+    let body = name.strip_prefix(BACKUP_PREFIX).unwrap_or(name).trim_end_matches(".json");
     body.split('-').last().and_then(|s| if s.len() <= 3 { s.parse().ok() } else { None })
         .unwrap_or(1)
 }
 
-/// 供导出交互提示的 6 项清单文本。
-pub fn managed_files_text() -> String {
-    BACKUP_FILES.join("、")
+/// 比较点分版本号；无法解析时退化为字符串比较。
+pub fn is_newer_version(candidate: &str, current: &str) -> bool {
+    let a: Vec<u64> = candidate.split('.').filter_map(|p| p.parse().ok()).collect();
+    let b: Vec<u64> = current.split('.').filter_map(|p| p.parse().ok()).collect();
+    if !a.is_empty() && !b.is_empty() {
+        for i in 0..a.len().max(b.len()) {
+            let (x, y) = (a.get(i).copied().unwrap_or(0), b.get(i).copied().unwrap_or(0));
+            if x != y { return x > y; }
+        }
+        return false;
+    }
+    candidate > current
 }
+
+/// 供导出交互提示的 6 项清单文本。
+pub fn managed_files_text() -> String { BACKUP_FILES.join("、") }

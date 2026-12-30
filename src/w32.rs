@@ -54,6 +54,7 @@ pub const LVM_DELETEALLITEMS: u32 = LVM_FIRST + 9;
 pub const LVNI_SELECTED: isize = 0x0002;
 
 pub const LB_ADDSTRING: u32 = 0x0180;
+pub const LB_RESETCONTENT: u32 = 0x0182;
 pub const LB_SETCURSEL: u32 = 0x0186;
 pub const LB_GETCURSEL: u32 = 0x0188;
 

@@ -144,19 +144,36 @@ impl Store {
     /// 先备份 `.bak`，写 `.tmp` 并回读校验，再覆盖目标文件——覆盖同一路径才会触发本体
     /// 的 FileWatcher，所以不能直接 rename。任意回读失败都从 `.bak` 还原。
     pub fn save(&self) -> io::Result<()> {
+        self.save_to(&settings_file())
+    }
+
+    /// 写回指定 settings.json 路径（恢复流程使用隔离目录时走同一写层）。
+    pub(crate) fn save_to(&self, file: &Path) -> io::Result<()> {
         if let Some(err) = &self.load_error {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!("原配置无法读取（{err}），已拒绝覆盖"),
             ));
         }
-        let dir = config_dir();
-        fs::create_dir_all(&dir)?;
-        let file = settings_file();
+        if let Some(dir) = file.parent() {
+            fs::create_dir_all(dir)?;
+        }
         let json = serde_json::to_string_pretty(&self.root)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-        write_verified(&file, &json)
+        write_verified(file, &json)
     }
+}
+
+/// 合并 `properties`：备份中的键覆盖当前值，当前独有的未知键原样保留。
+pub(crate) fn merge_properties(
+    current: &Map<String, Value>,
+    incoming: &Map<String, Value>,
+) -> Map<String, Value> {
+    let mut merged = current.clone();
+    for (key, value) in incoming {
+        merged.insert(key.clone(), value.clone());
+    }
+    merged
 }
 
 #[cfg(test)]

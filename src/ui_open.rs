@@ -121,6 +121,11 @@ pub fn open() -> bool {
         btn_open: HWND::default(),
         btn_update: HWND::default(),
         autostart_box: HWND::default(),
+        backup_list: HWND::default(),
+        btn_export_backup: HWND::default(),
+        btn_restore_backup: HWND::default(),
+        btn_open_backup_dir: HWND::default(),
+        backup_infos: Vec::new(),
     });
 
     unsafe {

@@ -23,7 +23,7 @@ pub(super) const ABOUT_BTN_W: i32 = 124;
 pub(super) const ABOUT_BTN_H: i32 = 28;
 
 /// 分组高度表（下标与 `ui_form_build` 的分组定义一一对应）。
-pub(super) const GROUP_HEIGHTS: [i32; 11] = [
+pub(super) const GROUP_HEIGHTS: [i32; 12] = [
     rows_height(8), // 0 拖动与吸附
     rows_height(9), // 1 窗口行为
     rows_height(5), // 2 布局切换
@@ -35,6 +35,7 @@ pub(super) const GROUP_HEIGHTS: [i32; 11] = [
     rows_height(4), // 8 热键（4 个热键框）
     rows_height(1), // 9 启动
     ABOUT_H,        // 10 关于（自绘卡片，含图标/标题/徽标/描述/信息行与按钮行）
+    156,            // 11 备份与恢复
 ];
 
 #[cfg(test)]
@@ -84,6 +85,7 @@ mod tests {
             .flat_map(|page: &PageDef| page.rows.iter().flat_map(|row| row.iter().copied()))
             .collect();
         seen.sort_unstable();
-        assert_eq!(seen, (0..GROUP_HEIGHTS.len()).collect::<Vec<_>>());
+        assert_eq!(GROUP_HEIGHTS.len(), 12);
+        assert_eq!(seen, (0..12).collect::<Vec<_>>());
     }
 }

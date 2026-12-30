@@ -144,6 +144,9 @@ impl Form {
             (self.btn_close, false),
             (self.btn_open, false),
             (self.btn_update, false),
+            (self.btn_export_backup, false),
+            (self.btn_restore_backup, false),
+            (self.btn_open_backup_dir, false),
             (self.tab, false),
         ]);
         for (hwnd, mono) in targets {
