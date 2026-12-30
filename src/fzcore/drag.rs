@@ -31,6 +31,7 @@ mod drag_mouse;
 #[path = "drag_wheel.rs"]
 mod drag_wheel;
 pub(crate) use drag_mouse::WM_APP_DRAG_MOUSE;
+pub(crate) use drag_wheel::refresh_after_switch;
 
 static DRAG: OnceLock<Mutex<Option<DragSession>>> = OnceLock::new();
 /// 无锁拖拽激活标记：键盘钩子与主线程判定时不接触 `DRAG` 锁。

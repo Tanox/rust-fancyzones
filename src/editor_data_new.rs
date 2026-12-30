@@ -57,6 +57,7 @@ pub(super) fn layout_from_template(
         show_spacing: true,
         sensitivity_radius: DEFAULT_SENSITIVITY,
         grid: Some(grid),
+        canvas: None,
     };
     (layout, node)
 }

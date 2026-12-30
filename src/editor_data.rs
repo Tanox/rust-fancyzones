@@ -11,10 +11,13 @@ use serde_json::Value;
 use crate::json_util::{flag, number, text};
 use crate::store;
 
+use super::canvas::{self, CanvasInfo};
 use super::grid::{self, GridInfo};
 
 #[path = "editor_data_applied.rs"]
 mod applied;
+#[path = "editor_data_canvas.rs"]
+mod canvas_io;
 #[path = "editor_data_cells.rs"]
 mod cells;
 #[path = "editor_data_new.rs"]
@@ -22,6 +25,7 @@ mod new;
 #[path = "editor_data_ops.rs"]
 mod ops;
 
+pub(crate) use canvas_io::save_canvas;
 pub(crate) use cells::save_cell_map;
 pub(crate) use ops::{
     add_layout_from, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
@@ -41,6 +45,8 @@ pub(crate) struct EditorLayout {
     pub(crate) sensitivity_radius: i32,
     /// 网格布局的单元格信息（画布 / 非法网格为 None）。
     pub(crate) grid: Option<GridInfo>,
+    /// 画布布局的参考坐标分区（网格 / 非法画布为 None）。
+    pub(crate) canvas: Option<CanvasInfo>,
 }
 
 pub(crate) fn layouts_file_in(dir: &Path) -> PathBuf {
@@ -82,6 +88,11 @@ fn parse_layout(node: &Value) -> EditorLayout {
     } else {
         None
     };
+    let canvas = if kind == "canvas" {
+        info.and_then(canvas::parse)
+    } else {
+        None
+    };
     EditorLayout {
         uuid: text(node.get("uuid")),
         name: text(node.get("name")),
@@ -90,6 +101,7 @@ fn parse_layout(node: &Value) -> EditorLayout {
         show_spacing: flag(pick("show-spacing"), true),
         sensitivity_radius: number(pick("sensitivity-radius"), 20),
         grid,
+        canvas,
     }
 }
 

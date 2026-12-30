@@ -94,6 +94,11 @@ fn classify_quick_layout_requires_registered_digit() {
     );
     assert_eq!(classify(0x32, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true), None);
     assert_eq!(classify(0x31, 0, |_| true), None);
+    // 非拖拽时按住 Shift 不触发快速切换（对齐上游 changeLayoutWhileNotDragging）
+    assert_eq!(
+        classify(0x31, MOD_WIN | MOD_CTRL | MOD_ALT | MOD_SHIFT, |_| true),
+        None
+    );
 }
 
 #[test]

@@ -125,6 +125,8 @@ impl Editor {
         }
         if layout.kind == "grid" && layout.grid.is_some() {
             self.set_status(i18n::t("editor_grid_hint"));
+        } else if layout.kind == "canvas" && layout.canvas.is_some() {
+            self.set_status(i18n::t("editor_canvas_hint"));
         } else {
             self.set_status("");
         }

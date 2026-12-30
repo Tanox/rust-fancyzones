@@ -8,6 +8,12 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use crate::platform;
 
+#[path = "editor_canvas.rs"]
+mod canvas;
+#[path = "editor_canvas_drag.rs"]
+mod canvas_drag;
+#[path = "editor_canvas_ui.rs"]
+mod canvas_ui;
 #[path = "editor_commands_ops.rs"]
 mod command_ops;
 #[path = "editor_commands.rs"]

@@ -22,7 +22,9 @@ mod keyboard_match;
 #[path = "keyboard_state.rs"]
 mod keyboard_state;
 pub(super) use keyboard_match::rotation_chord_down;
-use keyboard_match::{classify, foreground_ready, is_snap_chord, matches, quick_digit};
+use keyboard_match::{
+    classify, foreground_ready, is_quick_layout, is_snap_chord, matches, quick_digit,
+};
 
 /// 主消息窗口异步处理按键的消息号（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
 pub(super) const WM_APP_KB_KEY: u32 = WM_APP + 3;
@@ -86,7 +88,7 @@ pub(super) fn on_key_message(vk: u32, mods: u32) {
             return;
         }
     }
-    if settings.quick_layout_switch {
+    if settings.quick_layout_switch && is_quick_layout(vk, mods, drag::is_active()) {
         if let Some(digit) = quick_digit(vk) {
             if let Some((_, uuid)) = hotkeys.iter().find(|(key, _)| *key == digit) {
                 let _ = commands::apply_layout_hotkey(uuid);

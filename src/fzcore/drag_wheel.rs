@@ -3,6 +3,7 @@
 
 use crate::applied::apply_layout;
 use crate::fzcore::applied::find_for_monitor;
+use crate::fzcore::monitor::MonitorGeom;
 use crate::fzcore::{layout_label, state, viewport, window};
 use crate::layouts;
 
@@ -96,19 +97,23 @@ pub(super) fn switch_layout(reverse: bool) {
     }
     state::reload_applied();
     // 拖拽中：按新布局重算当前显示器分区，并强制重画高亮
-    {
-        let mut guard = super::drag().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(session) = guard.as_mut() {
-            let (zones, sensitivity) = super::drag_snap::zones_for(&monitor);
-            session.zones = zones;
-            session.sensitivity = sensitivity;
-            session.initial_highlight.clear();
-        }
-    }
+    refresh_after_switch(&monitor);
     super::drag_move::refresh();
     // 对齐上游 SwitchLayout：切换后显示布局名标签（拖拽中不闪现分区）
     let settings = state::with(|s| s.settings.clone());
     layout_label::show(&view.name, &monitor, &settings);
+}
+
+/// 布局切换后同步拖拽会话：按新布局重算当前显示器分区，并清空初始高亮（下次移动重新计算）。
+/// 滚轮切换与键盘快速切换布局共用（对齐上游 `SwitchLayout` 的 `MoveSizeUpdate`）。
+pub(crate) fn refresh_after_switch(monitor: &MonitorGeom) {
+    let mut guard = super::drag().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(session) = guard.as_mut() {
+        let (zones, sensitivity) = super::drag_snap::zones_for(monitor);
+        session.zones = zones;
+        session.sensitivity = sensitivity;
+        session.initial_highlight.clear();
+    }
 }
 
 #[cfg(test)]

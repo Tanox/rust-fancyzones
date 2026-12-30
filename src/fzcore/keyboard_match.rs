@@ -61,9 +61,10 @@ pub(super) fn quick_digit(vk: u32) -> Option<i32> {
     }
 }
 
-pub(super) fn is_quick_layout(vk: u32, mods: u32) -> bool {
-    mods & (MOD_WIN | MOD_CTRL | MOD_ALT) == MOD_WIN | MOD_CTRL | MOD_ALT
-        && quick_digit(vk).is_some()
+pub(super) fn is_quick_layout(vk: u32, mods: u32, dragging: bool) -> bool {
+    let chord = mods & (MOD_WIN | MOD_CTRL | MOD_ALT) == MOD_WIN | MOD_CTRL | MOD_ALT;
+    // 对齐上游：非拖拽时要求松开 Shift，拖拽中不限制 Shift
+    (chord && (dragging || (mods & MOD_SHIFT) == 0)) && quick_digit(vk).is_some()
 }
 
 pub(super) fn is_snap_chord(vk: u32, mods: u32, move_based_on_position: bool) -> bool {
@@ -102,7 +103,7 @@ pub(super) fn classify(
     {
         return Some(true);
     }
-    if settings.quick_layout_switch && is_quick_layout(vk, mods) {
+    if settings.quick_layout_switch && is_quick_layout(vk, mods, drag::is_active()) {
         let digit = quick_digit(vk).unwrap_or(-1);
         if hotkeys.iter().any(|(key, _)| *key == digit) {
             return Some(true);

@@ -2,6 +2,42 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.104] - 2026-12-30
+
+### 修复
+
+- **快速布局热键切换后立即刷新拖拽高亮**：拖拽过程中用 `Win+Ctrl+Alt+数字` 切换布局时，立即按新布局重算当前显示器分区并清空初始高亮（此前要等指针移动才刷新），对齐上游 `SwitchLayout` 的 `MoveSizeUpdate`。抽出 `drag_wheel::refresh_after_switch`（滚轮切换与键盘快速切换共用），`drag.rs` 重导出为 `refresh_after_switch`，`commands::apply_layout_hotkey` 在 `reload_applied` 后调用。
+- **快速布局热键非拖拽时要求松开 `Shift`**：对齐上游 `changeLayoutWhileNotDragging`（`!dragging && !shift && win && ctrl && alt && digit`），拖拽中不限制 `Shift`（`changeLayoutWhileDragging`）。`keyboard_match::is_quick_layout` 增 `dragging` 参数，`classify` 与 `keyboard.rs::on_key_message` 传入 `drag::is_active()`；单测补 `Shift` 组合不触发断言。
+- 核对结论：滚轮切换方向（上滚后退 / 下滚前进）、增量累积与吞掉滚轮事件、候选列表（带热键的自定义布局按热键顺序，少于 2 个回退全部自定义布局）及 `PickNextLayoutId` 行为均与上游一致，无需改动。
+
+### 文档
+
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 90 轮 / T-79 记录。
+- 版本升至 2.0.104（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
+## [2.0.103] - 2026-12-30
+
+### 变更
+
+- **设置面板「关于」页视觉重设计**：去掉原来的 `BS_GROUPBOX`（分组下标 10）+ 4 行 STATIC 文本，改为一整张自绘白底圆角卡片。新窗口类 `FZAbout`（`ui_classes.rs` 的窗口类表 3→4 项）：`WM_SIZE` 用 `CreateRoundRectRgn` + `SetWindowRgn` 按客户区设圆角裁剪（圆角取逻辑 10px 的椭圆直径，区域交给系统后不再删除），`WM_ERASEBKGND` 返回 1，`WM_PAINT` 先在内存 DC 的兼容位图上画完整张卡片再 `BitBlt(SRCCOPY)` 回窗口 DC（取不到位图时回退直接绘制，位图与 DC 在所有路径释放），`WM_DESTROY` 释放字体与图标并释放状态对象；入口沿用 `modal_active()` 与空指针保护。
+- 卡片版面（逻辑像素 @96dpi 按 `dpi / 96.0` 缩放，配色全部走 `GetSysColor`，不写死 RGB，随高对比度/主题走）：内边距 22 → 56px 应用图标（`icon::app_icon`，取不到回退 `icon::tray_icon`，`DrawIconEx(DI_NORMAL)`）→ 文本列 `x = PAD + 56 + 16`（15pt 粗体标题取 `about_version` 模板 `{0}` 之前的应用名，为空回退 `rust-fancyzones`；标题右侧 10px 处的 `COLOR_HIGHLIGHT` 胶囊版本徽标，8.5pt 粗体、文本 `v` + `CARGO_PKG_VERSION`、宽 = 文字宽 + 2×8、高 ≥ 20、`COLOR_HIGHLIGHTTEXT` 居中；标题下方 4px 的 9pt `COLOR_GRAYTEXT` 自动换行描述，`DT_CALCRECT` 量高、宽度 = 卡片宽 - 2×PAD - 列偏移）→ Hero 底部 + 14 的 1px `COLOR_3DLIGHT` 分隔线 → 再 + 14 起的两列信息行（行高 26：`about_platform`（带 `ARCH`）与 `about_license` 由 `split_label` 在第一个半角/全角冒号处拆成「标签 / 值」，标签 `COLOR_GRAYTEXT`、值 `COLOR_WINDOWTEXT` 且 `DT_END_ELLIPSIS`，标签列宽 = 所有标签实测最大宽 + 16；无冒号或任一侧为空时整串当值）。
+- 「项目主页」「查看许可证」仍是原生 `BUTTON`（`ID_OPEN_HOME` / `ID_OPEN_LICENSE`、`BS_PUSHBUTTON | WS_TABSTOP`、父窗口 `self.scroll`），由 `placements`（`group: 10`）定位后叠在卡片左下角（`x = ABOUT_PAD` 与 `ABOUT_PAD + ABOUT_BTN_W + 10`，`y = ABOUT_H - ABOUT_PAD - ABOUT_BTN_H`）；卡片内不再有别的子窗口，`ui_form_events.rs` 命令处理未变。
+- 新增 `src\ui_about.rs`（`AboutState`：标题/版本/描述/两行信息/DPI/三套字体/图标，`Drop` 释放句柄，`create` 写 `GWLP_USERDATA`，`restyle` 同 DPI 幂等，`scaled`，`split_label` + 四语言真实文案 2 个纯字符串单测）、`src\ui_about_paint.rs`（`about_proc`、圆角区域、双缓冲、`draw_card` / `draw_hero` / `draw_rows`）、`src\ui_about_gdi.rs`（DrawText 标志组合、`rect` / `measure` / `text` / `round_rect`）；改 `ui.rs`（`#[path] mod about`，头注释两行合一行以保持 200 行）、`ui_classes.rs`、`ui_form_build.rs`（分组循环里 `index == about::GROUP` 改走 `about::create(scroll, self.dpi)`，不建分组框、不设字体）、`ui_form_about.rs`（只剩两个按钮，删除旧标签与常量）、`ui_form_save.rs::restyle`（`groups.get(about::GROUP)` 后调 `about::restyle`）、`ui_metrics.rs`（新增 `ABOUT_H = 264` / `ABOUT_PAD = 22` / `ABOUT_BTN_W = 124` / `ABOUT_BTN_H = 28`，`GROUP_HEIGHTS[10] = ABOUT_H`，故 10+264+10 = 284 ≤ 577，`default_window_fits_every_page_without_scroll` 仍通过）。
+- 说明：未新增 crate，未新增也不修改任何 i18n 词条（全部复用现有 `about_*` 键）。
+
+### 文档
+
+- `docs\architecture.md`：`ui.rs` 行更正为「五页默认免滚动」、`ui_*.rs` 数量同步为 27 个，并补关于页自绘卡片（`ui_about.rs` / `ui_about_paint.rs` / `ui_about_gdi.rs`，窗口类 `FZAbout`）。
+- `AGENTS.md`：目录约定表同步 `ui_*.rs` 数量并点出 `ui_about.rs` / `ui_about_paint.rs` / `ui_about_gdi.rs`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 89 轮 / T-78 记录。
+- 版本升至 2.0.103（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警；`cargo test --offline --locked` **203 passed**（含 `ui::about::tests` 2 个）。
+- `src` 下无超 200 行文件（`ui.rs`、`desktop.rs` 恰 200；`ui_about.rs` 197、`ui_about_paint.rs` 169、`ui_about_gdi.rs` 70）。
+- `.\build.ps1 -NoZip -NoRestart` 重新构建 `app\rust-fancyzones.exe` 通过。
+
 ## [2.0.102] - 2026-12-30
 
 ### 修复

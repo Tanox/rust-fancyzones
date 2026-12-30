@@ -82,6 +82,8 @@ pub fn apply_layout_hotkey(uuid: &str) -> bool {
         return false;
     }
     state::reload_applied();
+    // 拖拽中切换布局：立即按新布局重算分区与高亮（对齐上游 SwitchLayout 的 MoveSizeUpdate）
+    super::drag::refresh_after_switch(&monitor);
     // 布局切换后按设置显示布局名标签
     let settings = state::with(|s| s.settings.clone());
     layout_label::show(&view.name, &monitor, &settings);

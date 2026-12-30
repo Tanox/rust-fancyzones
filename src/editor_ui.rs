@@ -83,7 +83,7 @@ unsafe extern "system" fn editor_proc(
             LRESULT(0)
         }
         WM_COMMAND => form.on_command(hwnd, wparam),
-        m if super::grid_ui::is_pointer_message(m) => form.on_grid_mouse(m, lparam),
+        m if super::grid_ui::is_pointer_message(m) => form.on_pointer(m, lparam),
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
             let hdc = BeginPaint(hwnd, &mut ps);
