@@ -2,7 +2,9 @@
 //! 命中判定、移动/缩放/新增/删除的纯逻辑（对齐上游 `CanvasLayoutModel` 的自由矩形模型）。
 
 use serde_json::Value;
+use windows::Win32::Foundation::RECT;
 
+use crate::fzcore::zones::PixelZone;
 use crate::json_util::number;
 
 /// 画布上的一个分区（参考坐标，与原文件 `zones` 字段一致）。
@@ -155,6 +157,33 @@ pub(crate) fn remove(info: &mut CanvasInfo, index: usize) -> bool {
     }
     info.zones.remove(index);
     true
+}
+
+/// 把画布参考坐标分区换算为工作区像素矩形（与 `zones::zones_for` 的画布口径一致，不应用间距）。
+pub(crate) fn preview_zones(info: &CanvasInfo, work_w: i32, work_h: i32) -> Vec<PixelZone> {
+    let scale = |v: i32, total: i32, span: i32| {
+        ((v as f32 / total.max(1) as f32).clamp(0.0, 1.0) * span.max(1) as f32).round() as i32
+    };
+    let mut zones = Vec::new();
+    for z in &info.zones {
+        let left = scale(z.x, info.ref_w, work_w);
+        let top = scale(z.y, info.ref_h, work_h);
+        let right = scale(z.x + z.w, info.ref_w, work_w);
+        let bottom = scale(z.y + z.h, info.ref_h, work_h);
+        if right <= left || bottom <= top {
+            continue;
+        }
+        zones.push(PixelZone {
+            id: zones.len(),
+            rect: RECT {
+                left,
+                top,
+                right,
+                bottom,
+            },
+        });
+    }
+    zones
 }
 
 #[cfg(test)]

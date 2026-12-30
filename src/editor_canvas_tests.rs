@@ -91,8 +91,37 @@ fn move_and_resize_stay_inside_reference_with_min_span() {
 }
 
 #[test]
+fn preview_zones_scale_reference_coords_to_work_area() {
+    let gi = info(1920, 1080, &[(0, 0, 960, 1080), (960, 0, 960, 540)]);
+    let zones = preview_zones(&gi, 1920, 1080);
+    assert_eq!(zones.len(), 2);
+    assert_eq!(zones[0].id, 0);
+    assert_eq!(
+        (
+            zones[0].rect.left,
+            zones[0].rect.top,
+            zones[0].rect.right,
+            zones[0].rect.bottom
+        ),
+        (0, 0, 960, 1080)
+    );
+    assert_eq!(
+        (
+            zones[1].rect.left,
+            zones[1].rect.top,
+            zones[1].rect.right,
+            zones[1].rect.bottom
+        ),
+        (960, 0, 1920, 540)
+    );
+    // 缩放到一半大小的工作区像素坐标
+    let half = preview_zones(&gi, 960, 540);
+    assert_eq!((half[1].rect.left, half[1].rect.bottom), (480, 270));
+}
+
+#[test]
 fn add_centers_quarter_zone_and_remove_keeps_one() {
-    let mut gi = info(1000, 800, &[zone(0, 0, 100, 100)]);
+    let mut gi = info(1000, 800, &[(0, 0, 100, 100)]);
     let index = add_at(&mut gi, 500, 400);
     assert_eq!(index, 1);
     let added = gi.zones[index];

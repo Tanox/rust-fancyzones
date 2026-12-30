@@ -11,6 +11,7 @@ use crate::fzcore::settings::Settings;
 use crate::fzcore::zones::{self, PixelZone};
 use crate::monitors::Monitor;
 
+use super::canvas;
 use super::data::EditorLayout;
 use super::params::TargetMonitor;
 
@@ -53,6 +54,10 @@ fn preview_monitor(work: &TargetMonitor) -> MonitorGeom {
 
 /// 把布局换算成预览工作区坐标系里的分区矩形（与本体同一套 `zones::zones_for`，含间距）。
 pub(crate) fn preview_zones(layout: &EditorLayout, work: &TargetMonitor) -> Vec<PixelZone> {
+    // 画布布局直接用编辑器内存中的分区，拖动时实时反映最新位置（不读盘）
+    if let Some(canvas) = &layout.canvas {
+        return canvas::preview_zones(canvas, work.work_w, work.work_h);
+    }
     let applied = AppliedLayout {
         uuid: layout.uuid.clone(),
         layout_type: "custom".to_string(),
