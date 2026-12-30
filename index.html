@@ -65,28 +65,28 @@
     <section class="hero" id="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <div class="hero-badges" role="list" aria-label="项目特性徽章" data-i18n-attr="aria-label:hero.badge">
-            <span class="p-badge is-accent" role="listitem">
+          <div class="hero-badges" role="group" aria-label="项目特性徽章" data-i18n-attr="aria-label:hero.badge">
+            <a class="p-badge is-accent" href="https://github.com/sutchan/rust-fancyzones/releases/latest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-6.2-6.2a2 2 0 0 1-.6-1.4V4a1 1 0 0 1 1-1h9a2 2 0 0 1 1.4.6l6.2 6.2a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
-              <span data-i18n="badge.version">v2.0.108</span>
-            </span>
-            <span class="p-badge" role="listitem">
+              <span data-i18n="badge.version">最新版本见 Releases</span>
+            </a>
+            <span class="p-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 21h12M5 7h14M7 7l-3 7h6L7 7Zm10 0-3 7h6l-3-7Z"/></svg>
               <span data-i18n="badge.license">MIT License</span>
             </span>
-            <span class="p-badge" role="listitem">
+            <span class="p-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 4l-4 16"/></svg>
               <span data-i18n="badge.stack">Rust · Win32</span>
             </span>
-            <span class="p-badge" role="listitem">
+            <span class="p-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
               <span data-i18n="badge.os">Windows 10 / 11</span>
             </span>
-            <span class="p-badge" role="listitem">
+            <span class="p-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/></svg>
               <span data-i18n="badge.dotnet">0 .NET 依赖</span>
             </span>
-            <span class="p-badge" role="listitem">
+            <span class="p-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
               <span data-i18n="badge.roles">1 exe · 3 角色</span>
             </span>
@@ -392,7 +392,7 @@
         <div class="editor-copy">
           <span class="eyebrow" data-i18n="editor.eyebrow">原生布局编辑器</span>
           <h2 data-i18n="editor.title">告别 C# WPF 与 .NET 运行时</h2>
-          <p data-i18n="editor.lead">自 v2.0.73 起，旧的 PowerToys 编辑器与 .NET 运行时彻底退出运行目录，改由同一套 Rust 代码编出的原生编辑器接管；v2.0.78 起它与托盘、本体合并为同一枚 rust-fancyzones.exe。</p>
+          <p data-i18n="editor.lead">自原生编辑器上线起，旧的 PowerToys 编辑器与 .NET 运行时彻底退出运行目录，改由同一套 Rust 代码编出的原生编辑器接管；此后它与托盘、本体合并为同一枚 rust-fancyzones.exe。</p>
           <ul class="editor-list">
             <li>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
@@ -504,24 +504,24 @@
             <a class="btn btn-ghost" href="https://github.com/sutchan/rust-fancyzones/blob/main/CHANGELOG.md" data-i18n="download.btnChangelog">查看更新日志</a>
           </div>
           <p class="cta-req" data-i18n="download.req">系统要求：Windows 10 / 11（x64）· 免安装 · MIT 许可 · 非官方项目</p>
-          <div class="repo-badges" role="list" aria-label="仓库元信息" data-i18n-attr="aria-label:badges.repoLabel">
-            <a class="repo-badge" role="listitem" href="https://github.com/sutchan/rust-fancyzones">
+          <div class="repo-badges" role="group" aria-label="仓库元信息" data-i18n-attr="aria-label:badges.repoLabel">
+            <a class="repo-badge" href="https://github.com/sutchan/rust-fancyzones">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18A10.9 10.9 0 0 1 12 6.4c.97 0 1.95.13 2.86.38 2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
               <span>sutchan/rust-fancyzones</span>
             </a>
-            <span class="repo-badge" role="listitem">
+            <span class="repo-badge">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 21h12M5 7h14M7 7l-3 7h6L7 7Zm10 0-3 7h6l-3-7Z"/></svg>
               <span data-i18n="badge.license">MIT License</span>
             </span>
-            <span class="repo-badge" role="listitem">
+            <a class="repo-badge" href="https://github.com/sutchan/rust-fancyzones/releases/latest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-6.2-6.2a2 2 0 0 1-.6-1.4V4a1 1 0 0 1 1-1h9a2 2 0 0 1 1.4.6l6.2 6.2a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
-              <span data-i18n="badge.version">v2.0.108</span>
-            </span>
-            <a class="repo-badge is-note" role="listitem" href="https://github.com/sutchan/rust-fancyzones/blob/main/README.md">
+              <span data-i18n="badge.version">最新版本见 Releases</span>
+            </a>
+            <a class="repo-badge is-note" href="https://github.com/sutchan/rust-fancyzones/blob/main/README.md">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
               <span data-i18n="badges.repoDocs">README 文档</span>
             </a>
-            <span class="repo-badge is-note" role="listitem">
+            <span class="repo-badge is-note">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
               <span data-i18n="badges.repoUnofficial">非官方项目</span>
             </span>

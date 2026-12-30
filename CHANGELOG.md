@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.110] - 2026-12-30
+
+### 修复
+
+- **落地页消除硬编码版本号漂移**：`badge.version` 由具体版本号改为永不过期的发布入口文案（简中「最新版本见 Releases」/ 繁中「最新版本見 Releases」/ en「Latest on Releases」/ ja「最新は Releases」），首屏与下载区对应徽章改为指向 `https://github.com/sutchan/rust-fancyzones/releases/latest` 的链接；`editor.lead` 四语言与 `index.html` 默认简中去除历史版本号 `v2.0.73` / `v2.0.78` 改为不依赖版本号的措辞。徽章容器 ARIA 从 `role="list"` 调整为 `role="group"` 并移除子项 `role="listitem"`，避免覆盖链接语义。四语言字典仍为各 181 键、键集一致、无空值，`index.html` 默认简中与 `zh-cn.js` 逐项一致，`landing\` 与 `index.html` 中已无 `2.0.` 版本号。
+
+### 验证
+
+- `node --check landing/i18n/*.js landing/i18n.js landing/theme.js` 通过；脚本核对四语言各 181 键且键集相同、`index.html` 的 175 个 i18n 键全部存在、默认简中文本一致、无内联 script/style 属性、20 处本地相对资源全部存在。
+- `grep -rn "2\.0\." landing index.html` 无匹配；两处版本徽章均链接 `releases/latest`。
+- `. .\.tmp\msvc-lib\env.ps1` 后 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（215 passed; 0 failed）均通过。
+
+### 文档
+
+- 版本升至 2.0.110（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.109] - 2026-12-30
 
 ### 新增
