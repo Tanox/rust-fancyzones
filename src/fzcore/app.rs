@@ -94,6 +94,8 @@ pub fn run(args: &[String]) -> i32 {
         super::window_props::hydrate();
         // 配置目录文件事件：配置文件一落盘就触发重载（失败时静默退回 400ms 轮询）
         super::watch::start_events(hwnd);
+        // 编辑器参数：本体一起就把显示器/工作区写到 editor-parameters.json（失败不阻塞启动）
+        let _ = super::editor::save_parameters();
         let data = Box::new(WindowData {
             watcher: Watcher::new(),
         });

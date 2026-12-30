@@ -121,15 +121,14 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             poll_watcher(data);
             LRESULT(0)
         }
-        // 布局切换后的分区闪现到点：收起覆盖层
-        WM_TIMER if wparam.0 == crate::fzcore::flash::TIMER_FLASH => {
-            crate::fzcore::flash::on_timer();
+        // 布局切换后的分区闪现 / 旋转提交 / 指针动画到点：分派到各自计时器处理
+        WM_TIMER if crate::fzcore::app_timers::handles(wparam.0) => {
+            crate::fzcore::app_timers::run(wparam.0);
             LRESULT(0)
         }
-        // 旋转预览提交到点：按待提交方向执行一次跨屏轮转并刷新/收起预览
-        WM_TIMER if wparam.0 == crate::fzcore::rotation_preview::TIMER_ROTATE => {
-            crate::fzcore::rotation_preview::on_timer();
-            LRESULT(0)
+        // 托盘/面板请求写编辑器参数：同步回执（1 成功 / 0 失败）
+        m if m == crate::fzcore::messages::WM_APP_EDITOR_PARAMS => {
+            crate::fzcore::editor::on_params_request()
         }
         // 新窗口出现：按设置移到活动显示器或回到上次分区
         m if m == crate::fzcore::new_window::WM_APP_NEW_WINDOW => {
@@ -142,11 +141,6 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             crate::fzcore::find_mouse::on_shake();
             LRESULT(0)
         }
-        // 放大指针动画逐帧推进（约 60fps）
-        WM_TIMER if wparam.0 == crate::fzcore::find_mouse::TIMER_FIND_MOUSE => {
-            crate::fzcore::find_mouse::on_timer();
-            LRESULT(0)
-        }
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
         WM_DISPLAYCHANGE => {
             log("显示配置已变更");
@@ -157,6 +151,8 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             // 失效显示器/失效句柄的覆盖层窗口一并销毁并移出注册表
             overlay::prune();
             reapply_snapped(ReapplyReason::DisplayChanged);
+            // 几何已变：重写编辑器参数，下一次打开编辑器按新几何预览
+            let _ = crate::fzcore::editor::save_parameters();
             LRESULT(0)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),

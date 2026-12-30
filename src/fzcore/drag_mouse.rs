@@ -11,13 +11,12 @@ use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, PostMessageW, SetWindowsHookExW, UnhookWindowsHookEx, HHOOK, MSLLHOOKSTRUCT,
-    WH_MOUSE_LL, WM_APP, WM_MBUTTONDOWN, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_XBUTTONDOWN,
+    WH_MOUSE_LL, WM_MBUTTONDOWN, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_XBUTTONDOWN,
 };
 
 use crate::atomic_hwnd::AtomicHwnd;
 
-/// 主消息窗口处理拖拽鼠标事件的异步消息号（`wParam` = 事件种类）。
-pub(crate) const WM_APP_DRAG_MOUSE: u32 = WM_APP + 4;
+pub(crate) use super::messages::WM_APP_DRAG_MOUSE;
 
 pub(crate) const KIND_SECONDARY: usize = 1;
 pub(crate) const KIND_MIDDLE: usize = 2;

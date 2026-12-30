@@ -1,11 +1,13 @@
 //! `watch_event.rs` 的单测：消息号互异、等待结果分类、停止幂等与监听线程单实例。
 
-use std::sync::Mutex;
-
 use super::*;
 
-/// 串行化会改写进程级状态（`THREAD`/`STOP`/`HOST`）的用例，避免并行测试相互清空。
-static TEST_LOCK: Mutex<()> = Mutex::new(());
+/// 串行化会改写进程级状态（`THREAD`/`STOP`/`HOST`/配置目录环境变量）的用例。
+fn state_lock() -> std::sync::MutexGuard<'static, ()> {
+    crate::platform::CONFIG_ENV_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
 
 #[test]
 fn config_message_does_not_collide_with_other_host_messages() {
@@ -35,7 +37,7 @@ fn wait_outcome_classifies_signaled_timeout_and_failure() {
 
 #[test]
 fn stop_signal_is_idempotent_and_notify_host_ignores_zero() {
-    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = state_lock();
     notify_host(None);
     stop_events();
     stop_events();
@@ -46,7 +48,7 @@ fn stop_signal_is_idempotent_and_notify_host_ignores_zero() {
 
 #[test]
 fn watch_events_start_is_single_instance_and_stop_joins() {
-    let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = state_lock();
     // 隔离到临时配置目录：不依赖真实配置目录是否存在，也不碰真实配置
     let dir = std::env::temp_dir().join(format!(
         "fz-watch-event-test-{}-{}",

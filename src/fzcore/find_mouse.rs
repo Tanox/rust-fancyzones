@@ -9,9 +9,11 @@
 use std::sync::Mutex;
 
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_APP};
+use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use crate::atomic_hwnd::AtomicHwnd;
+
+pub(crate) use super::messages::WM_APP_FIND_MOUSE;
 
 #[path = "find_mouse_anim.rs"]
 mod anim;
@@ -34,9 +36,6 @@ mod win;
 
 use session::Session;
 
-/// 主窗口消息：晃动判定成立，请求在光标处播放放大动画
-/// （主窗口已占用 `WM_APP + 3..=7`，此处顺延到 +8）。
-pub(super) const WM_APP_FIND_MOUSE: u32 = WM_APP + 8;
 /// 主窗口计时器 id：逐帧推进放大动画（主窗口已用 1 探活、2 闪现、3 旋转提交，此处用 4）。
 pub(super) const TIMER_FIND_MOUSE: usize = 4;
 /// 帧间隔（毫秒，约 60fps）。

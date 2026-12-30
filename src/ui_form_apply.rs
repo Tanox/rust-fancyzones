@@ -74,6 +74,6 @@ impl Form {
     }
 
     pub(super) fn list_double_click(&self) {
-        crate::fzcore::editor::launch_editor();
+        crate::fzcore::editor::launch_editor_with_params();
     }
 }

@@ -12,7 +12,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, PostMessageW, SetWindowsHookExW, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
-    WH_KEYBOARD_LL, WM_APP, WM_KEYDOWN, WM_SYSKEYDOWN,
+    WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN,
 };
 
 use super::{commands, drag, editor, state};
@@ -26,10 +26,8 @@ use keyboard_match::{
     classify, foreground_ready, is_quick_layout, is_snap_chord, matches, quick_digit,
 };
 
-/// 主消息窗口异步处理按键的消息号（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
-pub(super) const WM_APP_KB_KEY: u32 = WM_APP + 3;
-/// 按键释放消息（仅在旋转预览激活时投递；`wParam` = 虚拟键码，`lParam` = 释放后的修饰键位掩码）。
-pub(super) const WM_APP_KB_UP: u32 = WM_APP + 7;
+// 按键按键/释放消息号统一登记在 `messages.rs`
+pub(crate) use super::messages::{WM_APP_KB_KEY, WM_APP_KB_UP};
 
 /// 当前旋转和弦是否成立（用钩子跟踪的按键按下状态）。
 pub(super) fn rotation_chord_active(settings: &crate::fzcore::settings::Settings) -> bool {

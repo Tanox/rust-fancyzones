@@ -4,19 +4,17 @@
 use std::sync::atomic::{AtomicIsize, Ordering};
 
 use windows::Win32::Foundation::{HWND, RECT};
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
+use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use crate::atomic_hwnd::AtomicHwnd;
+
+pub(crate) use super::messages::WM_APP_NEW_WINDOW;
 
 use super::monitor::MonitorGeom;
 use super::rect::RectExt;
 use super::state::{self, Assignment};
 use super::window;
 use super::zones;
-
-/// 主窗口消息：收到后处理新窗口策略。
-/// 同一主窗口已占用 `WM_APP + 3`（键盘钩子投递）与 `WM_APP + 4`（拖拽鼠标钩子投递），此处顺延到 +5。
-pub(super) const WM_APP_NEW_WINDOW: u32 = WM_APP + 5;
 
 /// 上一次前台窗口所在的显示器句柄（0 表示未知）。
 static ACTIVE_MONITOR: AtomicIsize = AtomicIsize::new(0);

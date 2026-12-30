@@ -15,14 +15,13 @@ use windows::Win32::Storage::FileSystem::{
     FILE_NOTIFY_CHANGE_SIZE,
 };
 use windows::Win32::System::Threading::WaitForSingleObject;
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
+use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use crate::atomic_hwnd::AtomicHwnd;
 use crate::platform;
 use crate::store;
 
-/// 主窗口消息：配置目录有文件变化（`wParam` / `lParam` 不使用）。
-pub(crate) const WM_APP_CONFIG_CHANGED: u32 = WM_APP + 6;
+pub(crate) use super::messages::WM_APP_CONFIG_CHANGED;
 
 /// 分段等待时长（毫秒）：让停止信号在半秒内生效，避免后台线程/句柄随本体退出而泄漏。
 const WAIT_SLICE_MS: u32 = 500;

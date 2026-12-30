@@ -1,6 +1,6 @@
 //! 托盘动作：本体/编辑器进程管理、开机自启与退出清理。
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -10,6 +10,19 @@ use crate::{i18n, shortcut};
 
 use super::Tray;
 
+/// 等本体隐藏窗口出现（`timeout_ms` 上限，50ms 步进）；超时直接返回，不报错。
+fn wait_core_window(timeout_ms: u64) {
+    const STEP_MS: u64 = 50;
+    let mut waited = 0;
+    while waited < timeout_ms {
+        if p::hwnd_by_class(crate::role::CORE_WINDOW_CLASS).is_some() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(STEP_MS));
+        waited += STEP_MS;
+    }
+}
+
 impl Tray {
     fn exe_dir(&self) -> String {
         p::exe_dir()
@@ -17,10 +30,6 @@ impl Tray {
 
     fn fz_path(&self) -> String {
         format!("{}\\rust-fancyzones.exe", self.exe_dir())
-    }
-
-    fn editor_path(&self) -> String {
-        crate::fzcore::editor::editor_path()
     }
 
     pub(super) fn start_fz(&mut self) {
@@ -49,14 +58,9 @@ impl Tray {
         if p::pids_by_class(crate::role::CORE_WINDOW_CLASS).is_empty() {
             self.start_fz();
         }
-        if let Some(start) = self.last_start {
-            if start.elapsed().as_millis() < 800 {
-                std::thread::sleep(std::time::Duration::from_millis(800));
-            }
-        }
-
-        let editor = self.editor_path();
-        if !p::shell_open_args(&editor, crate::role::EDITOR_FLAG, Some(&self.exe_dir())) {
+        // 等本体窗口就绪（≤1s）：就绪后同步请求本体重写编辑器参数，再拉起编辑器
+        wait_core_window(1000);
+        if !crate::fzcore::editor::launch_editor_with_params() {
             self.balloon(
                 i18n::t("tray_editor_failed"),
                 i18n::t("tray_start_failed_body"),

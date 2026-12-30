@@ -7,6 +7,9 @@ use std::path::Path;
 
 use serde_json::{json, Value};
 
+use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK};
+
 use crate::platform;
 use crate::role;
 use crate::store;
@@ -27,6 +30,51 @@ pub fn launch_editor() -> bool {
         role::EDITOR_FLAG,
         Some(&platform::exe_dir()),
     )
+}
+
+/// 请求本体写编辑器参数时的等待上限（毫秒）。
+pub(crate) const EDITOR_PARAMS_WAIT_MS: u32 = 500;
+
+/// 处理 `WM_APP_EDITOR_PARAMS`：同步写参数并在 `LRESULT` 回执（1 成功 / 0 失败）。
+pub(crate) fn on_params_request() -> LRESULT {
+    match save_parameters() {
+        Ok(()) => LRESULT(1),
+        Err(err) => {
+            super::app::app_runtime::log(&format!("写编辑器参数失败：{err}"));
+            LRESULT(0)
+        }
+    }
+}
+
+/// 按窗口类向本体发同步写参数请求；找不到窗口、超时或回执为 0 时返回 `false`。
+fn request_params_to(class: &str, timeout_ms: u32) -> bool {
+    let Some(hwnd) = platform::hwnd_by_class(class) else {
+        return false;
+    };
+    let mut result: usize = 0;
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            hwnd,
+            super::messages::WM_APP_EDITOR_PARAMS,
+            WPARAM(0),
+            LPARAM(0),
+            SMTO_ABORTIFHUNG | SMTO_BLOCK,
+            timeout_ms,
+            Some(&mut result),
+        )
+    };
+    sent.0 != 0 && result != 0
+}
+
+/// 请求本体同步写 `editor-parameters.json`（本体未运行 / 超时 / 回执为 0 时返回 `false`）。
+pub fn request_save_parameters(timeout_ms: u32) -> bool {
+    request_params_to(role::CORE_WINDOW_CLASS, timeout_ms)
+}
+
+/// 先请本体刷新编辑器参数（≤`EDITOR_PARAMS_WAIT_MS`），再拉起编辑器。
+pub fn launch_editor_with_params() -> bool {
+    let _ = request_save_parameters(EDITOR_PARAMS_WAIT_MS);
+    launch_editor()
 }
 
 fn monitor_json(m: &monitor::MonitorGeom, serial: &str, selected: bool) -> Value {
@@ -112,3 +160,7 @@ pub fn toggle() {
         eprintln!("无法启动编辑器：{}", editor_path());
     }
 }
+
+#[cfg(test)]
+#[path = "editor_tests.rs"]
+mod tests;

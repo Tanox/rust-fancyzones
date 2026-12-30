@@ -4,21 +4,29 @@
 use std::path::Path;
 
 use windows::core::PCWSTR;
+use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+
+/// 返回指定窗口类当前顶层窗口句柄（未运行时为 `None`）。
+pub fn hwnd_by_class(class: &str) -> Option<HWND> {
+    let class_w = super::wide(class);
+    unsafe {
+        let hwnd = FindWindowW(PCWSTR(class_w.as_ptr()), PCWSTR::null()).ok()?;
+        (!hwnd.0.is_null()).then_some(hwnd)
+    }
+}
 
 /// 返回指定窗口类当前实例的进程号（单实例角色至多一个，未运行时为空）。
 pub fn pids_by_class(class: &str) -> Vec<u32> {
-    let class_w = super::wide(class);
     let mut pids = Vec::new();
+    let Some(hwnd) = hwnd_by_class(class) else {
+        return pids;
+    };
     unsafe {
-        if let Ok(hwnd) = FindWindowW(PCWSTR(class_w.as_ptr()), PCWSTR::null()) {
-            if !hwnd.0.is_null() {
-                let mut pid = 0u32;
-                GetWindowThreadProcessId(hwnd, Some(&mut pid));
-                if pid != 0 {
-                    pids.push(pid);
-                }
-            }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid != 0 {
+            pids.push(pid);
         }
     }
     pids

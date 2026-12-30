@@ -70,6 +70,10 @@ pub fn config_dir() -> PathBuf {
         .join("FancyZones")
 }
 
+/// 测试用：改写 `RUST_FANCYZONES_CONFIG_DIR` 的用例串行执行，避免互相指向对方的临时目录。
+#[cfg(test)]
+pub(crate) static CONFIG_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 static OUT_HANDLE: AtomicIsize = AtomicIsize::new(0);
 
 /// GUI 子系统进程没有控制台。输出被重定向（管道、`>`）时绝不能 AttachConsole——
