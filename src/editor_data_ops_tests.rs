@@ -3,7 +3,7 @@
 use std::fs;
 
 use super::load_layouts_in;
-use super::ops::{add_layout_in, delete_layout_in};
+use super::ops::{add_layout_from_in, add_layout_in, delete_layout_in};
 use super::test_support::{applied_fixture, grid_fixture, temp_dir, write, GRID_UUID, OTHER_UUID};
 
 fn assert_uuid_v4(uuid: &str) {
@@ -159,5 +159,29 @@ fn add_and_delete_reject_bad_input() {
     assert!(delete_layout_in(&dir, "{missing}").is_err());
     delete_layout_in(&dir, GRID_UUID).unwrap();
     assert!(delete_layout_in(&dir, GRID_UUID).is_err(), "重复删除应报错");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn add_layout_from_template_builds_grid_shape_and_falls_back() {
+    let dir = temp_dir("tpl");
+    let added = add_layout_from_in(&dir, 2, "三列").unwrap();
+    assert_eq!(added.kind, "grid");
+    let raw = fs::read_to_string(dir.join("custom-layouts.json")).unwrap();
+    let root: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let info = &root["custom-layouts"][0]["info"];
+    assert_eq!(info["rows"], 1);
+    assert_eq!(info["columns"], 3);
+    assert_eq!(
+        info["columns-percentage"],
+        serde_json::json!([3333, 3333, 3334])
+    );
+    assert_eq!(info["cell-child-map"], serde_json::json!([[0, 1, 2]]));
+    // 越界模板下标回退默认 2×2 网格
+    let fallback = add_layout_from_in(&dir, 99, "回退").unwrap();
+    let list = load_layouts_in(&dir).unwrap();
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[1], fallback);
+    assert_eq!(fallback.uuid, list[1].uuid);
     let _ = fs::remove_dir_all(&dir);
 }

@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.96] - 2026-12-30
+
+### 新增
+
+- **编辑器「新建」可选网格模板**：新增 `src\editor_templates.rs`（6 个内置网格模板：2×2 网格、两列、三列、两行、三行、3×3 网格；`equal_percent` 千分比均分余数补末格、`cell_map` 行优先分区编号，3 个单测）与 `src\editor_template_menu.rs`（`TrackPopupMenu` 在「新建」按钮处弹出模板菜单，取消不动）。`editor_commands_ops::add_layout` 先弹模板菜单，再按所选模板经 `editor_data::add_layout_from` 创建布局；`editor_data_new` 的 `default_layout` 改为 `layout_from_template(template, name, existing)`（模板下标越界回退 2×2），`editor_data_ops` 新增 `add_layout_from` / `add_layout_from_in`（`add_layout_in` 保持默认 2×2），`editor_data_ops_tests` 补模板形状与回退单测。四语言词条新增 `editor_tpl_grid_2x2` / `editor_tpl_cols_2` / `editor_tpl_cols_3` / `editor_tpl_rows_2` / `editor_tpl_rows_3` / `editor_tpl_grid_3x3`。
+
+### 文档
+
+- `docs\troubleshooting.md`：原生编辑器能力边界改为「新建时可从 6 种网格模板中选」，画布编辑仍待后续。
+- `docs\architecture.md`：编辑器模块表补 `editor_templates` 与 `editor_template_menu`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 82 轮 / T-71 记录。
+- 版本升至 2.0.96（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.95] - 2026-12-30
 
 ### 修复

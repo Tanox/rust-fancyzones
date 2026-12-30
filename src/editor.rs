@@ -20,6 +20,8 @@ mod params;
 mod preview;
 #[path = "editor_probe.rs"]
 mod probe;
+#[path = "editor_template_menu.rs"]
+mod template_menu;
 #[path = "editor_ui.rs"]
 mod ui;
 

@@ -11,10 +11,13 @@ use super::data;
 use super::ui::Editor;
 
 impl Editor {
-    /// 新建一个 2×2 网格布局（默认名按当前语言 + 序号避开重名），选中并提示保存改名。
+    /// 新建布局：先在「新建」按钮弹出网格模板菜单，再按所选模板生成（默认名按当前语言 + 序号避开重名）。
     pub(super) fn add_layout(&mut self) {
+        let Some(template) = super::template_menu::choose(self.hwnd, self.btn_new) else {
+            return;
+        };
         let name = self.next_default_name();
-        match data::add_layout(&name) {
+        match data::add_layout_from(template, &name) {
             Ok(layout) => {
                 self.reload_layouts(None);
                 self.select_uuid(&layout.uuid);

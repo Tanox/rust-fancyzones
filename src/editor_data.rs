@@ -19,7 +19,7 @@ mod new;
 mod ops;
 
 pub(crate) use ops::{
-    add_layout, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
+    add_layout_from, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
 };
 
 /// 间距允许范围（配置里存在负值历史数据，保留下限以兼容）。

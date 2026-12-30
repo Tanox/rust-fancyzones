@@ -52,6 +52,8 @@ mod applied;
 #[cfg(windows)]
 mod editor;
 #[cfg(windows)]
+mod editor_templates;
+#[cfg(windows)]
 pub mod fzcore;
 #[cfg(windows)]
 mod hotkey_probe;

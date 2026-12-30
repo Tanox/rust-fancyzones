@@ -1,9 +1,11 @@
-//! 新建布局的默认模板（2×2 网格）与 GUID 生成（不引入额外随机数依赖）。
+//! 新建布局的网格模板生成（默认 2×2）与 GUID 生成（不引入额外随机数依赖）。
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
+
+use crate::editor_templates::{cell_map, equal_percent, get};
 
 use super::EditorLayout;
 
@@ -12,26 +14,25 @@ const DEFAULT_SENSITIVITY: i32 = 20;
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
-/// 生成一个不与 `existing` 冲突的 2×2 网格默认布局（UUID 为 v4 形式、大写带花括号）。
-pub(super) fn default_layout(name: &str, existing: &[String]) -> (EditorLayout, Value) {
-    let bound = existing.len() + 1;
-    let mut uuid = new_uuid();
-    let mut tries = 0;
-    while existing.iter().any(|u| u.eq_ignore_ascii_case(&uuid)) && tries < bound {
-        uuid = new_uuid();
-        tries += 1;
-    }
+/// 按模板下标生成一个不与 `existing` 冲突的网格布局（UUID 为 v4 形式、大写带花括号）。
+pub(super) fn layout_from_template(
+    template: usize,
+    name: &str,
+    existing: &[String],
+) -> (EditorLayout, Value) {
+    let tpl = get(template);
+    let uuid = unique_uuid(existing);
     let trimmed = name.trim();
     let node = json!({
         "uuid": uuid,
         "name": trimmed,
         "type": "grid",
         "info": {
-            "rows": 2,
-            "columns": 2,
-            "rows-percentage": [5000, 5000],
-            "columns-percentage": [5000, 5000],
-            "cell-child-map": [[0, 1], [2, 3]],
+            "rows": tpl.rows,
+            "columns": tpl.cols,
+            "rows-percentage": equal_percent(tpl.rows),
+            "columns-percentage": equal_percent(tpl.cols),
+            "cell-child-map": cell_map(tpl.rows, tpl.cols),
             "show-spacing": true,
             "spacing": DEFAULT_SPACING,
             "sensitivity-radius": DEFAULT_SENSITIVITY,
@@ -46,6 +47,17 @@ pub(super) fn default_layout(name: &str, existing: &[String]) -> (EditorLayout, 
         sensitivity_radius: DEFAULT_SENSITIVITY,
     };
     (layout, node)
+}
+
+fn unique_uuid(existing: &[String]) -> String {
+    let bound = existing.len() + 1;
+    let mut uuid = new_uuid();
+    let mut tries = 0;
+    while existing.iter().any(|u| u.eq_ignore_ascii_case(&uuid)) && tries < bound {
+        uuid = new_uuid();
+        tries += 1;
+    }
+    uuid
 }
 
 fn splitmix64(mut x: u64) -> u64 {

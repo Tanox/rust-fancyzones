@@ -10,7 +10,7 @@ use crate::json_util::text;
 use crate::store;
 
 use super::applied::{prune_applied, sync_applied_spacing};
-use super::new::default_layout;
+use super::new::layout_from_template;
 use super::{layouts_file_in, EditorLayout, MAX_SPACING, MIN_SPACING};
 
 /// 保存名称与间距：先写 `custom-layouts.json`（备份 + 回读校验覆盖），
@@ -53,12 +53,20 @@ pub(crate) fn save_edit_in(dir: &Path, uuid: &str, name: &str, spacing: i32) -> 
     Ok(())
 }
 
-/// 新增一个 2×2 网格默认布局并返回它；文件缺失时创建 `custom-layouts` 数组。
-pub(crate) fn add_layout(name: &str) -> Result<EditorLayout, String> {
-    add_layout_in(&store::config_dir(), name)
+/// 按模板下标新建网格布局（0 为默认 2×2）。
+pub(crate) fn add_layout_from(template: usize, name: &str) -> Result<EditorLayout, String> {
+    add_layout_from_in(&store::config_dir(), template, name)
 }
 
 pub(crate) fn add_layout_in(dir: &Path, name: &str) -> Result<EditorLayout, String> {
+    add_layout_from_in(dir, 0, name)
+}
+
+pub(crate) fn add_layout_from_in(
+    dir: &Path,
+    template: usize,
+    name: &str,
+) -> Result<EditorLayout, String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
         return Err("布局名称不能为空".to_string());
@@ -70,7 +78,7 @@ pub(crate) fn add_layout_in(dir: &Path, name: &str) -> Result<EditorLayout, Stri
         Some(_) => return Err("custom-layouts 不是数组".to_string()),
         None => Vec::new(),
     };
-    let (layout, node) = default_layout(trimmed, &existing);
+    let (layout, node) = layout_from_template(template, trimmed, &existing);
     let Some(obj) = root.as_object_mut() else {
         return Err("custom-layouts.json 根节点不是对象".to_string());
     };

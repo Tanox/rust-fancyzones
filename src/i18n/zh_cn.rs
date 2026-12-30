@@ -188,6 +188,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_added", "已新建布局，可修改名称后点击保存"),
     ("editor_add_failed", "新建失败：{0}"),
     ("editor_new_name", "新布局"),
+    ("editor_tpl_grid_2x2", "网格 2×2"), ("editor_tpl_cols_2", "两列"), ("editor_tpl_cols_3", "三列"), ("editor_tpl_rows_2", "两行"), ("editor_tpl_rows_3", "三行"), ("editor_tpl_grid_3x3", "网格 3×3"),
     ("tab_about", "关于"),
     ("group_about", "关于 rust-fancyzones"),
     ("about_version", "rust-fancyzones {0}"),
