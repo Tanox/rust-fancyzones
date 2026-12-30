@@ -23,6 +23,7 @@ pub(super) const ID_SAVE: usize = 1004;
 pub(super) const ID_CLOSE: usize = 1005;
 pub(super) const ID_NEW: usize = 1006;
 pub(super) const ID_DELETE: usize = 1007;
+pub(super) const ID_HOTKEY: usize = 1008;
 pub(super) const ID_DEFAULTS: usize = 1009;
 
 const MAIN_STYLE: u32 = 0x00CE_0000 | 0x0200_0000; // WS_OVERLAPPEDWINDOW 去最大化 + WS_CLIPCHILDREN

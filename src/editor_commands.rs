@@ -11,10 +11,11 @@ use crate::platform as p;
 use crate::w32;
 
 use super::data;
-use super::ui::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_LIST, ID_NEW, ID_SAVE};
+use super::ui::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_HOTKEY, ID_LIST, ID_NEW, ID_SAVE};
 
 const LBN_SELCHANGE: u32 = 1;
 const LB_RESETCONTENT: u32 = 0x0184;
+const EN_CHANGE: u32 = 0x0300;
 
 fn layout_text(layout: &data::EditorLayout, defaults: &(Option<String>, Option<String>)) -> String {
     let kind = if layout.kind == "grid" {
@@ -65,6 +66,8 @@ impl Editor {
             self.defaults_menu();
         } else if id == ID_SAVE && code == w32::BN_CLICKED {
             self.save();
+        } else if id == ID_HOTKEY && code == EN_CHANGE {
+            self.on_hotkey_change();
         } else if id == ID_CLOSE && code == w32::BN_CLICKED {
             let _ = unsafe { SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0))) };
         }

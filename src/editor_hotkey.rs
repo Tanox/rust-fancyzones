@@ -8,9 +8,13 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::i18n;
 use crate::platform as p;
 
-use super::Editor;
+use super::{Editor, ID_HOTKEY};
 
-pub(super) const ID_HOTKEY: usize = 1008;
+#[path = "editor_hotkey_record.rs"]
+mod record;
+
+use record::parse_input;
+
 /// ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP
 const EDIT_STYLE: u32 = 0x0000_0080 | 0x0080_0000 | 0x0001_0000;
 
@@ -55,12 +59,54 @@ impl Editor {
         }
     }
 
-    /// 回显选中布局的快速热键（未设置时清空输入框）。
-    pub(crate) fn show_hotkey(&self, key: Option<i32>) {
+    /// 回显选中布局的快速热键（未设置时清空输入框），同步录入缓存并屏蔽回显触发的变更通知。
+    pub(crate) fn show_hotkey(&mut self, key: Option<i32>) {
         let text = key.map(|k| k.to_string()).unwrap_or_default();
         let wide = p::wide(&text);
+        self.hotkey_value = key;
+        self.hotkey_syncing = true;
         unsafe {
             let _ = SetWindowTextW(self.hotkey_edit, PCWSTR(wide.as_ptr()));
+        }
+        self.hotkey_syncing = false;
+    }
+
+    /// 录入输入框变更：按 0–9 即时录制（末位数字生效）、空串清除、非法字符还原。
+    pub(super) fn on_hotkey_change(&mut self) {
+        if self.hotkey_syncing {
+            return;
+        }
+        match parse_input(&self.read_hotkey()) {
+            Ok(key) => {
+                if key == self.hotkey_value {
+                    return;
+                }
+                self.show_hotkey(key);
+                match key {
+                    None => self.set_status(i18n::t("editor_hotkey_none")),
+                    Some(k) => {
+                        let taken = self
+                            .selected
+                            .and_then(|i| self.layouts.get(i))
+                            .map(|layout| {
+                                crate::layout_hotkeys::map().into_iter().any(|(uuid, v)| {
+                                    v == k && !uuid.eq_ignore_ascii_case(&layout.uuid)
+                                })
+                            })
+                            .unwrap_or(false);
+                        if taken {
+                            self.set_status(&i18n::tf("editor_hotkey_taken", &[&k.to_string()]));
+                        } else {
+                            self.set_status(&i18n::tf("editor_hotkey_recorded", &[&k.to_string()]));
+                        }
+                    }
+                }
+            }
+            Err(()) => {
+                let previous = self.hotkey_value;
+                self.show_hotkey(previous);
+                self.set_status(i18n::t("editor_invalid_hotkey"));
+            }
         }
     }
 
@@ -74,6 +120,24 @@ impl Editor {
         let copied = unsafe { GetWindowTextW(self.hotkey_edit, &mut buf) };
         String::from_utf16_lossy(&buf[..copied.max(0) as usize])
     }
+}
+
+/// 解析录入文本：`Ok(Some(k))` 录制数字 `k`、`Ok(None)` 清除、`Err(())` 非法输入。
+/// 连续输入数字时取最后按下的数字，符合「按键即录制」语义。
+fn parse_input(raw: &str) -> Result<Option<i32>, ()> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if !trimmed.chars().all(|c| c.is_ascii_digit()) {
+        return Err(());
+    }
+    let last = trimmed
+        .chars()
+        .last()
+        .and_then(|c| c.to_digit(10))
+        .ok_or(())?;
+    Ok(Some(last as i32))
 }
 
 /// 控件矩形 `(x, y, width, height)`。
@@ -97,7 +161,21 @@ pub(super) fn hotkey_rects(
 
 #[cfg(test)]
 mod tests {
-    use super::hotkey_rects;
+    use super::{hotkey_rects, parse_input};
+
+    #[test]
+    fn recorded_input_accepts_digits_and_empty_and_rejects_letters() {
+        assert_eq!(parse_input(""), Ok(None));
+        assert_eq!(parse_input("   "), Ok(None));
+        assert_eq!(parse_input("3"), Ok(Some(3)));
+        assert_eq!(parse_input(" 9 "), Ok(Some(9)));
+        // 连续按键取最后按下的数字（按键即录制）
+        assert_eq!(parse_input("07"), Ok(Some(7)));
+        assert_eq!(parse_input("10"), Ok(Some(0)));
+        assert_eq!(parse_input("a"), Err(()));
+        assert_eq!(parse_input("3a"), Err(()));
+        assert_eq!(parse_input("-1"), Err(()));
+    }
 
     #[test]
     fn label_and_edit_share_left_edge_at_any_dpi() {
