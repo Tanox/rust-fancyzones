@@ -40,7 +40,7 @@ mod grid_ui;
 #[path = "editor_paint.rs"]
 mod paint;
 #[path = "editor_params.rs"]
-mod params;
+pub(crate) mod params;
 #[path = "editor_preview.rs"]
 mod preview;
 #[path = "editor_probe.rs"]

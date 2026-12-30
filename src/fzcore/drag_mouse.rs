@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::atomic_hwnd::AtomicHwnd;
 
-pub(crate) use super::messages::WM_APP_DRAG_MOUSE;
+pub(crate) use crate::fzcore::messages::WM_APP_DRAG_MOUSE;
 
 pub(crate) const KIND_SECONDARY: usize = 1;
 pub(crate) const KIND_MIDDLE: usize = 2;

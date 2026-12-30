@@ -40,14 +40,14 @@ fn save_parameters_roundtrips_via_load_target_in() {
     let dir = temp_dir("roundtrip");
     with_config_dir(&dir, || {
         // 状态可能已被其它用例初始化；此处只读设置，不写真实配置
-        let _ = crate::fzcore::state::with(|_| {});
+        crate::fzcore::state::with(|_| {});
         save_parameters().expect("写编辑器参数失败");
         let file = dir.join("editor-parameters.json");
         assert!(file.exists(), "未写出参数文件");
         if crate::fzcore::monitor::all().is_empty() {
             return; // 无显示器的无头环境：无目标显示器可断言
         }
-        let target = crate::editor_params::load_target_in(&dir);
+        let target = crate::editor::params::load_target_in(&dir);
         assert_ne!(target.label, "—", "参数文件未被识别：{target:?}");
         assert!(target.work_w > 0 && target.work_h > 0, "{target:?}");
         let raw = std::fs::read_to_string(&file).unwrap();
@@ -66,7 +66,7 @@ fn request_without_core_window_returns_false() {
 fn params_request_handler_returns_one_or_zero() {
     let dir = temp_dir("handler");
     let ok = with_config_dir(&dir, || {
-        let _ = crate::fzcore::state::with(|_| {});
+        crate::fzcore::state::with(|_| {});
         on_params_request()
     });
     assert_eq!(ok.0, 1, "写参数成功时应回执 1");
