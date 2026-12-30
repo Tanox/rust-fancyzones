@@ -21,8 +21,8 @@ mod tray_actions;
 mod tray_menu;
 #[path = "tray_wnd.rs"]
 mod tray_wnd;
-pub use tray_wnd::request_open_settings;
 use tray_wnd::{pump_messages, tray_proc};
+pub use tray_wnd::{request_open_settings, WM_ELEVATION_WARNING};
 
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_OPEN_SETTINGS: usize = 2;
@@ -68,15 +68,20 @@ impl Tray {
     }
 
     fn balloon(&self, title: &str, text: &str) {
-        self.balloon_with(title, text, false);
+        self.balloon_icon(title, text, NIIF_ERROR);
     }
 
     /// 普通信息气泡（自动更新提示等），区别于默认的错误图标。
     fn balloon_info(&self, title: &str, text: &str) {
-        self.balloon_with(title, text, true);
+        self.balloon_icon(title, text, NIIF_INFO);
     }
 
-    fn balloon_with(&self, title: &str, text: &str, info: bool) {
+    /// 警告气泡（本体放弃吸附提权窗口时的提示）。
+    fn balloon_warning(&self, title: &str, text: &str) {
+        self.balloon_icon(title, text, NIIF_WARNING);
+    }
+
+    fn balloon_icon(&self, title: &str, text: &str, icon: NOTIFY_ICON_INFOTIP_FLAGS) {
         if !self.added {
             return;
         }
@@ -86,7 +91,7 @@ impl Tray {
                 hWnd: self.hwnd,
                 uID: 1,
                 uFlags: NIF_INFO,
-                dwInfoFlags: if info { NIIF_INFO } else { NIIF_ERROR },
+                dwInfoFlags: icon,
                 ..Default::default()
             };
             copy_wide(&mut nid.szInfoTitle, title);

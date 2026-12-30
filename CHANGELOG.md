@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.100] - 2026-12-30
+
+### 新增
+
+- **提权窗口拖拽提示**：本体未提权（普通权限运行）时，拖拽以管理员身份运行的窗口不再进入吸附（不显示覆盖层、不写历史/属性），并通过托盘一次性警告气泡提示原因与解决办法（每个本体会话最多一次，对齐上游 `WindowDrag` / `WindowMouseSnap` 的 `!is_process_elevated() && IsProcessOfWindowElevated(window)` 判定）。新增 `src\fzcore\elevation.rs`（`blocks_drag` 纯判定、`first_warning` 一次性开关 2 个单测；`is_current_process_elevated` / `is_window_elevated` 走 `OpenProcessToken` + `GetTokenInformation(TokenElevation)`；`warn_once` 经 `FindWindowW("rust-fancyzones-host")` 向托盘隐藏窗口投递 `WM_ELEVATION_WARNING`）；`drag_snap::blocked_by_elevation` 接入 `drag::on_movesize_start`；`tray.rs` 抽出 `balloon_icon` 并新增 `balloon_warning`（`NIIF_WARNING`），`tray_wnd.rs` 处理 `WM_ELEVATION_WARNING = WM_APP + 23`；四语言新增 `elevated_warn_title` / `elevated_warn_body`。
+- 说明：未实现上游的 `enable_warnings_elevated_apps` 开关与「不再提示/禁用」toast 按钮，提示固定每个本体会话一次。
+
+### 文档
+
+- `docs\troubleshooting.md`：热键与吸附补充「拖动管理员窗口不吸附并弹出提示」。
+- `docs\architecture.md`：`fzcore\` 模块表补 `elevation`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 86 轮 / T-75 记录。
+- 版本升至 2.0.100（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.99] - 2026-12-30
 
 ### 新增

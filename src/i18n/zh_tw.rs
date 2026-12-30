@@ -114,6 +114,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "取消"),
     ("update_btn_canceling", "正在取消…"),
     ("update_failed", "更新失敗：{0}"),
+    ("elevated_warn_title", "無法吸附該視窗"),
+    ("elevated_warn_body", "正在拖曳的視窗以系統管理員身分執行。若要讓 rust-fancyzones 吸附它，請以系統管理員身分執行 rust-fancyzones，或改用一般權限執行該應用程式。"),
     ("tab_general", "一般"),
     ("tab_layouts", "版面配置"),
     ("tab_appearance", "外觀"),

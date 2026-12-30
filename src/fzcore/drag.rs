@@ -63,7 +63,7 @@ pub fn on_movesize_start(hwnd_raw: isize) {
         return;
     }
     let settings = state::with(|s| s.settings.clone());
-    if !window::is_processable(hwnd, &settings) {
+    if !window::is_processable(hwnd, &settings) || drag_snap::blocked_by_elevation(hwnd) {
         return;
     }
     let cursor = window::cursor_pos();

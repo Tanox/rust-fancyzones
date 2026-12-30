@@ -32,6 +32,16 @@ pub(super) struct DragSession {
     pub(super) tabs: super::drag_tabs::TabState,
 }
 
+/// 本体未提权时拦截提权窗口的拖拽：命中则提示一次并返回 true，调用方应放弃本次拖拽
+/// （对齐上游 `WindowDrag` / `WindowMouseSnap` 的 `!is_process_elevated() && IsProcessOfWindowElevated()`）。
+pub(super) fn blocked_by_elevation(hwnd: HWND) -> bool {
+    if !crate::fzcore::elevation::should_block_drag(hwnd) {
+        return false;
+    }
+    crate::fzcore::elevation::warn_once();
+    true
+}
+
 /// 吸附开关：Shift 与副鼠标键状态按异或决定（对齐上游 `DraggingState::UpdateDraggingState`）。
 pub(super) fn snapping_state(shift_drag: bool, shift: bool, secondary: bool) -> bool {
     if shift_drag {

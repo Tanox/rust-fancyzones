@@ -114,6 +114,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "Cancel"),
     ("update_btn_canceling", "Cancelling…"),
     ("update_failed", "Update failed: {0}"),
+    ("elevated_warn_title", "Can't snap this window"),
+    ("elevated_warn_body", "The window you are dragging is running as administrator. To snap it, run rust-fancyzones as administrator or start that app with standard permissions."),
     ("tab_general", "General"),
     ("tab_layouts", "Layouts"),
     ("tab_appearance", "Appearance"),

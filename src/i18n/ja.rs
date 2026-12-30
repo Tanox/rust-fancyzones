@@ -114,6 +114,8 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("update_btn_cancel", "キャンセル"),
     ("update_btn_canceling", "キャンセル中…"),
     ("update_failed", "更新に失敗しました: {0}"),
+    ("elevated_warn_title", "このウィンドウをスナップできません"),
+    ("elevated_warn_body", "ドラッグ中のウィンドウは管理者として実行されています。スナップするには、rust-fancyzones を管理者として実行するか、そのアプリを標準ユーザー権限で実行してください。"),
     ("tab_general", "一般"),
     ("tab_layouts", "レイアウト"),
     ("tab_appearance", "外観"),

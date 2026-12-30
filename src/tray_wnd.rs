@@ -13,6 +13,8 @@ use super::{Tray, TASKBAR_CREATED, TIMER_AUTO_UPDATE, TIMER_OPEN_SETTINGS, WM_TR
 
 /// 第二次启动带 `--settings` 时投递给已运行实例：打开（或激活）设置面板。
 pub(super) const WM_OPEN_SETTINGS: u32 = WM_APP + 4;
+/// 本体请求显示提权窗口警告气泡（拖拽提权窗口被放弃吸附时投递）。
+pub const WM_ELEVATION_WARNING: u32 = WM_APP + 23;
 
 /// 向运行中的托盘隐藏窗口投递“打开设置面板”请求；未找到运行实例返回 false。
 pub fn request_open_settings() -> bool {
@@ -118,6 +120,13 @@ pub(super) unsafe extern "system" fn tray_proc(
         }
         m if m == TASKBAR_CREATED.load(Ordering::SeqCst) && m != 0 => {
             tray.re_add_icon();
+            LRESULT(0)
+        }
+        m if m == WM_ELEVATION_WARNING => {
+            tray.balloon_warning(
+                i18n::t("elevated_warn_title"),
+                i18n::t("elevated_warn_body"),
+            );
             LRESULT(0)
         }
         WM_ENDSESSION => LRESULT(0),
