@@ -37,9 +37,31 @@ fn classify_swallows_snap_chord_only() {
     let _guard = lock();
     reset_state(|s, _| s.override_snap_hotkeys = true);
     assert_eq!(classify(0x25, MOD_WIN, |_| true), Some(true));
-    assert_eq!(classify(0x25, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true), Some(true));
+    assert_eq!(
+        classify(0x25, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true),
+        Some(true)
+    );
     assert_eq!(classify(0x26, MOD_WIN | MOD_ALT, |_| true), None);
     assert_eq!(classify(0x26, MOD_WIN | MOD_SHIFT, |_| true), None);
+}
+
+#[test]
+fn classify_snap_chord_requires_processable_foreground() {
+    let _guard = lock();
+    reset_state(|s, hotkeys| {
+        s.override_snap_hotkeys = true;
+        hotkeys.push((1, "layout-uuid".into()));
+    });
+    // 前景窗口不可处理（桌面/任务栏/排除应用）时不吞键，交还系统原生吸附
+    assert_eq!(classify(0x25, MOD_WIN, |_| false), None);
+    assert_eq!(classify(0x26, MOD_WIN, |_| false), None);
+    // 其它热键的吞键判定不受前景窗口影响
+    assert_eq!(
+        classify(0x31, MOD_WIN | MOD_CTRL | MOD_ALT, |_| false),
+        Some(true)
+    );
+    // 可处理时照常吞键
+    assert_eq!(classify(0x25, MOD_WIN, |_| true), Some(true));
 }
 
 #[test]
@@ -61,9 +83,15 @@ fn classify_editor_hotkey_passes_through() {
 fn classify_quick_layout_requires_registered_digit() {
     let _guard = lock();
     reset_state(|_, hotkeys| hotkeys.push((1, "layout-uuid".into())));
-    assert_eq!(classify(0x31, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true), Some(true));
+    assert_eq!(
+        classify(0x31, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true),
+        Some(true)
+    );
     // 小键盘数字键与主键盘数字键等效
-    assert_eq!(classify(0x61, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true), Some(true));
+    assert_eq!(
+        classify(0x61, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true),
+        Some(true)
+    );
     assert_eq!(classify(0x32, MOD_WIN | MOD_CTRL | MOD_ALT, |_| true), None);
     assert_eq!(classify(0x31, 0, |_| true), None);
 }
