@@ -11,10 +11,11 @@
 | `landing\hero.css` | 首屏排版、统计栏与桌面分区示意图 |
 | `landing\showcase.css` | 设置面板截图标签页与原生编辑器示意 |
 | `landing\sections.css` | 功能、三步上手、平台支持、下载 CTA、页脚 |
+| `landing\badges.css` | 首屏项目徽章条、`#metrics` 项目数据区块（体积对比条与指标卡）、下载区仓库徽章与对应响应式规则（≤200 行，不新增设计令牌） |
 | `landing\responsive.css` | 1040 / 880 / 720 / 560 / 400 断点与 `prefers-reduced-motion` |
 | `landing\theme.js` | 深浅色主题：在 `<head>` 同步加载，渲染前写入 `html[data-theme]` 避免闪烁；点击 `#theme-toggle` 切换并持久化，未手动选择时跟随系统 `prefers-color-scheme`；按钮为「动作按钮」，按当前主题把 `aria-label` / `title` 写成**点击后要切换到的目标**（深色→「切换到浅色主题」，浅色→「切换到深色主题」），并监听 `fz:lang-applied` 在换语言后重取文案 |
 | `landing\i18n.js` | 语言切换（探测、应用字典、持久化）与截图标签页（点击 / 方向键 / `aria-selected` / `hidden`）；`applyLang` 末尾派发 `fz:lang-applied` 供主题按钮同步标签 |
-| `landing\i18n\zh-cn.js` 等 4 个 | 四语言字典：`window.FZ_I18N['zh-CN' \| 'zh-TW' \| 'en' \| 'ja']`，各 126 键，键集必须完全一致（含 `theme.toLight` / `theme.toDark`） |
+| `landing\i18n\zh-cn.js` 等 4 个 | 四语言字典：`window.FZ_I18N['zh-CN' \| 'zh-TW' \| 'en' \| 'ja']`，各 181 键（`badge.*` 徽章条、`metrics.*` 项目数据、`badges.*` 仓库元信息与原有词条），键集必须完全一致（含 `theme.toLight` / `theme.toDark`） |
 | `landing\assets\` | 站点资源：`app.ico`（来自 `assets\app.ico`）、`banner.png` 与四张 `settings-*.png`（来自 `docs\`） |
 | `vercel.json` | `cleanUrls`、`trailingSlash: false`、全站安全响应头（含 CSP）、`/landing/*` 长缓存 |
 | `.vercelignore` | 白名单：只上传 `index.html` 与 `landing\**`，Rust 源码、文档与构建产物不进入部署 |
@@ -70,7 +71,8 @@ Vercel 项目 → **Settings → Domains** 添加域名并按页面提示到 DNS
 - **改文案**：同步修改 `landing\i18n\` 四个字典中同一个键，并更新 `index.html` 中对应的默认简体中文（无 JS 回退与未切换前首屏）。四个字典键集必须完全一致；新增键时在 `index.html` 用 `data-i18n="键名"`（替换文本）或 `data-i18n-attr="属性:键名"`（多个用 `;` 分隔）引用。`meta.title` / `meta.description` / `meta.ogTitle` / `meta.ogDescription` 由 `landing\i18n.js` 直接写入文档标题与 meta，不在 HTML 上挂 `data-i18n`。
 - **换截图**：替换 `landing\assets\settings-*.png`（默认面板 646×693，与 `docs\` 同名图一致）或 `banner.png`；四张面板截图更新后记得到 `docs\` 同步源图与 `docs\STATE.md` 的截图基线。
 - **换图标**：`assets\app.ico` 更新后复制到 `landing\assets\app.ico`。
-- **改样式**：按职责放入对应 CSS，改完在 1280 / 1152 / 1041 / 720 / 560 / 420 宽度与四语言下检查无横向溢出、页头导航不换行（1040px 及以下隐藏导航）；深色与浅色两套主题都要检查。
+- **徽章与项目数据**：`hero.badges`（版本 / MIT / Rust·Win32 / Windows 10/11 / 0 .NET / 1 exe·3 roles）、`#metrics`（745 KB vs 678.9 MB 体积对比、43 个设置键构成、5 标签页、3 文件、4 语言、2 依赖、2 道更新校验、0 .NET）与下载区 `.repo-badges` 全部使用 HTML + CSS + 本地 24×24 内联 SVG（无 `style` 属性、无外部图片请求），遵守 CSP；对比条宽度由 `landing\badges.css` 的 `.compare-fill.is-ours` / `.is-old` 控制，数字和说明均走 i18n。改动时同步四语言字典与 `index.html` 默认简中文案，并把版本号与 `Cargo.toml` 保持一致。
+- **改样式**：按职责放入对应 CSS，改完在 1440 / 1280 / 1152 / 1041 / 768 / 720 / 560 / 420 / 375 宽度与四语言下检查无横向溢出、页头导航不换行（1040px 及以下隐藏导航）；深色与浅色两套主题都要检查。
 - **主题配色**：全部颜色集中在 `landing\base.css` 的 `:root`（深色默认）与 `html[data-theme="light"]`（浅色覆盖）两块设计令牌中，其余 CSS 只用 `var(--*)`。新增颜色时须同时在两块令牌里补全，不要在组件样式中写死颜色；两主题共用的渐变放在 `:root` 的 `--accent-grad`（浅色块不重复定义）。
 - **对比度基线（WCAG AA，v2.0.90 起）**：小字（正文、说明、pill、标签页、页脚小字等）≥ 4.5:1，大标题 ≥ 3:1，图标类非文字 ≥ 3:1。改动令牌前先按实际层叠核算（半透明 `rgba` 背景须自底向上合成）：`--faint` 是深色 `#7d90b0` / 浅色 `#556883`（最差组合 5.17 / 4.88），`--ok-text` 浅色 `#166534`、`--warn-text` 浅色 `#9a4507`（压在 `--ok-bg` / `--warn-bg` 上仍需 ≥ 4.5），`--accent-grad` 两端点 `#2b6ae8` / `#1d4fc4` 对白字 4.85 / 7.08。**不要把渐变最浅端调回 `#5b96ff` 一类亮蓝**（白字仅约 2.9:1）。
 - **主题按钮语义**：`#theme-toggle` 是动作按钮，不是开关——**不要加 `aria-pressed`，也不要用 `data-i18n-attr` 绑固定文案**（语言切换会覆盖动态标签）。按钮文案由 `landing\theme.js` 的 `syncToggleLabel()` 依「当前主题 + 当前语言」写入 `theme.toLight` / `theme.toDark`；`index.html` 里的静态 `aria-label` / `title`（「切换到浅色主题」）只是无 JS / 脚本未生效时的默认值。新增语言或改按钮文案时，两个键都要一起改。

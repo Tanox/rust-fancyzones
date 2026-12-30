@@ -2,6 +2,23 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.109] - 2026-12-30
+
+### 新增
+
+- **落地页项目徽章与「项目数据」区块**：首屏 `.hero-copy` 新增 6 枚紧凑徽章（版本 / MIT License / Rust·Win32 / Windows 10 / 11 / 0 .NET / 1 exe·3 角色）；`#features` 与 `#steps` 之间新增 `#metrics` 项目数据区块（745 KB vs 678.9 MB 体积对比条与 ≈ 99.9% 缩小、43 个设置键的 6 类构成、5 个设置标签页、1 exe : 3 角色、3 个交付文件、4 种界面语言、2 个直接依赖 crate、2 道更新校验、0 .NET 依赖）；下载区新增仓库元信息徽章（GitHub `sutchan/rust-fancyzones`、MIT、版本、README 文档、非官方声明）。徽章全部由 HTML + CSS + 本地 24×24 SVG 实现（无 `style` 属性、无外部图片请求），遵守 `vercel.json` CSP；新样式集中在 `landing\badges.css`（75 行，未改 `base.css`）。体积描述由约 1.5 MB 更正为约 745 KB；四语言字典同步至各 181 键，键集一致、无空值，`index.html` 默认简中文案与 `zh-cn.js` 一致。
+
+### 验证
+
+- `node --check landing/i18n/*.js landing/i18n.js landing/theme.js` 通过；脚本核对四语言各 181 键且键集相同、`index.html` 的 175 个 i18n 键全部存在、无内联 script/style 属性、20 处本地相对资源全部存在、`landing\badges.css` 75 行（≤200）。
+- 本地静态服务器 + 内置浏览器检查 375 / 768 / 1440 宽 × 深浅色主题 × 四语言无横向溢出，控制台无错误。
+- `. .\.tmp\msvc-lib\env.ps1` 后 `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（215 passed; 0 failed）均通过。
+
+### 文档
+
+- `docs\landing-page.md` 同步 `landing\badges.css`、181 键与徽章/数据区块维护说明。
+- 版本升至 2.0.109（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.108] - 2026-12-30
 
 ### 修复
