@@ -30,10 +30,7 @@ impl Session {
     pub(super) fn start() -> Option<Session> {
         let cursor = cursor_pos()?;
         // 光标所在显示器的 DPI 同时决定覆盖层留白与晃动位移阈值（不同缩放率手感一致）
-        let dpi = super::super::monitor::of_point(cursor)
-            .map(|m| m.dpi)
-            .unwrap_or(96)
-            .max(96);
+        let dpi = dpi_at(cursor);
         hook::set_dpi(dpi);
         let icon = icon::capture()?;
         let geo = geom::geometry(
@@ -110,4 +107,17 @@ fn now_ms() -> u64 {
 fn cursor_pos() -> Option<POINT> {
     let mut pt = POINT::default();
     unsafe { GetCursorPos(&mut pt).is_ok().then_some(pt) }
+}
+
+/// 光标当前所在显示器的 DPI（下限 96）：用于在动画开始前校准晃动位移阈值。
+pub(super) fn cursor_dpi() -> Option<u32> {
+    cursor_pos().map(dpi_at)
+}
+
+/// 按光标位置取显示器 DPI（取不到或低于 96 时回落 96，避免阈值恒为 0）。
+fn dpi_at(pt: POINT) -> u32 {
+    super::super::monitor::of_point(pt)
+        .map(|m| m.dpi)
+        .unwrap_or(96)
+        .max(96)
 }

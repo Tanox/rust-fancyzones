@@ -84,7 +84,7 @@
 
 | 文件 | 内容 | 写入方式 |
 |---|---|---|
-| `settings.json` | 44 个配置项（`properties.<键>.value` + 未知键保留） | `store::Store`（先备份 `.bak`、临时文件替换、写后校验） |
+| `settings.json` | 45 个配置项（`properties.<键>.value` + 未知键保留；含 4 个热键键） | `store::Store`（先备份 `.bak`、临时文件替换、写后校验） |
 | `custom-layouts.json` | 自定义布局（分区网格/画布） | 原生布局编辑器（写后校验） |
 | `applied-layouts.json` | 各显示器的已套用布局绑定 | `applied.rs`（用 `fs::copy` 覆盖以触发热加载；主文件损坏可从 `.bak` 恢复） |
 

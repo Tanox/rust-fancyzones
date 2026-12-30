@@ -81,6 +81,9 @@ fn blit_icon(canvas: &mut Canvas, scratch: &mut Canvas, icon: &Captured, place: 
         );
     }
     let (cw, ch) = (canvas.width(), canvas.height());
+    // DrawIconEx 按「临时画布自身的行距」写入 DIB，而本次绘制宽度 `w` 通常小于临时画布宽度
+    // （临时画布按最大倍率预留），所以源像素必须按画布宽度换算行距，否则每行都会累进错位。
+    let stride = scratch.width() as usize * 4;
     let src = scratch.pixels();
     let out = canvas.pixels_mut();
     for row in 0..h {
@@ -93,12 +96,17 @@ fn blit_icon(canvas: &mut Canvas, scratch: &mut Canvas, icon: &Captured, place: 
             if dx < 0 || dx >= cw {
                 continue;
             }
-            let si = (row as usize * w as usize + col as usize) * 4;
+            let si = src_offset(row as usize, col as usize, stride);
             let px = fixup_alpha(src[si], src[si + 1], src[si + 2], src[si + 3]);
             let di = (dy as usize * cw as usize + dx as usize) * 4;
             over(&mut out[di..di + 4], px);
         }
     }
+}
+
+/// 源像素在临时画布里的字节偏移：`stride` 为画布行距（= 画布宽 × 4），不是本次绘制宽度。
+fn src_offset(row: usize, col: usize, stride: usize) -> usize {
+    row * stride + col * 4
 }
 
 /// GDI 画进 32 位 DIB 时不写 alpha：已绘制像素（RGB 非零）但 alpha 仍为 0 时按不透明处理
@@ -137,3 +145,7 @@ fn apply_opacity(canvas: &mut Canvas, alpha: f32) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "find_mouse_paint_tests.rs"]
+mod tests;

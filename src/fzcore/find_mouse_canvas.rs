@@ -59,6 +59,12 @@ impl Canvas {
                 return None;
             }
             let previous = SelectObject(dc, bitmap.into());
+            if previous.is_invalid() {
+                // 选不进 DC（句柄无效）：释放已建资源并放弃，避免 Drop 里还原空对象
+                let _ = DeleteObject(bitmap.into());
+                let _ = DeleteDC(dc);
+                return None;
+            }
             Some(Canvas {
                 dc,
                 bitmap,

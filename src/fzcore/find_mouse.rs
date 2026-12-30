@@ -60,6 +60,8 @@ pub(super) fn sync(enabled: bool) {
         let raw = HOST.load(Ordering::Acquire);
         if raw != 0 {
             hook::install(as_hwnd(raw));
+            // 装钩子后立刻按光标所在显示器校准阈值，首次触发前不必等一次动画播完
+            calibrate_threshold();
         }
         return;
     }
@@ -75,6 +77,10 @@ pub(super) fn reload() {
 
 /// 主窗口收到晃动消息：在光标处开始放大动画；动画进行中再次晃动则从当前帧平滑重启。
 pub(super) fn on_shake() {
+    // 关闭开关后消息队列里可能还残留一条晃动消息：再查一次设置，避免多播一次动画
+    if !super::state::with(|s| s.settings.find_my_mouse) {
+        return;
+    }
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     match cell.as_mut() {
         Some(session) => session.restart(),
@@ -99,6 +105,15 @@ pub(super) fn on_timer() {
         win::hide();
         *cell = None;
         stop_timer();
+        // 动画期间光标可能已移到另一台显示器（不同 DPI）：播完后重新校准阈值
+        calibrate_threshold();
+    }
+}
+
+/// 按光标当前所在显示器校准晃动阈值（装钩子时与每次动画结束后各一次）。
+fn calibrate_threshold() {
+    if let Some(dpi) = session::cursor_dpi() {
+        hook::set_dpi(dpi);
     }
 }
 

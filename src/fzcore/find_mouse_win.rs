@@ -115,9 +115,14 @@ pub(super) fn destroy() {
 }
 
 /// 逐帧呈现：把画布按 32 位预乘 alpha 贴到 `geo` 指定的屏幕位置并设置尺寸。
-/// 位置与尺寸由 `geo` 决定（虚拟屏坐标，可为负），首次调用即显示窗口。
+/// 位置与尺寸由 `geo` 决定（虚拟屏坐标，可为负）。分层窗口创建时不带 `WS_VISIBLE`，
+/// 且 `hide()` 之后窗口会回到不可见状态——只有可见窗口才会呈现 `UpdateLayeredWindow`
+/// 的内容，所以每帧先确认可见（`SW_SHOWNOACTIVATE` 幂等、不抢焦点、不激活）。
 pub(super) fn present(hwnd: HWND, geo: &Geometry, canvas: &Canvas) {
     unsafe {
+        if !IsWindowVisible(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        }
         let screen = GetDC(None);
         let dst = POINT { x: geo.x, y: geo.y };
         let size = SIZE {

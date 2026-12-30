@@ -12,12 +12,13 @@
 
 ### 修复
 
+- **T-89 覆盖层显示与指针绘制缺陷（QA 第 1 轮）**：`find_mouse_win.rs::present` 在 `UpdateLayeredWindow` 之前先 `IsWindowVisible` 判定，不可见时 `ShowWindow(SW_SHOWNOACTIVATE)`——覆盖层窗口以 `WS_POPUP` 创建且无 `WS_VISIBLE`，而分层窗口不显示时 `UpdateLayeredWindow` 不会呈现任何内容（`hide()` 之后同样要重新显示），否则首次晃动与每次动画结束后的再次晃动都看不到放大指针；`find_mouse_paint.rs::blit_icon` 取临时画布源像素改为按临时画布自身行距（`scratch.width() * 4`，抽纯函数 `src_offset`），不再按本次绘制宽度换算（`DrawIconEx` 按画布行距写 DIB，77 宽画进 83 宽画布时有约 20% 像素错位，表现为放大指针逐行斜切），并新增 `find_mouse_paint_tests.rs` 3 项单测。顺带健壮性：`Canvas::new` 校验 `SelectObject` 返回值（失败即释放位图与 DC 并放弃本次动画）；`sync(true)` 与每次动画结束后按光标所在显示器 DPI 校准位移阈值（`session::cursor_dpi`，换到高 DPI 屏后不必等第一次动画播完才校准）；`on_shake` 再查一次 `find_my_mouse` 设置，避免关闭开关后队列里残留的晃动消息多播一次动画。
 - 落地页 `#backup` 区块在英文 / 日文 360×640 与 390×844 下的横向溢出：`landing/responsive.css` 把 `.editor-grid` 单列改为 `minmax(0, 1fr)`，补 `.editor-copy { min-width: 0 }` 与标题/段落/CTA 的 `overflow-wrap: anywhere; white-space: normal`，纯静态、沿用既有断点、CSP 不变。
 - `src\backup_restore_tests.rs` 的隔离配置闭环守卫兼容 Windows 反斜杠与正斜杠路径，避免 `.tmp\config-test` 被误拒。
 
 ### 验证
 
-- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（**284 passed / 0 failed / 1 ignored**，T-89 新增 27 项）；落地页四语言键集一致与 360×640 / 390×844 × 4 语言横向溢出检查均为 0；`src` 无超 200 行文件（i18n 四文件贴边 200）。
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（**287 passed / 0 failed / 1 ignored**，T-89 新增 30 项：detect 11 + anim 7 + geom 5 + paint 3 + 消息号/计时器 id 1 + settings_keys 1 + settings 1 + i18n 1）；落地页四语言键集一致与 360×640 / 390×844 × 4 语言横向溢出检查均为 0；`src` 无超 200 行文件（i18n 四文件贴边 200）。
 - 版本升至 2.0.118（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
 
 ## [2.0.117] - 2026-12-30
