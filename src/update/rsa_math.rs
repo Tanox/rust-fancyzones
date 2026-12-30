@@ -1,0 +1,131 @@
+//! 非 Windows 验签所需的最小大端整数运算（u32 limbs，小端序存储，零外部依赖）。
+
+/// 大端字节序列转小端 u32 limbs。
+pub(super) fn from_be(bytes: &[u8]) -> Vec<u32> {
+    let mut limbs = vec![0u32; bytes.len().div_ceil(4)];
+    let (mut pos, mut i) = (bytes.len(), 0);
+    while pos > 0 {
+        let start = pos.saturating_sub(4);
+        let mut word = 0u32;
+        for &b in &bytes[start..pos] {
+            word = (word << 8) | u32::from(b);
+        }
+        limbs[i] = word;
+        pos = start;
+        i += 1;
+    }
+    limbs
+}
+
+/// 固定长度大端输出（高位补零，供 PKCS#1 填充块逐字节比对）。
+pub(super) fn to_be_fixed(limbs: &[u32], len: usize) -> Vec<u8> {
+    let mut out = vec![0u8; len];
+    let mut pos = len;
+    for &word in limbs {
+        if pos == 0 {
+            break;
+        }
+        let take = pos.min(4);
+        pos -= take;
+        out[pos..pos + take].copy_from_slice(&word.to_be_bytes()[4 - take..]);
+    }
+    out
+}
+
+fn trim(limbs: &mut Vec<u32>) {
+    while limbs.last() == Some(&0) {
+        limbs.pop();
+    }
+}
+
+fn cmp(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
+    for i in (0..a.len().max(b.len())).rev() {
+        let (x, y) = (
+            a.get(i).copied().unwrap_or(0),
+            b.get(i).copied().unwrap_or(0),
+        );
+        if x != y {
+            return x.cmp(&y);
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+fn sub_assign(a: &mut [u32], b: &[u32]) {
+    let mut borrow = 0i64;
+    for i in 0..a.len() {
+        let y = i64::from(b.get(i).copied().unwrap_or(0));
+        let mut diff = i64::from(a[i]) - y - borrow;
+        if diff < 0 {
+            diff += 1 << 32;
+            borrow = 1;
+        } else {
+            borrow = 0;
+        }
+        a[i] = diff as u32;
+    }
+}
+
+fn mul(a: &[u32], b: &[u32]) -> Vec<u32> {
+    let mut out = vec![0u32; a.len() + b.len() + 1];
+    for (i, &x) in a.iter().enumerate() {
+        let mut carry = 0u64;
+        for (j, &y) in b.iter().enumerate() {
+            let cur = u64::from(out[i + j]) + u64::from(x) * u64::from(y) + carry;
+            out[i + j] = cur as u32;
+            carry = cur >> 32;
+        }
+        let mut k = i + b.len();
+        while carry > 0 {
+            let cur = u64::from(out[k]) + carry;
+            out[k] = cur as u32;
+            carry = cur >> 32;
+            k += 1;
+        }
+    }
+    trim(&mut out);
+    out
+}
+
+fn bit_len(a: &[u32]) -> usize {
+    match a.iter().rposition(|&w| w != 0) {
+        Some(i) => i * 32 + (32 - a[i].leading_zeros() as usize),
+        None => 0,
+    }
+}
+
+fn rem_mod(a: &[u32], m: &[u32]) -> Vec<u32> {
+    let mut r = Vec::new();
+    for i in (0..bit_len(a)).rev() {
+        // r = r * 2 + bit(a, i)
+        let mut carry = (a[i / 32] >> (i % 32)) & 1;
+        for word in &mut r {
+            let next = (*word >> 31) & 1;
+            *word = (*word << 1) | carry;
+            carry = next;
+        }
+        if carry != 0 {
+            r.push(carry);
+        }
+        if cmp(&r, m) != std::cmp::Ordering::Less {
+            sub_assign(&mut r, m);
+            trim(&mut r);
+        }
+    }
+    r
+}
+
+/// 模幂运算：`base^exponent mod modulus`（平方-乘，指数为大端字节序列）。
+pub(super) fn pow_mod(base: &[u32], exponent: &[u8], modulus: &[u32]) -> Vec<u32> {
+    let mut result = vec![1u32];
+    let mut b = rem_mod(base, modulus);
+    for byte in exponent {
+        for shift in (0..8).rev() {
+            if (byte >> shift) & 1 != 0 {
+                result = rem_mod(&mul(&result, &b), modulus);
+            }
+            b = rem_mod(&mul(&b, &b), modulus);
+        }
+    }
+    result
+}

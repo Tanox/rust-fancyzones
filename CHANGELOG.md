@@ -2,6 +2,23 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.120] - 2026-12-30
+
+### 修复
+
+- **H5 跨平台更新验签与更新源锁定**：非 Windows 新增纯 Rust SHA-256 与 RSA-2048 / SHA-256 PKCS#1 v1.5 验签（零新依赖，`src\update\sha256_pure.rs`、`rsa_math.rs`、`rsa_verify.rs`），全平台统一强制校验 `SHA256SUMS.txt.sig`，禁止非 Windows 回退到未签名 `asset.digest`；release 构建忽略 `RUST_FANCYZONES_UPDATE_URL`，仅 debug/测试允许镜像覆盖。
+- **M4 系统解压器路径**：Windows 下 `GetSystemDirectoryW` 获取系统目录拼接 `tar.exe`，不再依赖 `SystemRoot` 环境变量。
+- **M5 跨进程写互斥**：`store_io::replace_verified` 持有 `WriteLock`（Windows 命名互斥体 `Local\FancyZonesConfigWrite`，5 秒超时；非 Windows 进程内锁），串行化托盘/面板/本体配置覆盖写，避免嵌套死锁。
+- **M6 panic 兜底**：`panic="abort"` 下统一 `std::panic::set_hook` 前置到共享入口 `src\entry.rs`（`src\panic_hook.rs`），落盘角色、版本、位置与 `Backtrace::force_capture()`；移除 `fzcore\app.rs` 局部钩子；清理 `fzcore\app_history.rs` 生产裸 `expect`。
+- **M7 CI Windows 实窗探针冒烟**：`.github\workflows\build.yml` 在隔离 `RUST_FANCYZONES_CONFIG_DIR` 下用 `cmd /c` 重定向文件抓 `--core --probe` 输出并断言 `PROBE PASS` 与退出码，结束后清理隔离目录。
+- **M8 GDI 缓存与 DPI 公共层**：新增 `src\draw_util.rs`（`FONT_FACE`、`dpi_scale()`、`scaled()`、`cached_font()`、`round_rect_colors()`），按 DPI 缓存字体/笔刷，消除 `WM_DRAWITEM` 反复建删 GDI 对象与 `96.0` / 字体名散落。
+- **M9 可维护性与 200 行临界**：`ui_form_events.rs` 派发链改 `match`；`ui_combo::default_for` 未知键返回 `Option::None`；新增 `ui_toggle_keys.rs` 作为开关创建顺序/默认值/说明单一事实源；拆出 `fzcore\window_place.rs`、`fzcore\desktop_reg.rs`、`backup_restore_tests_isolated.rs`；`fzcore\watch_event.rs` 记录关键错误并补 500ms 分段等待与 `stop_events()` 退出路径；`desktop_reg::read_binary` 仅首次查询成功且 size>0 时分配缓冲。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 与隔离配置闭环用例全部通过；工作区源码单文件 ≤200 行。
+- 版本升至 2.0.120（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.119] - 2026-12-30
 
 ### 修复
