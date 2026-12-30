@@ -125,13 +125,14 @@ fn font_dpi(px: u32) -> u32 {
     ((px as f32 * 72.0 / 20.0).round() as u32).max(1)
 }
 
-/// 画预览：留白底色 → 工作区底板 → 分区（复用覆盖层 `paint_zones`）。
+/// 画预览：留白底色 → 工作区底板 → 分区（复用覆盖层 `paint_zones`）→ 网格选区高亮框。
 pub(crate) fn paint(
     hdc: HDC,
     bounds: RECT,
     layout: &EditorLayout,
     work: &TargetMonitor,
     style: &ZoneStyle,
+    selection: Option<RECT>,
 ) {
     fill(hdc, bounds, BG_COLOR);
     let work_rect = work_rect_in(bounds, work.work_w, work.work_h);
@@ -146,10 +147,32 @@ pub(crate) fn paint(
         }
     }
     paint_zones(hdc, &rects, &[], &draw_style);
+    if let Some(sel) = selection {
+        draw_selection(hdc, sel);
+    }
     let border = unsafe { CreateSolidBrush(FRAME_COLOR) };
     unsafe {
         FrameRect(hdc, &work_rect, border);
         let _ = DeleteObject(border.into());
+    }
+}
+
+/// 网格选区高亮框：2px 橙色边框（外圈 + 内缩 1px 的内圈），叠在分区之上。
+fn draw_selection(hdc: HDC, rect: RECT) {
+    const SELECT_COLOR: COLORREF = COLORREF(0x0050_B0FF);
+    let brush = unsafe { CreateSolidBrush(SELECT_COLOR) };
+    let inner = RECT {
+        left: rect.left + 1,
+        top: rect.top + 1,
+        right: rect.right - 1,
+        bottom: rect.bottom - 1,
+    };
+    unsafe {
+        FrameRect(hdc, &rect, brush);
+        if inner.right > inner.left && inner.bottom > inner.top {
+            FrameRect(hdc, &inner, brush);
+        }
+        let _ = DeleteObject(brush.into());
     }
 }
 

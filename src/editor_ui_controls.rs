@@ -11,7 +11,6 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::preview;
 use super::{Editor, ID_CLOSE, ID_DELETE, ID_LIST, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING};
 
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
@@ -20,7 +19,7 @@ pub(super) fn register(inst: HINSTANCE) -> bool {
         let class_name = p::wide(crate::role::EDITOR_WINDOW_CLASS);
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
-            style: CS_HREDRAW | CS_VREDRAW,
+            style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
             lpfnWndProc: Some(super::editor_proc),
             hInstance: inst,
             hIcon: crate::icon::app_icon(GetSystemMetrics(SM_CXICON)),
@@ -175,24 +174,6 @@ impl Editor {
         for hwnd in [self.btn_close, self.btn_save, self.btn_delete, self.btn_new] {
             place(hwnd, x, y2, btn_w, btn_h);
             x -= btn_w + gap;
-        }
-    }
-
-    pub(super) fn paint(&self, hdc: HDC) {
-        unsafe {
-            let mut client = RECT::default();
-            let _ = GetClientRect(self.hwnd, &mut client);
-            FillRect(hdc, &client, GetSysColorBrush(COLOR_BTNFACE));
-            match self.selected.and_then(|index| self.layouts.get(index)) {
-                Some(layout) => {
-                    preview::paint(hdc, self.preview_rect, layout, &self.target, &self.style)
-                }
-                None => {
-                    let brush = CreateSolidBrush(preview::BG_COLOR);
-                    FillRect(hdc, &self.preview_rect, brush);
-                    let _ = DeleteObject(brush.into());
-                }
-            }
         }
     }
 }

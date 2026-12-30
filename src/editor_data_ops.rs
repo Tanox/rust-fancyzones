@@ -119,7 +119,7 @@ pub(crate) fn delete_layout_in(dir: &Path, uuid: &str) -> Result<(), String> {
 }
 
 /// 读取 `custom-layouts.json` 根节点；`init_missing=true` 时缺失新建 `{"custom-layouts": []}`。
-fn read_root(file: &Path, init_missing: bool) -> Result<Value, String> {
+pub(super) fn read_root(file: &Path, init_missing: bool) -> Result<Value, String> {
     let raw = match fs::read_to_string(file) {
         Ok(text) => text,
         Err(err) if init_missing && err.kind() == std::io::ErrorKind::NotFound => {
@@ -135,7 +135,7 @@ fn read_root(file: &Path, init_missing: bool) -> Result<Value, String> {
     Ok(root)
 }
 
-fn find_layout<'a>(root: &'a mut Value, uuid: &str) -> Option<&'a mut Value> {
+pub(super) fn find_layout<'a>(root: &'a mut Value, uuid: &str) -> Option<&'a mut Value> {
     root.get_mut("custom-layouts")?
         .as_array_mut()?
         .iter_mut()

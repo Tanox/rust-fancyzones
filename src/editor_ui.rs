@@ -57,7 +57,7 @@ pub(crate) struct Editor {
     pub(super) preview_rect: RECT,
     pub(super) scale: f32,
     font: HFONT,
-    style: ZoneStyle,
+    pub(super) style: ZoneStyle,
 }
 
 unsafe extern "system" fn editor_proc(
@@ -83,6 +83,7 @@ unsafe extern "system" fn editor_proc(
             LRESULT(0)
         }
         WM_COMMAND => form.on_command(hwnd, wparam),
+        m if super::grid_ui::is_pointer_message(m) => form.on_grid_mouse(m, lparam),
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
             let hdc = BeginPaint(hwnd, &mut ps);

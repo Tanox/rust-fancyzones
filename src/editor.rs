@@ -14,6 +14,12 @@ mod command_ops;
 mod commands;
 #[path = "editor_data.rs"]
 mod data;
+#[path = "editor_grid.rs"]
+mod grid;
+#[path = "editor_grid_ui.rs"]
+mod grid_ui;
+#[path = "editor_paint.rs"]
+mod paint;
 #[path = "editor_params.rs"]
 mod params;
 #[path = "editor_preview.rs"]

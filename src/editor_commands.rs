@@ -123,7 +123,11 @@ impl Editor {
             let _ = EnableWindow(self.spacing_edit, layout.kind == "grid");
             let _ = EnableWindow(self.btn_delete, true);
         }
-        self.set_status("");
+        if layout.kind == "grid" && layout.grid.is_some() {
+            self.set_status(i18n::t("editor_grid_hint"));
+        } else {
+            self.set_status("");
+        }
         w32::invalidate(self.hwnd);
     }
 

@@ -187,6 +187,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("editor_add_failed", "新建失败：{0}"),
     ("editor_new_name", "新布局"),
     ("editor_tpl_grid_2x2", "网格 2×2"), ("editor_tpl_cols_2", "两列"), ("editor_tpl_cols_3", "三列"), ("editor_tpl_rows_2", "两行"), ("editor_tpl_rows_3", "三行"), ("editor_tpl_grid_3x3", "网格 3×3"),
+    ("editor_grid_hint", "拖动选择网格单元格可合并为一个分区；双击已合并的分区可拆分为单元格。"), ("editor_grid_merged", "已合并为分区，本体将自动重载"), ("editor_grid_split", "已拆分为单元格，本体将自动重载"),
     ("tab_about", "关于"),
     ("group_about", "关于 rust-fancyzones"),
     ("about_version", "rust-fancyzones {0}"),

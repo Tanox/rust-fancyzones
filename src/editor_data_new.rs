@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use crate::editor_templates::{cell_map, equal_percent, get};
 
+use super::grid::GridInfo;
 use super::EditorLayout;
 
 const DEFAULT_SPACING: i32 = 16;
@@ -23,6 +24,9 @@ pub(super) fn layout_from_template(
     let tpl = get(template);
     let uuid = unique_uuid(existing);
     let trimmed = name.trim();
+    let rows_percent = equal_percent(tpl.rows);
+    let cols_percent = equal_percent(tpl.cols);
+    let map = cell_map(tpl.rows, tpl.cols);
     let node = json!({
         "uuid": uuid,
         "name": trimmed,
@@ -30,14 +34,21 @@ pub(super) fn layout_from_template(
         "info": {
             "rows": tpl.rows,
             "columns": tpl.cols,
-            "rows-percentage": equal_percent(tpl.rows),
-            "columns-percentage": equal_percent(tpl.cols),
-            "cell-child-map": cell_map(tpl.rows, tpl.cols),
+            "rows-percentage": &rows_percent,
+            "columns-percentage": &cols_percent,
+            "cell-child-map": &map,
             "show-spacing": true,
             "spacing": DEFAULT_SPACING,
             "sensitivity-radius": DEFAULT_SENSITIVITY,
         }
     });
+    let grid = GridInfo {
+        rows: tpl.rows,
+        cols: tpl.cols,
+        row_percent: rows_percent,
+        col_percent: cols_percent,
+        cell_map: map,
+    };
     let layout = EditorLayout {
         uuid: uuid.clone(),
         name: trimmed.to_string(),
@@ -45,6 +56,7 @@ pub(super) fn layout_from_template(
         spacing: DEFAULT_SPACING,
         show_spacing: true,
         sensitivity_radius: DEFAULT_SENSITIVITY,
+        grid: Some(grid),
     };
     (layout, node)
 }

@@ -11,13 +11,18 @@ use serde_json::Value;
 use crate::json_util::{flag, number, text};
 use crate::store;
 
+use super::grid::{self, GridInfo};
+
 #[path = "editor_data_applied.rs"]
 mod applied;
+#[path = "editor_data_cells.rs"]
+mod cells;
 #[path = "editor_data_new.rs"]
 mod new;
 #[path = "editor_data_ops.rs"]
 mod ops;
 
+pub(crate) use cells::save_cell_map;
 pub(crate) use ops::{
     add_layout_from, add_layout_in, delete_layout, delete_layout_in, save_edit, save_edit_in,
 };
@@ -34,6 +39,8 @@ pub(crate) struct EditorLayout {
     pub(crate) spacing: i32,
     pub(crate) show_spacing: bool,
     pub(crate) sensitivity_radius: i32,
+    /// 网格布局的单元格信息（画布 / 非法网格为 None）。
+    pub(crate) grid: Option<GridInfo>,
 }
 
 pub(crate) fn layouts_file_in(dir: &Path) -> PathBuf {
@@ -69,13 +76,20 @@ pub(crate) fn load_layouts_in(dir: &Path) -> Result<Vec<EditorLayout>, String> {
 fn parse_layout(node: &Value) -> EditorLayout {
     let info = node.get("info");
     let pick = |key: &str| info.and_then(|i| i.get(key));
+    let kind = text(node.get("type")).to_ascii_lowercase();
+    let grid = if kind == "grid" {
+        info.and_then(grid::parse)
+    } else {
+        None
+    };
     EditorLayout {
         uuid: text(node.get("uuid")),
         name: text(node.get("name")),
-        kind: text(node.get("type")).to_ascii_lowercase(),
+        kind,
         spacing: number(pick("spacing"), 16),
         show_spacing: flag(pick("show-spacing"), true),
         sensitivity_radius: number(pick("sensitivity-radius"), 20),
+        grid,
     }
 }
 
