@@ -47,7 +47,7 @@ pub(super) unsafe extern "system" fn form_proc(
         WM_DPICHANGED => {
             let old_dpi = form.dpi;
             form.dpi = (wparam.0 & 0xFFFF) as u32;
-            form.scale = form.crate::draw_util::dpi_scale(dpi);
+            form.scale = crate::draw_util::dpi_scale(dpi);
             form.rescale_scroll(old_dpi, form.dpi);
             form.restyle();
             let rect = &*(lparam.0 as *const RECT);

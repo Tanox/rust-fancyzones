@@ -4,8 +4,8 @@ use super::sha256_pure;
 
 /// SHA-256 的 DER DigestInfo 前缀（含 32 字节摘要长度 0x20）。
 const DIGEST_INFO: &[u8] = &[
-    0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01,
-    0x05, 0x00, 0x04, 0x20,
+    0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05,
+    0x00, 0x04, 0x20,
 ];
 
 /// 大端字节序列转小端 u32  limbs。
@@ -47,7 +47,10 @@ fn to_be_fixed(limbs: &[u32], len: usize) -> Vec<u8> {
 
 fn cmp(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
     for i in (0..a.len().max(b.len())).rev() {
-        let (x, y) = (a.get(i).copied().unwrap_or(0), b.get(i).copied().unwrap_or(0));
+        let (x, y) = (
+            a.get(i).copied().unwrap_or(0),
+            b.get(i).copied().unwrap_or(0),
+        );
         if x != y {
             return x.cmp(&y);
         }
@@ -154,12 +157,24 @@ fn der_tlv(data: &[u8]) -> Option<(u8, &[u8], &[u8])> {
 
 /// 从 SubjectPublicKeyInfo DER 中提取 RSA 模数与指数。
 fn parse_spki(der: &[u8]) -> Option<(&[u8], &[u8])> {
-    let (0x30, outer, _) = der_tlv(der)? else { return None };
-    let (0x30, _, rest) = der_tlv(outer)? else { return None };
-    let (0x03, bits, _) = der_tlv(rest)? else { return None };
-    let (0x30, key, _) = der_tlv(bits.strip_prefix(&[0])?)? else { return None };
-    let (0x02, n_raw, rest) = der_tlv(key)? else { return None };
-    let (0x02, e, _) = der_tlv(rest)? else { return None };
+    let (0x30, outer, _) = der_tlv(der)? else {
+        return None;
+    };
+    let (0x30, _, rest) = der_tlv(outer)? else {
+        return None;
+    };
+    let (0x03, bits, _) = der_tlv(rest)? else {
+        return None;
+    };
+    let (0x30, key, _) = der_tlv(bits.strip_prefix(&[0])?)? else {
+        return None;
+    };
+    let (0x02, n_raw, rest) = der_tlv(key)? else {
+        return None;
+    };
+    let (0x02, e, _) = der_tlv(rest)? else {
+        return None;
+    };
     Some((n_raw.strip_prefix(&[0]).unwrap_or(n_raw), e))
 }
 
@@ -184,7 +199,10 @@ pub(super) fn verify_pkcs1_sha256(
     let mut expected = Vec::with_capacity(k);
     expected.push(0x00);
     expected.push(0x01);
-    expected.extend(std::iter::repeat_n(0xFF, k - 3 - DIGEST_INFO.len() - digest.len()));
+    expected.extend(std::iter::repeat_n(
+        0xFF,
+        k - 3 - DIGEST_INFO.len() - digest.len(),
+    ));
     expected.push(0x00);
     expected.extend_from_slice(DIGEST_INFO);
     expected.extend_from_slice(&digest);

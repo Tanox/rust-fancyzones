@@ -16,14 +16,14 @@ mod base64;
 mod feed;
 mod http;
 #[cfg(not(windows))]
-#[path = "rsa_verify.rs"]
-mod rsa_verify;
-#[cfg(not(windows))]
 pub(crate) mod install_unix;
 #[cfg(windows)]
 pub(crate) mod install_win;
 #[path = "policy.rs"]
 mod policy;
+#[cfg(not(windows))]
+#[path = "rsa_verify.rs"]
+mod rsa_verify;
 mod sha256;
 #[cfg(not(windows))]
 #[path = "sha256_pure.rs"]

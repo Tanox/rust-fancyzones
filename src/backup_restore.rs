@@ -157,3 +157,6 @@ mod tests;
 #[cfg(test)]
 #[path = "backup_restore_tests_apply.rs"]
 mod tests_apply;
+#[cfg(test)]
+#[path = "backup_restore_tests_isolated.rs"]
+mod tests_isolated;

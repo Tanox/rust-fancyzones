@@ -11,8 +11,8 @@ use crate::w32;
 
 use super::combo;
 use super::hotkey::hotkey_state;
-use super::toggle::keys::toggle_default;
 use super::swatch::swatch_set;
+use super::toggle::keys::toggle_default;
 use super::widgets::{parse_color, window_text};
 use super::Form;
 

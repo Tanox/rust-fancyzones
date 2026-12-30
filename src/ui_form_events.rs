@@ -58,8 +58,7 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         {
             form.pick_color_at(x - ID_COLOR_BASE);
         }
-        x if (x == ID_EDIT
-            || (x >= ID_INT_BASE && x < ID_INT_BASE + form.ints.len()))
+        x if (x == ID_EDIT || (x >= ID_INT_BASE && x < ID_INT_BASE + form.ints.len()))
             && code == w32::EN_CHANGE =>
         {
             form.dirty = true;

@@ -55,8 +55,8 @@ pub fn adjust_rect_for_window(hwnd: HWND, target: RECT) -> RECT {
 
 #[path = "window_place.rs"]
 mod place;
-pub use place::{plan_placement, PlacementPlan};
 use place::place_window;
+pub use place::{plan_placement, PlacementPlan};
 
 /// 把窗口移动到目标矩形（迁移语义：最大化窗口保持最大化；不激活、不改 Z 序）。
 pub fn move_window_to(hwnd: HWND, target: RECT) {

@@ -18,7 +18,9 @@ fn temp_paths_are_unique_across_calls() {
     let a = temp_path(file);
     let b = temp_path(file);
     assert_ne!(a, b);
-    assert!(a.to_string_lossy().contains(&std::process::id().to_string()));
+    assert!(a
+        .to_string_lossy()
+        .contains(&std::process::id().to_string()));
     assert!(a.to_string_lossy().ends_with(".tmp"));
 }
 

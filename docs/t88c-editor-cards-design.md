@@ -517,7 +517,7 @@ pub(super) fn initial_rect(dpi: u32) -> (i32, i32, i32, i32);
 
 ## 10. 文件清单与拆分计划（单文件 ≤200 行硬顶）
 
-### 10.1 新增（8 个）
+### 10.1 新增（10 个）
 
 | 文件 | 预估行数 | 职责 | 关键导出 |
 |---|---|---|---|
@@ -815,7 +815,7 @@ sequenceDiagram
 
 ### 14.3 可选的第二阶段美化（不在本批，登记备查）
 
-- 若并行会话的 `src/draw_util.rs`（未提交，提供 `cached_font` / `round_rect_colors` / `dpi_scale` / `scaled`）最终入库，可把卡片绘制切到它：圆角卡面（`RoundRect`，`CornerRadius=4` 对齐上游 `GridViewStyles.xaml`）、缓存笔刷不再每次现建现删。**本批不依赖它**，也**不修改它**。
+- 并行会话的 `src/draw_util.rs`（未提交，提供 `FONT_FACE` / `dpi_scale` / `scaled` / `cached_font` / `round_rect_colors`）已在 `src/editor_ui_run.rs` 里用上（字体与 DPI 缩放）。若它最终入库，可把卡片绘制也切过去：圆角卡面（`RoundRect`，`CornerRadius=4` 对齐上游 `GridViewStyles.xaml`）、缓存笔刷不再每次现建现删。**本批不依赖它**（卡片绘制自建 pen/brush 即可），也**不修改它**；T03/T05 改 `editor_ui_run.rs` 时**保留**已接入的 `draw_util::` 调用。
 
 ### 14.4 留给 QA 的人工真机验收项（无法自动化）
 
@@ -879,7 +879,7 @@ sequenceDiagram
 | **风险 R4** | 每张自定义卡的缩略图都要跑一次 `preview_zones`（`zones::zones_for` + 网格解析） | 卡片数通常 < 10，且只在 `reload_layouts`（编辑写回后）重算一次；未做缓存，先接受。若后续卡多可加 `Vec` 缓存按 uuid 失效 |
 | **风险 R5** | 套用写 `applied-layouts.json` 会触发本体热加载；编辑器自身正在拖预览区时可能并发 | 现有 `watcher`/热加载与编辑器无关（编辑器只读 custom-layouts），`apply_layout` 自带校验与回滚；探针 `probe-t33` 回归覆盖热加载 |
 | 风险 R6 | `TargetMonitor` 增字段会破坏 `editor_probe_checks::probe_target()` 的字面量构造 | T04 同批改（仅 1 处 + `Default`）；`grep "TargetMonitor {"` 只有 2 处（`editor_params.rs:59`、`editor_probe_checks.rs:23`） |
-| 风险 R7 | 并行会话正在改 `ui_about_gdi.rs`/`ui_toggle.rs`/`lib.rs` 并新增 `draw_util.rs` | 本批**不碰**这些文件与 `ui_*.rs`；`git status` 里它们的改动不得回退。若 `draw_util` 入库后可另开小任务复用（§14.3） |
+| 风险 R7 | 并行会话正在改 19 个文件（其中 `src/editor_ui_run.rs` 的 DPI/字体已切 `draw_util`）并新增 `draw_util.rs` / `ui_toggle_keys.rs` / `fzcore/window_place.rs` | 本批**不碰** `ui_*.rs` / `draw_util.rs` 等；`git status` 里它们的改动不得回退。**`editor_ui_run.rs` 是本批必改文件且有并行改动** → T03 开工第一步先重读磁盘实际内容，只做增量、保留 `draw_util::` 调用；冲突以磁盘为准。若 `draw_util` 入库后另有美化任务见 §14.3 |
 | 明确不做 | T-88d（面板信息架构/折叠/暗色）、上游的铅笔/右键菜单/编辑对话框/复制布局、模板的 Blank/Focus/PriorityGrid 语义、显示器卡片条 | 登记备查 |
 
 ---

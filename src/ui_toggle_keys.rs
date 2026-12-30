@@ -9,7 +9,12 @@ use super::{
 /// 按 `Form::build` 创建顺序返回全部开关的设置键与默认值。
 pub(super) fn toggle_entries() -> Vec<(&'static str, bool)> {
     let mut entries = Vec::new();
-    for group in [&DRAG[..], &WINDOW_BEHAVIOR[..], &SWITCH[..], &APPEARANCE[..]] {
+    for group in [
+        &DRAG[..],
+        &WINDOW_BEHAVIOR[..],
+        &SWITCH[..],
+        &APPEARANCE[..],
+    ] {
         entries.extend_from_slice(group);
     }
     entries.push(LABEL_TOGGLE);

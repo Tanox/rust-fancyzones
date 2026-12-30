@@ -66,7 +66,7 @@ impl Watcher {
 
 #[path = "watch_event.rs"]
 mod events;
-pub(crate) use events::{start_events, WM_APP_CONFIG_CHANGED};
+pub(crate) use events::{start_events, stop_events, WM_APP_CONFIG_CHANGED};
 
 #[cfg(test)]
 #[path = "watch_tests.rs"]

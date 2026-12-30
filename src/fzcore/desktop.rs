@@ -6,18 +6,17 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
 use serde_json::{json, Value};
+use windows::core::GUID;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 use windows::Win32::UI::Shell::{IVirtualDesktopManager, VirtualDesktopManager};
 
 #[path = "desktop_reg.rs"]
 mod reg;
-pub(super) use reg::{guid_from_bytes, guid_to_string};
-use reg::{guids_from_bytes, read_binary};
+use reg::{guid_from_bytes, guid_to_string, guids_from_bytes, read_binary};
 
 use crate::ids::NULL_GUID;
 use crate::json_util::text;
-use crate::platform;
 use crate::store;
 
 const KEY_PATH: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VirtualDesktops";

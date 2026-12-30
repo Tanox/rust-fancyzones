@@ -11,8 +11,8 @@ use crate::w32;
 use super::metrics;
 use super::widgets::{child, hinst};
 use super::{
-    Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE,
-    MISC_TOGGLES, SWITCH, WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
+    Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE, MISC_TOGGLES, SWITCH,
+    WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
 };
 
 impl Form {

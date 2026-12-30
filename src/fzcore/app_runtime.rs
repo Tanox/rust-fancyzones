@@ -172,6 +172,7 @@ pub(super) fn panic_free_hooks(
 ) {
     unsafe {
         keyboard::uninstall();
+        crate::fzcore::watch::stop_events();
         drag::reset();
         overlay::destroy_all();
         layout_label::hide();
