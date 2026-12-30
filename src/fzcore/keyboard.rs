@@ -21,10 +21,18 @@ use super::{commands, drag, editor, state};
 mod keyboard_match;
 #[path = "keyboard_state.rs"]
 mod keyboard_state;
-use keyboard_match::{classify, is_snap_chord, matches, mods_match, quick_digit};
+pub(super) use keyboard_match::rotation_chord_down;
+use keyboard_match::{classify, is_snap_chord, matches, quick_digit};
 
 /// 主消息窗口异步处理按键的消息号（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
 pub(super) const WM_APP_KB_KEY: u32 = WM_APP + 3;
+/// 按键释放消息（仅在旋转预览激活时投递；`wParam` = 虚拟键码，`lParam` = 释放后的修饰键位掩码）。
+pub(super) const WM_APP_KB_UP: u32 = WM_APP + 7;
+
+/// 当前旋转和弦是否成立（用钩子跟踪的按键按下状态）。
+pub(super) fn rotation_chord_active(settings: &crate::fzcore::settings::Settings) -> bool {
+    rotation_chord_down(settings, keyboard_state::modifiers())
+}
 
 const MOD_WIN: u32 = 1;
 const MOD_CTRL: u32 = 2;
@@ -52,14 +60,15 @@ pub(super) fn on_key_message(vk: u32, mods: u32) {
     let snap = state::hook_snapshot();
     let settings = &snap.settings;
     let hotkeys = &snap.layout_hotkeys;
-    // 旋转模式：按住 monitorRotation_hotkey 时左右方向键把窗口轮转到相邻显示器
+    // 旋转模式：按住 monitorRotation_hotkey 和弦期间左右方向键排定轮转（760ms 延迟提交）并显示分区预览
     if settings.monitor_rotation {
         let hk = &settings.monitor_rotation_hotkey;
-        if (vk == 0x25 || vk == 0x27) && mods_match(hk, mods) {
-            let _ = commands::rotate_windows_across_monitors(vk == 0x25);
+        if (vk == 0x25 || vk == 0x27) && rotation_chord_down(settings, mods) {
+            super::rotation_preview::request_rotate(settings, vk == 0x25);
             return;
         }
         if matches(hk, vk, mods) {
+            super::rotation_preview::show(settings);
             return;
         }
     }
@@ -125,6 +134,15 @@ unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> 
             }
         } else if up {
             keyboard_state::release(vk);
+            let target = HOOK_TARGET.load(Ordering::SeqCst);
+            if target != 0 && super::rotation_preview::is_active() {
+                let _ = PostMessageW(
+                    Some(HWND(target as *mut std::ffi::c_void)),
+                    WM_APP_KB_UP,
+                    WPARAM(vk as usize),
+                    LPARAM(keyboard_state::modifiers() as isize),
+                );
+            }
         }
     }
     CallNextHookEx(None, code, wparam, lparam)

@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.93] - 2026-12-30
+
+### 新增
+
+- **旋转模式对齐上游（和弦按住 + 分区预览 + 760ms 延迟提交）**：新增 `src\fzcore\rotation_preview.rs`——按住旋转和弦时在所有显示器上以覆盖层显示当前生效分区（`show`/`hide`/`is_active`），松开和弦即收起预览（`on_key_up`，经新增主窗口消息 `WM_APP_KB_UP = WM_APP + 7` 在按键释放时投递）；和弦期间按左/右方向键排定 760ms 后的轮转（主窗口计时器 `TIMER_ROTATE = 3`），已有待提交旋转时重复按键被吞掉但不改方向也不叠加（对齐上游 `m_pendingMonitorRotationReverse`）；到点执行一次 `rotate_windows_across_monitors`，和弦仍按住则刷新预览，否则收起（松开和弦后待提交的轮转仍会执行，对齐上游 `HideMonitorRotationPreview`）。`keyboard.rs` 的方向键分支改为要求完整和弦（激活键处于按下态）才触发，修复只按修饰键 + 方向键就会误旋转的问题；`keyboard_match::rotation_chord_down` 提为 `pub(crate)` 供预览模块复用。
+
+### 文档
+
+- `README.md` / `docs\settings-reference.md`：旋转模式说明补充分区预览与 760ms 延迟提交。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 79 轮 / T-68 记录。
+- 版本升至 2.0.93（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.92] - 2026-12-30
 
 ### 新增

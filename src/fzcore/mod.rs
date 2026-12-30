@@ -25,6 +25,7 @@ pub(crate) mod overlay_render;
 pub(crate) mod probe;
 pub(crate) mod probe_canvas;
 pub(crate) mod rect;
+pub(crate) mod rotation_preview;
 pub(crate) mod settings;
 pub(crate) mod state;
 pub(crate) mod system_theme;

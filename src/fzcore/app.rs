@@ -82,6 +82,7 @@ pub fn run(args: &[String]) -> i32 {
 
         set_main_thread();
         super::flash::set_host(hwnd);
+        super::rotation_preview::set_host(hwnd);
         super::new_window::set_host(hwnd);
         super::drag::set_host(hwnd);
         if let Some(pid) = parent_pid(args) {

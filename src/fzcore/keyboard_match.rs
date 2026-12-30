@@ -20,7 +20,7 @@ pub(super) fn matches(hk: &Hotkey, vk: u32, mods: u32) -> bool {
 
 /// 旋转和弦（对齐上游 `IsMonitorRotationChordDown`）：`monitorRotation` 开、
 /// 修饰键集合与 `monitorRotation_hotkey` 完全一致，且热键主键处于按下态。
-pub(super) fn rotation_chord_down(settings: &crate::fzcore::settings::Settings, mods: u32) -> bool {
+pub(crate) fn rotation_chord_down(settings: &crate::fzcore::settings::Settings, mods: u32) -> bool {
     let hk = &settings.monitor_rotation_hotkey;
     settings.monitor_rotation
         && hk.code != 0

@@ -96,6 +96,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             keyboard::on_key_message(wparam.0 as u32, lparam.0 as u32);
             LRESULT(0)
         }
+        // 按键释放（仅旋转预览激活时投递）：旋转和弦松开即收起预览
+        m if m == keyboard::WM_APP_KB_UP => {
+            crate::fzcore::rotation_preview::on_key_up(lparam.0 as u32);
+            LRESULT(0)
+        }
         // 拖拽期间的鼠标钩子事件：副鼠标键/中键切换状态、滚轮切换布局
         m if m == drag::WM_APP_DRAG_MOUSE => {
             drag::on_mouse_message(wparam.0);
@@ -117,6 +122,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
         // 布局切换后的分区闪现到点：收起覆盖层
         WM_TIMER if wparam.0 == crate::fzcore::flash::TIMER_FLASH => {
             crate::fzcore::flash::on_timer();
+            LRESULT(0)
+        }
+        // 旋转预览提交到点：按待提交方向执行一次跨屏轮转并刷新/收起预览
+        WM_TIMER if wparam.0 == crate::fzcore::rotation_preview::TIMER_ROTATE => {
+            crate::fzcore::rotation_preview::on_timer();
             LRESULT(0)
         }
         // 新窗口出现：按设置移到活动显示器或回到上次分区
