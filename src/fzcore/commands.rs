@@ -28,6 +28,7 @@ mod rotate;
 pub use cycle::cycle_windows;
 pub use keyboard::snap_by_keyboard;
 pub use rotate::rotate_windows_across_monitors;
+pub(super) use rotate::{order_monitors, rotated_index};
 
 fn zones_for(monitor: &MonitorGeom) -> (Vec<PixelZone>, i32) {
     let layout = state::with(|s| super::applied::find_for_monitor(&s.applied, monitor));

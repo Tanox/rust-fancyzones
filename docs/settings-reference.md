@@ -47,7 +47,7 @@
 | `fancyzones_flashZonesOnQuickSwitch` | 切换时闪现分区 | bool | true | ✅ 已实现|
 | `fancyzones_mouseWheelLayoutSwitch` | 拖拽时滚轮切换布局（候选为带快速切换热键的自定义布局，少于 2 个时用全部自定义布局） | bool | false | ✅ |
 | `fancyzones_windowSwitching` | 分区编号跳转窗口 | bool | true | ✅ |
-| `fancyzones_monitorRotation` | 跨屏轮转模式：按住 `fancyzones_monitorRotation_hotkey` 和弦期间在所有显示器显示分区预览，按左/右方向键排定 760ms 后把可处理窗口按工作区比例移到相邻显示器（重复按键不累积，松开和弦收起预览，待提交的轮转仍会执行） | bool | false | ✅ 已实现 |
+| `fancyzones_monitorRotation` | 跨屏轮转模式：按住 `fancyzones_monitorRotation_hotkey` 和弦期间在所有显示器显示暗色底幕、窗口轮廓与显示器内容编号（设备编号优先，缺失回退顺序号；轮转后编号随内容移动），按左/右方向键排定 760ms 后把可处理窗口按工作区比例移到相邻显示器（重复按键不累积，松开和弦收起预览，待提交的轮转仍会执行） | bool | false | ✅ 已实现 |
 
 ## 外观
 

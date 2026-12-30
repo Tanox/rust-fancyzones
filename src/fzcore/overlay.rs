@@ -27,6 +27,14 @@ struct Payload {
     zones: Vec<RECT>,
     highlighted: Vec<usize>,
     style: ZoneStyle,
+    preview: Option<Preview>,
+}
+
+/// 旋转预览的绘制负载：窗口轮廓（客户区坐标）与显示器内容编号。
+#[derive(Clone)]
+pub(super) struct Preview {
+    pub(super) outlines: Vec<RECT>,
+    pub(super) number: usize,
 }
 
 struct Registry {
@@ -53,65 +61,45 @@ fn payloads() -> &'static Mutex<HashMap<isize, Payload>> {
     PAYLOADS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// 在指定显示器上显示（或更新）覆盖层并高亮指定分区。
-pub fn show_for(
-    monitor: &MonitorGeom,
-    zones: &[PixelZone],
-    highlighted: &[usize],
-    settings: &Settings,
-) {
+/// 取（或首次创建）某显示器的覆盖层窗口句柄。
+fn window_for(monitor: &MonitorGeom) -> Option<HWND> {
     if !ensure_class() {
-        return;
+        return None;
+    }
+    let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(raw) = reg.windows.get(&monitor.handle).copied() {
+        return Some(as_hwnd(raw));
     }
     unsafe {
-        let hwnd = {
-            let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
-            match reg.windows.get(&monitor.handle).copied() {
-                Some(raw) => as_hwnd(raw),
-                None => {
-                    let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
-                        return;
-                    };
-                    let class = platform::wide("rust-fancyzones-zones-overlay");
-                    let title = platform::wide("rust-fancyzones-zones-overlay");
-                    let ex = WS_EX_TOPMOST
-                        | WS_EX_TOOLWINDOW
-                        | WS_EX_LAYERED
-                        | WS_EX_TRANSPARENT
-                        | WS_EX_NOACTIVATE;
-                    let Ok(hwnd) = CreateWindowExW(
-                        ex,
-                        PCWSTR(class.as_ptr()),
-                        PCWSTR(title.as_ptr()),
-                        WS_POPUP,
-                        monitor.work.left,
-                        monitor.work.top,
-                        monitor.work.width(),
-                        monitor.work.height(),
-                        None,
-                        None,
-                        Some(HINSTANCE(instance.0)),
-                        None,
-                    ) else {
-                        return;
-                    };
-                    reg.windows.insert(monitor.handle, hwnd.0 as isize);
-                    hwnd
-                }
-            }
-        };
-        {
-            let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
-            map.insert(
-                hwnd.0 as isize,
-                Payload {
-                    zones: client_rects(monitor.work, zones),
-                    highlighted: highlighted.to_vec(),
-                    style: zone_style(settings, monitor.dpi),
-                },
-            );
-        }
-        let alpha = ((settings.highlight_opacity * 2 + 15).clamp(30, 200)) as u8;
+        let instance = GetModuleHandleW(PCWSTR::null()).ok()?;
+        let class = platform::wide("rust-fancyzones-zones-overlay");
+        let title = platform::wide("rust-fancyzones-zones-overlay");
+        let ex =
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+        let hwnd = CreateWindowExW(
+            ex,
+            PCWSTR(class.as_ptr()),
+            PCWSTR(title.as_ptr()),
+            WS_POPUP,
+            monitor.work.left,
+            monitor.work.top,
+            monitor.work.width(),
+            monitor.work.height(),
+            None,
+            None,
+            Some(HINSTANCE(instance.0)),
+            None,
+        )
+        .ok()?;
+        reg.windows.insert(monitor.handle, hwnd.0 as isize);
+        Some(hwnd)
+    }
+}
+
+/// 按设置透明度定位并显示覆盖层窗口（只标脏不强制同步绘制，由消息循环合并到下一轮 WM_PAINT）。
+fn present(hwnd: HWND, monitor: &MonitorGeom, settings: &Settings) {
+    let alpha = ((settings.highlight_opacity * 2 + 15).clamp(30, 200)) as u8;
+    unsafe {
         let _ = SetLayeredWindowAttributes(hwnd, KEY_COLOR, alpha, LWA_COLORKEY | LWA_ALPHA);
         let _ = SetWindowPos(
             hwnd,
@@ -122,10 +110,38 @@ pub fn show_for(
             monitor.work.height(),
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
-        // 只标脏不强制同步绘制：由消息循环合并到下一轮 WM_PAINT，缩短持锁与事件处理时间
         let _ = InvalidateRect(Some(hwnd), None, false);
     }
 }
+
+/// 在指定显示器上显示（或更新）覆盖层并高亮指定分区。
+pub fn show_for(
+    monitor: &MonitorGeom,
+    zones: &[PixelZone],
+    highlighted: &[usize],
+    settings: &Settings,
+) {
+    let Some(hwnd) = window_for(monitor) else {
+        return;
+    };
+    {
+        let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
+        map.insert(
+            hwnd.0 as isize,
+            Payload {
+                zones: client_rects(monitor.work, zones),
+                highlighted: highlighted.to_vec(),
+                style: zone_style(settings, monitor.dpi),
+                preview: None,
+            },
+        );
+    }
+    present(hwnd, monitor, settings);
+}
+
+#[path = "overlay_preview.rs"]
+mod preview;
+pub(crate) use preview::show_preview;
 
 /// 隐藏某块显示器的覆盖层。
 pub fn hide_for(monitor_handle: isize) {

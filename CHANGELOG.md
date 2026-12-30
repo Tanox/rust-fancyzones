@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.97] - 2026-12-30
+
+### 新增
+
+- **旋转预览对齐上游完整绘制**：按住旋转和弦时不再显示分区，而是在各显示器绘制暗色底幕、当前窗口轮廓与居中的显示器内容编号徽标（对齐 `ZonesOverlay::DrawMonitorRotationPreview`）。新增 `src\fzcore\rotation_outlines.rs`（枚举可处理窗口，按所在显示器归类，轮廓按 0.82 收缩并丢弃 `< 18px` 的矩形）、`rotation_numbers.rs`（收缩/最小尺寸判定、六色编号强调色、徽标半径按 `min(宽,高)×0.14` 钳制 82–170 DIP 并随 DPI 缩放、编号轮转 `rotated[target] = numbers[source]`，4 个单测）、`rotation_content.rs`（显示器内容编号表：设备编号优先、缺失回退顺序号，显示器集合变化时重建，提交轮转后编号随内容一起移动，2 个单测）；`overlay` 抽出 `window_for` / `present` 并新增 `overlay_preview`（`show_preview` 与 `paint_preview`），`overlay_paint` 在负载带预览时绘制底幕/轮廓/徽标；`rotation_preview::show` 改为按 `order_monitors` 顺序逐显示器预览，`on_timer` 在轮转后调用 `rotation_content::rotate`；`commands_rotate::order_monitors` / `rotated_index` 提为 `pub(crate)` 并经 `commands` 重导出。
+- 说明：上游预览的旋转箭头脉冲动效（D2D 动画）、跨屏模式下的单合成预览层与多显示器 DPI 逐层文案缩放未移植；当前按物理显示器逐层绘制。
+
+### 文档
+
+- `README.md`、`docs\settings-reference.md`：旋转模式说明改为「窗口轮廓 + 显示器内容编号」。
+- `docs\architecture.md`：`fzcore\` 模块表补 `rotation_outlines` / `rotation_numbers` / `rotation_content` 与覆盖层预览绘制。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 83 轮 / T-72 记录。
+- 版本升至 2.0.97（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.96] - 2026-12-30
 
 ### 新增

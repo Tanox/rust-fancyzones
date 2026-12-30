@@ -1,6 +1,8 @@
-//! 显示器旋转预览（对齐上游 `ShowMonitorRotationPreview` 的简化版）：
-//! 按住旋转和弦时在所有显示器上显示当前分区；期间按左右方向键排定一次 760ms 后的轮转，
-//! 到点执行 `commands::rotate_windows_across_monitors`（和弦仍按住则继续预览，否则收起）。
+//! 显示器旋转预览（对齐上游 `ShowMonitorRotationPreview`）：
+//! 按住旋转和弦时在所有显示器上显示暗色底幕、窗口轮廓与显示器内容编号；
+//! 期间按左右方向键排定一次 760ms 后的轮转，到点执行
+//! `commands::rotate_windows_across_monitors` 并让内容编号随窗口一起轮转
+//! （和弦仍按住则继续预览，否则收起）。
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicI8, AtomicIsize, Ordering};
@@ -11,7 +13,6 @@ use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 use super::overlay;
 use super::settings::Settings;
 use super::state;
-use super::zones;
 
 /// 主窗口计时器 id（与 `TIMER_WATCH` / `TIMER_FLASH` 不冲突）。
 pub(super) const TIMER_ROTATE: usize = 3;
@@ -46,15 +47,18 @@ fn kill_timer() {
     }
 }
 
-/// 在所有显示器上显示当前生效的分区（不设自动收起计时器）。
+/// 在所有显示器上显示旋转预览（窗口轮廓 + 显示器内容编号，不设自动收起计时器）。
 pub fn show(settings: &Settings) {
-    for m in super::viewport::all() {
-        let layout = state::with(|s| super::applied::find_for_monitor(&s.applied, &m));
-        let current = zones::zones_for(&m, &layout);
-        if current.is_empty() {
-            continue;
-        }
-        overlay::show_for(&m, &current, &[], settings);
+    let monitors = super::commands::order_monitors(super::monitor::all());
+    if monitors.is_empty() {
+        return;
+    }
+    super::rotation_content::ensure(&monitors);
+    let snapshots = super::rotation_outlines::collect_snapshots(settings);
+    for m in &monitors {
+        let number = super::rotation_content::number_of(m.handle, 1);
+        let outlines = super::rotation_outlines::outlines_for(&snapshots, m.handle);
+        overlay::show_preview(m, &outlines, number, settings);
     }
     ACTIVE.store(true, Ordering::Release);
 }
@@ -112,7 +116,11 @@ pub fn on_timer() {
     if pending == 0 {
         return;
     }
-    super::commands::rotate_windows_across_monitors(pending < 0);
+    let reverse = pending < 0;
+    super::commands::rotate_windows_across_monitors(reverse);
+    // 内容编号随窗口一起转到目标显示器（对齐上游 RotateMonitorRotationContentNumbers）
+    let monitors = super::commands::order_monitors(super::monitor::all());
+    super::rotation_content::rotate(&monitors, reverse);
     let settings = state::with(|s| s.settings.clone());
     if super::keyboard::rotation_chord_active(&settings) {
         show(&settings);

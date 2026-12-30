@@ -1,0 +1,111 @@
+//! 旋转预览覆盖层：暗色底幕 + 收缩 0.82 的窗口轮廓 + 居中的显示器内容编号徽标
+//! （对齐上游 `ZonesOverlay::DrawMonitorRotationPreview`）。
+
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::*;
+
+use super::{payloads, present, window_for, Payload, Preview};
+use crate::fzcore::monitor::MonitorGeom;
+use crate::fzcore::overlay_render::{rgb, zone_style};
+use crate::fzcore::rotation_numbers::{accent_color, badge_radius};
+use crate::fzcore::settings::Settings;
+use crate::platform;
+
+/// 在指定显示器上显示旋转预览（窗口轮廓由屏幕坐标转客户区坐标，窗口原点 = 工作区左上角）。
+pub(crate) fn show_preview(
+    monitor: &MonitorGeom,
+    outlines: &[RECT],
+    number: usize,
+    settings: &Settings,
+) {
+    let Some(hwnd) = window_for(monitor) else {
+        return;
+    };
+    let local: Vec<RECT> = outlines
+        .iter()
+        .map(|r| RECT {
+            left: r.left - monitor.work.left,
+            top: r.top - monitor.work.top,
+            right: r.right - monitor.work.left,
+            bottom: r.bottom - monitor.work.top,
+        })
+        .collect();
+    let payload = Payload {
+        zones: Vec::new(),
+        highlighted: Vec::new(),
+        style: zone_style(settings, monitor.dpi),
+        preview: Some(Preview {
+            outlines: local,
+            number,
+        }),
+    };
+    payloads()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(hwnd.0 as isize, payload);
+    present(hwnd, monitor, settings);
+}
+
+/// 画旋转预览：底幕、窗口轮廓与编号徽标（由覆盖层窗口的 WM_PAINT 调用）。
+pub(super) fn paint_preview(hdc: HDC, client: &RECT, preview: &Preview, dpi: u32) {
+    unsafe {
+        // 暗色底幕（对齐上游 0.88 alpha 黑幕，整体透明度由分层窗口控制）
+        let backdrop = CreateSolidBrush(rgb((16, 16, 20)));
+        FillRect(hdc, client, backdrop);
+        let _ = DeleteObject(backdrop.into());
+        paint_outlines(hdc, &preview.outlines);
+        paint_badge(hdc, client, preview.number, dpi);
+    }
+}
+
+/// 窗口轮廓：深色填充 + 浅色边框。
+unsafe fn paint_outlines(hdc: HDC, outlines: &[RECT]) {
+    for rect in outlines {
+        let fill = CreateSolidBrush(rgb((32, 40, 52)));
+        FillRect(hdc, rect, fill);
+        let _ = DeleteObject(fill.into());
+        let border = CreateSolidBrush(rgb((200, 210, 220)));
+        FrameRect(hdc, rect, border);
+        let _ = DeleteObject(border.into());
+    }
+}
+
+/// 居中的编号徽标：强调色外圈 + 深色内圆 + 白色粗体数字。
+unsafe fn paint_badge(hdc: HDC, client: &RECT, number: usize, dpi: u32) {
+    let width = client.right - client.left;
+    let height = client.bottom - client.top;
+    let radius = badge_radius(width, height, dpi);
+    let cx = client.left + width / 2;
+    let cy = client.top + height / 2;
+    let outer = CreateSolidBrush(rgb(accent_color(number)));
+    let old = SelectObject(hdc, outer.into());
+    let ring = radius + radius / 8;
+    let _ = Ellipse(hdc, cx - ring, cy - ring, cx + ring, cy + ring);
+    let inner = CreateSolidBrush(rgb((24, 28, 36)));
+    SelectObject(hdc, inner.into());
+    let _ = Ellipse(hdc, cx - radius, cy - radius, cx + radius, cy + radius);
+    SelectObject(hdc, old);
+    let _ = DeleteObject(inner.into());
+    let _ = DeleteObject(outer.into());
+
+    // 字号：上游编号字号 ≈ 半径 × 1.15（DIP），换算成像素后按 DPI 转磅值
+    let font = platform::font("Segoe UI", radius as f32 * 0.8625, dpi, true);
+    let mut label: Vec<u16> = number.to_string().encode_utf16().collect();
+    let mut area = RECT {
+        left: cx - radius,
+        top: cy - radius,
+        right: cx + radius,
+        bottom: cy + radius,
+    };
+    let _ = SetBkMode(hdc, TRANSPARENT);
+    let _ = SetTextColor(hdc, rgb((255, 255, 255)));
+    let old_font = SelectObject(hdc, font.into());
+    DrawTextW(
+        hdc,
+        &mut label,
+        &mut area,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+    );
+    SelectObject(hdc, old_font);
+    let _ = DeleteObject(font.into());
+}

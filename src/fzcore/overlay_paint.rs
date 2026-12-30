@@ -71,11 +71,20 @@ unsafe fn paint(hwnd: HWND) {
 
     let payload = {
         let map = payloads().lock().unwrap_or_else(|e| e.into_inner());
-        map.get(&(hwnd.0 as isize))
-            .map(|p| (p.zones.clone(), p.highlighted.clone(), p.style.clone()))
+        map.get(&(hwnd.0 as isize)).map(|p| {
+            (
+                p.zones.clone(),
+                p.highlighted.clone(),
+                p.style.clone(),
+                p.preview.clone(),
+            )
+        })
     };
-    if let Some((zones, highlighted, style)) = payload {
+    if let Some((zones, highlighted, style, preview)) = payload {
         paint_zones(hdc, &zones, &highlighted, &style);
+        if let Some(preview) = preview {
+            super::preview::paint_preview(hdc, &rect, &preview, style.dpi);
+        }
     }
     let _ = EndPaint(hwnd, &ps);
 }

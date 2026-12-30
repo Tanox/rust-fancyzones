@@ -11,7 +11,7 @@ use crate::fzcore::monitor::{self, MonitorGeom};
 
 /// 按上游 `OrderMonitors` 拓扑排序：显示器 i 阻塞 j 当且仅当
 /// `top_i < bottom_j && left_i < right_j`（i≠j）；每轮在未阻塞者中取 `(top, left)` 最小者。
-pub(super) fn order_monitors(list: Vec<MonitorGeom>) -> Vec<MonitorGeom> {
+pub(crate) fn order_monitors(list: Vec<MonitorGeom>) -> Vec<MonitorGeom> {
     let n = list.len();
     if n < 2 {
         return list;
@@ -103,7 +103,7 @@ pub(super) fn map_rect(rect: &RECT, src: &RECT, dst: &RECT) -> RECT {
 }
 
 /// 目标显示器索引：逆时针退回上一个（0 回到末尾），顺时针前进到下一个（末尾回到 0）。
-pub(super) fn rotated_index(source: usize, count: usize, reverse: bool) -> usize {
+pub(crate) fn rotated_index(source: usize, count: usize, reverse: bool) -> usize {
     if reverse {
         if source == 0 {
             count - 1
