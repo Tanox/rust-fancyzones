@@ -9,6 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::draw_util::{cached_font, scaled};
 use crate::i18n;
+use crate::platform as p;
 use crate::w32;
 
 use super::about::gdi::{measure, rect, round_rect, text, Tone, VALUE_FLAGS, WRAP_FLAGS};

@@ -56,6 +56,8 @@ pub fn adjust_rect_for_window(hwnd: HWND, target: RECT) -> RECT {
 #[path = "window_place.rs"]
 mod place;
 use place::place_window;
+// 保留拆分前的公开 API；`PlacementPlan` 由 `plan_placement` 返回供外部诊断使用
+#[allow(unused_imports)]
 pub use place::{plan_placement, PlacementPlan};
 
 /// 把窗口移动到目标矩形（迁移语义：最大化窗口保持最大化；不激活、不改 Z 序）。

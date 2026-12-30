@@ -1,13 +1,12 @@
 //! 自绘开关的创建顺序单一事实源：创建、回显与行内说明共用同一张表。
 
-use super::tooltip;
-use super::{
-    APPEARANCE, DRAG, ID_AUTOSTART_TOGGLE, ID_TOGGLE_BASE, LABEL_TOGGLE, MISC_TOGGLES, SWITCH,
-    WINDOW_BEHAVIOR,
+use crate::ui::{
+    tooltip, APPEARANCE, DRAG, ID_AUTOSTART_TOGGLE, ID_TOGGLE_BASE, LABEL_TOGGLE, MISC_TOGGLES,
+    SWITCH, WINDOW_BEHAVIOR,
 };
 
 /// 按 `Form::build` 创建顺序返回全部开关的设置键与默认值。
-pub(super) fn toggle_entries() -> Vec<(&'static str, bool)> {
+pub(in crate::ui) fn toggle_entries() -> Vec<(&'static str, bool)> {
     let mut entries = Vec::new();
     for group in [
         &DRAG[..],
@@ -23,12 +22,12 @@ pub(super) fn toggle_entries() -> Vec<(&'static str, bool)> {
 }
 
 /// 第 `index` 个创建的开关对应哪个设置键（与 `toggle_entries()` 同序）。
-pub(super) fn toggle_setting(index: usize) -> Option<&'static str> {
+pub(in crate::ui) fn toggle_setting(index: usize) -> Option<&'static str> {
     toggle_entries().get(index).map(|(key, _)| *key)
 }
 
 /// 按设置键反查开关默认值，供恢复后回显使用。
-pub(super) fn toggle_default(key: &str) -> bool {
+pub(in crate::ui) fn toggle_default(key: &str) -> bool {
     toggle_entries()
         .iter()
         .find(|(id, _)| *id == key)
@@ -37,7 +36,7 @@ pub(super) fn toggle_default(key: &str) -> bool {
 }
 
 /// 控件 ID → 行内说明词条键（标题取控件文字）；未登记时返回 `None`，只画标题。
-pub(super) fn desc_key(ctrl_id: i32) -> Option<&'static str> {
+pub(in crate::ui) fn desc_key(ctrl_id: i32) -> Option<&'static str> {
     let id = usize::try_from(ctrl_id).ok()?;
     if id == ID_AUTOSTART_TOGGLE {
         return Some("tip_autostart");

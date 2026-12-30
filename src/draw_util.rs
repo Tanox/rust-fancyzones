@@ -22,9 +22,12 @@ pub(crate) fn scaled(dpi: u32, value: i32) -> i32 {
     (value as f32 * dpi_scale(dpi)).round() as i32
 }
 
+type FontCache = OnceLock<Mutex<HashMap<(u32, bool, u32), isize>>>;
+type GdiCache = OnceLock<Mutex<HashMap<(u32, bool), isize>>>;
+
 /// 按字号（0.1 pt 精度）、粗体与 DPI 缓存 HFONT；缓存字体随进程存活，由系统统一回收。
 pub(crate) fn cached_font(size_pt: f32, bold: bool, dpi: u32) -> HFONT {
-    static CACHE: OnceLock<Mutex<HashMap<(u32, bool, u32), isize>>> = OnceLock::new();
+    static CACHE: FontCache = OnceLock::new();
     let key = ((size_pt * 10.0).round() as u32, bold, dpi);
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Ok(map) = cache.lock() {
@@ -41,7 +44,7 @@ pub(crate) fn cached_font(size_pt: f32, bold: bool, dpi: u32) -> HFONT {
 
 /// 按系统颜色值缓存笔刷或画笔，避免 `WM_DRAWITEM` 反复创建/销毁 GDI 对象。
 fn cached_gdi(color: u32, pen: bool) -> HGDIOBJ {
-    static CACHE: OnceLock<Mutex<HashMap<(u32, bool), isize>>> = OnceLock::new();
+    static CACHE: GdiCache = OnceLock::new();
     let key = (color, pen);
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Ok(map) = cache.lock() {
@@ -49,10 +52,12 @@ fn cached_gdi(color: u32, pen: bool) -> HGDIOBJ {
             return HGDIOBJ(handle as *mut c_void);
         }
     }
-    let obj: HGDIOBJ = if pen {
-        CreatePen(PS_SOLID, 1, COLORREF(color)).into()
-    } else {
-        CreateSolidBrush(COLORREF(color)).into()
+    let obj: HGDIOBJ = unsafe {
+        if pen {
+            CreatePen(PS_SOLID, 1, COLORREF(color)).into()
+        } else {
+            CreateSolidBrush(COLORREF(color)).into()
+        }
     };
     if let Ok(mut map) = cache.lock() {
         map.insert(key, obj.0 as isize);

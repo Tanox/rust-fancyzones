@@ -1,6 +1,11 @@
 //! `ui_toggle` 的纯逻辑单测：开关轨道/滑块几何、配色与说明词条反查。
 
+use super::keys::{desc_key, toggle_setting};
 use super::*;
+use crate::ui::{
+    APPEARANCE, DRAG, ID_AUTOSTART_TOGGLE, ID_TOGGLE_BASE, LABEL_TOGGLE, MISC_TOGGLES, SWITCH,
+    WINDOW_BEHAVIOR,
+};
 
 /// 96dpi 与 144dpi 两种行高下，轨道与滑块都不越界、不重叠、不为空。
 #[test]

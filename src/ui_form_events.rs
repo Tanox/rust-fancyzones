@@ -26,7 +26,9 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
             SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0)));
         }
         ID_CHECK_UPDATE => crate::update_ui::request_check(false),
-        ID_OPEN_HOME => p::shell_open("https://github.com/sutchan/rust-fancyzones", None),
+        ID_OPEN_HOME => {
+            let _ = p::shell_open("https://github.com/sutchan/rust-fancyzones", None);
+        }
         ID_OPEN_LICENSE => {
             let file = format!("{}\\LICENSE", p::exe_dir());
             if std::path::Path::new(&file).exists() {

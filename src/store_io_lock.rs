@@ -19,16 +19,14 @@ impl WriteLock {
         {
             use windows::core::PCWSTR;
             use windows::Win32::Foundation::{CloseHandle, WAIT_ABANDONED, WAIT_OBJECT_0};
-            use windows::Win32::System::Threading::{
-                CreateMutexW, ReleaseMutex, WaitForSingleObject,
-            };
+            use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject};
 
             let name = crate::platform::wide("Local\\FancyZonesConfigWrite");
             let handle = unsafe { CreateMutexW(None, false, PCWSTR(name.as_ptr())) }
                 .map_err(|e| io::Error::other(format!("创建配置写互斥量失败：{e}")))?;
             let wait = unsafe { WaitForSingleObject(handle, 5000) };
             if wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED {
-                unsafe { CloseHandle(handle) };
+                let _ = unsafe { CloseHandle(handle) };
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
                     "等待配置写互斥量超时",
