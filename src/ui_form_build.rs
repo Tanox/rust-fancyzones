@@ -47,8 +47,13 @@ impl Form {
             (i18n::t("group_about"), metrics::GROUP_HEIGHTS[10]),
         ];
 
-        // 先建分组框，保证它们垫在控件下面
+        // 先建分组框，保证它们垫在控件下面；关于页没有分组框，换成自绘卡片窗口
         for (index, (title, _)) in defs.iter().enumerate() {
+            if index == super::about::GROUP {
+                let card = super::about::create(scroll, self.dpi);
+                self.groups.push(card);
+                continue;
+            }
             let hwnd = child(
                 scroll,
                 w!("BUTTON"),

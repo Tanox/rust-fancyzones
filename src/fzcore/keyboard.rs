@@ -22,7 +22,7 @@ mod keyboard_match;
 #[path = "keyboard_state.rs"]
 mod keyboard_state;
 pub(super) use keyboard_match::rotation_chord_down;
-use keyboard_match::{classify, is_snap_chord, matches, quick_digit};
+use keyboard_match::{classify, foreground_ready, is_snap_chord, matches, quick_digit};
 
 /// 主消息窗口异步处理按键的消息号（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
 pub(super) const WM_APP_KB_KEY: u32 = WM_APP + 3;
@@ -117,7 +117,7 @@ unsafe extern "system" fn kb_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> 
             let target = HOOK_TARGET.load(Ordering::SeqCst);
             if target != 0 {
                 let mods = keyboard_state::modifiers();
-                if let Some(swallow) = classify(vk, mods) {
+                if let Some(swallow) = classify(vk, mods, foreground_ready) {
                     // 自动重复只维持吞键语义，不重复投递热键动作
                     if !repeat {
                         let _ = PostMessageW(

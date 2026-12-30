@@ -1,4 +1,4 @@
-//! 窗口类注册：设置面板、滚动容器、热键框与色块四个窗口类。
+//! 窗口类注册：设置面板、滚动容器、热键框、色块与关于页卡片五个窗口类。
 
 use std::ffi::c_void;
 
@@ -9,6 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform as p;
 
+use super::about::about_proc;
 use super::form_window::form_proc;
 use super::hotkey::hotkey_proc;
 use super::scroll::scroll_proc;
@@ -33,10 +34,11 @@ pub(super) fn register_classes(inst: HINSTANCE) {
         };
         RegisterClassExW(&wc);
 
-        let classes: [(&str, WNDPROC); 3] = [
+        let classes: [(&str, WNDPROC); 4] = [
             ("FZScroll", Some(scroll_proc)),
             ("FZHotkey", Some(hotkey_proc)),
             ("FZSwatch", Some(swatch_proc)),
+            ("FZAbout", Some(about_proc)),
         ];
         for (name, proc) in classes {
             let class_name = p::wide(name);

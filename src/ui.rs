@@ -1,5 +1,4 @@
-//! 设置面板：Win32 原生控件手工布局（分组框、复选框、滑块、列表、多行编辑、热键框）。
-//! 实现按职责拆分到各 ui_* 子模块（构建、布局、动作、热键框、样例块、滚动、窗体）。
+//! 设置面板：Win32 原生控件手工布局（分组框、复选框、滑块、列表、多行编辑、热键框）；实现按职责拆分到各 ui_* 子模块（构建、布局、动作、热键框、样例块、滚动、窗体）。
 
 use std::sync::atomic::AtomicIsize;
 
@@ -149,6 +148,8 @@ impl Form {
     }
 }
 
+#[path = "ui_about.rs"]
+mod about;
 #[path = "ui_classes.rs"]
 mod classes;
 #[path = "ui_form_about.rs"]

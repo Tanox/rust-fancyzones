@@ -154,6 +154,11 @@ impl Form {
             hotkey_state(*hwnd).font = self.font;
         }
 
+        // 关于页卡片是自绘的，字体与图标要跟着 DPI 重建
+        if let Some(card) = self.groups.get(super::about::GROUP) {
+            super::about::restyle(*card, self.dpi);
+        }
+
         unsafe {
             let _ = DeleteObject(old_font.into());
             let _ = DeleteObject(old_mono.into());

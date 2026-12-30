@@ -181,7 +181,7 @@ mod tests {
         for line in lines {
             let (label, value) = split_label(line);
             let label = label.unwrap_or_default();
-            let cut = line.find(|c| c == ':' || c == '：').unwrap_or(0);
+            let cut = line.find([':', '：']).unwrap_or(0);
             assert_eq!(label, line[..cut].trim(), "标签拆分错误：{line}");
             assert!(line.ends_with(&value), "值拆分错误：{line}");
             assert!(!value.is_empty() && !label.is_empty(), "{line}");

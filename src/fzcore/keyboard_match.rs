@@ -1,10 +1,21 @@
-//! 键盘热键判定：在低层钩子回调内做纯内存匹配（不读盘、不执行窗口操作）。
+//! 键盘热键判定：在低层钩子回调内做纯内存匹配（不读盘；仅吸附和弦命中时检查前景窗口）。
+//!
+//! 读取无锁 `state::hook_snapshot()` 快照，避免在钩子回调里等待主状态锁。
 
-use crate::fzcore::{drag, state};
+use crate::fzcore::settings::Settings;
+use crate::fzcore::{drag, state, window};
 use crate::hotkey::Hotkey;
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use super::keyboard_state;
 use super::{MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
+
+/// 前景窗口是否可被手动吸附（对齐上游 `ShouldProcessSnapHotkey` 的 `IsProcessableManually`）。
+/// 不可处理（桌面/任务栏/被排除应用等）时不吞 `Win+方向键`，交还系统原生吸附。
+pub(super) fn foreground_ready(settings: &Settings) -> bool {
+    let hwnd = unsafe { GetForegroundWindow() };
+    !hwnd.0.is_null() && window::is_processable(hwnd, settings)
+}
 
 /// 修饰键位是否与热键设置完全一致（不检查主键）。
 pub(super) fn mods_match(hk: &Hotkey, mods: u32) -> bool {
@@ -67,7 +78,12 @@ pub(super) fn is_snap_chord(vk: u32, mods: u32, move_based_on_position: bool) ->
 
 /// 钩子回调内的纯内存判定（不读盘、不执行窗口操作）。
 /// 返回 `swallow = true` 表示需要吞掉按键，阻止系统继续处理（如 `Win+方向键`）。
-pub(super) fn classify(vk: u32, mods: u32) -> Option<bool> {
+/// `snap_ready` 仅在命中吸附和弦时调用，返回 false 则既不吞键也不投递（交还系统处理）。
+pub(super) fn classify(
+    vk: u32,
+    mods: u32,
+    snap_ready: impl FnOnce(&Settings) -> bool,
+) -> Option<bool> {
     // 读取无锁快照，避免在低层钩子回调里等待主状态锁或深拷贝
     let snap = state::hook_snapshot();
     let settings = &snap.settings;
@@ -95,6 +111,7 @@ pub(super) fn classify(vk: u32, mods: u32) -> Option<bool> {
     if settings.override_snap_hotkeys
         && !drag::is_active()
         && is_snap_chord(vk, mods, settings.move_windows_based_on_position)
+        && snap_ready(settings)
     {
         return Some(true);
     }

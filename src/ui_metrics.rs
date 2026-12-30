@@ -16,6 +16,12 @@ pub(super) const fn rows_height(count: i32) -> i32 {
     GROUP_HEAD + count * ROW_STEP
 }
 
+/// 关于页自绘卡片的高度、内边距与卡片内两个原生按钮的尺寸（逻辑像素）。
+pub(super) const ABOUT_H: i32 = 264;
+pub(super) const ABOUT_PAD: i32 = 22;
+pub(super) const ABOUT_BTN_W: i32 = 124;
+pub(super) const ABOUT_BTN_H: i32 = 28;
+
 /// 分组高度表（下标与 `ui_form_build` 的分组定义一一对应）。
 pub(super) const GROUP_HEIGHTS: [i32; 11] = [
     rows_height(8), // 0 拖动与吸附
@@ -28,7 +34,7 @@ pub(super) const GROUP_HEIGHTS: [i32; 11] = [
     rows_height(2), // 7 其它（开关 + 重叠分区算法）
     rows_height(4), // 8 热键（4 个热键框）
     rows_height(1), // 9 启动
-    rows_height(5), // 10 关于（四行信息 + 按钮行）
+    ABOUT_H,        // 10 关于（自绘卡片，含图标/标题/徽标/描述/信息行与按钮行）
 ];
 
 #[cfg(test)]
