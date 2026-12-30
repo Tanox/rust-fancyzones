@@ -24,10 +24,6 @@ use app_runtime::{
 
 /// 本体入口；返回进程退出码。
 pub fn run(args: &[String]) -> i32 {
-    // release 配置 panic=abort，钩子仍会在进程中止前写下最后现场
-    std::panic::set_hook(Box::new(|info| {
-        log(&format!("panic: {info}"));
-    }));
     if args.iter().any(|a| a.starts_with("--")) {
         platform::setup_console();
         // 自动化探针：输出 PASS/FAIL 行，有失败项时以非零退出码返回

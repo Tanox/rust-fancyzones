@@ -1,13 +1,19 @@
-//! 更新校验文件签名验签：RSA-2048 / SHA-256 分离签名（Windows CryptoAPI）。
+//! 更新校验文件签名验签：RSA-2048 / SHA-256 分离签名（Windows CryptoAPI / 其它平台纯 Rust）。
 //! 签名对象为 `SHA256SUMS.txt`，验签通过后才使用其中的 SHA256 校验更新包。
 
 pub(super) const SIGNATURE_ASSET_NAME: &str = "SHA256SUMS.txt.sig";
 
 /// 仅调试构建且显式设置 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 时关闭验签；
 /// 发布构建恒为 `false`，保证信任链不可被环境变量绕过。
-#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) fn verification_disabled() -> bool {
     super::policy::insecure_test_mode()
+}
+
+/// 非 Windows 平台用纯 Rust RSA/SHA-256 验签，与 Windows CryptoAPI 共用同一公钥。
+#[cfg(not(windows))]
+pub(super) fn verify_signature(content: &[u8], signature_b64: &str) -> Result<(), String> {
+    let sig = super::base64::decode_base64(signature_b64)?;
+    super::rsa_verify::verify_pkcs1_sha256(content, &sig, super::signature_key::PUBLIC_KEY_DER)
 }
 
 /// 验证 `SHA256SUMS.txt` 正文与其 base64 分离签名；验签失败一律中止更新。
@@ -131,27 +137,42 @@ mod tests {
         }
     }
 
-    #[cfg(windows)]
+    #[cfg(test)]
+    const SIG_B64: &str = concat!(
+        "nwBZwguOtS7FvQxeQ3RA7oBCU4RgLcJzHvNqkfnf6L59xGzbshNmFFt4asS6/7tes9VXvvftxcxAK9zcuvG6zRb",
+        "jG0TWmiktWgRQ7b5UKnyWVxomAZOjU0QHsYpP+kUZh0GYO0POhMxhl5tgrvvpAgSd+HNZgCsf9pznRQWtwJijoc",
+        "W+nRJgp792xSIgNyczR/0ulaaf2HLtBg9dLZ0jr+wn8+Zyl7EgMMYkyzGb58TOfmhZIDoiRtEA6yDGz6FEnlB6bp",
+        "TkrEe4hiWIZsLzd8hEWJ3dgRBJC4YnUSOzP1+gh/jyXBUUaK0ipWSpSJYwuMrC542EAHrGjuCmqA3uaw=="
+    );
+
     #[test]
     fn verifies_real_rsa_signature_and_rejects_tampering() {
-        const SIG_B64: &str = concat!(
-            "nwBZwguOtS7FvQxeQ3RA7oBCU4RgLcJzHvNqkfnf6L59xGzbshNmFFt4asS6/7tes9VXvvftxcxAK9zcuvG6zRb",
-            "jG0TWmiktWgRQ7b5UKnyWVxomAZOjU0QHsYpP+kUZh0GYO0POhMxhl5tgrvvpAgSd+HNZgCsf9pznRQWtwJijoc",
-            "W+nRJgp792xSIgNyczR/0ulaaf2HLtBg9dLZ0jr+wn8+Zyl7EgMMYkyzGb58TOfmhZIDoiRtEA6yDGz6FEnlB6bp",
-            "TkrEe4hiWIZsLzd8hEWJ3dgRBJC4YnUSOzP1+gh/jyXBUUaK0ipWSpSJYwuMrC542EAHrGjuCmqA3uaw=="
-        );
         let content = b"SHA256SUMS test vector\n";
         verify_signature(content, SIG_B64).unwrap();
         assert!(verify_signature(b"SHA256SUMS tampered\n", SIG_B64).is_err());
-        let mut sig = super::super::base64::decode_base64(SIG_B64).unwrap();
-        sig.reverse();
-        sig[0] ^= 1;
-        assert!(verify_signature_with_key(
-            content,
-            &sig,
-            super::super::signature_key::PUBLIC_KEY_DER
-        )
-        .is_err());
         assert!(verify_signature(content, "AAAA").is_err());
+        #[cfg(windows)]
+        {
+            let mut sig = super::super::base64::decode_base64(SIG_B64).unwrap();
+            sig.reverse();
+            sig[0] ^= 1;
+            assert!(verify_signature_with_key(
+                content,
+                &sig,
+                super::super::signature_key::PUBLIC_KEY_DER
+            )
+            .is_err());
+        }
+        #[cfg(not(windows))]
+        {
+            let mut sig = super::super::base64::decode_base64(SIG_B64).unwrap();
+            sig[0] ^= 1;
+            assert!(super::super::rsa_verify::verify_pkcs1_sha256(
+                content,
+                &sig,
+                super::super::signature_key::PUBLIC_KEY_DER
+            )
+            .is_err());
+        }
     }
 }

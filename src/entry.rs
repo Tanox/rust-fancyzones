@@ -3,6 +3,8 @@
 
 /// 程序唯一入口：首个参数为 `--core`/`--editor` 时分发到本体/编辑器，否则走托盘。
 pub fn run_tray() {
+    // 三角色共享入口：托盘、本体、编辑器统一安装 panic 落盘钩子（release panic=abort 仍生效）
+    crate::panic_hook::install();
     let args: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|a| a.to_string_lossy().to_string())

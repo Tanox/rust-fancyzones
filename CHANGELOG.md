@@ -17,6 +17,9 @@
 - `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 与隔离配置闭环用例全部通过。
 - 版本升至 2.0.119（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
 
+### 文档
+
+- **文档整理**：`docs/TASKS.md` 只保留未完成（T-88c / T-88d 待排期）/ 受阻 / 明确不做，移除与归档重复的 `## 已完成` 区；T-89、T-88 第一批、T-87 完整条目迁入 `docs/tasks-done.md` 顶部（T-86 去重），「历史完成摘要」改写为 46 条列表；`docs/STATE.md` 精简为最近一轮与上一功能轮摘要，刷新里程碑 / 当前状态 / 基线数字 / 已知坑 / 下一步。
 ## [2.0.118] - 2026-12-30
 
 ### 新增

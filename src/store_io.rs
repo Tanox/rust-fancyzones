@@ -6,6 +6,10 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[path = "store_io_lock.rs"]
+mod lock;
+use lock::WriteLock;
+
 /// 临时文件序号：托盘、面板与本体可能并发写同一配置，必须各自使用独立临时文件。
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -60,6 +64,8 @@ pub fn value_to_int(value: &Value) -> Option<i32> {
 /// 写临时文件并回读校验 → 覆盖目标并回读校验（不触碰 `.bak`）。
 /// 覆盖同一路径才会触发本体 FileWatcher，因此必须复制覆盖而非 rename。
 pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
+    // 覆盖写全程持写互斥量；write_verified 只调用本函数，不重复加锁
+    let _lock = WriteLock::acquire()?;
     let tmp = temp_path(file);
     let cleanup = || {
         let _ = fs::remove_file(&tmp);
@@ -115,3 +121,7 @@ pub fn write_verified(file: &Path, json: &str) -> io::Result<()> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "store_io_tests.rs"]
+mod tests;

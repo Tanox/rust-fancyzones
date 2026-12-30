@@ -96,7 +96,9 @@ fn upsert_in(
         "virtual-desktop": desktop,
     });
     let indexes: Vec<Value> = zones.iter().map(|z| json!(*z as i64)).collect();
-    let obj = root.as_object_mut().expect("root is object");
+    let Some(obj) = root.as_object_mut() else {
+        return;
+    };
     let list = obj.entry("app-zone-history").or_insert_with(|| json!([]));
     let Some(list) = list.as_array_mut() else {
         return;
@@ -108,7 +110,10 @@ fn upsert_in(
         Some(i) => &mut list[i],
         None => {
             list.push(json!({ "app-path": app_path, "history": [] }));
-            list.last_mut().expect("just pushed")
+            let Some(last) = list.last_mut() else {
+                return;
+            };
+            last
         }
     };
     let Some(history) = entry.get_mut("history").and_then(|h| h.as_array_mut()) else {

@@ -30,6 +30,7 @@ mod hotkey;
 mod ids;
 mod json_util;
 mod keycode;
+mod panic_hook;
 mod layout_assignments;
 mod layout_hotkeys;
 mod layout_parse;

@@ -31,11 +31,35 @@ pub enum Stage {
     Extract = 3,
 }
 
-/// 当前更新源地址：默认 GitHub API，可用 `RUST_FANCYZONES_UPDATE_URL` 覆盖（镜像/测试）。
+/// 当前更新源地址：默认 GitHub API；仅调试构建允许 `RUST_FANCYZONES_UPDATE_URL` 镜像覆盖，
+/// 发布构建忽略环境变量，锁定官方更新源以防镜像投毒。
 pub fn feed_url() -> String {
-    std::env::var("RUST_FANCYZONES_UPDATE_URL")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| DEFAULT_FEED_URL.to_string())
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var("RUST_FANCYZONES_UPDATE_URL") {
+        let trimmed = url.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    DEFAULT_FEED_URL.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn feed_url_is_locked_in_release_and_overridable_in_debug() {
+        std::env::set_var("RUST_FANCYZONES_UPDATE_URL", "https://mirror.invalid/feed");
+        let url = feed_url();
+        std::env::remove_var("RUST_FANCYZONES_UPDATE_URL");
+        assert_eq!(
+            url,
+            if cfg!(debug_assertions) {
+                "https://mirror.invalid/feed"
+            } else {
+                DEFAULT_FEED_URL
+            }
+        );
+    }
 }

@@ -152,3 +152,11 @@ fn sync_keeps_existing_current_desktop_history() {
     assert_eq!(lk(&root, one, &a, "{uuid-1}", VD_A), Some(vec![1]));
     assert_eq!(lk(&root, one, &a, "{uuid-1}", VD_B), None);
 }
+
+#[test]
+fn upsert_non_object_root_is_recoverable() {
+    let mut root = json!([1, 2, 3]);
+    let a = monitor("A", "inst-1", 1);
+    upsert_in(&mut root, "C://Apps//One.exe", &a, "{uuid-1}", &[1], VD_A);
+    assert_eq!(root, json!([1, 2, 3]));
+}
