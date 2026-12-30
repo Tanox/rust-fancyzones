@@ -2,6 +2,13 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.114] - 2026-12-30
+
+### 变更
+
+- 将 `docs\TASKS.md` 中全部已完成任务（87 条详细条目及原「未完成」区的历史完成摘要）完整迁移至 `docs\tasks-done.md`，逐字段原样保留标题、描述、优先级、完成时间与验证记录；`docs\TASKS.md` 现仅保留未完成任务（当前 0 项）、受阻项与「明确不做」清单。
+- 版本升至 2.0.114（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.113] - 2026-12-30
 
 ### 新增
