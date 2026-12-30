@@ -186,11 +186,20 @@ fn isolated_config_roundtrip() {
         r#"{"name":"FancyZones","version":"1.0","properties":{"a":{"value":77}}}"#,
     )
     .unwrap();
+    fs::write(
+        dir.join("custom-layouts.json"),
+        r#"{"file":"custom-layouts.json","value":99}"#,
+    )
+    .unwrap();
     let plan = validate_and_plan(&backup_path, &dir).unwrap();
     let summary = apply_plan(&plan, &dir, true);
-    assert_eq!((summary.applied, summary.failed), (6, 0));
+    assert_eq!((summary.applied, summary.skipped, summary.failed), (2, 4, 0));
     let restored: Value =
         serde_json::from_str(&fs::read_to_string(dir.join("settings.json")).unwrap()).unwrap();
     assert_eq!(restored["properties"]["a"]["value"], 11);
     assert_eq!(restored["properties"]["keep"]["value"], 7);
+    assert!(dir.join("settings.json.restore.bak").exists());
+    assert!(fs::read_to_string(dir.join("custom-layouts.json"))
+        .unwrap()
+        .contains("11"));
 }

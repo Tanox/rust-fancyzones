@@ -4,10 +4,27 @@
 
 ## [2.0.114] - 2026-12-30
 
+### 新增
+
+- **提权窗口警告开关与气泡「不再提示」按钮（T-86）**：
+  - `settings.json` 新增 `enable_warnings_elevated_apps`（默认 `true`，对齐上游同名键）：加入 `settings_keys.rs` 白名单（`SETTINGS_KEYS` 43→44、`BOOL_KEYS` 26→27）与常量 `ENABLE_WARNINGS_ELEVATED_APPS`，走既有 `store::Store` 读写层（保留未知键、`.bak` 备份、临时文件替换与写后校验）；`store.rs` 新增纯变更函数 `Store::disable_elevated_warnings`（`#[cfg_attr(not(windows), allow(dead_code))]`），设置面板「高级 → 其它」新增「提示提权窗口警告」开关（沿用 `ID_TOGGLE_BASE` 区间与 `WM_COMMAND` 分发，`ui_metrics.rs` 的「其它」分组由 2 行改 3 行、重叠算法行下移）。
+  - 本体 `fzcore\elevation.rs` 的 `warn_once()` 触发前先读该设置：新增纯函数 `warnings_enabled_in`（键缺失默认 true）与 `should_warn`（关闭时不弹气泡、不消耗 `WARNED` 一次性名额；开启时维持每会话一次）。
+  - 托盘气泡改为原生 Win32 置顶工具窗口（新 `src\tray_warning.rs` + `src\tray_warning_paint.rs`）：`tray.rs::balloon_warning` 转调 `tray_warning::show`，绘制警告标题与自动换行正文并带「不再提示」按钮（`WS_TABSTOP|BS_PUSHBUTTON`，点击后经 `Store` 写回 `enable_warnings_elevated_apps=false` 并保存，随后 `WM_DESTROY` 释放字体/数据）；气泡落在任务栏右下角上方，15 秒自动收起，重复请求替换旧气泡；`tray_wnd.rs` 的 `WM_ELEVATION_WARNING` 分支与四语言 `elevated_warn_title` / `elevated_warn_body` 不变。
+  - 四语言新增 `enable_warnings_elevated_apps` / `tip_elevated_warnings` / `elevated_warn_dismiss`（合并到既有长行，四个语言文件均保持 200 行、键集完全一致）；`ui.rs` 的 `MISC_TOGGLE` 扩为 `MISC_TOGGLES`（两项），`ui_tooltip.rs` 的 `TIPS` 26→27。
+  - 纯逻辑单测：`settings_keys.rs`（新键在白名单与布尔集合、`--set` 取值校验）、`fzcore\elevation.rs`（默认值与设置门控、关闭不消耗本会话提示名额）、`store_tests.rs`（`Store::disable_elevated_warnings` 写回且保留未知键、经 `Store` 持久化后 `.bak` 为旧内容且无 `.tmp` 残留）、`i18n\tests.rs`（新键四语言齐全）。
+
 ### 变更
 
 - 将 `docs\TASKS.md` 中全部已完成任务（87 条详细条目及原「未完成」区的历史完成摘要）完整迁移至 `docs\tasks-done.md`，逐字段原样保留标题、描述、优先级、完成时间与验证记录；`docs\TASKS.md` 现仅保留未完成任务（当前 0 项）、受阻项与「明确不做」清单。
 - 版本升至 2.0.114（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **242 passed**（本轮新增 6 项；含并行会话的备份与文档归档改动）；`src` 无超 200 行文件（`settings_keys.rs` / `ui.rs` / 四个语言文件 / `desktop.rs` 恰 200，`tray.rs` 197，`tray_warning.rs` 148，`tray_warning_paint.rs` 108）。
+
+### 文档
+
+- `README.md` 移除「暂未提供：提权窗口警告气泡的『不再提示』按钮与 `enable_warnings_elevated_apps` 开关」，补能力说明、FAQ 关掉警告气泡的做法，设置键数量 43→44（布尔 26→27）；`docs\settings-reference.md`、`docs\troubleshooting.md`、`docs\architecture.md`、`AGENTS.md`、`docs\STATE.md`、`docs\TASKS.md` / `docs\tasks-done.md` 同步。
 
 ## [2.0.113] - 2026-12-30
 

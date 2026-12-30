@@ -82,7 +82,7 @@
 
 | 文件 | 内容 | 写入方式 |
 |---|---|---|
-| `settings.json` | 43 个 `fancyzones_*` 配置项（`properties.<键>.value` + 未知键保留） | `store::Store`（先备份 `.bak`、临时文件替换、写后校验） |
+| `settings.json` | 44 个配置项（`properties.<键>.value` + 未知键保留） | `store::Store`（先备份 `.bak`、临时文件替换、写后校验） |
 | `custom-layouts.json` | 自定义布局（分区网格/画布） | 原生布局编辑器（写后校验） |
 | `applied-layouts.json` | 各显示器的已套用布局绑定 | `applied.rs`（用 `fs::copy` 覆盖以触发热加载；主文件损坏可从 `.bak` 恢复） |
 
@@ -193,7 +193,7 @@ app\rust-fancyzones.exe --check-update
 app\rust-fancyzones.exe --update
 ```
 
-**写盘与校验**：`--set` 只接受白名单内的非热键键（43 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
+**写盘与校验**：`--set` 只接受白名单内的非热键键（44 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
 
 ### 诊断与自动化探针
 
@@ -230,6 +230,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 
 - **能和原版 PowerToys FancyZones 同时用吗？** 不能。共用配置目录与单实例/吸附逻辑，请二选一。
 - **刚改完设置要重启吗？** 不需要。设置面板与 `--set` / `--sethotkey` 写盘后，本体通过指纹热加载立即生效；只有更改系统 UI 语言后需重启托盘。
+- **拖拽管理员窗口的警告气泡怎么关掉？** 气泡上的「不再提示」按钮会把 `enable_warnings_elevated_apps` 写为 `false`（走 `store::Store` 备份与写后校验），之后不再弹；也可在设置面板「高级 → 其它」取消「提示提权窗口警告」，或用 `--set enable_warnings_elevated_apps=False`。要恢复提示可重新勾选或 `--set enable_warnings_elevated_apps=True`。
 - **命令行抓不到输出或设置「没生效」？** 程序是 GUI 子系统进程，PowerShell 直接重定向可能为空，请用 `cmd /c "app\rust-fancyzones.exe --get > .tmp\out.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；另外 `--` 参数恒返回退出码 0，请检查输出文本判断成败。
 - **热键设置失败？** 面板与 Windows 下的 `--sethotkey` 会在保存前试注册：组合被其他程序占用，或与其它已配置热键重复，都会提示并拒绝保存（与当前配置相同则放行）。
 - **`--editor --probe` 会改配置吗？** 会。它会给所选布局改名、改间距并写 `.bak`，请务必配合 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`。
@@ -252,7 +253,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 | 文件 | 内容 |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | 进程结构、热加载链路、数据文件、多平台分层 |
-| [`docs/settings-reference.md`](docs/settings-reference.md) | 43 个设置键、热键结构与命令行 |
+| [`docs/settings-reference.md`](docs/settings-reference.md) | 44 个设置键、热键结构与命令行 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见故障排查（托盘/配置/热键/吸附/更新/构建） |
 | [`docs/roadmap.md`](docs/roadmap.md) | 未完成路线与明确不做边界 |
 | [`docs/release-process.md`](docs/release-process.md) / [`docs/SIGNING-KEY-ROTATION.md`](docs/SIGNING-KEY-ROTATION.md) | 发布流程、签名密钥轮换与泄露应急 |

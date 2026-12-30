@@ -5,7 +5,19 @@
 
 ## 未完成
 
-（当前无未完成项，受阻项见下。）
+### T-86 提权窗口警告开关与气泡「不再提示」按钮（✅ 已完成，2026-12-30，v2.0.114）
+
+- **状态**：已完成（完整条目见下方「已完成」区顶部；本轮登记在未完成区并标记完成）。
+- **摘要**：`settings.json` 支持 `enable_warnings_elevated_apps`（默认 true）；本体 `fzcore\elevation.rs::warn_once` 按该设置门控（关闭不弹不记）；托盘警告气泡提供「不再提示」按钮经 `store::Store` 持久化；设置面板「高级 → 其它」新增开关；四语言同步；新增 6 个纯逻辑单测。
+- **验收**：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **242 passed / 0 failed / 1 ignored**；`src` 无超 200 行文件。
+
+（其余无未完成项，受阻项见下。）
+
+## 已完成
+
+按时间倒序；本轮新完成条目放最上，历史归档见 `docs/tasks-done.md`。
+
+- **T-86 提权窗口警告开关与气泡「不再提示」按钮**（2026-12-30，v2.0.114）：`settings_keys.rs` 新增 `ENABLE_WARNINGS_ELEVATED_APPS` 并把 `enable_warnings_elevated_apps` 加入白名单（`SETTINGS_KEYS` 43→44、`BOOL_KEYS` 26→27）；`store.rs` 新增纯变更 `Store::disable_elevated_warnings`（`#[cfg_attr(not(windows), allow(dead_code))]`）；`fzcore\elevation.rs` 新增 `warnings_enabled_in`（键缺失默认 true）与 `should_warn`（关闭时既不弹气泡也不消耗 `WARNED`），`warn_once` 先读设置再投递托盘；新 `src\tray_warning.rs` + `src\tray_warning_paint.rs`（原生置顶工具窗口气泡：标题 + 自动换行正文 + 「不再提示」按钮，点击后经 `Store::load` + `disable_elevated_warnings` + `save` 持久化，任务栏右下角锚定、15 秒自动收起、重复请求替换旧气泡），`tray.rs::balloon_warning` 改调 `tray_warning::show`（`tray_wnd.rs` 的 `WM_ELEVATION_WARNING` 分支不变）；设置面板 `ui.rs` 的 `MISC_TOGGLE` 扩为 `MISC_TOGGLES`（`use_cursorpos_editor_startupscreen` + `enable_warnings_elevated_apps`），`Placement` 结构体移到 `ui_widgets.rs` 以保持 `ui.rs` ≤200 行，`ui_form_build.rs` 按 `MISC_TOGGLES` 循环建开关（沿用 `ID_TOGGLE_BASE` 区间与 `WM_COMMAND` 分发），`ui_metrics.rs`「其它」分组 `rows_height(2)`→`rows_height(3)`、`ui_form_appearance.rs` 重叠算法行 y 48→76，`ui_tooltip.rs` `TIPS` 26→27；四语言新增 `enable_warnings_elevated_apps` / `tip_elevated_warnings` / `elevated_warn_dismiss`（合并到既有长行，四语言文件均 200 行且键集一致）；新增 6 个纯逻辑单测（`settings_keys` 1、`elevation` 2、`store_tests` 2、`i18n` 1）。验证：`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **242 passed / 0 failed / 1 ignored**、`src` 无超 200 行文件。未做：未在真实提权窗口上端到端点击「不再提示」验证气泡定位与 DPI 缩放；未跑 `build.ps1` 与探针脚本。注：工作区存在并行会话的备份功能改动，未回退或覆盖。
 
 ## 受阻
 

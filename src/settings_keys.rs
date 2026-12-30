@@ -2,7 +2,6 @@
 
 /// 提权窗口警告气泡开关（对齐上游 `enable_warnings_elevated_apps`，默认 true）。
 pub(crate) const ENABLE_WARNINGS_ELEVATED_APPS: &str = "enable_warnings_elevated_apps";
-
 /// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 44 项）。
 #[rustfmt::skip]
 pub(crate) const SETTINGS_KEYS: [&str; 44] = [
