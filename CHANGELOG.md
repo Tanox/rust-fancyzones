@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.99] - 2026-12-30
+
+### 新增
+
+- **Chromium 合并标签页检测**：拖拽开始时记录窗口是否标准窗口（非弹出、非子窗口、带标题栏与可缩放边框、非工具窗）与是否无可见属主；结束时若窗口不再满足标准窗口特征（拖出的标签页被合并回原窗口或窗口已销毁）但仍无可见属主，则与最大化窗口一样放弃吸附，不再写吸附记录或清应用历史（对齐上游 `WindowDrag::MoveSizeEnd`）。新增 `src\fzcore\drag_tabs.rs`（`TabState` / `capture` / `merged_back`，`is_standard_style` 与 `merged_back_state` 2 个单测）；`DragSession` 增 `tabs` 字段，`drag::on_movesize_end` 合并判定进 `maximized` 放弃分支。说明：上游 `FancyZonesWindowUtils::IsStandardWindow` 以标题栏 + 可缩放边框 + 非弹出/非工具窗近似。
+
+### 文档
+
+- `docs\architecture.md`：`drag` 行补 `drag_tabs`。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 85 轮 / T-74 记录。
+- 版本升至 2.0.99（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.98] - 2026-12-30
 
 ### 新增
