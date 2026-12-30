@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.92] - 2026-12-30
+
+### 新增
+
+- **分区内切换顺序键（对齐上游 `LayoutAssignedWindows` 的 `GetTabSortKeyWithinZone`）**：新增 `src\fzcore\window_tabs.rs`，以窗口属性 `FancyZones_TabSortKeyWithinZone` 存 `key + 1`（缺失或 0 视为未设置）；`window_props::assign` 吸附时取同显示器、同分区集合其它窗口的最大键 +1 写入并统一建立吸附记录，`clear` 同时移除排序键。`commands_cycle`（`nextTab` / `prevTab`）改为枚举顶层窗口并按当前虚拟桌面、可见、非最小化过滤，取同显示器且分区集合相同的候选，按（排序键, 窗口）排序后以前景窗口为起点环形前进 / 后退。
+- **解除吸附时清理按应用分区历史**：新增 `src\fzcore\app_history_remove.rs`（`remove_in` / `remove_for`），拖拽落在分区外或未吸附状态下按当前显示器与当前虚拟桌面从 `app-zone-history.json` 移除该应用的对应条目（应用条目清空时整条删除）。
+- **配置目录文件事件即时热加载**：新增 `src\fzcore\watch_event.rs`（`FindFirstChangeNotificationW` + 后台线程 `WaitForSingleObject` → `PostMessageW(WM_APP_CONFIG_CHANGED)`），`app.rs` 启动时调用 `watch::start_events(hwnd)`，`app_runtime.rs` 收到事件即走与 400ms 定时器相同的指纹判定并重排已吸附窗口；事件监听不可用时静默回退到轮询（新增消息号不冲突单测）。
+
+### 文档
+
+- `docs\architecture.md`：热加载流程与 `fzcore\` 模块表补充配置目录文件事件。
+- `docs\STATE.md` / `docs\TASKS.md`：新增第 78 轮 / T-67 记录。
+- 版本升至 2.0.92（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.91] - 2026-12-29
 
 ### 新增

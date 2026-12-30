@@ -39,7 +39,7 @@ rust-fancyzones.exe --editor   布局编辑器角色（本项目 Rust 原生：W
 
 ```
 rust-fancyzones / 面板 写 settings.json（.bak + .tmp + fs::copy）
-        ↓（rust-fancyzones-core 每 400ms 轮询内容指纹：长度 + FNV-1a 64 位哈希）
+        ↓（rust-fancyzones-core 监听配置目录文件事件即时触发，另每 400ms 轮询内容指纹兜底：长度 + FNV-1a 64 位哈希）
 fzcore::watch 监听 settings.json / applied-layouts.json / custom-layouts.json /
               default-layouts.json / layout-hotkeys.json
         ↓
@@ -68,7 +68,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 |---|---|
 | `lib.rs` / `main.rs` / `entry.rs` / `role.rs` | 共享库 `rust_fancyzones`（`lib.rs`）统一声明全部模块；`main.rs` 仅调用 `run_tray()`；`entry.rs` 是唯一二进制入口，先由 `role.rs::split` 按首个参数选角色（`--core` / `--editor` / 默认托盘），再承载单实例互斥量、更新助手 `--apply-update` 提前分流、`--xxx` 分流到 `cli`、`Comctl32` 初始化（含进度条控件类）、启动托盘消息循环（非 Windows 走 `cross_platform`） |
 | `editor*.rs` | Rust 原生布局编辑器（`--editor` 角色）：`editor_ui`（窗口 `rust-fancyzones-editor-wnd`/消息循环/单实例）、`editor_ui_controls`（控件创建排布、预览自绘、窗口类注册，含新建/删除按钮）、`editor_commands`（列表选中/保存）、`editor_commands_ops`（新建/删除按钮动作、默认名与确认框）、`editor_data`（布局列表读取与写操作重导出）、`editor_data_ops`（保存/新增/删除写盘）、`editor_data_new`（默认 2×2 网格模板与 v4 GUID）、`editor_data_applied`（`applied-layouts.json` 间距同步与删除清理）、`editor_params`（`editor-parameters.json` 目标显示器）、`editor_preview`（等比缩放预览）、`editor_probe`/`editor_probe_checks`（`--probe` 五项探针） |
-| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`overlay_render`（覆盖层与离屏探针共用的绘制原语与 `client_rects` 客户区换算）、`app_reapply`（按 `ReapplyReason` 重排已吸附窗口）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（400ms 轮询热加载）、`diag`（诊断 CLI）、`probe*`（`--probe` 自动化探针：离屏像素、布局重算、真实窗口重摆；`probe_canvas` 为顶层模块，同时供编辑器探针复用） |
+| `fzcore\` | Rust 本体：`app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）、`settings`（+ `settings_load`）、`monitor`、`applied`/`zones`（+ `zones_hit` 像素几何与命中）、`overlay`（GDI 高亮覆盖层 + `overlay_paint` 绘制过程）、`overlay_render`（覆盖层与离屏探针共用的绘制原语与 `client_rects` 客户区换算）、`app_reapply`（按 `ReapplyReason` 重排已吸附窗口）、`drag`（+ `drag_snap` 覆盖层与吸附会话）、`window`（`window_info` 窗口判定 / `window_move` 移动吸附与尺寸记录/透明）、`keyboard`/`commands`、`editor`（`editor-parameters.json` 与拉起编辑器）、`watch`（配置热加载：目录文件事件 `watch_event` + 400ms 轮询兜底）、`diag`（诊断 CLI）、`probe*`（`--probe` 自动化探针：离屏像素、布局重算、真实窗口重摆；`probe_canvas` 为顶层模块，同时供编辑器探针复用） |
 | `tray.rs` | `NOTIFYICONDATA` + 隐藏消息窗口；`TrackPopupMenu(TPM_RETURNCMD)` 的返回值直接分发命令（所以没有 WM_COMMAND 分支）；以 `--core` 拉起/结束/重启本体、以 `--editor` 拉起编辑器；含「检查更新…」菜单、启动 3 秒后静默检查与更新结果消息处理；拆分出 `tray_menu.rs`（菜单/命令分发）、`tray_actions.rs`（进程操作与开机自启）、`tray_wnd.rs`（窗口过程） |
 | `ui.rs` | 设置面板：默认窗口 660×700（`ui_metrics.rs` 定义尺寸/行距/分组高度，`ui_open_size.rs` 按 DPI 缩放并按工作区钳制居中），四页默认免滚动；一个自绘滚动容器（子控件的 `WM_COMMAND`/`WM_NOTIFY`/`WM_HSCROLL`/`WM_DIRTY` 转发给主窗体）+ 手排的分组框、复选框、取色器（`FZSwatch` + `ChooseColorW`）、整数编辑框、SysListView32、多行 Edit；底部含「检查更新」按钮；拆分出 23 个 `ui_*.rs`（表单构建/外观/热键字段/布局与排除面板、行控件助手、取色/保存/套用、启动分组自启开关 `ui_form_autostart.rs`、热键与色块子类、滚动容器、窗口过程、打开与通知分发、布局度量 `ui_metrics.rs`、窗口定位 `ui_open_size.rs`）；`ui_tabs.rs` 按「分组行」定义页签，同行多组等宽并排 |
 | `store.rs` | `settings.json` 读写（`.bak` 备份、临时文件替换、保留未知键） |
