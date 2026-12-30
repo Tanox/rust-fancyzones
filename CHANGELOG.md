@@ -2,6 +2,25 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.116] - 2026-12-30
+
+### 修复
+
+- **T-87 上游逐模块比对后的稳定性 / 鲁棒性修复**（依据 `docs\upstream-parity-audit.md` 的 9 条「本轮」项，改动 10 个既有源文件，不新增源文件、不新增依赖、不新增 i18n 键）：
+  - **窗口放置语义与外观还原（DRG-01/02/03、WIN-01）**：`fzcore\window_move.rs` 新增纯函数 `plan_placement(show_cmd, visible, snap) -> PlacementPlan` 与 `place_window` / `move_window_to_zone`，`snap_to_zones` 改走 `move_window_to_zone`（吸附语义：最大化窗口先解除最大化、落在目标矩形后**不重新最大化**，对齐上游 `WindowUtils::SizeWindowToRect` 的 `snapZone = true`），`move_window_to` 保留迁移语义（跨屏轮转等仍保持最大化）；`fzcore\window_state.rs` 的拖拽透明化改存 `LayeredSaved{exstyle, cr_key, alpha, dw_flags, has_attrs}`（对齐上游 `WindowDrag` 保存 `crKey/alpha/dwFlags`），原本已分层的窗口退出拖拽后不再丢 alpha，`SetWindowLongPtrW` / `SetLayeredWindowAttributes` 检查返回值、失败只记日志不 panic，`forget_window` 联动 `window_corner::forget`；`fzcore\window_corner.rs` 取消圆角前先用 `DwmGetWindowAttribute` 保存窗口原有圆角偏好，新增 `restore` / `forget`，关闭设置时不再写死 `DWMWCP_DEFAULT`（老系统不识别该属性时静默忽略）。
+  - **拖拽入口过滤、覆盖层清理与圆角还原（DRG-04、OVL-01）**：`fzcore\drag_snap.rs` 新增 `can_start`（覆盖层窗口 / 不可处理窗口 / 提权窗口 / 尺寸光标四项合并）与 `cursor_is_size`（`GetCursorInfo` 与四种 `IDC_SIZE*` 光标句柄比对，对齐上游 `IsCursorTypeIndicatingSizeEvent`），拖边框缩放不再误入吸附拖拽；`fzcore\drag.rs` 的入口过滤收敛为一行调用，两个「未吸附 / 离开分区」分支在 `window_props::clear` 之后补 `window_corner::restore`（对齐上游 `WorkArea::Unsnap`）；`fzcore\overlay.rs` 新增 `prune()`（销毁窗口已失效或其显示器已消失的覆盖层并移出注册表与绘制负载），`fzcore\app_runtime.rs` 的 `WM_DISPLAYCHANGE` 分支调用它。
+  - **配置读取与热加载兜底（CFG-01/02/03）**：`fzcore\settings_load.rs` 新增 `in_range_or(value, min, max, fallback)`，`overlapping_algorithm`（0–3）、`layout_name_label_placement`（0–6）、`highlight_opacity`（0–100）越界时改为**回落默认值**而非夹取到边界（对齐上游 `Settings.cpp` 的 placement / algorithm 校验）；`fzcore\default_layouts.rs` 的 `load()` 在 `default-layouts.json` 解析失败时**不写缓存**（拆出 `load_with` 注入读取器），半截写入 / 坏 JSON 后下一次查询或配置重载可自动重试；`fzcore\watch_event.rs` 的监视线程退出前 `FindCloseChangeNotification` 关闭通知句柄，不再泄漏。
+  - `src\fzcore\settings_tests.rs` 随越界语义更新两条断言（`highlight_opacity` 150 → 50、`layout_name_label_placement` 12 → 1、`overlapping_algorithm` 输入改 9 仍为 0）并新增 `in_range_or` 单测；`docs\upstream-parity-audit.md` 中登记的「遗留」项（含 PROC-01 托盘拉起编辑器不写 `editor-parameters.json`、ROB-01/ROB-02）本轮**维持登记**，不扩大范围。
+
+### 变更
+
+- 版本升至 2.0.116（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+- 新增 `docs\upstream-parity-audit.md`（T-87 逐模块比对台账、系统设计、任务分解与 §10 代码改动索引）；`docs\STATE.md` 追加第 100 轮；`docs\TASKS.md` 将 T-87 从未完成区迁入「已完成」区顶部。
+
+### 验证
+
+- `cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **250 passed / 0 failed / 1 ignored**（相对 HEAD 的 245 项净增 5 项：`plan_placement` 语义 1、圆角保存/还原 1（原 1 项扩为 2 项）、尺寸光标判定 1、默认布局失败不重缓存 1、`in_range_or` 1）；`src` 288 个 `.rs` / 32,864 行全部 ≤200 行（贴边 200：`window_move.rs`、`settings_load.rs`、`desktop.rs`、`settings_keys.rs`、`i18n\{en,ja,zh_cn,zh_tw}.rs`）。未做（留待统一门禁）：`build.ps1 -NoRestart`、`scripts\probe-t39.ps1` / `probe-t33.ps1`、真实窗口拖拽与高 DPI 人工可视验收。
+
 ## [2.0.115] - 2026-12-30
 
 ### 修复
