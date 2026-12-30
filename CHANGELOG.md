@@ -19,6 +19,7 @@
 ### 验证
 
 - `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked` 全部通过（**287 passed / 0 failed / 1 ignored**，T-89 新增 30 项：detect 11 + anim 7 + geom 5 + paint 3 + 消息号/计时器 id 1 + settings_keys 1 + settings 1 + i18n 1）；落地页四语言键集一致与 360×640 / 390×844 × 4 语言横向溢出检查均为 0；`src` 无超 200 行文件（i18n 四文件贴边 200）。
+- 统一门禁（QA，HEAD `2d8ffe1`）：`build.ps1 -NoZip -NoRestart` 构建成功；`scripts\probe-t39.ps1` **15/15**、`scripts\probe-t33.ps1` **13/13**；`--version` / `--core --version` / `--editor --version` 均为 2.0.118；T-86 回归与 `find_my_mouse` 隔离配置写盘 / `.bak` / 未知键保留 / 非法值拒绝全部通过；设置键 45 项、布尔 28 项；i18n 四语言键集一致（各 200 行）；`src` 309 个 `.rs` / 35,251 行无超 200 行文件。
 - 版本升至 2.0.118（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
 
 ## [2.0.117] - 2026-12-30
