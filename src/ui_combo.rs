@@ -40,12 +40,12 @@ pub(crate) fn options_for(setting_key: &str) -> Option<&'static [(&'static str, 
     }
 }
 
-/// 设置键 → 默认值（越界或缺省时回落的值）。
-pub(crate) fn default_for(setting_key: &str) -> i32 {
-    if setting_key == "fancyzones_overlappingZonesAlgorithm" {
-        OVERLAP_DEFAULT
-    } else {
-        PLACEMENT_DEFAULT
+/// 设置键 → 默认值（越界或缺省时回落的值）；未知键显式返回 `None`。
+pub(crate) fn default_for(setting_key: &str) -> Option<i32> {
+    match setting_key {
+        "fancyzones_overlappingZonesAlgorithm" => Some(OVERLAP_DEFAULT),
+        "fancyzones_layoutNameLabelPlacement" => Some(PLACEMENT_DEFAULT),
+        _ => None,
     }
 }
 
@@ -86,7 +86,7 @@ impl Form {
     pub(super) fn save_combos(&mut self) {
         for (id, combo) in &self.combos {
             let opts = options_for(id).unwrap_or(&[]);
-            let default = default_for(id);
+            let default = default_for(id).unwrap_or(OVERLAP_DEFAULT);
             let value = get(*combo, opts, default);
             self.store.set_int(id, value);
             let index = index_of(opts, value, default);
@@ -144,7 +144,8 @@ mod tests {
         assert!(options_for("fancyzones_layoutNameLabelPlacement").is_some());
         assert!(options_for("fancyzones_layoutNameLabelFontSize").is_none());
         assert!(options_for("").is_none());
-        assert_eq!(default_for("fancyzones_overlappingZonesAlgorithm"), 0);
-        assert_eq!(default_for("fancyzones_layoutNameLabelPlacement"), 1);
+        assert_eq!(default_for("fancyzones_overlappingZonesAlgorithm"), Some(0));
+        assert_eq!(default_for("fancyzones_layoutNameLabelPlacement"), Some(1));
+        assert_eq!(default_for(""), None);
     }
 }

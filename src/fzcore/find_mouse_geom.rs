@@ -45,7 +45,7 @@ pub(crate) fn geometry(
     let (iw, ih) = (icon.0.max(1), icon.1.max(1));
     let (hx, hy) = (hotspot.0.clamp(0, iw), hotspot.1.clamp(0, ih));
     let scale = max_scale.max(MIN_SCALE_GUARD);
-    let dpi_scale = dpi.max(96) as f32 / 96.0;
+    let dpi_scale = crate::draw_util::dpi_scale(dpi.max(96));
     let margin =
         (MARGIN_RATIO * iw.max(ih) as f32 * scale + MARGIN_LOGICAL * dpi_scale).ceil() as i32;
     let left = (hx as f32 * scale).ceil() as i32 + margin;

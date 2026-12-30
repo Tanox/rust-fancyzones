@@ -130,7 +130,7 @@ pub fn open(host: HWND, shared: Arc<ApplyShared>) -> bool {
         };
 
         let dpi = p::dpi_of(hwnd);
-        let font = p::font("Microsoft YaHei UI", 9.0, dpi, false);
+        let font = p::font(crate::draw_util::FONT_FACE, 9.0, dpi, false);
         let label = child(
             hwnd,
             w!("STATIC"),

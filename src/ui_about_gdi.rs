@@ -58,13 +58,5 @@ pub(crate) unsafe fn text(hdc: HDC, font: HFONT, tone: Tone, s: &str, mut rc: RE
 
 /// 画圆角矩形：填充与 1px 边框都取系统颜色，`d` 为圆角椭圆直径。
 pub(crate) unsafe fn round_rect(hdc: HDC, rc: &RECT, d: i32, fill: Tone, edge: Tone) {
-    let pen = CreatePen(PS_SOLID, 1, COLORREF(GetSysColor(edge)));
-    let brush = CreateSolidBrush(COLORREF(GetSysColor(fill)));
-    let old_pen = SelectObject(hdc, pen.into());
-    let old_brush = SelectObject(hdc, brush.into());
-    let _ = RoundRect(hdc, rc.left, rc.top, rc.right, rc.bottom, d, d);
-    SelectObject(hdc, old_pen);
-    SelectObject(hdc, old_brush);
-    let _ = DeleteObject(brush.into());
-    let _ = DeleteObject(pen.into());
+    crate::draw_util::round_rect_colors(hdc, rc, d, GetSysColor(fill), GetSysColor(edge));
 }

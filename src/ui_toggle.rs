@@ -7,20 +7,17 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::Controls::DRAWITEMSTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::draw_util::{cached_font, scaled};
 use crate::i18n;
-use crate::platform as p;
 use crate::w32;
 
 use super::about::gdi::{measure, rect, round_rect, text, Tone, VALUE_FLAGS, WRAP_FLAGS};
 use super::metrics::TOGGLE_H;
 use super::widgets::{child, window_text};
-use super::{
-    APPEARANCE, DRAG, ID_AUTOSTART_TOGGLE, ID_TOGGLE_BASE, LABEL_TOGGLE, MISC_TOGGLES, SWITCH,
-    WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
-};
+use super::WS_TABSTOP_BIT;
 
-/// 标题与说明的字体（与关于页卡片同族），字号按 DPI 现建现删。
-const FACE: &str = "Microsoft YaHei UI";
+#[path = "ui_toggle_keys.rs"]
+pub(super) mod keys;
 /// 轨道高度、右边距与滑块内嵌（逻辑像素）：胶囊宽高比 2:1。
 const TRACK_H: i32 = 20;
 const TRACK_GAP: i32 = 12;
@@ -116,7 +113,7 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
     let hwnd = draw.hwndItem;
     let hdc = draw.hDC;
     let dpi = p::dpi_of(hwnd);
-    let s = |v: i32| (v as f32 * dpi as f32 / 96.0).round() as i32;
+    let s = |v: i32| scaled(dpi, v);
     let bits = draw.itemState.0;
     let disabled = bits & w32::ODS_DISABLED != 0;
     // 按下时给一点底色反馈（自绘按钮没有系统按下态）
@@ -136,8 +133,8 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
         let _ = InflateRect(&mut ring, -1, -1);
         FrameRect(hdc, &ring, GetSysColorBrush(COLOR_HIGHLIGHT));
     }
-    let title_font = p::font(FACE, 9.0, dpi, false);
-    let desc_font = p::font(FACE, 8.0, dpi, false);
+    let title_font = cached_font(9.0, false, dpi);
+    let desc_font = cached_font(8.0, false, dpi);
     let left = rc.left + s(TEXT_PAD);
     let right = (track.left - s(TEXT_GAP)).max(left + 1);
     let title_tone = if disabled {
@@ -154,7 +151,7 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
         title_rc,
         VALUE_FLAGS,
     );
-    if let Some(desc) = desc_key(GetDlgCtrlID(hwnd)).map(i18n::t) {
+    if let Some(desc) = keys::desc_key(GetDlgCtrlID(hwnd)).map(i18n::t) {
         let desc_rc = rect(left, rc.top + s(19), right, rc.bottom - s(2));
         let need = measure(hdc, desc_font, desc, desc_rc.right - desc_rc.left).1;
         let flags = if need <= desc_rc.bottom - desc_rc.top {
@@ -164,35 +161,6 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
         };
         text(hdc, desc_font, COLOR_GRAYTEXT, desc, desc_rc, flags);
     }
-    let _ = DeleteObject(title_font.into());
-    let _ = DeleteObject(desc_font.into());
-}
-
-/// 控件 ID → 行内说明词条键（标题取控件文字）；未登记时返回 `None`，只画标题。
-fn desc_key(ctrl_id: i32) -> Option<&'static str> {
-    let id = usize::try_from(ctrl_id).ok()?;
-    if id == ID_AUTOSTART_TOGGLE {
-        return Some("tip_autostart");
-    }
-    super::tooltip::tip_key(toggle_setting(id.checked_sub(ID_TOGGLE_BASE)?)?)
-}
-
-/// 第 `index` 个创建的开关对应哪个设置键（顺序必须与 `Form::build` 的创建顺序一致）。
-fn toggle_setting(mut index: usize) -> Option<&'static str> {
-    for group in [&DRAG[..], &WINDOW_BEHAVIOR[..], &SWITCH[..]] {
-        if let Some((key, _)) = group.get(index) {
-            return Some(*key);
-        }
-        index -= group.len();
-    }
-    if let Some((key, _)) = APPEARANCE.get(index) {
-        return Some(*key);
-    }
-    index -= APPEARANCE.len();
-    if index == 0 {
-        return Some(LABEL_TOGGLE.0);
-    }
-    MISC_TOGGLES.get(index - 1).map(|(key, _)| *key)
 }
 
 #[cfg(test)]

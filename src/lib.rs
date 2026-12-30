@@ -15,6 +15,8 @@ mod role;
 
 #[cfg(not(windows))]
 mod cross_platform;
+#[cfg(windows)]
+mod draw_util;
 
 // 跨平台共享核心
 mod applied_io;

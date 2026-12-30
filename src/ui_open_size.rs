@@ -9,7 +9,7 @@ use super::metrics::{WINDOW_H, WINDOW_W};
 
 /// 计算设置面板外框的 (x, y, 宽, 高)。放不下时按工作区钳制，面板滚动仍可兜底。
 pub(super) fn window_rect(dpi: u32) -> (i32, i32, i32, i32) {
-    let scale = dpi as f32 / 96.0;
+    let scale = crate::draw_util::dpi_scale(dpi);
     let desired_w = (WINDOW_W as f32 * scale).round() as i32;
     let desired_h = (WINDOW_H as f32 * scale).round() as i32;
     let mut work = RECT::default();

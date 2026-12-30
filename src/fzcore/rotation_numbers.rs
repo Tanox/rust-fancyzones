@@ -55,7 +55,7 @@ pub(super) fn accent_color(number: usize) -> (u8, u8, u8) {
 
 /// 编号徽标半径（像素）：`min(宽, 高) * 0.14`，限制在 82–170 DIP（按 DPI 缩放）。
 pub(super) fn badge_radius(width: i32, height: i32, dpi: u32) -> i32 {
-    let scale = dpi.max(1) as f32 / 96.0;
+    let scale = crate::draw_util::dpi_scale(dpi.max(1));
     let smaller = width.min(height).max(0) as f32;
     (smaller * 0.14).clamp(82.0 * scale, 170.0 * scale) as i32
 }

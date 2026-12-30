@@ -15,7 +15,7 @@ use super::widgets::{child, hinst};
 /// 卡片所在分组下标（与分组高度表、标签页分组表一致）。
 pub(super) const GROUP: usize = 10;
 /// 卡片文字使用的界面字体。
-const FACE: &str = "Microsoft YaHei UI";
+const FACE: &str = crate::draw_util::FONT_FACE;
 /// 应用图标边长（逻辑像素）。
 const ICON_SIZE: i32 = 56;
 
@@ -96,7 +96,7 @@ impl Drop for AboutState {
 
 /// 逻辑像素按 DPI 缩放，与 `Form::px` 同一公式。
 pub(super) fn scaled(value: i32, dpi: u32) -> i32 {
-    (value as f32 * dpi as f32 / 96.0).round() as i32
+    crate::draw_util::scaled(dpi, value)
 }
 
 /// 创建卡片窗口并挂上状态；创建失败返回空句柄。

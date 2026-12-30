@@ -131,7 +131,7 @@ impl Form {
     pub(super) fn restyle(&mut self) {
         let old_font = self.font;
         let old_mono = self.mono;
-        self.font = p::font("Microsoft YaHei UI", 9.0, self.dpi, false);
+        self.font = p::font(crate::draw_util::FONT_FACE, 9.0, self.dpi, false);
         self.mono = p::font("Consolas", 9.0, self.dpi, false);
 
         let mut targets: Vec<(HWND, bool)> = self

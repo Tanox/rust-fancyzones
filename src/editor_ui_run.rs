@@ -68,16 +68,16 @@ pub(super) fn run() -> i32 {
             selected: None,
             target: params::load_target(),
             preview_rect: RECT::default(),
-            scale: dpi as f32 / 96.0,
-            font: p::font("Microsoft YaHei UI", 9.0, dpi, false),
+            scale: crate::draw_util::dpi_scale(dpi),
+            font: p::font(crate::draw_util::FONT_FACE, 9.0, dpi, false),
             style: preview::style_from(&settings),
             buffer: BackBuffer::new(),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ed) as isize);
         let form = &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Editor);
         form.build(inst);
-        let width = (720.0 * dpi as f32 / 96.0) as i32;
-        let height = (500.0 * dpi as f32 / 96.0) as i32;
+        let width = crate::draw_util::scaled(dpi, 720);
+        let height = crate::draw_util::scaled(dpi, 500);
         let screen_w = GetSystemMetrics(SM_CXSCREEN);
         let screen_h = GetSystemMetrics(SM_CYSCREEN);
         let _ = SetWindowPos(

@@ -59,7 +59,7 @@ pub(super) fn show(owner: HWND, title: &str, body: &str) {
                 let _ = DestroyWindow(old);
             }
         }
-        let scale = p::dpi_of(owner) as f32 / 96.0;
+        let scale = crate::draw_util::dpi_scale(p::dpi_of(owner));
         let w = (BASE_W as f32 * scale).round() as i32;
         let h = (BASE_H as f32 * scale).round() as i32;
         let (x, y) = paint::anchor(w, h);
@@ -119,8 +119,8 @@ unsafe extern "system" fn bubble_proc(
     match msg {
         WM_CREATE => {
             let dpi = p::dpi_of(hwnd);
-            bubble.font = p::font("Microsoft YaHei UI", 9.0, dpi, false);
-            bubble.bold = p::font("Microsoft YaHei UI", 11.0, dpi, true);
+            bubble.font = p::font(crate::draw_util::FONT_FACE, 9.0, dpi, false);
+            bubble.bold = p::font(crate::draw_util::FONT_FACE, 11.0, dpi, true);
             paint::create_button(hwnd, bubble);
             LRESULT(0)
         }

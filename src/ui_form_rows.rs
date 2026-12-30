@@ -71,7 +71,7 @@ impl Form {
             stretch: false,
         });
         let opts = combo::options_for(id).unwrap_or(&[]);
-        let default = combo::default_for(id);
+        let default = combo::default_for(id).unwrap_or(0);
         let index = self.combos.len();
         let hwnd = child(
             self.scroll,

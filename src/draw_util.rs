@@ -1,0 +1,84 @@
+//! Win32 绘图公共常量与缓存：统一字体族、DPI 换算，缓存字体/笔刷避免每次重绘现建现删 GDI 对象。
+
+use std::collections::HashMap;
+use std::ffi::c_void;
+use std::sync::{Mutex, OnceLock};
+
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::*;
+
+use crate::platform as p;
+
+/// 面板与卡片统一字体族（消除散落的字面量）。
+pub(crate) const FONT_FACE: &str = "Microsoft YaHei UI";
+
+/// 逻辑 DPI 与 96 DPI 基准的换算比例。
+pub(crate) fn dpi_scale(dpi: u32) -> f32 {
+    dpi as f32 / 96.0
+}
+
+/// 按 DPI 缩放逻辑像素并四舍五入。
+pub(crate) fn scaled(dpi: u32, value: i32) -> i32 {
+    (value as f32 * dpi_scale(dpi)).round() as i32
+}
+
+/// 按字号（0.1 pt 精度）、粗体与 DPI 缓存 HFONT；缓存字体随进程存活，由系统统一回收。
+pub(crate) fn cached_font(size_pt: f32, bold: bool, dpi: u32) -> HFONT {
+    static CACHE: OnceLock<Mutex<HashMap<(u32, bool, u32), isize>>> = OnceLock::new();
+    let key = ((size_pt * 10.0).round() as u32, bold, dpi);
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(map) = cache.lock() {
+        if let Some(&handle) = map.get(&key) {
+            return HFONT(handle as *mut c_void);
+        }
+    }
+    let font = p::font(FONT_FACE, size_pt, dpi, bold);
+    if let Ok(mut map) = cache.lock() {
+        map.insert(key, font.0 as isize);
+    }
+    font
+}
+
+/// 按系统颜色值缓存笔刷或画笔，避免 `WM_DRAWITEM` 反复创建/销毁 GDI 对象。
+fn cached_gdi(color: u32, pen: bool) -> HGDIOBJ {
+    static CACHE: OnceLock<Mutex<HashMap<(u32, bool), isize>>> = OnceLock::new();
+    let key = (color, pen);
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(map) = cache.lock() {
+        if let Some(&handle) = map.get(&key) {
+            return HGDIOBJ(handle as *mut c_void);
+        }
+    }
+    let obj: HGDIOBJ = if pen {
+        CreatePen(PS_SOLID, 1, COLORREF(color)).into()
+    } else {
+        CreateSolidBrush(COLORREF(color)).into()
+    };
+    if let Ok(mut map) = cache.lock() {
+        map.insert(key, obj.0 as isize);
+    }
+    obj
+}
+
+/// 画圆角矩形：复用缓存的笔与刷，颜色为 `GetSysColor` 返回值。
+pub(crate) unsafe fn round_rect_colors(hdc: HDC, rc: &RECT, d: i32, fill: u32, edge: u32) {
+    let pen = cached_gdi(edge, true);
+    let brush = cached_gdi(fill, false);
+    let old_pen = SelectObject(hdc, pen);
+    let old_brush = SelectObject(hdc, brush);
+    let _ = RoundRect(hdc, rc.left, rc.top, rc.right, rc.bottom, d, d);
+    SelectObject(hdc, old_pen);
+    SelectObject(hdc, old_brush);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dpi_scale_uses_96_baseline() {
+        assert_eq!(dpi_scale(96), 1.0);
+        assert_eq!(scaled(96, 20), 20);
+        assert_eq!(scaled(192, 20), 40);
+    }
+}

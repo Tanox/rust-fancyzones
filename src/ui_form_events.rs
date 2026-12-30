@@ -18,66 +18,72 @@ use super::super::{
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
     let id = wparam.0 & 0xFFFF;
     let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
-    if id == ID_SAVE {
-        let _ = form.save();
-    } else if id == ID_CLOSE {
-        SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0)));
-    } else if id == ID_CHECK_UPDATE {
-        crate::update_ui::request_check(false);
-    } else if id == ID_OPEN_HOME {
-        p::shell_open("https://github.com/sutchan/rust-fancyzones", None);
-    } else if id == ID_OPEN_LICENSE {
-        let file = format!("{}\\LICENSE", p::exe_dir());
-        if std::path::Path::new(&file).exists() {
-            p::shell_open(&file, None);
+    match id {
+        ID_SAVE => {
+            let _ = form.save();
         }
-    } else if id == ID_OPEN_CFG {
-        let file = store::settings_file();
-        if !file.exists() {
-            let _guard = crate::reentry::ModalGuard::enter();
-            p::msg(
-                Some(hwnd),
-                i18n::t("no_settings_yet"),
-                i18n::t("app_title"),
-                MB_OK | MB_ICONWARNING,
-            );
-        } else {
-            p::shell_open(&file.to_string_lossy(), None);
+        ID_CLOSE => {
+            SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0)));
         }
-    } else if id == ID_EXPORT_BACKUP && code == w32::BN_CLICKED {
-        form.export_backup();
-    } else if id == ID_RESTORE_BACKUP && code == w32::BN_CLICKED {
-        form.restore_backup();
-    } else if id == ID_OPEN_BACKUP_DIR && code == w32::BN_CLICKED {
-        form.open_backup_dir();
-    } else if id == ID_COLOR {
-        form.pick_color();
-    } else if id >= ID_COLOR_BASE
-        && id < ID_COLOR_BASE + form.colors.len()
-        && code == w32::BN_CLICKED
-    {
-        form.pick_color_at(id - ID_COLOR_BASE);
-    } else if id == ID_APPLY_LAYOUT {
-        form.apply_selected_layout();
-    } else if (id == ID_EDIT && code == w32::EN_CHANGE)
-        || (id >= ID_INT_BASE && id < ID_INT_BASE + form.ints.len() && code == w32::EN_CHANGE)
-        || (id >= ID_COMBO_BASE
-            && id < ID_COMBO_BASE + form.combos.len()
-            && code == w32::CBN_SELCHANGE)
-    {
-        form.dirty = true;
-    } else if ((id >= ID_TOGGLE_BASE && id < ID_TOGGLE_BASE + form.toggles.len())
-        || id == ID_AUTOSTART_TOGGLE)
-        && code == w32::BN_CLICKED
-    {
-        // 自绘开关自己翻转状态（系统不认识 BS_OWNERDRAW 的选中态）
-        let control = if id == ID_AUTOSTART_TOGGLE {
-            form.autostart_box
-        } else {
-            form.toggles[id - ID_TOGGLE_BASE].1
-        };
-        toggle::click(control);
-        form.dirty = true;
+        ID_CHECK_UPDATE => crate::update_ui::request_check(false),
+        ID_OPEN_HOME => p::shell_open("https://github.com/sutchan/rust-fancyzones", None),
+        ID_OPEN_LICENSE => {
+            let file = format!("{}\\LICENSE", p::exe_dir());
+            if std::path::Path::new(&file).exists() {
+                p::shell_open(&file, None);
+            }
+        }
+        ID_OPEN_CFG => {
+            let file = store::settings_file();
+            if !file.exists() {
+                let _guard = crate::reentry::ModalGuard::enter();
+                p::msg(
+                    Some(hwnd),
+                    i18n::t("no_settings_yet"),
+                    i18n::t("app_title"),
+                    MB_OK | MB_ICONWARNING,
+                );
+            } else {
+                p::shell_open(&file.to_string_lossy(), None);
+            }
+        }
+        ID_EXPORT_BACKUP if code == w32::BN_CLICKED => form.export_backup(),
+        ID_RESTORE_BACKUP if code == w32::BN_CLICKED => form.restore_backup(),
+        ID_OPEN_BACKUP_DIR if code == w32::BN_CLICKED => form.open_backup_dir(),
+        ID_COLOR => form.pick_color(),
+        ID_APPLY_LAYOUT => form.apply_selected_layout(),
+        x if x >= ID_COLOR_BASE
+            && x < ID_COLOR_BASE + form.colors.len()
+            && code == w32::BN_CLICKED =>
+        {
+            form.pick_color_at(x - ID_COLOR_BASE);
+        }
+        x if (x == ID_EDIT
+            || (x >= ID_INT_BASE && x < ID_INT_BASE + form.ints.len()))
+            && code == w32::EN_CHANGE =>
+        {
+            form.dirty = true;
+        }
+        x if x >= ID_COMBO_BASE
+            && x < ID_COMBO_BASE + form.combos.len()
+            && code == w32::CBN_SELCHANGE =>
+        {
+            form.dirty = true;
+        }
+        x if (x == ID_AUTOSTART_TOGGLE
+            || (x >= ID_TOGGLE_BASE && x < ID_TOGGLE_BASE + form.toggles.len()))
+            && code == w32::BN_CLICKED =>
+        {
+            // 自绘开关自己翻转状态（系统不认识 BS_OWNERDRAW 的选中态）
+            let control = if x == ID_AUTOSTART_TOGGLE {
+                form.autostart_box
+            } else {
+                form.toggles[x - ID_TOGGLE_BASE].1
+            };
+            toggle::click(control);
+            form.dirty = true;
+        }
+        _ => {}
     }
     LRESULT(0)
 }

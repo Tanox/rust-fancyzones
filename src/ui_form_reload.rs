@@ -11,9 +11,10 @@ use crate::w32;
 
 use super::combo;
 use super::hotkey::hotkey_state;
+use super::toggle::keys::toggle_default;
 use super::swatch::swatch_set;
 use super::widgets::{parse_color, window_text};
-use super::{Form, APPEARANCE, DRAG, LABEL_TOGGLE, MISC_TOGGLES, SWITCH, WINDOW_BEHAVIOR};
+use super::Form;
 
 impl Form {
     /// 重新加载磁盘配置并同步所有开关、热键、颜色、整数、下拉、滑块、排除列表与备份历史。
@@ -42,7 +43,7 @@ impl Form {
         }
         for (key, hwnd) in &self.combos {
             let opts = combo::options_for(key).unwrap_or(&[]);
-            let default = combo::default_for(key);
+            let default = combo::default_for(key).unwrap_or(0);
             let value = self.store.get_int(key, default);
             combo::fill(*hwnd, opts, combo::index_of(opts, value, default));
         }
@@ -82,27 +83,6 @@ fn set_text(hwnd: HWND, text: &str) {
     unsafe {
         let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
     }
-}
-
-fn toggle_default(key: &str) -> bool {
-    for group in [
-        &DRAG[..],
-        &WINDOW_BEHAVIOR[..],
-        &SWITCH[..],
-        &APPEARANCE[..],
-    ] {
-        if let Some((_, default)) = group.iter().find(|(id, _)| *id == key) {
-            return *default;
-        }
-    }
-    if key == LABEL_TOGGLE.0 {
-        return LABEL_TOGGLE.1;
-    }
-    MISC_TOGGLES
-        .iter()
-        .find(|(id, _)| *id == key)
-        .map(|(_, default)| *default)
-        .unwrap_or(false)
 }
 
 fn color_default(key: &str) -> &'static str {

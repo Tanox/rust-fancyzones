@@ -11,7 +11,7 @@ use crate::w32;
 use super::metrics;
 use super::widgets::{child, hinst};
 use super::{
-    Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE, LABEL_TOGGLE,
+    Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE,
     MISC_TOGGLES, SWITCH, WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
 };
 
@@ -68,25 +68,23 @@ impl Form {
         }
         self.group_defs = defs;
 
+        // 创建顺序与 `ui_toggle_keys::toggle_entries` 共用同一张表，避免行内说明映射漂移
+        let entries = super::toggle::keys::toggle_entries();
+        let schedule = [
+            (0usize, DRAG.len()),
+            (1, WINDOW_BEHAVIOR.len()),
+            (2, SWITCH.len()),
+            (3, APPEARANCE.len()),
+            (6, 1),
+            (7, MISC_TOGGLES.len()),
+        ];
         let mut toggle_index = 0usize;
-        for (group, items) in [
-            (0usize, &DRAG[..]),
-            (1, &WINDOW_BEHAVIOR[..]),
-            (2, &SWITCH[..]),
-        ] {
-            for (row, (id, default)) in items.iter().enumerate() {
-                let _ = self.add_flag_toggle(group, row, id, *default, toggle_index);
+        for (group, count) in schedule {
+            for row in 0..count {
+                let (id, default) = entries[toggle_index];
+                let _ = self.add_flag_toggle(group, row, id, default, toggle_index);
                 toggle_index += 1;
             }
-        }
-        for (row, (id, default)) in APPEARANCE.iter().enumerate() {
-            let _ = self.add_flag_toggle(3, row, id, *default, toggle_index);
-            toggle_index += 1;
-        }
-        let _ = self.add_flag_toggle(6, 0, LABEL_TOGGLE.0, LABEL_TOGGLE.1, toggle_index);
-        toggle_index += 1;
-        for (row, (id, default)) in MISC_TOGGLES.iter().enumerate() {
-            let _ = self.add_flag_toggle(7, row, id, *default, toggle_index + row);
         }
         self.build_autostart_row(9, 0);
         self.build_appearance(inst);
