@@ -2,6 +2,26 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.123] - 2026-12-31
+
+### 新增
+
+- **T-90 H1 收尾：测试对账门禁** `scripts\check-test-parity.ps1`：源码里每个 `#[test]` 的函数名都必须出现在 `cargo test -- --list` 里，抓「写了测试但没编译」的假绿（模块未挂载、`#[path]` 写错、`cfg` 误屏蔽）。门禁自建 `lib.rs`/`main.rs` 的 mod 树：未挂载但含 `#[test]` 的文件直接 FAIL；按 `#[cfg(...)]` 判定本机不成立的模块（如 Windows 下的 `#[cfg(not(windows))]`、`sha256_pure`）整体跳过；`cfg(test)` 视为成立（对账的就是测试构建）。接入 CI `Check (Windows)` 作业，本地可用 `-ListFile` 复用已有用例列表。
+- 本轮实测：`PARITY PASS` 源码 `#[test]` **353** 个函数（跳过本机不编译的 1 个）/ 用例列表 353 条，完全对得上；删除一行用例列表的负向验证如期报 FAIL 并指出具体函数名。
+
+### 变更
+
+- `docs\testing.md`：测试层级表新增「仓库门禁」一行（`check-repo-gates.ps1` + `check-test-parity.ps1` 的覆盖口径），3.3 补两条门禁命令，适用版本升 2.0.123。
+
+### 修复
+
+- 无运行时代码改动（本轮只加门禁与文档）。T-90 的 H1 模块挂载（v2.0.122 随 T-88c 完成）、H2 CI 门禁缺口（`6f3f8a7`）、H3 编辑器参数协议（`ac20c8e`）、H4 写盘并发原子性（`a624058` / `1e83973`）、H5 句柄与监听线程生命周期（`4278c0b` / `3d3d973` / `fe3e291`）逐项复核确认已落地，T-90 关闭。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（**352 passed / 0 failed / 1 ignored**）全绿。
+- `scripts\check-repo-gates.ps1`（G1–G5）与 `scripts\check-test-parity.ps1` 均 PASS；`.\build.ps1 -NoZip -NoRestart` 成功；`scripts\probe-t39.ps1` 16/16、`scripts\probe-t33.ps1` 17/17；真实配置哈希零差异。
+
 ## [2.0.122] - 2026-12-31
 
 ### 新增
