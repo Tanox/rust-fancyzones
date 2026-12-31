@@ -6,6 +6,12 @@
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **修复分区高亮蓝块在悬停/切换布局时闪烁**（2026-12-31，v2.0.127，已完成）：覆盖层为色键 + 整体 alpha 的分层窗口，旧实现每次刷新都重设 `SetLayeredWindowAttributes`、`SetWindowPos(SWP_SHOWWINDOW)` 并只异步标脏，逐笔 GDI 绘制会被合成出中间帧 →
+  - `src\fzcore\overlay_present.rs`（新增，含 `overlay_present_tests.rs` 2 项）：按窗口缓存已应用 alpha 与 rect，`needs_alpha` / `needs_geometry` 判定后才调用；呈现末尾 `RedrawWindow(RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE)` 同步补画；`hide_for` / `hide_all` 后 `forget` 状态。
+  - `src\fzcore\overlay_paint.rs`：每窗口一块内存位图（`CreateCompatibleDC` + `CreateCompatibleBitmap`，句柄存原始指针以满足 `Send`），整幅先画进内存再一次 `BitBlt`；尺寸变化重建、`WM_DESTROY` 释放；绘制负载仍在 `payloads()` 里取。
+  - `overlay.rs` / `overlay_preview.rs`：插入前比较 `Payload` 是否相等，内容未变不重画；`ZoneStyle` / `Preview` 派生 `PartialEq`。
+  - 顺带修复 `tray_menu_lang.rs` 单测（语言项之后紧接「跟随系统」，不是空档）与 `clippy::assertions_on_constants`。
+  - 验证：`cargo test --offline --locked` **381 passed / 0 failed / 1 ignored**、`cargo fmt --all -- --check` 通过、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`app\rust-fancyzones.exe --core --probe` **7/7 PASS**（含覆盖层高亮像素、间隙色键、客户区坐标换算）、`build.ps1 -NoZip` 产出 2.0.127 并重启托盘。真机拖拽目视验收待用户确认。
 - **检查更新改为原地覆盖已安装程序**（2026-12-31，v2.0.126，已完成，统一门禁通过）：用户诉求「检测到更新、确认后直接覆盖现有已安装好的应用程序」——
   - **流程**：解压产物暂存到 `%TEMP%\rust-fancyzones-update\work-<pid>\payload`（不再在安装目录同级建 `.rust-fancyzones-new-<pid>`）；更新助手等旧托盘与本体/编辑器退出后，先把将被替换的旧文件备份到 `work-<pid>\backup`，再逐个「复制成 `<名字>.fznew` → 改名覆盖」写进当前安装目录，最后在原路径启动新 exe。旧目录里更新包没有的文件保持原样，安装目录同级不再残留 `.rust-fancyzones-new-*` / `-old-*` / `-failed-*`。
   - **可靠性**：逐文件覆盖只要求目标文件本身未被占用，比整目录改名交换更耐受「目录里有其它被占文件」；任一文件写失败按备份回滚全部已覆盖文件并用旧版重启，新版写完后起不来也先还原再启旧版。
