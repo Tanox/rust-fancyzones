@@ -67,8 +67,8 @@ impl Form {
             hwnd: label,
             group,
             x: 14,
-            y: y + 2,
-            w: 180,
+            y: y + 4,
+            w: 176,
             h: 20,
             stretch: false,
         });
@@ -90,9 +90,9 @@ impl Form {
         self.placements.push(Placement {
             hwnd,
             group,
-            x: 200,
+            x: 196,
             y,
-            w: 200,
+            w: 300,
             h: COMBO_DROP_H,
             stretch: false,
         });

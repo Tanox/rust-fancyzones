@@ -32,7 +32,7 @@ impl Form {
             Some(layout) => layout.clone(),
             None => return,
         };
-        let picked = w32::send(self.monitor_list, w32::LB_GETCURSEL, 0, 0);
+        let picked = w32::send(self.monitor_list, w32::CB_GETCURSEL, 0, 0);
         let monitor = if picked >= 0 {
             self.monitors.get(picked as usize).cloned()
         } else {

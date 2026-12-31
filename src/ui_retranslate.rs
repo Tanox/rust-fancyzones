@@ -127,11 +127,11 @@ impl Form {
         }
         // 监视器列表非空时是显示器名（不译），只有空态占位项需要换文案
         if self.monitors.is_empty() && !self.monitor_list.0.is_null() {
-            w32::send(self.monitor_list, w32::LB_RESETCONTENT, 0, 0);
+            w32::send(self.monitor_list, w32::CB_RESETCONTENT, 0, 0);
             let text = p::wide(i18n::t("no_monitor"));
             w32::send(
                 self.monitor_list,
-                w32::LB_ADDSTRING,
+                w32::CB_ADDSTRING,
                 0,
                 text.as_ptr() as isize,
             );

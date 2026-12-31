@@ -3,7 +3,7 @@
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use super::metrics::{BAR_H, GAP, PAD_X, PAD_Y};
+use super::metrics::{BAR_H, GAP, GAP_FILL_MAX, PAD_X, PAD_Y};
 use super::tabs::{clamp_scroll, page_rows, TAB_BAR_H};
 use super::Form;
 
@@ -80,15 +80,8 @@ impl Form {
                 bh,
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
-            let _ = SetWindowPos(
-                self.btn_update,
-                None,
-                pad + bw + self.px(8),
-                by,
-                self.px(130),
-                bh,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
+            //「检查更新」不再放在底栏：它是低频动作，已移到「关于」页卡片内，
+            // 避免和主操作「保存并生效」同排误触（v2.0.128）
         }
     }
 
@@ -110,11 +103,38 @@ impl Form {
         let mut group_lefts = vec![0i32; self.group_defs.len()];
         let mut group_widths = vec![0i32; self.group_defs.len()];
         let mut group_heights = vec![0i32; self.group_defs.len()];
-        let mut y = pady;
+
+        // 第一遍只量每行高度，算出基础内容高度，供「剩余高度均摊」决定实际间距
+        let mut row_heights: Vec<i32> = Vec::with_capacity(rows.len());
         for row in rows {
+            let h = row
+                .iter()
+                .map(|&group| {
+                    let (_, height) = self.group_defs[group];
+                    self.px(height)
+                })
+                .max()
+                .unwrap_or(0);
+            row_heights.push(h);
+        }
+        let gaps = (rows.len() as i32 - 1).max(0);
+        let base_content = if rows.is_empty() {
+            0
+        } else {
+            pady * 2 + row_heights.iter().sum::<i32>() + gap * gaps
+        };
+        // 内容比视口短：把差值均摊进上下与分组之间（有上限），避免页底留大片死白
+        let extra = if rows.is_empty() || base_content >= view_h {
+            0
+        } else {
+            ((view_h - base_content) / (rows.len() as i32 + 1)).clamp(0, self.px(GAP_FILL_MAX))
+        };
+        let gap = gap + extra;
+
+        let mut y = pady + extra;
+        for (row, row_h) in rows.iter().zip(row_heights.iter().copied()) {
             let cols = row.len().max(1) as i32;
             let col_w = (content_w - gap * (cols - 1)) / cols;
-            let mut row_h = 0;
             for (col, &group) in row.iter().enumerate() {
                 let col = col as i32;
                 let (_, height) = self.group_defs[group];
@@ -127,7 +147,6 @@ impl Form {
                 } else {
                     col_w
                 };
-                row_h = row_h.max(group_heights[group]);
             }
             y += row_h + gap;
         }

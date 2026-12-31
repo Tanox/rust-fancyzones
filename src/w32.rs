@@ -12,7 +12,6 @@ pub const WS_CHILD: u32 = 0x4000_0000;
 pub const WS_VISIBLE: u32 = 0x1000_0000;
 pub const WS_CLIPSIBLINGS: u32 = 0x0400_0000;
 pub const WS_VSCROLL: u32 = 0x0020_0000;
-pub const WS_BORDER: u32 = 0x0080_0000;
 
 // ---- 控件样式 ----
 pub const BS_PUSHBUTTON: u32 = 0x0000_0000;
@@ -57,7 +56,6 @@ pub const LVNI_SELECTED: isize = 0x0002;
 
 pub const LB_ADDSTRING: u32 = 0x0180;
 pub const LB_RESETCONTENT: u32 = 0x0182;
-pub const LB_SETCURSEL: u32 = 0x0186;
 pub const LB_GETCURSEL: u32 = 0x0188;
 
 pub const CB_ADDSTRING: u32 = 0x0143;

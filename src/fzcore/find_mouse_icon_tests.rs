@@ -1,12 +1,12 @@
 //! `find_mouse_icon` 的纯逻辑单测：按画布行距拷出紧凑像素与无 alpha 旧式光标的透明度修正。
 
-use super::*;
+use super::capture::{compact_pixels, fixup_alpha};
 
 #[test]
 fn compact_pixels_uses_canvas_stride_not_target_width() {
     // 5 宽画布只取左上 3×2：第二行必须按 5×4 行距取像素，不能按目标宽 3×4
     let mut canvas = vec![0u8; 5 * 3 * 4];
-    for (i, px) in canvas.chunks_exact_mut(4).enumerate() {
+    for (i, px) in canvas.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         px.copy_from_slice(&[i as u8, 0, 0, 200]);
     }
     let out = compact_pixels(&canvas, 5, 3, 2);

@@ -38,8 +38,8 @@ impl Form {
             hwnd: label,
             group,
             x: 14,
-            y: y + 2,
-            w: 180,
+            y: y + 4,
+            w: 170,
             h: 20,
             stretch: false,
         });
@@ -52,10 +52,10 @@ impl Form {
         self.placements.push(Placement {
             hwnd: swatch,
             group,
-            x: 200,
+            x: 190,
             y,
-            w: 28,
-            h: 22,
+            w: 30,
+            h: 24,
             stretch: false,
         });
         let index = self.colors.len();
@@ -73,9 +73,9 @@ impl Form {
         self.placements.push(Placement {
             hwnd: button,
             group,
-            x: 236,
-            y: y - 2,
-            w: 110,
+            x: 226,
+            y: y - 1,
+            w: 96,
             h: 26,
             stretch: false,
         });
@@ -94,7 +94,7 @@ impl Form {
         self.add_int_row_at(group, 14, y, id, default, (min, max));
     }
 
-    /// 整数行的可定位版本：`x` 为标签左边界，编辑框固定在其右 186px 处（同一行可并排两列）。
+    /// 整数行的可定位版本：`x` 为标签左边界，编辑框固定在其右 176px 处（同一行可并排两列）。
     pub(super) fn add_int_row_at(
         &mut self,
         group: usize,
@@ -121,8 +121,8 @@ impl Form {
             hwnd: label,
             group,
             x,
-            y: y + 2,
-            w: 180,
+            y: y + 4,
+            w: 170,
             h: 20,
             stretch: false,
         });
@@ -145,9 +145,9 @@ impl Form {
         self.placements.push(Placement {
             hwnd: edit,
             group,
-            x: x + 186,
+            x: x + 176,
             y,
-            w: 90,
+            w: 80,
             h: 24,
             stretch: false,
         });

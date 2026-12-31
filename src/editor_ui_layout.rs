@@ -78,7 +78,14 @@ impl Editor {
         let buttons_w = btn_w * 5 + gap * 4;
         let info_w = (right - buttons_w - margin - gap).max(px(160.0));
         place(self.monitor_label, margin, y2, info_w, label_h);
-        place(self.status, margin, y2 + px(22.0), info_w, label_h);
+        // 状态/帮助文字独占一行、通栏宽度：旧版挤在按钮左侧 476px 里被窗口右缘截断
+        place(
+            self.status,
+            margin,
+            y2 + btn_h + px(6.0),
+            right - margin,
+            label_h,
+        );
         let mut x = right - btn_w;
         for hwnd in [
             self.btn_close,

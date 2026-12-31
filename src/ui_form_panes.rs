@@ -15,6 +15,9 @@ use super::{
     WS_TABSTOP_BIT, WS_VSCROLL_BIT,
 };
 
+/// 下拉框创建高度（逻辑像素）：给足展开列表高度，压成一行高会让下拉只剩一项可见。
+const COMBO_DROP_H: i32 = 200;
+
 impl Form {
     pub(super) fn build_layout_pane(&mut self, inst: HINSTANCE) {
         let scroll = self.scroll;
@@ -91,40 +94,42 @@ impl Form {
             hwnd: monitor_label,
             group: 4,
             x: 10,
-            y: 198,
+            y: 208,
             w: 80,
             h: 20,
             stretch: false,
         });
 
+        // 显示器选择用下拉而不是常开的列表框：3 行列表框看起来像没关上的下拉，
+        // 也让「套用到所选显示器」按钮失去同行对齐（v2.0.128）
         let monitor_list = child(
             scroll,
-            w!("LISTBOX"),
+            w!("COMBOBOX"),
             "",
-            w32::LBS_NOTIFY | WS_VSCROLL_BIT | w32::WS_BORDER | WS_TABSTOP_BIT,
-            WS_EX_CLIENTEDGE_BIT,
+            w32::CBS_DROPDOWNLIST | WS_VSCROLL_BIT | WS_TABSTOP_BIT,
+            0,
             ID_MONITOR,
             inst,
         );
         p::set_font(monitor_list, self.font);
         if self.monitors.is_empty() {
             let text = p::wide(i18n::t("no_monitor"));
-            w32::send(monitor_list, w32::LB_ADDSTRING, 0, text.as_ptr() as isize);
+            w32::send(monitor_list, w32::CB_ADDSTRING, 0, text.as_ptr() as isize);
         } else {
             for monitor in &self.monitors {
                 let text = p::wide(&monitor.label());
-                w32::send(monitor_list, w32::LB_ADDSTRING, 0, text.as_ptr() as isize);
+                w32::send(monitor_list, w32::CB_ADDSTRING, 0, text.as_ptr() as isize);
             }
-            w32::send(monitor_list, w32::LB_SETCURSEL, 0, 0);
+            w32::send(monitor_list, w32::CB_SETCURSEL, 0, 0);
         }
         self.monitor_list = monitor_list;
         self.placements.push(Placement {
             hwnd: monitor_list,
             group: 4,
-            x: 90,
-            y: 190,
-            w: 190,
-            h: 62,
+            x: 92,
+            y: 204,
+            w: 300,
+            h: COMBO_DROP_H,
             stretch: false,
         });
 
@@ -143,8 +148,8 @@ impl Form {
         self.placements.push(Placement {
             hwnd: apply_button,
             group: 4,
-            x: 292,
-            y: 192,
+            x: 404,
+            y: 204,
             w: 140,
             h: 28,
             stretch: false,

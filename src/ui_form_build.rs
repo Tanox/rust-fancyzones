@@ -11,8 +11,8 @@ use crate::w32;
 use super::metrics;
 use super::widgets::{child, hinst};
 use super::{
-    Form, APPEARANCE, DRAG, ID_CHECK_UPDATE, ID_CLOSE, ID_OPEN_CFG, ID_SAVE, MISC_TOGGLES, SWITCH,
-    WINDOW_BEHAVIOR, WS_TABSTOP_BIT,
+    Form, APPEARANCE, DRAG, ID_CLOSE, ID_OPEN_CFG, ID_SAVE, MISC_TOGGLES, SWITCH, WINDOW_BEHAVIOR,
+    WS_TABSTOP_BIT,
 };
 
 impl Form {
@@ -152,20 +152,9 @@ impl Form {
         for button in [self.btn_save, self.btn_close, self.btn_open] {
             p::set_font(button, self.font);
         }
-        self.btn_update = child(
-            self.hwnd,
-            w!("BUTTON"),
-            i18n::t("btn_check_update"),
-            WS_TABSTOP_BIT,
-            0,
-            ID_CHECK_UPDATE,
-            inst,
-        );
-        p::set_font(self.btn_update, self.font);
-        // 4 个底部按钮进文案注册表，切语言时原地换字
+        // 底栏 3 个按钮进文案注册表，切语言时原地换字（「检查更新」在关于页卡片内，见 `build_about`）
         self.labels.push(("btn_save", self.btn_save));
         self.labels.push(("btn_close", self.btn_close));
         self.labels.push(("btn_open_cfg", self.btn_open));
-        self.labels.push(("btn_check_update", self.btn_update));
     }
 }

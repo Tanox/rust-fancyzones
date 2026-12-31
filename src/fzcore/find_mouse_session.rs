@@ -1,7 +1,7 @@
 //! 放大动画会话：预加载的光标源图 + 窗口几何 + 画布，负责开始、重触发、逐帧跟随与呈现。
 //! 会话由 `find_mouse` 放进静态 `SESSION`；`Drop` 时关闭钩子跟踪、恢复系统光标并释放 GDI 画布。
+//! 呈现管线（位置/DPI/形状同步 → 重建几何与画布 → 合成）在 `find_mouse_session_present`。
 
-use windows::Win32::Foundation::POINT;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use super::anim::{render_scale, Frame, Timeline};
@@ -11,9 +11,11 @@ use super::cursor_ids::{resolve_slot, ARROW_SLOT};
 use super::geom::{self, Geometry};
 use super::hook;
 use super::icon::{self, Sources};
-use super::paint;
 use super::win;
 use super::Params;
+
+#[path = "find_mouse_session_present.rs"]
+mod present;
 
 /// 一次放大动画的全部状态。
 pub(super) struct Session {
@@ -107,89 +109,6 @@ impl Session {
     /// 钩子投递光标移动后的即时跟随：按最新坐标重呈现当前帧（不推进时间轴）。
     pub(super) fn follow(&mut self, hint: Option<(i32, i32)>) {
         self.present_at(hint);
-    }
-
-    /// 呈现当前帧：按最新位置/形状/DPI 同步；画布内容未变时只移动覆盖层窗口。
-    fn present_at(&mut self, hint: Option<(i32, i32)>) {
-        let Some(hwnd) = win::window() else {
-            return;
-        };
-        let Some((x, y)) = hint.or_else(|| cursor::cursor_pos().map(|p| (p.x, p.y))) else {
-            return;
-        };
-        if !self.sync_cursor(x, y) {
-            return;
-        }
-        let key = (self.frame, self.slot);
-        if self.composed != Some(key) {
-            self.compose();
-            self.composed = Some(key);
-        }
-        win::present(hwnd, &self.geo, &self.canvas);
-    }
-
-    /// 跟随光标：更新窗口位置（仅平移）、跨显示器 DPI 与形状切换（重建几何/画布）。
-    /// 返回 `false` 表示重建失败（本帧不呈现，下一帧重试）。
-    fn sync_cursor(&mut self, x: i32, y: i32) -> bool {
-        let dpi = cursor::dpi_at(POINT { x, y });
-        if dpi != self.dpi {
-            if !self.rebuild(x, y, dpi) {
-                return false;
-            }
-        } else {
-            // 同一显示器内移动：画布内容不变，只把覆盖层窗口挪到新位置
-            self.geo.x = x - self.geo.anchor_x;
-            self.geo.y = y - self.geo.anchor_y;
-        }
-        let detected = cursor::active_slot(&self.sources);
-        let slot = resolve_slot(self.slot, detected, self.sources.count());
-        if slot != self.slot {
-            let previous = std::mem::replace(&mut self.slot, slot);
-            if !self.rebuild(x, y, self.dpi) {
-                self.slot = previous;
-                return false;
-            }
-        }
-        true
-    }
-
-    /// 按当前槽位与 DPI 重建窗口几何：尺寸变化时才重建画布，并标记画布需重新合成。
-    fn rebuild(&mut self, x: i32, y: i32, dpi: u32) -> bool {
-        let Some(image) = self.sources.image(self.slot) else {
-            return false;
-        };
-        let geo = geom::geometry(
-            (x, y),
-            (image.width, image.height),
-            (image.hot_x, image.hot_y),
-            self.render,
-            dpi,
-        );
-        if geo.width != self.canvas.width() || geo.height != self.canvas.height() {
-            let Some(canvas) = Canvas::new(geo.width, geo.height) else {
-                return false;
-            };
-            self.canvas = canvas;
-        }
-        self.geo = geo;
-        self.dpi = dpi;
-        self.composed = None;
-        true
-    }
-
-    /// 合成当前帧到画布（光晕 + 重采样指针 + 整体不透明度）。
-    fn compose(&mut self) {
-        let Some(image) = self.sources.image(self.slot) else {
-            return;
-        };
-        paint::compose(
-            &mut self.canvas,
-            image,
-            &self.geo,
-            self.frame,
-            self.glow,
-            &mut self.row,
-        );
     }
 }
 

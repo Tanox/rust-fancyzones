@@ -28,12 +28,15 @@ fn opacity_scales_all_four_channels_proportionally() {
 
 #[test]
 fn opacity_preserves_premultiplied_legality() {
-    // 任意半透明衰减后仍须满足 RGB ≤ A（预乘 alpha 合法）
-    let mut px = vec![255, 128, 40, 200, 200, 200, 200, 200];
+    // 预乘像素输入必须本身合法（RGB ≤ A）：满饱和不透明红、饱和半透色与低 alpha 各一
+    let mut px = vec![255, 0, 0, 255, 200, 128, 40, 200, 17, 5, 0, 17, 0, 0, 0, 0];
     apply_opacity(&mut px, 0.37);
-    for p in px.chunks_exact(4) {
+    for p in px.as_chunks::<4>().0 {
         assert!(p[0].max(p[1]).max(p[2]) <= p[3], "预乘非法：{p:?}");
     }
+    // 全通道同乘同一系数（含截断取整）不会把 RGB ≤ A 变成 RGB > A
+    assert_eq!(px[0], 94);
+    assert_eq!(px[3], 94);
     // 非 4 字节倍数的残余字节不参与缩放（按块遍历）
     let mut odd = vec![10u8, 20, 30, 40, 99];
     apply_opacity(&mut odd, 0.5);

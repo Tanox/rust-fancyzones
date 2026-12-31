@@ -109,7 +109,8 @@ pub(crate) fn draw(draw: &DRAWITEMSTRUCT) {
     unsafe { paint(draw, rc) };
 }
 
-/// 画底色、胶囊、标题与说明：行高放得下两行说明就折行，否则单行省略（完整文案见悬浮提示）。
+/// 画底色、胶囊、标题与说明：标题与说明作为一个整体在行内垂直居中，
+/// 说明按可用宽度折行（单列排版下行宽足够放两行，v2.0.128 起不再出现省略号）。
 unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
     let hwnd = draw.hwndItem;
     let hdc = draw.hDC;
@@ -143,7 +144,21 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
     } else {
         COLOR_WINDOWTEXT
     };
-    let title_rc = rect(left, rc.top + s(1), right, rc.top + s(19));
+    let desc = keys::desc_key(GetDlgCtrlID(hwnd)).map(i18n::t);
+    // 说明的画布高度：整行减去标题行，再按实际需要收窄，便于整体垂直居中
+    let title_h = s(17);
+    let desc_top_max = rc.bottom - s(2);
+    let desc_space = (desc_top_max - (rc.top + title_h)).max(0);
+    let desc_h = match desc {
+        Some(text) => {
+            let need = measure(hdc, desc_font, text, right - left).1;
+            need.min(desc_space).max(0)
+        }
+        None => 0,
+    };
+    let block = title_h + desc_h;
+    let top = rc.top + ((rc.bottom - rc.top - block) / 2).max(s(1));
+    let title_rc = rect(left, top, right, top + title_h);
     text(
         hdc,
         title_font,
@@ -152,15 +167,9 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
         title_rc,
         VALUE_FLAGS,
     );
-    if let Some(desc) = keys::desc_key(GetDlgCtrlID(hwnd)).map(i18n::t) {
-        let desc_rc = rect(left, rc.top + s(19), right, rc.bottom - s(2));
-        let need = measure(hdc, desc_font, desc, desc_rc.right - desc_rc.left).1;
-        let flags = if need <= desc_rc.bottom - desc_rc.top {
-            WRAP_FLAGS
-        } else {
-            VALUE_FLAGS
-        };
-        text(hdc, desc_font, COLOR_GRAYTEXT, desc, desc_rc, flags);
+    if let Some(desc) = desc {
+        let desc_rc = rect(left, top + title_h, right, top + title_h + desc_h);
+        text(hdc, desc_font, COLOR_GRAYTEXT, desc, desc_rc, WRAP_FLAGS);
     }
 }
 

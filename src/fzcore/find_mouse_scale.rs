@@ -150,7 +150,14 @@ pub(crate) fn resample_over_with(
     row: &mut Vec<[f32; 4]>,
 ) {
     let (dst_w, dst_h) = dst_size;
-    if !(scale > 0.0) || src.width <= 0 || src.height <= 0 || dst_w <= 0 || dst_h <= 0 {
+    // NaN 倍率同样视为非法参数（`scale > 0.0` 为假时直接返回，避免后续坐标换算出 NaN）
+    if scale.is_nan()
+        || scale <= 0.0
+        || src.width <= 0
+        || src.height <= 0
+        || dst_w <= 0
+        || dst_h <= 0
+    {
         return;
     }
     if src.pixels.len() < (src.width as usize) * (src.height as usize) * 4 {
@@ -180,6 +187,9 @@ pub(crate) fn resample_over_with(
     }
 }
 
+#[cfg(test)]
+#[path = "find_mouse_scale_edge_tests.rs"]
+mod edge_tests;
 #[cfg(test)]
 #[path = "find_mouse_scale_tests.rs"]
 mod tests;

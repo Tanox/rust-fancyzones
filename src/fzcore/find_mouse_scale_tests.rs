@@ -1,15 +1,16 @@
-//! `find_mouse_scale` 的纯函数单测：恒等还原、热点亚像素对齐、斜边抗锯齿、预乘合法性与边界安全。
+//! `find_mouse_scale` 的基础单测：恒等还原、热点亚像素对齐、预乘合法性、边界安全与非法参数。
+//! 斜边抗锯齿与放大后的 alpha 能量守恒见 `find_mouse_scale_edge_tests`。
 
 use super::*;
 
 /// 造一张 `w × h` 的源图：`f(x, y)` 给出该像素的 BGRA（预乘 alpha）。
-fn source(w: i32, h: i32, f: impl Fn(i32, i32) -> [u8; 4]) -> Vec<u8> {
+pub(super) fn source(w: i32, h: i32, f: impl Fn(i32, i32) -> [u8; 4]) -> Vec<u8> {
     let mut out = Vec::with_capacity((w * h * 4) as usize);
     (0..h).for_each(|y| (0..w).for_each(|x| out.extend_from_slice(&f(x, y))));
     out
 }
 
-fn view(pixels: &[u8], w: i32, h: i32) -> Source<'_> {
+pub(super) fn view(pixels: &[u8], w: i32, h: i32) -> Source<'_> {
     Source {
         pixels,
         width: w,
@@ -17,7 +18,7 @@ fn view(pixels: &[u8], w: i32, h: i32) -> Source<'_> {
     }
 }
 
-fn alpha_at(dst: &[u8], dst_w: i32, x: i32, y: i32) -> u8 {
+pub(super) fn alpha_at(dst: &[u8], dst_w: i32, x: i32, y: i32) -> u8 {
     dst[(y as usize * dst_w as usize + x as usize) * 4 + 3]
 }
 
@@ -89,63 +90,6 @@ fn hotspot_lands_on_anchor_at_any_scale() {
 }
 
 #[test]
-fn diagonal_edge_is_antialiased_without_hard_jump() {
-    // 斜边（半平面）：放大 3 倍后斜边必须出现中间灰阶，相邻像素无 255→0 的硬跳变
-    let pixels = source(
-        24,
-        24,
-        |x, y| {
-            if x <= y {
-                [255, 255, 255, 255]
-            } else {
-                [0; 4]
-            }
-        },
-    );
-    let src = view(&pixels, 24, 24);
-    let (dw, dh) = (100, 100);
-    let mut dst = vec![0u8; (dw * dh * 4) as usize];
-    resample_over(&src, (0, 0), (8, 8), 3.0, &mut dst, (dw, dh));
-    let mut gray_levels = 0;
-    for row in 10..90 {
-        let mut prev = 255i32;
-        for col in 8..92 {
-            let a = alpha_at(&dst, dw, col, row) as i32;
-            if (16..=240).contains(&a) {
-                gray_levels += 1;
-            }
-            assert!(
-                a <= prev + 1,
-                "行 {row} 列 {col} 处出现回升（{prev} → {a}），斜边有锯齿"
-            );
-            assert!(prev - a < 200, "行 {row} 列 {col} 处硬跳变 {prev} → {a}");
-            prev = a;
-        }
-    }
-    assert!(
-        gray_levels >= 40,
-        "斜边缺少中间灰阶（只有 {gray_levels} 个）"
-    );
-}
-
-#[test]
-fn upscale_preserves_alpha_energy() {
-    // 双三次插值对常量场无偏：整块不透明源图放大后总 alpha ≈ scale² × 源总 alpha
-    let pixels = source(8, 8, |_, _| [200, 100, 50, 255]);
-    let src = view(&pixels, 8, 8);
-    let scale = 2.4f32;
-    let (dw, dh) = (60, 60);
-    let mut dst = vec![0u8; (dw * dh * 4) as usize];
-    resample_over(&src, (4, 4), (30, 30), scale, &mut dst, (dw, dh));
-    let total: f64 = dst.chunks_exact(4).map(|p| f64::from(p[3])).sum();
-    let src_total = 64.0 * 255.0 * f64::from(scale) * f64::from(scale);
-    assert!(
-        (total - src_total).abs() / src_total < 0.06,
-        "总 alpha 偏差过大：{total} vs {src_total}"
-    );
-}
-
-#[test]
 fn premultiplied_alpha_stays_legal() {
     // 带半透明颜色的源图：任意倍率下结果必须满足 RGB ≤ A，且不能溢出
     let pixels = source(10, 10, |x, y| {
@@ -159,7 +103,7 @@ fn premultiplied_alpha_stays_legal() {
             let (dw, dh) = (90, 90);
             let mut dst = vec![prefill; (dw * dh * 4) as usize];
             resample_over(&src, (3, 6), (40, 20), scale, &mut dst, (dw, dh));
-            for px in dst.chunks_exact(4) {
+            for px in dst.as_chunks::<4>().0 {
                 assert!(
                     px[0].max(px[1]).max(px[2]) <= px[3],
                     "scale={scale} 预乘非法：{px:?}"

@@ -31,8 +31,8 @@ impl Form {
             hwnd: color_label,
             group: 3,
             x: 14,
-            y: 104,
-            w: 84,
+            y: 134,
+            w: 170,
             h: 20,
             stretch: false,
         });
@@ -46,10 +46,10 @@ impl Form {
         self.placements.push(Placement {
             hwnd: swatch,
             group: 3,
-            x: 100,
-            y: 101,
-            w: 28,
-            h: 22,
+            x: 190,
+            y: 132,
+            w: 30,
+            h: 24,
             stretch: false,
         });
 
@@ -67,9 +67,9 @@ impl Form {
         self.placements.push(Placement {
             hwnd: color_button,
             group: 3,
-            x: 136,
-            y: 99,
-            w: 100,
+            x: 226,
+            y: 131,
+            w: 96,
             h: 26,
             stretch: false,
         });
@@ -89,8 +89,8 @@ impl Form {
             hwnd: opacity_label,
             group: 3,
             x: 14,
-            y: 138,
-            w: 90,
+            y: 168,
+            w: 170,
             h: 20,
             stretch: false,
         });
@@ -115,9 +115,9 @@ impl Form {
         self.placements.push(Placement {
             hwnd: track,
             group: 3,
-            x: 110,
-            y: 132,
-            w: 230,
+            x: 190,
+            y: 162,
+            w: 250,
             h: 30,
             stretch: false,
         });
@@ -128,8 +128,8 @@ impl Form {
         self.placements.push(Placement {
             hwnd: track_value,
             group: 3,
-            x: 348,
-            y: 138,
+            x: 450,
+            y: 168,
             w: 50,
             h: 20,
             stretch: false,
@@ -137,34 +137,34 @@ impl Form {
     }
 
     pub(super) fn build_extra_rows(&mut self) {
-        // 补齐外观颜色、布局名标签与其它设置（T-5 剩余项）
-        self.add_color_row(3, 168, "fancyzones_zoneColor", "#AACDFF");
-        self.add_color_row(3, 196, "fancyzones_zoneBorderColor", "#FFFFFF");
-        self.add_color_row(3, 224, "fancyzones_zoneNumberColor", "#000000");
+        // 补齐外观颜色、布局名标签与其它设置（T-5 剩余项）；行距与单列后的分组高度对齐
+        self.add_color_row(3, 200, "fancyzones_zoneColor", "#AACDFF");
+        self.add_color_row(3, 228, "fancyzones_zoneBorderColor", "#FFFFFF");
+        self.add_color_row(3, 256, "fancyzones_zoneNumberColor", "#000000");
 
-        self.add_combo_row(6, 64, "fancyzones_layoutNameLabelPlacement");
-        self.add_color_row(6, 92, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
+        self.add_combo_row(6, 78, "fancyzones_layoutNameLabelPlacement");
+        self.add_color_row(6, 106, "fancyzones_layoutNameLabelTextColor", "#FFFFFF");
         self.add_color_row(
             6,
-            120,
+            134,
             "fancyzones_layoutNameLabelBackgroundColor",
             "#262626",
         );
-        self.add_int_row(6, 148, "fancyzones_layoutNameLabelFontSize", 36, 8, 128);
-        self.add_int_row(6, 176, "fancyzones_layoutNameLabelPadding", 12, 0, 64);
+        self.add_int_row(6, 162, "fancyzones_layoutNameLabelFontSize", 36, 8, 128);
+        self.add_int_row(6, 190, "fancyzones_layoutNameLabelPadding", 12, 0, 64);
         self.add_int_row(
             6,
-            204,
+            218,
             "fancyzones_layoutNameLabelDuration",
             1500,
             300,
             10000,
         );
 
-        // 4 个开关占位到 y=20..176，枚举行与两个数值行随之下移（否则会与开关重叠）
-        self.add_combo_row(7, 180, "fancyzones_overlappingZonesAlgorithm");
+        // 4 个开关占位到 y=20..232，枚举行与两个数值行随之下移（否则会与开关重叠）
+        self.add_combo_row(7, 240, "fancyzones_overlappingZonesAlgorithm");
         // 寻找鼠标的两个数值项并排一行：放大倍数（%）与动画时长（ms）
-        self.add_int_row_at(7, 14, 208, "find_my_mouse_zoom", 240, (150, 500));
-        self.add_int_row_at(7, 300, 208, "find_my_mouse_duration", 800, (400, 1600));
+        self.add_int_row_at(7, 14, 268, "find_my_mouse_zoom", 240, (150, 500));
+        self.add_int_row_at(7, 300, 268, "find_my_mouse_duration", 800, (400, 1600));
     }
 }

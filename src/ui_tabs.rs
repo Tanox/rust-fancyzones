@@ -17,9 +17,12 @@ pub(super) struct PageDef {
     pub rows: &'static [&'static [usize]],
 }
 
-const ROW_DRAG: &[usize] = &[0, 1];
-/// 「启动」与「界面语言」并排一行：行高取二者最高者，整页高度不变（无需改窗口尺寸）。
-const ROW_LANGUAGE_STARTUP: &[usize] = &[9, 12];
+/// 自 v2.0.128 起每行只放一个分组：单列排版让开关说明占满整行宽度、放得下两行文字，
+/// 不再被半个列宽压成省略号。并排双列的旧定义已随之删除。
+const ROW_DRAG: &[usize] = &[0];
+const ROW_WINDOW: &[usize] = &[1];
+const ROW_STARTUP: &[usize] = &[9];
+const ROW_LANGUAGE: &[usize] = &[12];
 const ROW_SWITCH: &[usize] = &[2];
 const ROW_LAYOUT: &[usize] = &[4];
 const ROW_APPEARANCE: &[usize] = &[3];
@@ -30,11 +33,11 @@ const ROW_MISC: &[usize] = &[7];
 const ROW_ABOUT: &[usize] = &[10];
 const ROW_BACKUP: &[usize] = &[11];
 
-/// 五个标签页：常规（行为开关，拖动与窗口行为并排双列）/ 布局 / 外观 / 高级（热键与排除应用）/ 关于（含备份与恢复）。
+/// 五个标签页（每页单列分组）：常规 / 布局 / 外观 / 高级 / 关于（含备份与恢复）。
 pub(super) const PAGES: [PageDef; 5] = [
     PageDef {
         title: "tab_general",
-        rows: &[ROW_DRAG, ROW_LANGUAGE_STARTUP],
+        rows: &[ROW_DRAG, ROW_WINDOW, ROW_STARTUP, ROW_LANGUAGE],
     },
     PageDef {
         title: "tab_layouts",
