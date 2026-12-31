@@ -336,6 +336,17 @@ pub(crate) fn cursor(hwnd: HWND) -> Option<usize> {
     state_of(hwnd).and_then(|state| state.cursor)
 }
 
+/// 内容回到顶部：打开编辑器时先展示模板段与两个段头，而不是跳到已选中的自定义卡。
+pub(crate) fn scroll_to_top(hwnd: HWND) {
+    let Some(state) = state_of(hwnd) else { return };
+    if state.scroll == 0 {
+        return;
+    }
+    state.scroll = 0;
+    state.sync_scroll(hwnd);
+    w32::invalidate(hwnd);
+}
+
 pub(crate) fn set_scale(hwnd: HWND, scale: f32) {
     let Some(state) = state_of(hwnd) else { return };
     state.scale = scale.max(0.5);

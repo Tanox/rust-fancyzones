@@ -172,3 +172,16 @@ fn newest_stable_exposes_remote_version_for_diagnostics() {
     );
     assert!(select_newest(&releases, &Version::parse("2.0.122").unwrap()).is_none());
 }
+
+#[test]
+fn select_newest_falls_back_when_highest_lacks_platform_asset() {
+    let list = serde_json::json!([
+        rel("v2.0.95", false, false, false),
+        rel("v2.0.90", true, false, false),
+        rel("v2.0.85", true, false, false),
+    ]);
+    let releases = parse_releases(&list.to_string()).unwrap();
+    let picked = select_newest(&releases, &Version::parse("2.0.80").unwrap()).unwrap();
+    assert_eq!(picked.version.to_string(), "2.0.90");
+    assert!(select_asset(picked).is_ok());
+}

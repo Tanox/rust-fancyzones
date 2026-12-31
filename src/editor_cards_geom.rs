@@ -47,9 +47,9 @@ fn block_h(rows: i32, scale: f32) -> i32 {
     }
 }
 
-/// 列数：内容宽（去掉预留滚动条）能放几张卡片，至少 1 列。
+/// 列数：按客户区宽度（已被系统扣除垂直滚动条）能放几张卡片，至少 1 列。
 pub(crate) fn cols_for(view_w: i32, scale: f32) -> usize {
-    let content = view_w - px(SB_W, scale);
+    let content = view_w.max(1);
     let step = px(CARD_W, scale) + px(CARD_GAP, scale);
     if step <= 0 {
         return 1;

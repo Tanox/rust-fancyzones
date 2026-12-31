@@ -49,10 +49,11 @@ pub fn newest_stable(releases: &[Release]) -> Option<&Release> {
     releases.iter().max_by(|a, b| compare_releases(a, b))
 }
 
-/// 高于 `current` 的最高稳定版；没有则返回 `None`。
+/// 高于 `current` 且含当前平台更新包的最高稳定版；没有则返回 `None`。
+/// 先过滤平台资产再选最高，避免最高版本无本地平台包时直接报错而错过次高可用版本。
 pub fn select_newest<'a>(releases: &'a [Release], current: &Version) -> Option<&'a Release> {
     releases
         .iter()
-        .filter(|r| r.version > *current)
+        .filter(|r| r.version > *current && select_asset(r).is_ok())
         .max_by(|a, b| compare_releases(a, b))
 }

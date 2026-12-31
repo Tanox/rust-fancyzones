@@ -123,5 +123,7 @@ impl Editor {
         cards::set_font(self.cards, self.font, self.font_bold);
         cards::set_style(self.cards, self.style.clone());
         self.reload_layouts(None);
+        // 打开时停在顶部（模板段），已选中的自定义卡靠滚动条/键盘再看
+        cards::scroll_to_top(self.cards);
     }
 }

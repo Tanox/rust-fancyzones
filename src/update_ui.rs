@@ -64,6 +64,10 @@ fn owner() -> Option<HWND> {
 /// 启动后台检查；`auto` 为 true 时只在不打扰用户的情况下通过气泡提示新版本。
 pub fn request_check(auto: bool) {
     if CHECK_RUNNING.swap(true, Ordering::SeqCst) {
+        // 自动检查进行中时用户手动点击「检查更新」：升级为手动口径，结束后弹确认框而非只弹气泡
+        if !auto {
+            CHECK_AUTO.store(false, Ordering::SeqCst);
+        }
         return;
     }
     let Some(host) = HOST_HWND.get().map(|h| h.0 as isize) else {
