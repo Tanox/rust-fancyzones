@@ -1,11 +1,11 @@
-//! `messages.rs` 的单测：7 个 `WM_APP` 常量两两互异且落在保留号段内。
+//! `messages.rs` 的单测：8 个 `WM_APP` 常量两两互异且落在保留号段内。
 
 use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 
 use super::*;
 
 /// 已登记的全部自定义消息（名字用于断言失败时定位冲突项）。
-const ALL: [(u32, &str); 7] = [
+const ALL: [(u32, &str); 8] = [
     (WM_APP_KB_KEY, "WM_APP_KB_KEY"),
     (WM_APP_DRAG_MOUSE, "WM_APP_DRAG_MOUSE"),
     (WM_APP_NEW_WINDOW, "WM_APP_NEW_WINDOW"),
@@ -13,6 +13,7 @@ const ALL: [(u32, &str); 7] = [
     (WM_APP_KB_UP, "WM_APP_KB_UP"),
     (WM_APP_FIND_MOUSE, "WM_APP_FIND_MOUSE"),
     (WM_APP_EDITOR_PARAMS, "WM_APP_EDITOR_PARAMS"),
+    (WM_APP_FIND_MOUSE_CURSOR, "WM_APP_FIND_MOUSE_CURSOR"),
 ];
 
 #[test]
@@ -38,5 +39,13 @@ fn editor_params_message_takes_next_free_slot() {
     assert_eq!(WM_APP_EDITOR_PARAMS, WM_APP + 9);
     for (value, name) in ALL.iter().take(6) {
         assert_ne!(WM_APP_EDITOR_PARAMS, *value, "与 {name} 冲突");
+    }
+}
+
+#[test]
+fn find_mouse_cursor_message_takes_next_free_slot() {
+    assert_eq!(WM_APP_FIND_MOUSE_CURSOR, WM_APP + 10);
+    for (value, name) in ALL.iter().take(7) {
+        assert_ne!(WM_APP_FIND_MOUSE_CURSOR, *value, "与 {name} 冲突");
     }
 }

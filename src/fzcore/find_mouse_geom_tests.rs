@@ -70,6 +70,42 @@ fn dpi_scales_margin_only() {
 }
 
 #[test]
+fn window_contains_resample_filter_support_at_any_zoom_and_dpi() {
+    // 双三次滤波支撑 = 源图外扩 2 源像素 × 倍率：窗口留白必须容纳，否则放大边缘会被窗口硬切
+    let icons = [(16, 16), (32, 32), (48, 48), (64, 64)];
+    for icon in icons {
+        let hots = [(0, 0), (icon.0 / 2, icon.1 / 2), (icon.0, icon.1)];
+        for hot in hots {
+            for dpi in [96u32, 144, 192, 240] {
+                for zoom in [1.0f32, 1.5, 2.4, 3.5, 5.0] {
+                    // 最坏情形：回弹过冲后的倍率不超过预留倍率
+                    let render = super::super::timing::render_scale(zoom);
+                    let geo = geometry((1000, 800), icon, hot, render, dpi);
+                    let left = geo.anchor_x as f32 - (hot.0 as f32 + 2.0) * render;
+                    let right = geo.anchor_x as f32 + (icon.0 as f32 + 2.0 - hot.0 as f32) * render;
+                    let top = geo.anchor_y as f32 - (hot.1 as f32 + 2.0) * render;
+                    let bottom =
+                        geo.anchor_y as f32 + (icon.1 as f32 + 2.0 - hot.1 as f32) * render;
+                    let case = format!("{icon:?}@{hot:?} dpi={dpi} zoom={zoom}");
+                    assert!(left >= 0.0, "{case} 左支撑越出窗口: {left}");
+                    assert!(top >= 0.0, "{case} 上支撑越出窗口: {top}");
+                    assert!(
+                        right <= geo.width as f32,
+                        "{case} 右支撑越出窗口: {right} > {}",
+                        geo.width
+                    );
+                    assert!(
+                        bottom <= geo.height as f32,
+                        "{case} 下支撑越出窗口: {bottom} > {}",
+                        geo.height
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn halo_fades_to_zero_at_both_ends() {
     // 中心：只留深色阴影，浅色光带为 0
     let (dark, light) = halo_layers(0.0);

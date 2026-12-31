@@ -1,10 +1,12 @@
 //! 寻找鼠标指针：快速左右晃动鼠标时，在光标处显示一个放大版指针并平滑淡出（仿 macOS 手感）。
 //!
-//! 分工：`find_mouse_detect`（晃动判定纯逻辑）、`find_mouse_hook`（`WH_MOUSE_LL` 轻量采样）、
+//! 分工：`find_mouse_detect`（晃动判定纯逻辑）、`find_mouse_hook`（`WH_MOUSE_LL` 轻量采样与坐标跟随）、
 //! `find_mouse_anim`（时间轴与缓动，纯逻辑）、`find_mouse_geom`（窗口几何与光晕，纯逻辑）、
-//! `find_mouse_icon`（系统光标取图）、`find_mouse_canvas`/`find_mouse_paint`（预乘 alpha 画布与逐帧合成）、
+//! `find_mouse_cursor_ids`（光标槽位表与编解码，纯逻辑）、`find_mouse_cursor`/`find_mouse_cursor_icon`
+//! （系统光标隐藏/恢复与形状识别）、`find_mouse_icon`（16 种光标源图预加载）、`find_mouse_scale`
+//! （CPU 双三次重采样，纯函数）、`find_mouse_canvas`/`find_mouse_paint`（预乘 alpha 画布与逐帧合成）、
 //! `find_mouse_win`（分层覆盖层窗口与 `UpdateLayeredWindow`）、`find_mouse_session`（一次动画的会话）。
-//! 本模块只做编排：钩子投递消息 → 建会话 → 约 60fps 计时器逐帧合成 → 播完收起窗口。
+//! 本模块只做编排：钩子投递消息 → 建会话（隐藏系统光标）→ 约 60fps 计时器逐帧合成 → 播完收起并恢复光标。
 
 use std::sync::Mutex;
 
@@ -13,12 +15,18 @@ use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use crate::atomic_hwnd::AtomicHwnd;
 
-pub(crate) use super::messages::WM_APP_FIND_MOUSE;
+pub(crate) use super::messages::{WM_APP_FIND_MOUSE, WM_APP_FIND_MOUSE_CURSOR};
 
 #[path = "find_mouse_anim.rs"]
 mod anim;
 #[path = "find_mouse_canvas.rs"]
 mod canvas;
+#[path = "find_mouse_cursor.rs"]
+mod cursor;
+#[path = "find_mouse_cursor_icon.rs"]
+mod cursor_icon;
+#[path = "find_mouse_cursor_ids.rs"]
+mod cursor_ids;
 #[path = "find_mouse_detect.rs"]
 mod detect;
 #[path = "find_mouse_geom.rs"]
@@ -31,6 +39,8 @@ mod icon;
 mod paint;
 #[path = "find_mouse_params.rs"]
 pub(super) mod params;
+#[path = "find_mouse_scale.rs"]
+mod scale;
 #[path = "find_mouse_session.rs"]
 mod session;
 #[path = "find_mouse_timing.rs"]
@@ -59,7 +69,10 @@ pub(super) fn set_host(hwnd: HWND) {
 pub(super) fn sync(enabled: bool) {
     if enabled {
         if let Some(hwnd) = HOST.get() {
-            hook::install(hwnd);
+            if hook::install(hwnd) {
+                // 自愈恢复（每进程一次）：上次异常退出若把系统光标留成全透明，这里先还原
+                cursor::self_heal();
+            }
             // 装钩子后立刻按光标所在显示器校准阈值，首次触发前不必等一次动画播完
             calibrate_threshold();
         }
@@ -126,9 +139,18 @@ pub(super) fn on_timer() {
     }
 }
 
+/// 主窗口收到光标移动消息（动画激活时钩子合并投递）：立即按最新坐标/形状重呈现。
+pub(super) fn on_cursor_moved() {
+    let hint = hook::take_cursor_point();
+    let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(session) = cell.as_mut() {
+        session.follow(hint);
+    }
+}
+
 /// 按光标当前所在显示器校准晃动阈值（装钩子时与每次动画结束后各一次）。
 fn calibrate_threshold() {
-    if let Some(dpi) = session::cursor_dpi() {
+    if let Some(dpi) = cursor::cursor_dpi() {
         hook::set_dpi(dpi);
     }
 }
@@ -168,19 +190,5 @@ fn stop_timer() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn message_and_timer_ids_do_not_collide() {
-        // 与主窗口既有消息号/计时器 id 互不相同，避免动画消息被别的分支吃掉
-        assert_ne!(WM_APP_FIND_MOUSE, super::super::keyboard::WM_APP_KB_KEY);
-        assert_ne!(WM_APP_FIND_MOUSE, super::super::drag::WM_APP_DRAG_MOUSE);
-        assert_ne!(
-            WM_APP_FIND_MOUSE,
-            super::super::new_window::WM_APP_NEW_WINDOW
-        );
-        assert_ne!(TIMER_FIND_MOUSE, super::super::flash::TIMER_FLASH);
-        assert_ne!(TIMER_FIND_MOUSE, 1usize);
-    }
-}
+#[path = "find_mouse_tests.rs"]
+mod tests;

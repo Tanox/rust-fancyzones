@@ -3,7 +3,7 @@
 //! 避免在钩子回调里耗时导致被系统摘钩（`LowLevelHooksTimeout`）。
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use windows::core::PCWSTR;
@@ -33,6 +33,12 @@ static HOOK: Mutex<isize> = Mutex::new(0);
 static DETECTOR: Mutex<Detector> = Mutex::new(Detector::new());
 /// 主消息窗口句柄（触发消息的投递目标）。
 static TARGET: AtomicHwnd = AtomicHwnd::new();
+/// 动画是否进行中：激活时才记录坐标并投递光标跟随消息（平时不增加鼠标消息开销）。
+static TRACKING: AtomicBool = AtomicBool::new(false);
+/// 最新光标坐标（打包：高 32 位 `x`、低 32 位 `y`；仅 `TRACKING` 时有效）。
+static POINT: AtomicU64 = AtomicU64::new(0);
+/// 跟随消息是否已在队列里（合并投递：高频移动时队列里最多一条，不刷屏消息队列）。
+static PENDING: AtomicBool = AtomicBool::new(false);
 
 fn key_down(vk: i32) -> bool {
     unsafe { (GetAsyncKeyState(vk) as u16 & 0x8000) != 0 }
@@ -103,9 +109,67 @@ fn post_trigger() {
     }
 }
 
+/// 光标跟随开关：动画开始置真、结束置假；关闭时清掉待处理标记。
+pub(super) fn set_tracking(active: bool) {
+    TRACKING.store(active, Ordering::Relaxed);
+    if !active {
+        PENDING.store(false, Ordering::Relaxed);
+    }
+}
+
+/// 把坐标打包成一个原子量（`x` 在高 32 位、`y` 在低 32 位），保证读写不撕裂。
+fn pack_point(x: i32, y: i32) -> u64 {
+    ((x as u32 as u64) << 32) | y as u32 as u64
+}
+
+/// 记录最新光标坐标（只写原子量，钩子回调内不做重活）。
+fn latch_point(x: i32, y: i32) {
+    POINT.store(pack_point(x, y), Ordering::Relaxed);
+}
+
+/// 动画期间钩子写入的最新坐标；未跟踪时为 `None`。
+pub(super) fn cursor_point() -> Option<(i32, i32)> {
+    if !TRACKING.load(Ordering::Relaxed) {
+        return None;
+    }
+    let raw = POINT.load(Ordering::Relaxed);
+    Some(((raw >> 32) as u32 as i32, raw as u32 as i32))
+}
+
+/// 置待处理标记并投递光标跟随消息：只有从「未排队」翻成「已排队」的那次才真正 `PostMessageW`。
+fn post_cursor() {
+    if PENDING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    // 钩子回调内是热路径：只判非 0，不额外做 IsWindow 系统调用
+    let Some(target) = TARGET.get_unchecked() else {
+        PENDING.store(false, Ordering::Relaxed);
+        return;
+    };
+    unsafe {
+        let _ = PostMessageW(
+            Some(target),
+            super::WM_APP_FIND_MOUSE_CURSOR,
+            WPARAM(0),
+            LPARAM(0),
+        );
+    }
+}
+
+/// 主窗口收到跟随消息：清掉待处理标记并返回当前坐标（未跟踪时 `None`）。
+pub(super) fn take_cursor_point() -> Option<(i32, i32)> {
+    PENDING.store(false, Ordering::Release);
+    cursor_point()
+}
+
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && lparam.0 != 0 && wparam.0 as u32 == WM_MOUSEMOVE {
         let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
+        // 放大动画进行中：记录最新坐标并合并投递跟随消息，让覆盖层立刻跟手
+        if TRACKING.load(Ordering::Relaxed) {
+            latch_point(info.pt.x, info.pt.y);
+            post_cursor();
+        }
         let now = GetTickCount64();
         let threshold = TRAVEL_PX.load(Ordering::Relaxed);
         let fired = match DETECTOR.try_lock() {

@@ -141,6 +141,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             crate::fzcore::find_mouse::on_shake();
             LRESULT(0)
         }
+        // 放大指针动画期间光标移动：按最新坐标/形状即时重呈现覆盖层（钩子合并投递）
+        m if m == crate::fzcore::find_mouse::WM_APP_FIND_MOUSE_CURSOR => {
+            crate::fzcore::find_mouse::on_cursor_moved();
+            LRESULT(0)
+        }
         // 分辨率/显示接口变化：覆盖层与命中矩形可能失效，先清理拖拽覆盖层再按新几何重排已吸附窗口
         WM_DISPLAYCHANGE => {
             log("显示配置已变更");
