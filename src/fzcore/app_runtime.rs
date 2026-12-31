@@ -3,9 +3,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::System::Threading::{
-    GetCurrentThreadId, OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
-};
+use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -24,6 +22,9 @@ static MAIN_THREAD: AtomicU32 = AtomicU32::new(0);
 mod log;
 pub use log::log;
 
+#[path = "app_watch_parent.rs"]
+mod watch_parent;
+
 pub(super) fn parent_pid(args: &[String]) -> Option<u32> {
     if let Some(pos) = args.iter().position(|a| a == "--parent-pid") {
         return args.get(pos + 1).and_then(|v| v.parse::<u32>().ok());
@@ -32,14 +33,7 @@ pub(super) fn parent_pid(args: &[String]) -> Option<u32> {
 }
 
 pub(super) fn watch_parent(pid: u32) {
-    let thread = MAIN_THREAD.load(Ordering::SeqCst);
-    std::thread::spawn(move || unsafe {
-        if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
-            WaitForSingleObject(handle, INFINITE);
-            let _ = windows::Win32::Foundation::CloseHandle(handle);
-            let _ = PostThreadMessageW(thread, WM_QUIT, WPARAM(0), LPARAM(0));
-        }
-    });
+    watch_parent::spawn(pid, MAIN_THREAD.load(Ordering::SeqCst));
 }
 
 pub(super) unsafe extern "system" fn win_event_proc(

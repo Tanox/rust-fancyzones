@@ -3,7 +3,7 @@
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use super::metrics::{BAR_H, GAP, GAP_FILL_MAX, PAD_X, PAD_Y};
+use super::metrics::{BAR_H, GAP, PAD_X, PAD_Y};
 use super::tabs::{clamp_scroll, page_rows, TAB_BAR_H};
 use super::Form;
 
@@ -104,31 +104,8 @@ impl Form {
         let mut group_widths = vec![0i32; self.group_defs.len()];
         let mut group_heights = vec![0i32; self.group_defs.len()];
 
-        // 第一遍只量每行高度，算出基础内容高度，供「剩余高度均摊」决定实际间距
-        let mut row_heights: Vec<i32> = Vec::with_capacity(rows.len());
-        for row in rows {
-            let h = row
-                .iter()
-                .map(|&group| {
-                    let (_, height) = self.group_defs[group];
-                    self.px(height)
-                })
-                .max()
-                .unwrap_or(0);
-            row_heights.push(h);
-        }
-        let gaps = (rows.len() as i32 - 1).max(0);
-        let base_content = if rows.is_empty() {
-            0
-        } else {
-            pady * 2 + row_heights.iter().sum::<i32>() + gap * gaps
-        };
-        // 内容比视口短：把差值均摊进上下与分组之间（有上限），避免页底留大片死白
-        let extra = if rows.is_empty() || base_content >= view_h {
-            0
-        } else {
-            ((view_h - base_content) / (rows.len() as i32 + 1)).clamp(0, self.px(GAP_FILL_MAX))
-        };
+        // 第一遍只量每行高度，并决定「内容不足一屏」时均摊到留白与组间距的额外像素
+        let (row_heights, extra) = self.row_fill(view_h);
         let gap = gap + extra;
 
         let mut y = pady + extra;

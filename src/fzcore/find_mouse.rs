@@ -11,7 +11,6 @@
 use std::sync::Mutex;
 
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use crate::atomic_hwnd::AtomicHwnd;
 
@@ -43,6 +42,8 @@ pub(super) mod params;
 mod scale;
 #[path = "find_mouse_session.rs"]
 mod session;
+#[path = "find_mouse_timer.rs"]
+mod timer;
 #[path = "find_mouse_timing.rs"]
 mod timing;
 #[path = "find_mouse_win.rs"]
@@ -54,9 +55,6 @@ use session::Session;
 
 /// 主窗口计时器 id：逐帧推进放大动画（主窗口已用 1 探活、2 闪现、3 旋转提交，此处用 4）。
 pub(super) const TIMER_FIND_MOUSE: usize = 4;
-/// 帧间隔（毫秒，约 60fps）。
-const FRAME_MS: u32 = 16;
-
 static HOST: AtomicHwnd = AtomicHwnd::new();
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 
@@ -109,7 +107,7 @@ pub(super) fn on_shake() {
         None => {
             *cell = Session::start(params);
             if cell.is_some() {
-                start_timer();
+                timer::start();
             }
         }
     }
@@ -134,13 +132,13 @@ pub(super) fn on_timer() {
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     let Some(session) = cell.as_mut() else {
         // 会话已结束（例如中途被关闭开关）：补一次停表，不留空转计时器
-        stop_timer();
+        timer::stop();
         return;
     };
     if session.advance(hook::escape_down()) {
         win::hide();
         *cell = None;
-        stop_timer();
+        timer::stop();
         // 动画期间光标可能已移到另一台显示器（不同 DPI）：播完后重新校准阈值
         calibrate_threshold();
     }
@@ -167,7 +165,7 @@ pub(super) fn stop() {
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     win::hide();
     *cell = None;
-    stop_timer();
+    timer::stop();
 }
 
 /// 进程退出清理：卸钩子、收起动画并销毁覆盖层窗口。
@@ -179,22 +177,11 @@ pub(super) fn shutdown() {
 }
 
 fn start_timer() {
-    let Some(host) = HOST.get() else {
-        return;
-    };
-    // 同一个 id 重复调用只会重置间隔，不会累积多个计时器
-    unsafe {
-        let _ = SetTimer(Some(host), TIMER_FIND_MOUSE, FRAME_MS, None);
-    }
+    timer::start();
 }
 
 fn stop_timer() {
-    let Some(host) = HOST.get() else {
-        return;
-    };
-    unsafe {
-        let _ = KillTimer(Some(host), TIMER_FIND_MOUSE);
-    }
+    timer::stop();
 }
 
 #[cfg(test)]
