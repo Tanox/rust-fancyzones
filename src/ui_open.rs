@@ -87,15 +87,12 @@ pub fn open() -> bool {
         store,
         scroll,
         tab: HWND::default(),
-        // 调试构建可用 RUST_FANCYZONES_TAB=0..4 指定初始页，便于截图/探针逐页核对
-        #[cfg(debug_assertions)]
+        // 诊断/截图用：RUST_FANCYZONES_TAB=0..4 可指定初始页（越界回落到常规页）
         tab_index: std::env::var("RUST_FANCYZONES_TAB")
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|i: &usize| *i < super::tabs::PAGES.len())
             .unwrap_or(0),
-        #[cfg(not(debug_assertions))]
-        tab_index: 0,
         tab_scroll: vec![0; super::tabs::PAGES.len()],
         groups: Vec::new(),
         group_defs: Vec::new(),

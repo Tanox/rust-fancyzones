@@ -78,7 +78,10 @@ pub(crate) fn run() -> usize {
         results.push(result);
     }
     results.extend(find_mouse::checks());
-    let skipped = results.iter().filter(|item| item.detail.starts_with("SKIP ")).count();
+    let skipped = results
+        .iter()
+        .filter(|item| item.detail.starts_with("SKIP "))
+        .count();
     let failed = results
         .iter()
         .filter(|item| !item.detail.starts_with("SKIP ") && !item.ok)

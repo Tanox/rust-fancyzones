@@ -168,7 +168,10 @@ mod tests {
         set_check_active(true);
         note_mouse_move(123, 7, 9);
         assert_eq!(LAST_MOUSE_TICK.load(Ordering::Relaxed), 123);
-        assert_eq!(unpack_point(LAST_SEEN_POINT.load(Ordering::Relaxed)), (7, 9));
+        assert_eq!(
+            unpack_point(LAST_SEEN_POINT.load(Ordering::Relaxed)),
+            (7, 9)
+        );
         set_check_active(false);
         assert_eq!(LAST_MOUSE_TICK.load(Ordering::Relaxed), 0);
     }

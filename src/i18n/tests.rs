@@ -161,7 +161,10 @@ fn find_my_mouse_keys_present_in_all_languages() {
 fn update_remote_older_key_present_in_all_languages() {
     for lang in Lang::ALL {
         let text = lookup(lang, "update_remote_older");
-        assert!(!text.is_empty() && text != "update_remote_older", "{lang:?} 缺少键");
+        assert!(
+            !text.is_empty() && text != "update_remote_older",
+            "{lang:?} 缺少键"
+        );
         assert!(text.contains("{0}"), "{lang:?} 缺少 {{0}} 占位符");
     }
     assert_eq!(

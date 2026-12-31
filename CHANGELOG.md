@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.128] - 2026-12-31
+
+### 修复
+
+- **`WH_MOUSE_LL` 静默摘钩自愈**：钩子系统 `LowLevelHooksTimeout` 摘钩后 `HOOK != 0` 会误判为已装；新增 `find_mouse_hook_health.rs`，在 `mouse_proc` 每次 `WM_MOUSEMOVE` 记录 64 位 tick 与光标坐标，由本体 400ms 周期计时器在开关开启时调用 `ensure_alive()`，借助 `GetLastInputInfo` 32 位 tick `wrapping_sub` 与光标位置交叉验证，仅在「最近有输入且光标确实变化但钩子 1500ms 未收到移动」时卸载残留句柄并重装、重置 Detector；`sync(false)`/`shutdown()` 停检，600ms 节流避免空转，排除纯键盘输入误判。
+- **`WM_DPICHANGED` 收起放大指针动画**：与 `WM_DISPLAYCHANGE` 一致调用 `find_mouse::stop()`，避免缩放突变时旧几何覆盖层残留。
+- **回弹重触发回跳**：`Timeline::restart` 的 `from_scale` 上界由 `max_scale` 改为 `render`（绘制预留倍率），消除峰值 ~2.46× 时重触发首帧 ≤2.5% 的回跳。
+- **更新提示文案优化**：新增十语言 `update_remote_older` 词条；当远端最高稳定版低于当前版本时，UI 弹窗与 `--check-update`/`--update` CLI 明确提示「远端最新发布 {0} 低于当前版本，尚未发布新版」，不再让人误以为远端有更新；提示组装抽成可单测纯函数 `remote_hint` / `up_to_date_detail`。
+
+### 验证
+
+- `--probe` 新增 5 项 find_mouse 确定性探针（钩子安装卸载幂等、晃动判定触发、动画时间轴、消息/计时器 ID 互斥、GDI `GetGuiResources` delta=0），`PROBE SKIP` 优雅跳过 SendInput 可视检查并说明原因；`scripts\probe-t33.ps1` 与 CI 同步断言。
+- 版本升至 2.0.128（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
 ## [2.0.127] - 2026-12-31
 
 ### 修复

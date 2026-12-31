@@ -62,7 +62,10 @@ fn animation_timeline() -> ProbeResult {
     result(
         "find_mouse 动画时间轴",
         ok,
-        format!("峰值={peak:.3}，停留={:.3}，终帧 done={}", hold.scale, end.done),
+        format!(
+            "峰值={peak:.3}，停留={:.3}，终帧 done={}",
+            hold.scale, end.done
+        ),
     )
 }
 
@@ -95,7 +98,10 @@ fn message_and_timer_ids() -> ProbeResult {
     result(
         "find_mouse 消息与计时器 ID 互斥",
         unique && timer_unique,
-        format!("消息 {} 个互异={unique}，计时器 4 个互异={timer_unique}", messages.len()),
+        format!(
+            "消息 {} 个互异={unique}，计时器 4 个互异={timer_unique}",
+            messages.len()
+        ),
     )
 }
 
@@ -109,7 +115,10 @@ fn gdi_delta() -> ProbeResult {
     result(
         "find_mouse GDI 资源 delta=0",
         before == after,
-        format!("before={before}, after={after}, delta={}", (after as i64) - (before as i64)),
+        format!(
+            "before={before}, after={after}, delta={}",
+            (after as i64) - (before as i64)
+        ),
     )
 }
 
@@ -127,7 +136,11 @@ fn visual_sendinput() -> ProbeResult {
     } else {
         "无交互桌面（GetLastInputInfo 不可用），跳过 SendInput 可视检查"
     };
-    result("find_mouse 真机晃动可视检查", true, format!("SKIP {reason}"))
+    result(
+        "find_mouse 真机晃动可视检查",
+        true,
+        format!("SKIP {reason}"),
+    )
 }
 
 pub(super) fn checks() -> Vec<ProbeResult> {
