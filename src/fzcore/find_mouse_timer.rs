@@ -1,6 +1,5 @@
 //! 寻找鼠标指针动画的逐帧计时器启停。
 
-use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use super::{HOST, TIMER_FIND_MOUSE};

@@ -176,14 +176,6 @@ pub(super) fn shutdown() {
     win::destroy();
 }
 
-fn start_timer() {
-    timer::start();
-}
-
-fn stop_timer() {
-    timer::stop();
-}
-
 #[cfg(test)]
 #[path = "find_mouse_tests.rs"]
 mod tests;
