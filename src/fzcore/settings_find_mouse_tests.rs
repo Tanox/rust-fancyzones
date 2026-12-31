@@ -39,7 +39,10 @@ fn find_my_mouse_tuning_defaults_and_ranges() {
         ("find_my_mouse_glow", json!(false)),
     ]);
     let s = Settings::from_store(&tuned);
-    assert_eq!((s.find_my_mouse_zoom, s.find_my_mouse_duration), (300, 1200));
+    assert_eq!(
+        (s.find_my_mouse_zoom, s.find_my_mouse_duration),
+        (300, 1200)
+    );
     assert!(!s.find_my_mouse_glow);
     // 越界值忽略并回落默认（与 algorithm / opacity 同一套语义）
     let wild = store_with(&[
