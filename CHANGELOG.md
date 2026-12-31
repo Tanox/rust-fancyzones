@@ -2,6 +2,41 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.122] - 2026-12-31
+
+### 新增
+
+- **T-88c T02–T05 布局编辑器卡片化**：左侧列表换成自绘卡片网格（`src\editor_cards.rs` / `editor_cards_input.rs` / `editor_cards_paint.rs` / `editor_cards_sync.rs`，窗口类 `FZCardGrid`）。模板卡单击即按该模板新建；自定义卡显示名称、默认 H/V 徽标与按分区实时缩略的预览，单击选中、双击/Enter 套用到目标显示器、Delete 二次确认删除、方向键/Home/End 跨两段移动、滚轮与滚动条滚动且所选卡自动滚入视野；卡片自持双缓冲，滚动与选中不闪。
+- **双击套用布局**：新增 `editor_params::match_monitor` / `find_monitor`（设备名 + 序号精确匹配，序号变动退化为按设备名），套用只经 `layout_parse::custom_views` + `applied::apply_layout`，状态栏给出「已套用到 …」/「未找到目标显示器」/「套用失败：…」。
+- **DPI 与初始尺寸**：编辑器响应 `WM_DPICHANGED`（重设字体 → 重排 → 按系统建议矩形落位），初始窗口 940×640 逻辑像素按 DPI 缩放并按工作区钳制居中；主窗口消息循环接入 `IsDialogMessageW`，Tab 可在控件间移动焦点。
+- **探针新增「编辑器卡片布局与缩略图」**：只读纯函数校验卡片几何、命中、内容高与缩略图越界，`scripts\probe-t39.ps1` 期望项 6 → 7；四语言补齐 `editor_templates` / `editor_cards_hint` / `editor_applied_to` / `editor_apply_failed` / `editor_no_monitor`。
+
+### 变更
+
+- 删除 `src\editor_template_menu.rs`：底部「新建」等价单击第一张模板卡；`editor_no_layouts` 文案改为引导点击上方模板卡。
+
+### 验证
+
+- `cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`（343 通过）全绿；新增单测 `editor_params_tests.rs`（显示器匹配 3 项）与卡片通知码/控件 id 1 项。
+- 隔离配置下 `--editor --probe` 7 项通过、`--core --probe` 回归通过；真实配置哈希零差异。
+- 版本升至 2.0.122（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
+
+## [2.0.121] - 2026-12-30
+
+### 新增
+
+- **编辑器卡片几何与缩略图基座**：`src\editor_cards_geom.rs`（卡宽/卡高/段头/内边距、列数、卡片矩形、命中、方向键导航、滚动钳制与可视跟随）与 `src\editor_thumbs.rs`（模板与自定义布局的归一化分区、缩略图映射）。
+- **本体写出编辑器参数**：编辑器拉起前写 `editor-parameters.json`（显示器名称、序号、工作区尺寸），窗口消息号集中登记（`src\window_msg.rs`）。
+
+### 修复
+
+- **备份恢复回滚**：恢复写入持锁执行，失败时逆序回滚已写文件。
+- **窗口句柄读写**：抽取 `AtomicHwnd` 统一 `fzcore` 内的窗口句柄存取。
+
+### 工程
+
+- 探针脚本支持指定产物路径并接入仓库门禁（`.github\workflows\build.yml`）。
+
 ## [2.0.120] - 2026-12-30
 
 ### 修复

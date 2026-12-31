@@ -12,8 +12,12 @@ pub fn run(args: &[String]) -> bool {
 
     if has("--check-update") {
         match super::check() {
-            Ok(CheckResult::UpToDate { current }) => {
-                out(&format!("当前已是最新版本 {current}。\n"));
+            Ok(CheckResult::UpToDate { current, remote }) => {
+                let detail = match remote {
+                    Some(r) => format!("（远端最新稳定版 {r} 不高于当前版本）"),
+                    None => String::new(),
+                };
+                out(&format!("当前已是最新版本 {current}{detail}。\n"));
             }
             Ok(CheckResult::Available(info)) => {
                 out(&format!(
@@ -44,8 +48,12 @@ pub fn run(args: &[String]) -> bool {
 
 fn run_update() {
     let info = match super::check() {
-        Ok(CheckResult::UpToDate { current }) => {
-            out(&format!("当前已是最新版本 {current}。\n"));
+        Ok(CheckResult::UpToDate { current, remote }) => {
+            let detail = match remote {
+                Some(r) => format!("（远端最新稳定版 {r} 不高于当前版本）"),
+                None => String::new(),
+            };
+            out(&format!("当前已是最新版本 {current}{detail}。\n"));
             return;
         }
         Ok(CheckResult::Available(info)) => *info,

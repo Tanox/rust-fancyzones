@@ -38,14 +38,20 @@ pub(super) fn check(dir: &Path) -> ProbeResult {
         };
         geom::hit(&rects, pt, 0) == Some(rects.len() - 1)
     });
-    let scroll_ok = geom::clamp_scroll(content_h, content_h, rects.first().map_or(0, |rc| rc.bottom))
-        <= content_h;
+    let scroll_ok = geom::clamp_scroll(
+        content_h,
+        content_h,
+        rects.first().map_or(0, |rc| rc.bottom),
+    ) <= content_h;
 
     let thumb = RECT {
         left: 0,
         top: 0,
         right: geom::px(geom::CARD_W - geom::CARD_PAD_X * 2.0, scale),
-        bottom: geom::px(geom::CARD_H - geom::NAME_TOP - geom::NAME_H - geom::NAME_GAP - geom::CARD_PAD_X, scale),
+        bottom: geom::px(
+            geom::CARD_H - geom::NAME_TOP - geom::NAME_H - geom::NAME_GAP - geom::CARD_PAD_X,
+            scale,
+        ),
     };
     let mut zones_ok = true;
     let mut fitted_total = 0;

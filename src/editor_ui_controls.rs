@@ -121,7 +121,7 @@ impl Editor {
         }
         // 卡片控件是自绘窗口类，字体句柄由它自己保存（不走 WM_SETFONT）
         cards::set_font(self.cards, self.font, self.font_bold);
-        cards::set_style(self.cards, self.style);
+        cards::set_style(self.cards, self.style.clone());
         self.reload_layouts(None);
     }
 }

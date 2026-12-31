@@ -7,7 +7,7 @@ use std::ffi::c_void;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, BitBlt, COLOR_BTNFACE, EndPaint, HBRUSH, HFONT, PAINTSTRUCT, SRCCOPY,
+    BeginPaint, BitBlt, EndPaint, COLOR_BTNFACE, HBRUSH, HFONT, PAINTSTRUCT, SRCCOPY,
 };
 use windows::Win32::UI::Controls::SetScrollInfo;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
@@ -255,7 +255,10 @@ pub(crate) fn create(parent: HWND, id: usize, inst: HINSTANCE) -> HWND {
             PCWSTR(class.as_ptr()),
             PCWSTR(text.as_ptr()),
             w32::style(
-                w32::WS_CHILD | w32::WS_VISIBLE | w32::WS_VSCROLL | WS_TABSTOP
+                w32::WS_CHILD
+                    | w32::WS_VISIBLE
+                    | w32::WS_VSCROLL
+                    | WS_TABSTOP
                     | w32::WS_CLIPSIBLINGS,
             ),
             0,
@@ -301,10 +304,7 @@ pub(crate) fn set_items(hwnd: HWND, items: Vec<CardItem>, template_count: usize)
         .selected
         .filter(|i| *i >= state.template_count && *i < len);
     state.hover = None;
-    state.cols = geom::cols_for(
-        (state.view.right - state.view.left).max(1),
-        state.scale,
-    );
+    state.cols = geom::cols_for((state.view.right - state.view.left).max(1), state.scale);
     state.sync_scroll(hwnd);
     w32::invalidate(hwnd);
 }
@@ -336,17 +336,10 @@ pub(crate) fn cursor(hwnd: HWND) -> Option<usize> {
     state_of(hwnd).and_then(|state| state.cursor)
 }
 
-pub(crate) fn items_len(hwnd: HWND) -> usize {
-    state_of(hwnd).map(|state| state.items.len()).unwrap_or(0)
-}
-
 pub(crate) fn set_scale(hwnd: HWND, scale: f32) {
     let Some(state) = state_of(hwnd) else { return };
     state.scale = scale.max(0.5);
-    state.cols = geom::cols_for(
-        (state.view.right - state.view.left).max(1),
-        state.scale,
-    );
+    state.cols = geom::cols_for((state.view.right - state.view.left).max(1), state.scale);
     state.sync_scroll(hwnd);
     w32::invalidate(hwnd);
 }
@@ -383,6 +376,8 @@ mod tests {
             (ID_CARDS, NOTIFY_SELECT, NOTIFY_ACTIVATE, NOTIFY_DELETE),
             (1010, 1, 2, 3)
         );
-        assert!(ID_CARDS > 1009);
+        const { assert!(ID_CARDS > 1009) };
+        // 通知码只占 `HIWORD`，与 id 拼在同一个 `wparam` 里
+        const { assert!(NOTIFY_DELETE < 0x10000) };
     }
 }

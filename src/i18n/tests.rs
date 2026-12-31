@@ -82,6 +82,23 @@ fn elevated_warning_keys_present_in_all_languages() {
 }
 
 #[test]
+fn editor_cards_keys_present_in_all_languages() {
+    for lang in [Lang::ZhCn, Lang::ZhTw, Lang::En, Lang::Ja] {
+        for key in [
+            "editor_templates",
+            "editor_cards_hint",
+            "editor_applied_to",
+            "editor_apply_failed",
+            "editor_no_monitor",
+        ] {
+            assert!(!lookup(lang, key).is_empty(), "{lang:?} 缺少 {key}");
+            assert_ne!(lookup(lang, key), key, "{lang:?} 缺少 {key}");
+        }
+    }
+    assert_eq!(lookup(Lang::ZhCn, "editor_templates"), "布局模板");
+}
+
+#[test]
 fn find_my_mouse_keys_present_in_all_languages() {
     for lang in [Lang::ZhCn, Lang::ZhTw, Lang::En, Lang::Ja] {
         for key in ["find_my_mouse", "tip_find_my_mouse"] {

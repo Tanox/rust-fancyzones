@@ -45,10 +45,7 @@ impl CardGridState {
             let _ = GetClientRect(hwnd, &mut client);
         }
         self.view = client;
-        self.cols = geom::cols_for(
-            (client.right - client.left).max(1),
-            self.scale,
-        );
+        self.cols = geom::cols_for((client.right - client.left).max(1), self.scale);
         self.sync_scroll(hwnd);
         w32::invalidate(hwnd);
     }
@@ -214,7 +211,7 @@ impl CardGridState {
 
 fn focus_next(hwnd: HWND) {
     let parent = unsafe { GetParent(hwnd) }.unwrap_or_default();
-    let next = unsafe { GetNextDlgTabItem(parent, hwnd, false) }.unwrap_or_default();
+    let next = unsafe { GetNextDlgTabItem(parent, Some(hwnd), false) }.unwrap_or_default();
     if !next.0.is_null() && next != hwnd {
         unsafe {
             let _ = SetFocus(Some(next));

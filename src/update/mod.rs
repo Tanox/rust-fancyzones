@@ -50,15 +50,16 @@ use std::path::{Path, PathBuf};
 pub fn check() -> Result<CheckResult, String> {
     let current = Version::current();
     let body = http::get_text(&feed_url())?;
-    let release = feed::parse_release(&body)?;
-    if release.version <= current {
-        return Ok(CheckResult::UpToDate { current });
-    }
-    let asset = feed::select_asset(&release)?.clone();
-    let checksum_asset = feed::checksum_asset(&release).cloned();
-    let signature_asset = feed::signature_asset(&release).cloned();
+    let releases = feed::parse_releases(&body)?;
+    let remote = feed::newest_stable(&releases).map(|r| r.version.clone());
+    let Some(release) = feed::select_newest(&releases, &current) else {
+        return Ok(CheckResult::UpToDate { current, remote });
+    };
+    let asset = feed::select_asset(release)?.clone();
+    let checksum_asset = feed::checksum_asset(release).cloned();
+    let signature_asset = feed::signature_asset(release).cloned();
     Ok(CheckResult::Available(Box::new(UpdateInfo {
-        release,
+        release: release.clone(),
         asset,
         checksum_asset,
         signature_asset,

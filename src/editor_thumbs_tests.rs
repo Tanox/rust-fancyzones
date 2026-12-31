@@ -60,6 +60,8 @@ fn grid_layout() -> EditorLayout {
 fn monitor() -> TargetMonitor {
     TargetMonitor {
         label: "测试显示器".to_string(),
+        name: r"\\.\DISPLAY1".to_string(),
+        number: 1,
         work_w: 1920,
         work_h: 1080,
     }

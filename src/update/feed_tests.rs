@@ -77,3 +77,98 @@ fn parses_checksums_and_prefers_sums_over_digest() {
     // 已验签清单缺目标资产时必须拒绝，不能回退到未签名 digest
     assert_eq!(expected_digest(&asset, &empty, false), None);
 }
+
+fn rel(tag: &str, platform_asset: bool, draft: bool, prerelease: bool) -> serde_json::Value {
+    let version = Version::parse(tag).unwrap();
+    let mut names = vec![
+        "SHA256SUMS.txt".to_string(),
+        "SHA256SUMS.txt.sig".to_string(),
+    ];
+    if platform_asset {
+        names.push(expected_asset_name(&version));
+    }
+    let assets: Vec<serde_json::Value> = names
+        .iter()
+        .map(|name| {
+            serde_json::json!({
+                "name": name,
+                "browser_download_url": format!("https://example.invalid/{name}"),
+                "size": 100,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "tag_name": tag,
+        "html_url": format!("https://example.invalid/releases/tag/{tag}"),
+        "draft": draft,
+        "prerelease": prerelease,
+        "assets": assets,
+    })
+}
+
+#[test]
+fn parses_releases_array_and_skips_draft_prerelease_and_bad_tags() {
+    let list = serde_json::json!([
+        rel("v2.0.80", true, false, false),
+        rel("v9.9.9", true, true, false),
+        rel("v9.9.8", true, false, true),
+        serde_json::json!({"tag_name": "not-a-version"}),
+        serde_json::json!({"foo": "bar"}),
+    ]);
+    let releases = parse_releases(&list.to_string()).unwrap();
+    assert_eq!(releases.len(), 1);
+    assert_eq!(releases[0].version.to_string(), "2.0.80");
+    assert!(select_asset(&releases[0]).is_ok());
+}
+
+#[test]
+fn parse_releases_surfaces_server_error_and_empty_list() {
+    let err = parse_releases(r#"{"message":"API rate limit exceeded"}"#).unwrap_err();
+    assert!(err.contains("更新服务器返回错误：API rate limit exceeded"));
+    let err = parse_releases("[]").unwrap_err();
+    assert!(err.contains("未返回可用的稳定版本"));
+    let err = parse_releases(r#"{"tag_name":"v2.0.80"}"#).unwrap_err();
+    assert!(err.contains("不是数组"));
+}
+
+#[test]
+fn select_newest_picks_highest_stable_above_current() {
+    let list = serde_json::json!([
+        rel("v2.0.79", true, false, false),
+        rel("v2.0.90", true, false, false),
+        rel("v2.0.85", true, false, false),
+        rel("v2.0.99", true, false, true),
+    ]);
+    let releases = parse_releases(&list.to_string()).unwrap();
+    let picked = select_newest(&releases, &Version::parse("2.0.80").unwrap()).unwrap();
+    assert_eq!(picked.version.to_string(), "2.0.90");
+    assert!(select_newest(&releases, &Version::parse("2.0.90").unwrap()).is_none());
+}
+
+#[test]
+fn select_newest_prefers_release_with_current_platform_asset_on_tie() {
+    let list = serde_json::json!([
+        rel("v2.0.90", false, false, false),
+        rel("v2.0.90", true, false, false),
+    ]);
+    let releases = parse_releases(&list.to_string()).unwrap();
+    let picked = select_newest(&releases, &Version::parse("2.0.80").unwrap()).unwrap();
+    assert_eq!(
+        select_asset(picked).unwrap().name,
+        expected_asset_name(&picked.version)
+    );
+}
+
+#[test]
+fn newest_stable_exposes_remote_version_for_diagnostics() {
+    let list = serde_json::json!([
+        rel("v2.0.80", true, false, false),
+        rel("v2.0.79", true, false, false),
+    ]);
+    let releases = parse_releases(&list.to_string()).unwrap();
+    assert_eq!(
+        newest_stable(&releases).unwrap().version.to_string(),
+        "2.0.80"
+    );
+    assert!(select_newest(&releases, &Version::parse("2.0.122").unwrap()).is_none());
+}

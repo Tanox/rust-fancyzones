@@ -3,9 +3,12 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+
 use crate::update::{self, Stage, UpdateInfo};
 
-use super::{lock, APPLY_OUTCOME, APPLY_RUNNING, HOST_HWND};
+use super::{lock, APPLY_OUTCOME, APPLY_RUNNING, HOST_HWND, WM_UPDATE_APPLIED};
 
 /// 进度窗口与后台下载线程之间共享的进度状态。
 pub struct ApplyShared {
@@ -46,7 +49,7 @@ pub(super) fn start_apply(info: UpdateInfo) {
     };
     let shared = Arc::new(ApplyShared::new(info.release.version.to_string()));
     if !crate::update_progress::open(host, shared.clone()) {
-        APPLY_RUNNING.store(false, Ordering::SeqCst);
+        fail_start(host, "无法打开更新进度窗口，请稍后重试");
         return;
     }
     std::thread::spawn(move || {
@@ -54,6 +57,15 @@ pub(super) fn start_apply(info: UpdateInfo) {
         *lock(&APPLY_OUTCOME) = Some(outcome);
         shared.done.store(true, Ordering::SeqCst);
     });
+}
+
+/// 进度窗口创建失败时归还运行状态并向托盘投递失败结果，避免静默无反馈。
+fn fail_start(host: HWND, reason: &str) {
+    *lock(&APPLY_OUTCOME) = Some(ApplyOutcome::Failed(reason.into()));
+    APPLY_RUNNING.store(false, Ordering::SeqCst);
+    unsafe {
+        let _ = PostMessageW(Some(host), WM_UPDATE_APPLIED, WPARAM(0), LPARAM(0));
+    }
 }
 
 fn run_apply(info: &UpdateInfo, shared: &Arc<ApplyShared>) -> ApplyOutcome {
@@ -101,4 +113,21 @@ pub fn handle_applied() -> ApplyOutcome {
         .unwrap_or_else(|| ApplyOutcome::Failed("未知错误".into()));
     APPLY_RUNNING.store(false, Ordering::SeqCst);
     outcome
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn handle_applied_returns_failure_and_resets_running_flag() {
+        APPLY_RUNNING.store(true, Ordering::SeqCst);
+        *lock(&APPLY_OUTCOME) = Some(ApplyOutcome::Failed("无法打开更新进度窗口".into()));
+        assert!(matches!(
+            handle_applied(),
+            ApplyOutcome::Failed(msg) if msg.contains("更新进度窗口")
+        ));
+        assert!(!APPLY_RUNNING.load(Ordering::SeqCst));
+        assert!(lock(&APPLY_OUTCOME).is_none());
+    }
 }

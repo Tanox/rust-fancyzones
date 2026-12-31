@@ -3,9 +3,9 @@
 use super::feed::{Asset, Release};
 use super::version::Version;
 
-/// 默认更新源：本仓库最新 GitHub Release。
+/// 默认更新源：本仓库 GitHub Release 列表（按版本择优，避免 `latest` 停在旧 tag）。
 pub const DEFAULT_FEED_URL: &str =
-    "https://api.github.com/repos/sutchan/rust-fancyzones/releases/latest";
+    "https://api.github.com/repos/sutchan/rust-fancyzones/releases?per_page=100";
 /// 取消标记（下载进度回调返回 false 时返回该错误）。
 pub const CANCELLED: &str = "已取消";
 /// 更新包与解压产物体积上限（防止畸形/恶意发布耗尽磁盘与内存）。
@@ -20,7 +20,11 @@ pub struct UpdateInfo {
 }
 
 pub enum CheckResult {
-    UpToDate { current: Version },
+    UpToDate {
+        current: Version,
+        /// 远端最高稳定版（排障用：可看出是否远端尚未发布新版本）。
+        remote: Option<Version>,
+    },
     Available(Box<UpdateInfo>),
 }
 

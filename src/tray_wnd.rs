@@ -1,6 +1,6 @@
 //! 托盘隐藏窗口消息过程：图标事件、定时器、更新结果与任务栏重建。
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -9,7 +9,25 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::platform as p;
 use crate::{i18n, ui};
 
-use super::{Tray, TASKBAR_CREATED, TIMER_AUTO_UPDATE, TIMER_OPEN_SETTINGS, WM_TRAY};
+use super::{
+    Tray, TASKBAR_CREATED, TIMER_AUTO_UPDATE, TIMER_OPEN_SETTINGS, TIMER_UPDATE_DEFER, WM_TRAY,
+};
+
+const DEFER_CHECKED: u8 = 1;
+const DEFER_APPLIED: u8 = 2;
+/// 模态期间被延后的更新结果消息位掩码（避免 `CHECK_RESULT` / `APPLY_OUTCOME` 永久滞留）。
+static DEFERRED_UPDATES: AtomicU8 = AtomicU8::new(0);
+
+/// 更新结果消息对应的延后位；非更新结果消息返回 0。
+fn update_defer_bit(msg: u32) -> u8 {
+    if msg == crate::update_ui::WM_UPDATE_CHECKED {
+        DEFER_CHECKED
+    } else if msg == crate::update_ui::WM_UPDATE_APPLIED {
+        DEFER_APPLIED
+    } else {
+        0
+    }
+}
 
 /// 第二次启动带 `--settings` 时投递给已运行实例：打开（或激活）设置面板。
 pub(super) const WM_OPEN_SETTINGS: u32 = WM_APP + 4;
@@ -65,6 +83,36 @@ pub(super) unsafe extern "system" fn tray_proc(
     // 已有实例收到第二次 `--settings` 启动的打开请求：不依赖 &mut Tray，模态重入期间也可安全处理
     if msg == WM_OPEN_SETTINGS {
         ui::open();
+        return LRESULT(0);
+    }
+
+    // 更新结果消息不得被模态守卫吞掉：模态期间登记延后位并起定时器，模态结束后重投
+    // （此处不构造 &mut Tray，避免对话框重入时产生别名 UB）。
+    let defer_bit = update_defer_bit(msg);
+    if defer_bit != 0 && crate::reentry::modal_active() {
+        DEFERRED_UPDATES.fetch_or(defer_bit, Ordering::SeqCst);
+        let _ = SetTimer(Some(hwnd), TIMER_UPDATE_DEFER, 150, None);
+        return LRESULT(0);
+    }
+    if msg == WM_TIMER && wparam.0 == TIMER_UPDATE_DEFER {
+        let _ = KillTimer(Some(hwnd), TIMER_UPDATE_DEFER);
+        let pending = DEFERRED_UPDATES.swap(0, Ordering::SeqCst);
+        if pending & DEFER_CHECKED != 0 {
+            let _ = PostMessageW(
+                Some(hwnd),
+                crate::update_ui::WM_UPDATE_CHECKED,
+                WPARAM(0),
+                LPARAM(0),
+            );
+        }
+        if pending & DEFER_APPLIED != 0 {
+            let _ = PostMessageW(
+                Some(hwnd),
+                crate::update_ui::WM_UPDATE_APPLIED,
+                WPARAM(0),
+                LPARAM(0),
+            );
+        }
         return LRESULT(0);
     }
 
@@ -137,3 +185,7 @@ pub(super) unsafe extern "system" fn tray_proc(
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }
 }
+
+#[cfg(test)]
+#[path = "tray_wnd_tests.rs"]
+mod tests;

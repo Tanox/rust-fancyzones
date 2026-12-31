@@ -27,7 +27,10 @@ pub enum CheckUiAction {
 }
 
 enum CheckOutcome {
-    UpToDate { current: String },
+    UpToDate {
+        current: String,
+        remote: Option<String>,
+    },
     Available(Box<UpdateInfo>),
     Failed(String),
 }
@@ -70,8 +73,9 @@ pub fn request_check(auto: bool) {
     CHECK_AUTO.store(auto, Ordering::SeqCst);
     std::thread::spawn(move || {
         let outcome = match update::check() {
-            Ok(CheckResult::UpToDate { current }) => CheckOutcome::UpToDate {
+            Ok(CheckResult::UpToDate { current, remote }) => CheckOutcome::UpToDate {
                 current: current.to_string(),
+                remote: remote.map(|r| r.to_string()),
             },
             Ok(CheckResult::Available(info)) => CheckOutcome::Available(info),
             Err(err) => CheckOutcome::Failed(err),
@@ -96,9 +100,12 @@ pub fn handle_checked() -> CheckUiAction {
         return CheckUiAction::None;
     };
     match outcome {
-        CheckOutcome::UpToDate { current } => {
+        CheckOutcome::UpToDate { current, remote } => {
             if !auto {
-                let text = i18n::tf("update_up_to_date", &[&current]);
+                let hint = remote
+                    .map(|r| format!("（远端最新稳定版 {r}）"))
+                    .unwrap_or_default();
+                let text = format!("{}{hint}", i18n::tf("update_up_to_date", &[&current]));
                 let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     owner(),

@@ -22,8 +22,19 @@ pub struct Release {
     pub assets: Vec<Asset>,
 }
 
+#[path = "feed_releases.rs"]
+mod releases;
+pub use releases::{newest_stable, parse_releases, select_newest};
+
+/// 解析单个 Release 对象（单条入口与单测使用；`/releases` 列表走 `parse_releases`）。
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn parse_release(json: &str) -> Result<Release, String> {
     let value: Value = serde_json::from_str(json).map_err(|e| format!("解析发布信息失败：{e}"))?;
+    parse_release_value(&value)
+}
+
+/// 从已解析的 JSON 对象构造发布信息，供单条与 `/releases` 数组共用。
+pub(super) fn parse_release_value(value: &Value) -> Result<Release, String> {
     if let Some(msg) = value.get("message").and_then(|v| v.as_str()) {
         return Err(format!("更新服务器返回错误：{msg}"));
     }
