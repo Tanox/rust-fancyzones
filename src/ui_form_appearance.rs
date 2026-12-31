@@ -26,6 +26,7 @@ impl Form {
             inst,
         );
         p::set_font(color_label, self.font);
+        self.labels.push(("label_highlight_color", color_label));
         self.placements.push(Placement {
             hwnd: color_label,
             group: 3,
@@ -62,6 +63,7 @@ impl Form {
             inst,
         );
         p::set_font(color_button, self.font);
+        self.labels.push(("btn_color", color_button));
         self.placements.push(Placement {
             hwnd: color_button,
             group: 3,
@@ -82,6 +84,7 @@ impl Form {
             inst,
         );
         p::set_font(opacity_label, self.font);
+        self.labels.push(("label_opacity", opacity_label));
         self.placements.push(Placement {
             hwnd: opacity_label,
             group: 3,

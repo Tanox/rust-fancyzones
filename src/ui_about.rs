@@ -24,7 +24,10 @@ const ICON_SIZE: i32 = 56;
 pub(super) mod gdi;
 #[path = "ui_about_paint.rs"]
 mod paint;
+#[path = "ui_about_text.rs"]
+mod text;
 pub(super) use paint::about_proc;
+use text::{about_rows, about_title};
 
 /// 卡片窗口状态：挂在 `GWLP_USERDATA`，随窗口销毁一并释放。
 /// `rows` 是信息区的 (标签, 值)，标签为 `None` 表示原文没有「标签：值」结构。
@@ -127,72 +130,20 @@ pub(super) fn restyle(hwnd: HWND, dpi: u32) {
     w32::invalidate(hwnd);
 }
 
-/// 标题取 `about_version` 模板里 `{0}` 之前的应用名，取不到时回退字面量。
-fn about_title() -> String {
-    let head = i18n::t("about_version").split("{0}").next().unwrap_or("");
-    match head.trim() {
-        "" => "rust-fancyzones".to_string(),
-        name => name.to_string(),
+/// 语言切换后重取卡片文案（标题/描述/信息行）并重绘；字体与图标保持不动。
+pub(super) fn retranslate(hwnd: HWND) {
+    if hwnd.0.is_null() {
+        return;
     }
-}
-
-/// 信息区两行：平台（带架构）与许可，全部复用现有 i18n 词条。
-fn about_rows() -> Vec<(Option<String>, String)> {
-    let lines = [
-        i18n::tf("about_platform", &[std::env::consts::ARCH]),
-        i18n::t("about_license").to_string(),
-    ];
-    lines.iter().map(|line| split_label(line)).collect()
-}
-
-/// 在第一个半角/全角冒号处拆成「标签 / 值」；无冒号或任一侧为空时整串当值。
-fn split_label(line: &str) -> (Option<String>, String) {
-    let cut = line
-        .char_indices()
-        .find(|(_, ch)| *ch == ':' || *ch == '：')
-        .map(|(index, ch)| (index, ch.len_utf8()));
-    let Some((index, width)) = cut else {
-        return (None, line.trim().to_string());
-    };
-    let label = line[..index].trim();
-    let value = line[index + width..].trim();
-    if label.is_empty() || value.is_empty() {
-        return (None, line.trim().to_string());
-    }
-    (Some(label.to_string()), value.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::split_label;
-
-    /// 四语言真实文案（照抄 i18n 词条，纯字符串，不触碰 Win32）。
-    #[test]
-    fn splits_label_and_value_for_all_languages() {
-        let lines = [
-            "平台：Windows x86_64 · 单一独立应用",
-            "开源许可：MIT · 第三方声明见 THIRD-PARTY-NOTICES.md",
-            "平台：Windows x86_64 · 單一獨立應用程式",
-            "開源授權：MIT · 第三方聲明見 THIRD-PARTY-NOTICES.md",
-            "Platform: Windows x86_64 · single standalone app",
-            "License: MIT · third-party notices in THIRD-PARTY-NOTICES.md",
-            "プラットフォーム: Windows x86_64 · 単一スタンドアロン アプリ",
-            "ライセンス: MIT · サードパーティ通知は THIRD-PARTY-NOTICES.md",
-        ];
-        for line in lines {
-            let (label, value) = split_label(line);
-            let label = label.unwrap_or_default();
-            let cut = line.find([':', '：']).unwrap_or(0);
-            assert_eq!(label, line[..cut].trim(), "标签拆分错误：{line}");
-            assert!(line.ends_with(&value), "值拆分错误：{line}");
-            assert!(!value.is_empty() && !label.is_empty(), "{line}");
+    unsafe {
+        let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut AboutState;
+        if ptr.is_null() {
+            return;
         }
+        let state = &mut *ptr;
+        state.title = about_title();
+        state.desc = i18n::t("about_desc").to_string();
+        state.rows = about_rows();
     }
-
-    #[test]
-    fn keeps_line_whole_without_colon_or_with_empty_side() {
-        for line in ["no colon here", "：value", "label：", "  :  ", ""] {
-            assert_eq!(split_label(line), (None, line.trim().to_string()), "{line}");
-        }
-    }
+    w32::invalidate(hwnd);
 }

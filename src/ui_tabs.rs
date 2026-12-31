@@ -18,7 +18,8 @@ pub(super) struct PageDef {
 }
 
 const ROW_DRAG: &[usize] = &[0, 1];
-const ROW_STARTUP: &[usize] = &[9];
+/// 「启动」与「界面语言」并排一行：行高取二者最高者，整页高度不变（无需改窗口尺寸）。
+const ROW_LANGUAGE_STARTUP: &[usize] = &[9, 12];
 const ROW_SWITCH: &[usize] = &[2];
 const ROW_LAYOUT: &[usize] = &[4];
 const ROW_APPEARANCE: &[usize] = &[3];
@@ -33,7 +34,7 @@ const ROW_BACKUP: &[usize] = &[11];
 pub(super) const PAGES: [PageDef; 5] = [
     PageDef {
         title: "tab_general",
-        rows: &[ROW_DRAG, ROW_STARTUP],
+        rows: &[ROW_DRAG, ROW_LANGUAGE_STARTUP],
     },
     PageDef {
         title: "tab_layouts",

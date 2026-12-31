@@ -36,6 +36,7 @@ impl Form {
                 inst,
             );
             p::set_font(label, self.font);
+            self.labels.push((*label_key, label));
             self.placements.push(Placement {
                 hwnd: label,
                 group: 8,
@@ -85,6 +86,7 @@ impl Form {
             inst,
         );
         p::set_font(hint, self.font);
+        self.labels.push(("hint_hotkey", hint));
         self.placements.push(Placement {
             hwnd: hint,
             group: 8,

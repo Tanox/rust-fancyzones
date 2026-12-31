@@ -11,7 +11,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::{toggle, Form, SETTINGS_HWND, WM_DIRTY};
+use super::{toggle, Form, SETTINGS_HWND, WM_DIRTY, WM_RETRANSLATE};
 
 #[path = "ui_form_events.rs"]
 mod events;
@@ -64,6 +64,11 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_DIRTY => {
             form.dirty = true;
+            LRESULT(0)
+        }
+        WM_RETRANSLATE => {
+            // 托盘切语言后由 `ui::refresh_language` 投递：原地换文案，不动值
+            form.retranslate();
             LRESULT(0)
         }
         WM_COMMAND => handle_command(form, hwnd, wparam),

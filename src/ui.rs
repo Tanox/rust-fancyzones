@@ -12,6 +12,8 @@ use crate::store::Store;
 static SETTINGS_HWND: AtomicHwnd = AtomicHwnd::new();
 
 const WM_DIRTY: u32 = WM_APP + 2;
+/// 托盘切换语言后投递给已打开面板的「原地换文案」消息（同进程，`PostMessageW` 投递）。
+const WM_RETRANSLATE: u32 = WM_APP + 3;
 
 #[path = "ui_ids.rs"]
 mod ids;
@@ -62,6 +64,10 @@ struct Form {
     btn_restore_backup: HWND,
     btn_open_backup_dir: HWND,
     backup_infos: Vec<crate::backup_export::BackupInfo>,
+    /// 文案注册表：(词条键, 控件句柄)；`retranslate()` 遍历它原地换字，不重建控件。
+    labels: Vec<(&'static str, HWND)>,
+    /// 「界面语言」下拉（`ID_LANG_COMBO`，故意不在 `ID_COMBO_BASE` 区间内）。
+    lang_combo: HWND,
 }
 
 // 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应
@@ -165,12 +171,16 @@ mod form_save;
 mod form_window;
 #[path = "ui_hotkey.rs"]
 mod hotkey;
+#[path = "ui_lang.rs"]
+mod lang;
 #[path = "ui_metrics.rs"]
 mod metrics;
 #[path = "ui_open.rs"]
 mod open;
 #[path = "ui_open_size.rs"]
 mod open_size;
+#[path = "ui_retranslate.rs"]
+mod retranslate;
 #[path = "ui_scroll.rs"]
 mod scroll;
 #[path = "ui_swatch.rs"]
@@ -184,4 +194,5 @@ mod tooltip;
 #[path = "ui_widgets.rs"]
 mod widgets;
 
+pub use lang::refresh_language;
 pub use open::{dispatch_dialog_message, open};

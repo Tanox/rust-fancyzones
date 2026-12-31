@@ -33,6 +33,7 @@ impl Form {
             inst,
         );
         p::set_font(label, self.font);
+        self.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
             group,
@@ -68,6 +69,7 @@ impl Form {
             inst,
         );
         p::set_font(button, self.font);
+        self.labels.push(("btn_pick_color", button));
         self.placements.push(Placement {
             hwnd: button,
             group,
@@ -114,6 +116,7 @@ impl Form {
             inst,
         );
         p::set_font(label, self.font);
+        self.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
             group,

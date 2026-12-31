@@ -45,6 +45,7 @@ impl Form {
             (i18n::t("group_startup"), metrics::GROUP_HEIGHTS[9]),
             (i18n::t("group_about"), metrics::GROUP_HEIGHTS[10]),
             (i18n::t("group_backup"), metrics::GROUP_HEIGHTS[11]),
+            (i18n::t("group_language"), metrics::GROUP_HEIGHTS[12]),
         ];
 
         // 先建分组框，保证它们垫在控件下面；关于页没有分组框，换成自绘卡片窗口
@@ -87,6 +88,8 @@ impl Form {
             }
         }
         self.build_autostart_row(9, 0);
+        // 界面语言与「启动」并排（Tab 顺序紧跟开机自启之后），不改变窗口尺寸与各页高度
+        self.build_language_row(12, 0);
         self.build_appearance(inst);
         self.build_hotkey_field(inst);
         self.build_extra_rows();
@@ -159,5 +162,10 @@ impl Form {
             inst,
         );
         p::set_font(self.btn_update, self.font);
+        // 4 个底部按钮进文案注册表，切语言时原地换字
+        self.labels.push(("btn_save", self.btn_save));
+        self.labels.push(("btn_close", self.btn_close));
+        self.labels.push(("btn_open_cfg", self.btn_open));
+        self.labels.push(("btn_check_update", self.btn_update));
     }
 }

@@ -80,6 +80,17 @@ pub(super) fn tip_key(id: &str) -> Option<&'static str> {
 }
 
 impl Form {
+    /// 语言切换后重建全部提示：销毁旧提示控件再按当前语言重挂（词条在创建时取）。
+    pub(super) fn rebuild_tooltips(&mut self) {
+        if !self.tip.0.is_null() {
+            unsafe {
+                let _ = DestroyWindow(self.tip);
+            }
+            self.tip = HWND::default();
+        }
+        self.setup_tooltips();
+    }
+
     /// 面板控件建完后创建提示控件并给每个开关挂上说明。
     pub(super) fn setup_tooltips(&mut self) {
         if self.toggles.is_empty() {

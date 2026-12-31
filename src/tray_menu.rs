@@ -1,4 +1,4 @@
-//! 托盘右键菜单：构建菜单、跟踪选择并分发命令。
+//! 托盘右键菜单：构建菜单、跟踪选择并分发命令（语言子菜单见 `tray_menu_lang.rs`）。
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -10,6 +10,9 @@ use crate::{i18n, shortcut, ui};
 
 use super::Tray;
 
+#[path = "tray_menu_lang.rs"]
+mod lang;
+
 const ID_EDITOR: usize = 1;
 const ID_SETTINGS: usize = 2;
 const ID_RESTART: usize = 3;
@@ -17,6 +20,9 @@ const ID_CONFIG: usize = 4;
 const ID_AUTOSTART: usize = 5;
 const ID_EXIT: usize = 6;
 const ID_UPDATE: usize = 7;
+
+/// 菜单项：(标志, 命令 ID, 词条键)；分隔线只看标志。
+type MenuItem = (MENU_ITEM_FLAGS, usize, &'static str);
 
 impl Tray {
     pub(super) fn show_menu(&mut self) {
@@ -29,24 +35,27 @@ impl Tray {
             } else {
                 MF_STRING
             };
-            for (flags, id, key) in [
-                (bold, ID_EDITOR, "tray_menu_editor"),
-                (MF_STRING, ID_SETTINGS, "tray_menu_settings"),
-                (MF_STRING, ID_RESTART, "tray_menu_restart"),
-                (MF_STRING, ID_CONFIG, "tray_menu_config"),
-                (MF_STRING, ID_UPDATE, "tray_menu_update"),
-                (MF_SEPARATOR, 0, ""),
-                (auto, ID_AUTOSTART, "tray_menu_autostart"),
-                (MF_SEPARATOR, 0, ""),
-                (MF_STRING, ID_EXIT, "tray_menu_exit"),
-            ] {
-                if flags == MF_SEPARATOR {
-                    let _ = AppendMenuW(menu, flags, 0, PCWSTR::null());
-                } else {
-                    let text = p::wide(i18n::t(key));
-                    let _ = AppendMenuW(menu, flags, id, PCWSTR(text.as_ptr()));
-                }
-            }
+            append_items(
+                menu,
+                &[
+                    (bold, ID_EDITOR, "tray_menu_editor"),
+                    (MF_STRING, ID_SETTINGS, "tray_menu_settings"),
+                    (MF_STRING, ID_RESTART, "tray_menu_restart"),
+                    (MF_STRING, ID_CONFIG, "tray_menu_config"),
+                    (MF_STRING, ID_UPDATE, "tray_menu_update"),
+                ],
+            );
+            // 语言子菜单位于「检查更新」之后、分隔线之前；子菜单标题与项文案按当前语言现取
+            lang::append_language_menu(menu);
+            append_items(
+                menu,
+                &[
+                    (MF_SEPARATOR, 0, ""),
+                    (auto, ID_AUTOSTART, "tray_menu_autostart"),
+                    (MF_SEPARATOR, 0, ""),
+                    (MF_STRING, ID_EXIT, "tray_menu_exit"),
+                ],
+            );
 
             let mut pt = POINT::default();
             let _ = GetCursorPos(&mut pt);
@@ -78,6 +87,10 @@ impl Tray {
     }
 
     fn on_command(&mut self, id: usize) {
+        // 语言项（ID 20–30）由子模块处理：写偏好 + 立即切换 + 通知面板
+        if lang::dispatch(id) {
+            return;
+        }
         match id {
             ID_EDITOR => self.open_editor(),
             ID_SETTINGS => {
@@ -92,6 +105,19 @@ impl Tray {
             ID_AUTOSTART => self.toggle_autostart(),
             ID_EXIT => self.exit(),
             _ => {}
+        }
+    }
+}
+
+fn append_items(menu: HMENU, items: &[MenuItem]) {
+    unsafe {
+        for &(flags, id, key) in items {
+            if flags == MF_SEPARATOR {
+                let _ = AppendMenuW(menu, flags, 0, PCWSTR::null());
+            } else {
+                let text = p::wide(i18n::t(key));
+                let _ = AppendMenuW(menu, flags, id, PCWSTR(text.as_ptr()));
+            }
         }
     }
 }

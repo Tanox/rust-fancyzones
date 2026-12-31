@@ -16,17 +16,13 @@ mod ja_a;
 mod ja_b;
 mod ko_a;
 mod ko_b;
-// `code`/`autonym`/偏好写入/运行时切换 API 由 T2 的托盘与面板入口调用；本阶段先豁免 dead_code。
-#[allow(dead_code)]
 mod lang;
 mod lookup;
-#[allow(dead_code)]
 mod pref;
 mod pt_a;
 mod pt_b;
 mod ru_a;
 mod ru_b;
-#[allow(dead_code)]
 mod runtime;
 mod tables;
 mod zh_cn_a;
@@ -34,13 +30,15 @@ mod zh_cn_b;
 mod zh_tw_a;
 mod zh_tw_b;
 
-// 门面重导出：测试与 T2 托盘/面板入口使用，T1 阶段库内调用点尚未接入。
-#[allow(unused_imports)]
+// 门面重导出：托盘/面板入口与测试统一走这里；`set`/`lookup`/`format_template`/`lang`
+// 目前只有测试与内部诊断使用，故单独豁免未使用告警。
 pub use lang::Lang;
 #[allow(unused_imports)]
-pub use lookup::{format_template, lookup, t, tf};
+pub use lookup::{format_template, lookup};
+pub use lookup::{t, tf};
+pub use runtime::{apply, choice, Choice};
 #[allow(unused_imports)]
-pub use runtime::{apply, choice, lang, set, Choice};
+pub use runtime::{lang, set};
 
 #[cfg(test)]
 mod pref_tests;

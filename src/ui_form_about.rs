@@ -17,27 +17,27 @@ const BTN_GAP: i32 = 10;
 
 impl Form {
     /// 构建关于页按钮：叠在自绘卡片的左下角（卡片窗口已由 `build` 创建并压到最底层）。
+    /// 按钮文案走词条键，创建后登记进 `labels` 以便切语言时原地换字。
     pub(super) fn build_about(&mut self) {
         let inst = hinst();
         let y = ABOUT_H - ABOUT_PAD - ABOUT_BTN_H;
-        let home = i18n::t("about_home");
-        let notices = i18n::t("about_notices");
-        self.add_about_button(ABOUT_PAD, y, home, ID_OPEN_HOME, inst);
+        self.add_about_button(ABOUT_PAD, y, "about_home", ID_OPEN_HOME, inst);
         let x = ABOUT_PAD + ABOUT_BTN_W + BTN_GAP;
-        self.add_about_button(x, y, notices, ID_OPEN_LICENSE, inst);
+        self.add_about_button(x, y, "about_notices", ID_OPEN_LICENSE, inst);
     }
 
-    fn add_about_button(&mut self, x: i32, y: i32, label: &str, id: usize, inst: HINSTANCE) {
+    fn add_about_button(&mut self, x: i32, y: i32, key: &'static str, id: usize, inst: HINSTANCE) {
         let button = child(
             self.scroll,
             w!("BUTTON"),
-            label,
+            i18n::t(key),
             w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
             0,
             id,
             inst,
         );
         p::set_font(button, self.font);
+        self.labels.push((key, button));
         self.placements.push(Placement {
             hwnd: button,
             group: about::GROUP,

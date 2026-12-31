@@ -47,6 +47,7 @@ pub const TBM_SETRANGE: u32 = WM_USER + 6;
 pub const TBM_SETTICFREQ: u32 = WM_USER + 19;
 
 pub const LVM_SETEXTENDEDLISTVIEWSTYLE: u32 = LVM_FIRST + 54;
+pub const LVM_SETCOLUMNW: u32 = 0x1060;
 pub const LVM_INSERTITEMW: u32 = LVM_FIRST + 77;
 pub const LVM_INSERTCOLUMNW: u32 = LVM_FIRST + 97;
 pub const LVM_SETITEMTEXTW: u32 = LVM_FIRST + 116;
@@ -63,10 +64,14 @@ pub const CB_ADDSTRING: u32 = 0x0143;
 pub const CB_GETCURSEL: u32 = 0x0147;
 pub const CB_RESETCONTENT: u32 = 0x014B;
 pub const CB_SETCURSEL: u32 = 0x014E;
+/// 组合框下拉列表的最小宽度（`wParam` 为像素）：语言自名较长，需放宽。
+pub const CB_SETDROPPEDWIDTH: u32 = 0x0160;
 pub const CBN_SELCHANGE: u32 = 1;
 
 // ---- 标签控件（SysTabControl32）----
 pub const TCM_INSERTITEM: u32 = 4926;
+/// 原地替换某个页签的 `TCITEMW`（改标题文本，不删插条目、不改选中页）。
+pub const TCM_SETITEMW: u32 = 0x1306;
 pub const TCM_GETCURSEL: u32 = 4875;
 pub const TCN_SELCHANGE: u32 = 4294966745;
 pub const TCIF_TEXT: u32 = 1;

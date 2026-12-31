@@ -41,6 +41,7 @@ impl Form {
             inst,
         );
         self.place(hint, 14, 20, 590, 18, false);
+        self.labels.push(("backup_hint", hint));
         let list = child(
             scroll,
             w!("LISTBOX"),
@@ -67,6 +68,7 @@ impl Form {
                 inst,
             );
             self.place(btn, x, 130, 134, 26, false);
+            self.labels.push((label, btn));
             match id {
                 ID_EXPORT_BACKUP => self.btn_export_backup = btn,
                 ID_RESTORE_BACKUP => self.btn_restore_backup = btn,

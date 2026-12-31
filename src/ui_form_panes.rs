@@ -86,6 +86,7 @@ impl Form {
             inst,
         );
         p::set_font(monitor_label, self.font);
+        self.labels.push(("label_target_monitor", monitor_label));
         self.placements.push(Placement {
             hwnd: monitor_label,
             group: 4,
@@ -137,6 +138,7 @@ impl Form {
             inst,
         );
         p::set_font(apply_button, self.font);
+        self.labels.push(("btn_apply_layout", apply_button));
         self.btn_apply = apply_button;
         self.placements.push(Placement {
             hwnd: apply_button,

@@ -11,8 +11,9 @@ use crate::w32::{self, NmLvCustomDraw};
 
 use super::super::{
     toggle, Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR,
-    ID_COLOR_BASE, ID_COMBO_BASE, ID_EDIT, ID_EXPORT_BACKUP, ID_INT_BASE, ID_OPEN_BACKUP_DIR,
-    ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE, ID_RESTORE_BACKUP, ID_SAVE, ID_TOGGLE_BASE,
+    ID_COLOR_BASE, ID_COMBO_BASE, ID_EDIT, ID_EXPORT_BACKUP, ID_INT_BASE, ID_LANG_COMBO,
+    ID_OPEN_BACKUP_DIR, ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE, ID_RESTORE_BACKUP, ID_SAVE,
+    ID_TOGGLE_BASE,
 };
 
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
@@ -54,6 +55,9 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         ID_OPEN_BACKUP_DIR if code == w32::BN_CLICKED => form.open_backup_dir(),
         ID_COLOR => form.pick_color(),
         ID_APPLY_LAYOUT => form.apply_selected_layout(),
+        // 语言下拉必须排在 `ID_COMBO_BASE` 区间分支之前：它刻意不在区间内，
+        // 但顺序上先命中更保险；切换语言不置 `dirty`（不是 `settings.json` 的键）
+        ID_LANG_COMBO if code == w32::CBN_SELCHANGE => form.on_language_changed(),
         x if x >= ID_COLOR_BASE
             && x < ID_COLOR_BASE + form.colors.len()
             && code == w32::BN_CLICKED =>

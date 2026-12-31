@@ -61,6 +61,8 @@ impl Form {
             inst,
         );
         p::set_font(label, self.font);
+        // 枚举行的标签走文案注册表，切语言时原地换字
+        self.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
             group,
