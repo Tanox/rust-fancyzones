@@ -1,0 +1,109 @@
+use std::path::PathBuf;
+
+use super::{apply, payload_files, revert};
+
+fn stamp() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0)
+}
+
+struct Fixture {
+    root: PathBuf,
+}
+
+impl Fixture {
+    fn path(&self, rel: &str) -> PathBuf {
+        self.root.join(rel)
+    }
+
+    fn cleanup(&self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+fn fixture(tag: &str) -> Fixture {
+    let id = format!("{tag}-{}-{}", std::process::id(), stamp());
+    let root = std::env::temp_dir().join(format!("fz-overwrite-{id}"));
+    for dir in ["app", "payload", "backup", "empty"] {
+        std::fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    std::fs::write(root.join("app/rust-fancyzones.exe"), b"tray v1").unwrap();
+    std::fs::write(root.join("app/LICENSE"), b"old license").unwrap();
+    std::fs::write(root.join("app/keep.txt"), b"user file").unwrap();
+    std::fs::write(root.join("payload/rust-fancyzones.exe"), b"tray v2").unwrap();
+    std::fs::write(root.join("payload/LICENSE"), b"new license").unwrap();
+    Fixture { root }
+}
+
+/// 覆盖安装把新版文件写进安装目录，旧目录里其它文件保持原样。
+#[test]
+fn overwrite_replaces_installed_files_in_place() {
+    let f = fixture("apply");
+    let (app, payload, backup) = (f.path("app"), f.path("payload"), f.path("backup"));
+    let count = apply(&app, &payload, &backup).unwrap();
+    assert_eq!(count, 2);
+    assert_eq!(std::fs::read(app.join("LICENSE")).unwrap(), b"new license");
+    assert_eq!(
+        std::fs::read(app.join("rust-fancyzones.exe")).unwrap(),
+        b"tray v2"
+    );
+    assert_eq!(std::fs::read(app.join("keep.txt")).unwrap(), b"user file");
+    assert_eq!(
+        std::fs::read(backup.join("LICENSE")).unwrap(),
+        b"old license"
+    );
+    // 同名临时文件不残留
+    assert!(!app.join("LICENSE.fznew").exists());
+    f.cleanup();
+}
+
+/// 按备份回滚后安装目录恢复旧内容。
+#[test]
+fn revert_restores_old_files() {
+    let f = fixture("revert");
+    let (app, payload, backup) = (f.path("app"), f.path("payload"), f.path("backup"));
+    apply(&app, &payload, &backup).unwrap();
+    // 载荷里新增的文件在回滚时必须删掉
+    std::fs::write(payload.join("extra.txt"), b"new file").unwrap();
+    std::fs::write(app.join("extra.txt"), b"new file").unwrap();
+    std::fs::write(app.join("LICENSE"), b"broken").unwrap();
+
+    revert(&app, &payload, &backup).unwrap();
+    assert_eq!(std::fs::read(app.join("LICENSE")).unwrap(), b"old license");
+    assert_eq!(
+        std::fs::read(app.join("rust-fancyzones.exe")).unwrap(),
+        b"tray v1"
+    );
+    assert!(!app.join("extra.txt").exists());
+    assert!(app.join("keep.txt").is_file());
+    f.cleanup();
+}
+
+/// 相对路径收集：递归、排序、不含根。
+#[test]
+fn payload_files_are_sorted_and_relative() {
+    let f = fixture("files");
+    let payload = f.path("payload");
+    std::fs::create_dir_all(payload.join("docs")).unwrap();
+    std::fs::write(payload.join("docs/a.txt"), b"a").unwrap();
+    std::fs::write(payload.join("b.txt"), b"b").unwrap();
+    let files = payload_files(&payload).unwrap();
+    assert!(files.contains(&PathBuf::from("rust-fancyzones.exe")));
+    assert!(files.contains(&PathBuf::from("docs").join("a.txt")));
+    let mut sorted = files.clone();
+    sorted.sort();
+    assert_eq!(files, sorted);
+    f.cleanup();
+}
+
+/// 空载荷直接拒绝，避免把安装目录清空。
+#[test]
+fn overwrite_rejects_empty_payload() {
+    let f = fixture("empty");
+    let err = apply(&f.path("app"), &f.path("empty"), &f.path("backup")).unwrap_err();
+    assert!(err.contains("更新包为空"), "err={err}");
+    assert!(f.path("app/rust-fancyzones.exe").is_file());
+    f.cleanup();
+}

@@ -47,7 +47,7 @@
 - **提示验签失败 / 缺少 `.sig`**：更新源必须同时提供 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`（官方发布由 CI 用 Secret `UPDATE_SIGNING_KEY` 签名）；`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 只在调试构建对回环地址有效，发布版恒强制 HTTPS 与验签。
 - **找不到可用更新包**：Windows 只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧版客户端仍认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`），其它名字的归档（含旧的无 `-standalone` 归档）会被忽略。v2.0.75 起的归档顶层带同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含 `rust-fancyzones.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`」或直接平铺，二者任选其一。
 - **检查更新失败**：访问 GitHub API 受限流或断网影响，仅提示失败不影响使用；可稍后重试或手动到 Releases 下载。
-- **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\rust-fancyzones-update\work-<pid>`，新托盘启动后只清理超过 25 小时的旧目录。若提示残留错误现场，可保留 `.rust-fancyzones-failed-*` 供排障后手工删除。
+- **更新助手失败或卡住**：v2.0.126 起助手在旧托盘退出后**原地覆盖**当前安装目录（不再在安装目录同级创建 `.rust-fancyzones-new-*` / `-old-*` / `-failed-*`），新版文件先暂存到 `%TEMP%\rust-fancyzones-update\work-<pid>\payload`，被替换的旧文件备份在 `work-<pid>\backup`；任一文件写不进去（安装目录无写权限、被杀软/其它进程占用）就按备份回滚全部已覆盖文件并用旧版重启。失败原因写入 `%TEMP%\rust-fancyzones-update\apply-result.txt`，重启后的托盘约 3 秒后以「更新失败：<原因>」气泡提示，可据此关闭占用进程或给安装目录授权后重试。新托盘启动后只清理超过 24 小时的历史临时目录（不清理自身与近期目录）。
 
 ## 命令行与日志
 

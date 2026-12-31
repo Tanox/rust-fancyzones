@@ -142,6 +142,13 @@ pub(super) unsafe extern "system" fn tray_proc(
         }
         WM_TIMER if wparam.0 == TIMER_AUTO_UPDATE => {
             let _ = KillTimer(Some(hwnd), TIMER_AUTO_UPDATE);
+            // 上次更新助手留下的失败回执：重启后的托盘只提示一次（成功不回执、不打扰）
+            if let Some(reason) = crate::update::apply_result::take_failure() {
+                tray.balloon_warning(
+                    i18n::t("update_title"),
+                    &i18n::tf("update_failed", &[&reason]),
+                );
+            }
             crate::update_ui::request_check(true);
             LRESULT(0)
         }

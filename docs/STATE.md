@@ -4,6 +4,7 @@
 
 ## 上轮停在哪
 
+**第 108 轮（2026-12-31，v2.0.126）**：检查更新改为原地覆盖已安装程序。确认更新后不再把新版复制到安装目录同级的 `.rust-fancyzones-new-<pid>`、也不做目录改名交换：解压产物暂存到 `%TEMP%\rust-fancyzones-update\work-<pid>\payload`，更新助手等旧托盘与本体/编辑器退出后把将被替换的旧文件备份到 `work-<pid>\backup`，再逐个「复制成 `<名字>.fznew` → 改名覆盖」写进安装目录并原路径启动新 exe；旧目录里更新包没有的文件保持原样，安装目录同级不再残留 `.rust-fancyzones-*`。任一文件失败按备份回滚全部已覆盖文件并启旧版；新版起不来先还原再启旧版。失败原因写 `%TEMP%\rust-fancyzones-update\apply-result.txt`，重启后托盘在 3 秒定时检查里读一次并气泡提示「更新失败：<原因>」。新增 `install_win_stage.rs` / `install_win_wait.rs` / `install_win_overwrite.rs` / `apply_result.rs`，`install_win.rs` 收敛为编排层，`helper_args.rs` 改为校验「新版目录 = 工作目录下 payload」。门禁：`cargo test` **376 passed**（+5）、fmt/clippy 零告警、G1–G5 PASS、测试对账 377/377、`build.ps1` 产出 2.0.126。
 **第 107 轮（2026-12-31，v2.0.125）**：寻找鼠标指针的可调项落地。新增三个设置键 `find_my_mouse_zoom`（150–500%，默认 240）、`find_my_mouse_duration`（400–1600ms，默认 800，按 3:9:4 拆放大/停留/淡出）、`find_my_mouse_glow`（默认开），全部进 `--set` 白名单（`SETTINGS_KEYS` 45→48、`BOOL_KEYS` 28→29、`INT_KEYS` 6→8），面板「高级 → 其它」重排为「4 个开关 + 重叠算法下拉 + 并排两个数值行」，分组高 186→238（高级页 574 ≤ 577）。动画改可配置：新增 `find_mouse_timing.rs`（`Timing::from_total` 三阶段拆分 + `render_scale`）与 `find_mouse_params.rs`（由三设置值派生 `Params`），`Timeline::configured(now, max_scale, timing)` 取代写死常量；`paint::compose` 增加 `glow` 形参，关闭时跳过径向光晕。四语言各 +4 词条（仍各 200 行，压缩两处短词条行腾位）、`TIPS` 28→29。门禁：`cargo test` 359 passed、fmt/clippy 零告警、G1–G5 PASS、测试对账 PASS、`build.ps1` 产出 2.0.125。
 
 **第 106 轮（2026-12-31，v2.0.124）**：修 Vercel 部署失败。仓库根有 `Cargo.toml`，Vercel 框架探测把项目判成 Rust 并执行 `cargo metadata`，但 `.vercelignore` 只上传 `index.html` + `landing/`，`Cargo.toml` 不在产物里 → `could not find Cargo.toml in /vercel/build`。`vercel.json` 增加 `"framework": null`（Vercel 文档明确该值等价于 Framework Preset 选「Other」），静态预设覆盖自动探测，不再触发 cargo 步骤；`docs\landing-page.md` 同步说明。门禁复核：352 passed、G1–G5 PASS、构建 2.0.124 通过。
@@ -14,7 +15,6 @@
 
 **上一轮（第 103 轮，2026-12-30）**：文档整理（与并行会话共用 v2.0.119，纯文档，未改 Rust 源码）。改动：`docs\TASKS.md` 只保留未完成（T-88 后续批次，待排期）/ 受阻（T-52 / T-10 / T-1 / T-11）/ 明确不做，去掉与归档重复的「已完成」区；T-89、T-88 第一批、T-87 三条已完成条目逐字节迁入 `docs\tasks-done.md` 顶部（T-86 两处各有一份，去重保留归档侧）；`docs\tasks-done.md` 的「历史完成摘要」由一整段改写为逐条列表（46 条）；`docs\STATE.md` 精简为最近一轮 + 刷新里程碑 / 当前状态 / 基线数字 / 下一步 / 待用户决策，删除已过时的 2.0.8x 基线与重复条目。版本保持 `2.0.119`（并行会话已先升至 2.0.119，本轮不重复升版）；`CHANGELOG.md` 的 `[2.0.119]` 由并行会话写入，本轮不认领该提交的代码改动。
 
-**上一功能轮（第 102 轮，2026-12-30，v2.0.118）**：T-89 寻找鼠标指针——快速左右晃动鼠标在光标处平滑放大指针并自动淡出（仿 macOS，提交 `05ea844` / `eefa6dc` / `2d8ffe1` / `a9d90e2`）。新增 `src\fzcore\find_mouse*.rs` 14 个文件（10 个实现 + 4 个外置测试）：判定状态机 `Detector`（700ms 窗口内 ≥2 次方向反转且水平位移 ≥100 逻辑像素，`|dx|<3` 忽略，按键抑制，500ms 冷却，`scaled_threshold(dpi)` 按 DPI 缩放）、三阶段动画 `Timeline`（Grow 150ms `ease_out_back` 放大到 `MAX_SCALE = 2.4` → Hold 450ms → Fade 200ms，总 800ms，`restart`/`finish` 从当前帧接续）、几何与光晕、`WH_MOUSE_LL` 钩子（只投递 `WM_APP_FIND_MOUSE` 异步消息）、图标副本 `GetCursorInfo`/`CopyIcon`、32 位预乘 alpha 画布、`UpdateLayeredWindow(ULW_ALPHA)` 单覆盖层窗口、会话编排（`FRAME_MS = 16`、`TIMER_FIND_MOUSE = 4`）。新设置键 `find_my_mouse`（默认 `true`；`SETTINGS_KEYS` 45 项 / `BOOL_KEYS` 28 项），面板「其它」分组加自绘开关与悬浮提示，四语言各 +2 键。QA 两轮发现并修复两处必修缺陷：`find_mouse_win.rs::present` 在 `UpdateLayeredWindow` 前需 `ShowWindow(SW_SHOWNOACTIVATE)`（`WS_POPUP` 无 `WS_VISIBLE` 时分层窗口不显示）；`find_mouse_paint.rs::blit_icon` 源像素行距错用绘制宽度导致放大指针逐行斜切，改按画布 `stride`（抽 `src_offset` + 3 项单测）。统一门禁通过：`build.ps1 -NoZip -NoRestart` exit 0、`probe-t39.ps1` 15/15、`probe-t33.ps1` 13/13、`cargo test` **287 passed / 0 failed / 1 ignored**、真实配置哈希零差异。真机可视验收（晃动手感、多 DPI / 多屏、点击穿透、长跑 GDI 泄漏）尚未做；详细记录见 `CHANGELOG.md [2.0.118]` 与 `docs\tasks-done.md` 的 T-89 条目。
 
 ## 里程碑摘要
 
@@ -143,7 +143,7 @@
 - 更新包受 1.5 GB 体积上限、20,000 条目上限与解压后总大小限制；`tar -tf` 查路径、`tar -tvf` 拒绝符号链接/硬链接/设备，解压后再次遍历拒绝符号链接；下载大小需与 Release 声明一致。
 - WinHTTP 需显式允许 302 重定向，且传给 WinHTTP 的宽字符串必须以 NUL 结尾（统一用 `platform::wide`）；`WinHttpAddRequestHeaders` 的切片不能带结尾 NUL。
 - `update::feed` 的单测不能硬编码 Windows 资产名，应按 `expected_asset_name()` 断言当前平台选择结果。
-- 更新助手 `--apply-update` 在 `main` 的单实例互斥量之前分流；助手等待旧 pid 退出、结束本体/编辑器后备份替换 `app` 目录并拉起新托盘；失败回滚。新托盘启动后清理超过 24 小时的历史临时更新目录（不清理自身与近期目录）。
+- 更新助手 `--apply-update` 在 `main` 的单实例互斥量之前分流；v2.0.126 起助手等待旧 pid 退出、结束本体/编辑器后**原地逐文件覆盖**安装目录（`work-<pid>\payload` → 备份到 `work-<pid>\backup` → `<名字>.fznew` 改名覆盖），不再做目录改名交换，安装目录同级不留 `.rust-fancyzones-*`；失败按备份回滚并启旧版，失败原因写 `apply-result.txt` 供重启后的托盘气泡提示。
 - 本地端到端可用 `RUST_FANCYZONES_UPDATE_URL` 指向 `.tmp` 下的模拟 HTTP 源（需提供 `SHA256SUMS.txt` 及已签名的 `SHA256SUMS.txt.sig`，或 debug 构建临时设 `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 跳过验签）。
 
 ### 平台与工具环境

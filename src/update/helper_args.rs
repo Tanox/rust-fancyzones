@@ -1,5 +1,6 @@
-//! 更新助手参数解析：路径 canonicalize 归一化，`new_dir` / `workdir` 名称与旧进程号绑定，
-//! 防止伪造参数让助手替换任意目录或删除任意工作目录。
+//! 更新助手参数解析：路径 canonicalize 归一化；新版目录固定为工作目录下的 `payload`，
+//! 工作目录必须是更新临时根的直接子目录且名字与旧进程号绑定，
+//! 防止伪造参数让助手覆盖任意目录或删除任意工作目录。
 
 use std::path::{Path, PathBuf};
 
@@ -24,7 +25,7 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// 校验更新助手参数：绝对路径、规范化后同名父目录、目录名/工作目录与旧 PID 绑定、必要文件齐全。
+/// 校验更新助手参数：绝对路径、工作目录位置与名字绑定旧 PID、新版目录固定为 `payload`。
 pub(super) fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
     if args.len() < 5 {
         return Err("更新助手参数数量不足".into());
@@ -46,20 +47,6 @@ pub(super) fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
     if !app_dir.is_dir() || !new_dir.is_dir() || !workdir.is_dir() {
         return Err("更新助手目录不存在".into());
     }
-    let (Some(app_parent), Some(new_parent)) = (app_dir.parent(), new_dir.parent()) else {
-        return Err("程序目录缺少父目录".into());
-    };
-    if !same_path(app_parent, new_parent) {
-        return Err("新目录必须与程序目录位于同一父目录".into());
-    }
-    if file_name(&new_dir) != format!(".rust-fancyzones-new-{old_pid}") {
-        return Err("新目录名与旧进程号不匹配".into());
-    }
-    if !app_dir.join("rust-fancyzones.exe").is_file()
-        || !new_dir.join("rust-fancyzones.exe").is_file()
-    {
-        return Err("更新助手目录结构不完整".into());
-    }
     let temp_root = canonical_clean(&std::env::temp_dir().join("rust-fancyzones-update"))?;
     if workdir
         .parent()
@@ -70,6 +57,14 @@ pub(super) fn parse_helper_args(args: &[String]) -> Result<HelperArgs, String> {
     }
     if !file_name(&workdir).starts_with(&format!("work-{old_pid}-")) {
         return Err("更新助手工作目录名与旧进程号不匹配".into());
+    }
+    if !same_path(&new_dir, &canonical_clean(&workdir.join("payload"))?) {
+        return Err("新版目录必须是工作目录下的 payload".into());
+    }
+    if !app_dir.join("rust-fancyzones.exe").is_file()
+        || !new_dir.join("rust-fancyzones.exe").is_file()
+    {
+        return Err("更新助手目录结构不完整".into());
     }
     Ok(HelperArgs {
         old_pid,

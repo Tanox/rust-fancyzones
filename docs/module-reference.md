@@ -37,7 +37,7 @@ main.rs → lib.rs::run_tray() → entry.rs（唯一入口）
 | `src\store*.rs`、`applied*.rs` | `settings.json` 与 `applied-layouts.json` 写层（`.bak` 备份、临时文件替换、写后校验） |
 | `src\backup_*.rs` | 备份导出 / 校验 / 恢复计划与合并（6 类配置文件） |
 | `src\layout_*.rs`、`zone_geometry\`、`layouts.rs` | 布局列表视图、快速热键、分区解析与像素几何 |
-| `src\update\` | 更新检查、验签、下载、解压、替换与更新助手 |
+| `src\update\` | 更新检查、验签、下载、解压、原地覆盖安装与更新助手 |
 | `src\hotkey*.rs`、`keycode.rs` | 热键模型、组合键解析、保存前占用预检 |
 | `src\platform\`、`backend\`、`macos\`、`cross_platform.rs` | 平台抽象、窗口后端 trait 与 macOS 原生实现 |
 | `src\i18n\` | 四语言词条（Windows 界面、托盘、弹窗、编辑器） |

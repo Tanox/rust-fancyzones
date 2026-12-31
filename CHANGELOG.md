@@ -2,6 +2,23 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.126] - 2026-12-31
+
+### 变更
+
+- **检查更新改为原地覆盖已安装的程序**：确认更新后不再把新版复制到安装目录同级的 `.rust-fancyzones-new-<pid>`，也不再把旧 `app` 改名成 `.rust-fancyzones-old-<pid>` 做目录交换。解压产物先进临时工作目录 `work-<pid>\payload`，更新助手等旧托盘和本体/编辑器退出后，把将被替换的旧文件备份到 `work-<pid>\backup`，再逐个「复制成 `<名字>.fznew` → 改名覆盖」写进当前安装目录；旧目录里更新包没有的文件保持原样，安装目录同级不再残留任何 `.rust-fancyzones-*` 目录。逐文件覆盖只要求目标文件本身未被占用，比整目录改名更耐受安装目录里存在其它被占用文件的情况。
+- 覆盖任一文件失败即按备份回滚全部已覆盖文件，并用旧版重启；新版写完后若无法启动也会先还原再启旧版。
+
+### 修复
+
+- **更新失败不再静默**：更新助手把失败原因写入 `%TEMP%\rust-fancyzones-update\apply-result.txt`，重启后的托盘在启动 3 秒的定时检查里读取一次并以「更新失败：<原因>」气泡提示（此前靠退出码回滚、用户看不到原因）。成功不写回执、不打扰。
+
+### 内部
+
+- `src\update\install_win.rs` 改为编排层；新增 `install_win_stage.rs`（暂存 `payload`）、`install_win_wait.rs`（等旧进程退出）、`install_win_overwrite.rs`（原地覆盖 / 回滚，含 `payload_files`、`apply`、`revert`）与 `apply_result.rs`（失败回执读写）。
+- `helper_args.rs` 校验改为「新版目录必须是工作目录下的 `payload`」，不再按 `.rust-fancyzones-new-<pid>` 绑名；工作目录仍须是更新临时根的直接子目录且名字带 `work-<pid>-` 前缀。
+- 新增 5 个单测（原地覆盖写入、按备份回滚、相对路径收集、空包拒绝、伪造 `payload` 路径拒绝）。
+
 ## [2.0.125] - 2026-12-31
 
 ### 新增

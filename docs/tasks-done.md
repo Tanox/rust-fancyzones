@@ -6,6 +6,12 @@
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **检查更新改为原地覆盖已安装程序**（2026-12-31，v2.0.126，已完成，统一门禁通过）：用户诉求「检测到更新、确认后直接覆盖现有已安装好的应用程序」——
+  - **流程**：解压产物暂存到 `%TEMP%\rust-fancyzones-update\work-<pid>\payload`（不再在安装目录同级建 `.rust-fancyzones-new-<pid>`）；更新助手等旧托盘与本体/编辑器退出后，先把将被替换的旧文件备份到 `work-<pid>\backup`，再逐个「复制成 `<名字>.fznew` → 改名覆盖」写进当前安装目录，最后在原路径启动新 exe。旧目录里更新包没有的文件保持原样，安装目录同级不再残留 `.rust-fancyzones-new-*` / `-old-*` / `-failed-*`。
+  - **可靠性**：逐文件覆盖只要求目标文件本身未被占用，比整目录改名交换更耐受「目录里有其它被占文件」；任一文件写失败按备份回滚全部已覆盖文件并用旧版重启，新版写完后起不来也先还原再启旧版。
+  - **失败可见**：失败原因写入 `%TEMP%\rust-fancyzones-update\apply-result.txt`，重启后的托盘在启动 3 秒的定时检查里 `take_failure()` 读一次并以「更新失败：<原因>」气泡提示（此前只靠退出码回滚、用户看不到原因）；成功不写回执。
+  - **代码**：`install_win.rs` 收敛为编排层（`apply` 暂存+拉助手、`helper_main` 等待/结束/覆盖/重启），新增 `install_win_stage.rs`（`stage`/`copy_dir`）、`install_win_wait.rs`（`wait_pid_exit`）、`install_win_overwrite.rs`（`payload_files`/`apply`/`revert`，`backup_one`/`replace_file`/`restore`）、`apply_result.rs`（`clear`/`write_failure`/`take_failure`）；`helper_args.rs` 校验改为「新版目录必须是工作目录下的 `payload`」，工作目录仍须为临时根直接子目录且名带 `work-<pid>-` 前缀；`tray_wnd.rs` 的 `TIMER_AUTO_UPDATE` 分支先提示遗留失败回执再发起静默检查。
+  - **验证**：`cargo test --offline --locked` **376 passed / 0 failed / 1 ignored**（新增 5 项：原地覆盖写入、按备份回滚、相对路径收集、空包拒绝、伪造 payload 路径拒绝）；`cargo fmt --all -- --check` 通过；`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警；`scripts\check-repo-gates.ps1` G1–G5 全 PASS（381 个 .rs，最大 200 行）；`scripts\check-test-parity.ps1` **377/377 PASS**；`build.ps1 -NoZip -NoRestart` 产出 `app\rust-fancyzones.exe`（2.0.126）。
 - **寻找鼠标指针的可调设置**（2026-12-31，v2.0.125，已完成，统一门禁通过）：T-89 的寻找鼠标指针只有开/关一个开关，本轮补三项可调参数并打通全链路——
   - **新设置键**：`find_my_mouse_zoom`（放大倍数 150%–500%，默认 240）、`find_my_mouse_duration`（动画总时长 400–1600ms，默认 800，按 3:9:4 拆放大/停留/淡出）、`find_my_mouse_glow`（指针背后是否铺两层柔光，默认开）。`SETTINGS_KEYS` 45→48、`BOOL_KEYS` 28→29、`INT_KEYS` 6→8，全部进 `--set` 白名单（整数键带范围校验，越界回落的读取语义与 `overlappingZonesAlgorithm` / `highlight_opacity` 一致）。
   - **行为参数化**：新增 `src\fzcore\find_mouse_timing.rs`（`Timing::from_total` 三阶段拆分 + `render_scale`）与 `src\fzcore\find_mouse_params.rs`（由三设置值派生 `Params`，含 2 项单测）；`Timeline` 增加 `configured(now, max_scale, timing)`，动画目标倍率与节奏不再写死常量，`session::start(params)` 按参数算窗口几何、临时画布与时间轴；`paint::compose` 增加 `glow` 形参，关闭时跳过径向光晕合成。配置热加载（`find_mouse::reload`）收起进行中的动画，下一条晃动消息即按新参数播放。

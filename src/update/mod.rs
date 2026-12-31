@@ -4,6 +4,9 @@
 //! 网络走 `http`（Windows WinHTTP；macOS/Linux curl），安装走 `install_win` /
 //! `install_unix`。Windows 更新包固定为完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`。
 
+#[cfg(windows)]
+#[path = "apply_result.rs"]
+pub(crate) mod apply_result;
 #[path = "archive.rs"]
 mod archive;
 #[path = "archive_layout.rs"]
