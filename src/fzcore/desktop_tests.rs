@@ -42,3 +42,14 @@ fn desktop_list_parses_guid_chunks() {
         ]
     );
 }
+
+#[test]
+fn current_is_cached_and_cache_can_be_reset() {
+    reset_cache();
+    let first = current();
+    // TTL 内两次调用走同一份缓存
+    assert_eq!(current(), first);
+    // 清缓存后重新读注册表，结果仍应一致（桌面未切换）
+    reset_cache();
+    assert_eq!(current(), first);
+}

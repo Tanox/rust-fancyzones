@@ -7,6 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
 use crate::platform as p;
+use crate::w32;
 
 use super::{Editor, ID_HOTKEY};
 
@@ -16,7 +17,7 @@ mod record;
 use record::parse_input;
 
 /// ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP
-const EDIT_STYLE: u32 = 0x0000_0080 | 0x0080_0000 | 0x0001_0000;
+const EDIT_STYLE: u32 = w32::ES_AUTOHSCROLL | 0x0080_0000 | w32::WS_TABSTOP;
 
 impl Editor {
     pub(super) fn build_hotkey(&mut self, inst: HINSTANCE) {

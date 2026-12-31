@@ -4,9 +4,9 @@
 
 use std::ffi::c_void;
 
-use windows::core::{BOOL, PCWSTR};
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetPropW, RemovePropW, SetPropW};
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::{HANDLE, HWND};
+use windows::Win32::UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW};
 
 use crate::platform;
 
@@ -138,19 +138,9 @@ fn restore(hwnd: HWND) -> Option<Assignment> {
     Some(assignment)
 }
 
-unsafe extern "system" fn collect(hwnd: HWND, data: LPARAM) -> BOOL {
-    let list = &mut *(data.0 as *mut Vec<HWND>);
-    list.push(hwnd);
-    BOOL(1)
-}
-
 /// 启动时扫描顶层窗口，按窗口属性恢复已吸附记录（重排、同分区切换等继续生效）。
 pub fn hydrate() {
-    let mut list: Vec<HWND> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
-    }
-    for hwnd in list {
+    for hwnd in super::window_enum::top_level_windows() {
         let _ = restore(hwnd);
     }
 }

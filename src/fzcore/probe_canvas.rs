@@ -49,12 +49,23 @@ impl Canvas {
                 0,
             )
             .ok()?;
+            if bits.is_null() {
+                // 没有像素指针就不能直写像素：释放位图后放弃
+                let _ = DeleteObject(bitmap.into());
+                return None;
+            }
             let dc = CreateCompatibleDC(None);
             if dc.is_invalid() {
                 let _ = DeleteObject(bitmap.into());
                 return None;
             }
             let previous = SelectObject(dc, bitmap.into());
+            if previous.is_invalid() {
+                // 选不进 DC（句柄无效）：释放已建资源并放弃，避免 Drop 里还原空对象
+                let _ = DeleteObject(bitmap.into());
+                let _ = DeleteDC(dc);
+                return None;
+            }
             Some(Canvas {
                 dc,
                 bitmap,

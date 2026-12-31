@@ -1,9 +1,8 @@
 //! 解除吸附时清理按应用分区历史（对齐上游 `AppZoneHistory::RemoveAppLastZone`）。
 
 use serde_json::Value;
-use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, IsWindowVisible};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
 
 use crate::fzcore::applied::find_for_monitor;
 use crate::fzcore::desktop;
@@ -54,21 +53,12 @@ pub(super) fn remove_in(
     changed
 }
 
-unsafe extern "system" fn collect(hwnd: HWND, data: LPARAM) -> BOOL {
-    let list = &mut *(data.0 as *mut Vec<HWND>);
-    list.push(hwnd);
-    BOOL(1)
-}
-
 /// 同应用其它可见窗口是否仍带着与本窗口相同的分区属性（对齐上游「同应用其它窗口仍占相同 zone 则不删历史」）。
 fn another_window_has_zones(hwnd: HWND, app: &str, zones: &[usize]) -> bool {
     if zones.is_empty() {
         return false;
     }
-    let mut list: Vec<HWND> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
-    }
+    let list = crate::fzcore::window_enum::top_level_windows();
     list.into_iter().any(|other| {
         other != hwnd
             && unsafe { IsWindowVisible(other).as_bool() }

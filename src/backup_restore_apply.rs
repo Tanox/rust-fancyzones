@@ -36,26 +36,28 @@ pub fn apply_plan(plan: &RestorePlan, config_dir: &Path, confirmed: bool) -> Res
 fn apply_plan_locked(plan: &RestorePlan, config_dir: &Path) -> RestoreSummary {
     let mut summary = RestoreSummary::default();
     // 写入前统一比对确认时的内容，任何变化都 0 写入中止
-    for (index, diff) in plan.diffs.iter().enumerate() {
+    for diff in &plan.diffs {
         let target = config_dir.join(&diff.name);
         let current = match read_optional(&target) {
             Ok(text) => text,
             Err(err) => {
                 summary.failed = 1;
-                summary.skipped = plan.diffs.len() - index - 1;
+                // 预检阶段 0 写入：失败项各计 1 个 failed，其余全部算 skipped
+                summary.skipped = plan.diffs.len() - 1;
                 summary.error = Some(format!("读取 {} 失败：{err}", target.display()));
                 return summary;
             }
         };
         if current != diff.confirmed_content {
             summary.failed = 1;
-            summary.skipped = plan.diffs.len() - index - 1;
+            summary.skipped = plan.diffs.len() - 1;
             summary.error = Some(TOCTOU_ERROR.into());
             return summary;
         }
     }
-    // 已成功写入的文件及其 `.restore.bak`，失败时逆序回滚
-    let mut applied: Vec<(PathBuf, PathBuf)> = Vec::new();
+    // 本次已成功写入的文件：`Some(bak)` 用 `.restore.bak` 还原；`None` 表示确认时文件不存在
+    //（新增），回滚即删除。失败时逆序回滚。
+    let mut applied: Vec<(PathBuf, Option<PathBuf>)> = Vec::new();
     for (index, diff) in plan.diffs.iter().enumerate() {
         if diff.kind == DiffKind::Skip {
             summary.skipped += 1;
@@ -73,7 +75,10 @@ fn apply_plan_locked(plan: &RestorePlan, config_dir: &Path) -> RestoreSummary {
             if let Err(err) = store::replace_verified(&bak, cur) {
                 summary.failed += 1;
                 summary.skipped += remaining;
-                summary.error = Some(format!("写入恢复前备份 {} 失败：{err}", bak.display()));
+                // 本文件尚未写入，但更早已写好的文件必须一并回滚，不留半套恢复结果
+                let mut msg = format!("写入恢复前备份 {} 失败：{err}", bak.display());
+                rollback(&applied, &mut msg);
+                summary.error = Some(msg);
                 return summary;
             }
             summary.restore_bak = Some(bak.clone());
@@ -90,17 +95,26 @@ fn apply_plan_locked(plan: &RestorePlan, config_dir: &Path) -> RestoreSummary {
             summary.error = Some(msg);
             return summary;
         }
-        if bak_written {
-            applied.push((target, bak));
-        }
+        // 无论有没有备份都要登记：新增文件没有 `.restore.bak`，回滚靠删除
+        applied.push((target, bak_written.then_some(bak)));
         summary.applied += 1;
     }
     summary
 }
 
-/// 逆序回滚本次已写入的文件（用各自的 `.restore.bak` 还原）；每项结果追加进失败文案。
-fn rollback(applied: &[(PathBuf, PathBuf)], msg: &mut String) {
+/// 逆序回滚本次已写入的文件：有 `.restore.bak` 的按备份还原，新增文件（`None`）删除；
+/// 每项结果追加进失败文案。
+fn rollback(applied: &[(PathBuf, Option<PathBuf>)], msg: &mut String) {
     for (target, bak) in applied.iter().rev() {
+        let Some(bak) = bak else {
+            match fs::remove_file(target) {
+                Ok(()) => msg.push_str(&format!("；已删除新增文件 {}", target.display())),
+                Err(err) => {
+                    msg.push_str(&format!("；删除新增文件 {} 失败：{err}", target.display()))
+                }
+            }
+            continue;
+        };
         match fs::read_to_string(bak) {
             Ok(cur) => match store::replace_verified(target, &cur) {
                 Ok(()) => msg.push_str(&format!("；已回滚 {}", target.display())),

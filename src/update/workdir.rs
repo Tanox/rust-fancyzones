@@ -10,7 +10,7 @@ pub fn new_workdir() -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let dir = root.join(format!("work-{}-{stamp}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    // 不做预删：pid + 纳秒时间戳已保证路径唯一，预删反而可能顺着被替换的链接删到别处
     dir
 }
 

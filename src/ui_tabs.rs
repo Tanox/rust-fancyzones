@@ -65,10 +65,8 @@ pub(super) fn page_rows(page: usize) -> &'static [&'static [usize]] {
     PAGES.get(page).map(|def| def.rows).unwrap_or(&[])
 }
 
-/// 把滚动偏移钳制在当前页可用范围内。
-pub(super) fn clamp_scroll(scroll: i32, content_h: i32, view_h: i32) -> i32 {
-    scroll.clamp(0, (content_h - view_h).max(0))
-}
+/// 把滚动偏移钳制在当前页可用范围内（实现见 `w32::clamp_scroll`，与编辑器卡片列表共用）。
+pub(super) use crate::w32::clamp_scroll;
 
 /// 按 DPI 比例换算滚动偏移。
 fn scale_scroll(value: i32, old_dpi: u32, new_dpi: u32) -> i32 {

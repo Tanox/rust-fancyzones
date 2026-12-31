@@ -1,9 +1,7 @@
 //! 显示器旋转模式（对齐上游 `FancyZones::RotateWindowsAcrossMonitors`）：
 //! 把全部可处理窗口按工作区比例映射到相邻显示器，左方向键逆时针、右方向键顺时针。
 
-use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, RECT};
-use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
+use windows::Win32::Foundation::RECT;
 
 use super::state;
 use super::window;
@@ -115,20 +113,6 @@ pub(crate) fn rotated_index(source: usize, count: usize, reverse: bool) -> usize
     }
 }
 
-unsafe extern "system" fn collect(hwnd: HWND, param: LPARAM) -> BOOL {
-    let list = &mut *(param.0 as *mut Vec<HWND>);
-    list.push(hwnd);
-    BOOL(1)
-}
-
-fn top_level_windows() -> Vec<HWND> {
-    let mut list: Vec<HWND> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
-    }
-    list
-}
-
 /// 把全部可处理窗口移到相邻显示器工作区，返回实际移动的窗口数。
 pub fn rotate_windows_across_monitors(reverse: bool) -> usize {
     let monitors = order_monitors(monitor::all());
@@ -137,7 +121,7 @@ pub fn rotate_windows_across_monitors(reverse: bool) -> usize {
     }
     let settings = state::with(|s| s.settings.clone());
     let mut moved = 0;
-    for hwnd in top_level_windows() {
+    for hwnd in crate::fzcore::window_enum::top_level_windows() {
         if !window::is_processable(hwnd, &settings) {
             continue;
         }

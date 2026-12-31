@@ -59,4 +59,40 @@ mod tests {
         assert_eq!(toggle_setting(entries.len()), None);
         assert_eq!(desc_key(ID_AUTOSTART_TOGGLE as i32), Some("tip_autostart"));
     }
+
+    /// `--get` 的布尔默认值必须与设置面板开关默认值一致（缺键时两处不能显示不同值）。
+    #[test]
+    fn cli_bool_defaults_match_toggle_defaults() {
+        for key in crate::cli::GET_KEYS {
+            let is_flag = !(key.ends_with("hotkey")
+                || key.ends_with("opacity")
+                || key.ends_with("Color")
+                || key.ends_with("excluded_apps"));
+            if is_flag {
+                assert_eq!(
+                    crate::cli::bool_default(key),
+                    toggle_default(key),
+                    "bool 默认值不一致：{key}"
+                );
+            }
+        }
+    }
+
+    /// 开关与两个枚举下拉的文案键在简中词条表里都有翻译（界面不出现裸键名）。
+    #[test]
+    fn settings_labels_exist_in_chinese_table() {
+        let mut keys: Vec<&'static str> = toggle_entries().iter().map(|(key, _)| *key).collect();
+        for setting in [
+            "fancyzones_overlappingZonesAlgorithm",
+            "fancyzones_layoutNameLabelPlacement",
+        ] {
+            let opts = crate::ui::combo::options_for(setting).unwrap_or(&[]);
+            assert!(!opts.is_empty(), "下拉缺选项：{setting}");
+            keys.extend(opts.iter().map(|(key, _)| *key));
+        }
+        for key in keys {
+            let text = crate::i18n::lookup(crate::i18n::Lang::ZhCn, key);
+            assert!(!text.is_empty() && text != key, "缺少简中词条：{key}");
+        }
+    }
 }

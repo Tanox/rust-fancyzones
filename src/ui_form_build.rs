@@ -80,9 +80,17 @@ impl Form {
             (7, MISC_TOGGLES.len()),
         ];
         let mut toggle_index = 0usize;
+        debug_assert_eq!(
+            schedule.iter().map(|(_, count)| *count).sum::<usize>(),
+            entries.len(),
+            "开关创建调度表与 toggle_entries 数量不一致"
+        );
         for (group, count) in schedule {
             for row in 0..count {
-                let (id, default) = entries[toggle_index];
+                // 调度表与表项数量不符时（发布构建）直接停手，不 panic
+                let Some(&(id, default)) = entries.get(toggle_index) else {
+                    break;
+                };
                 let _ = self.add_flag_toggle(group, row, id, default, toggle_index);
                 toggle_index += 1;
             }

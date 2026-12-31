@@ -12,6 +12,7 @@ pub const WS_CHILD: u32 = 0x4000_0000;
 pub const WS_VISIBLE: u32 = 0x1000_0000;
 pub const WS_CLIPSIBLINGS: u32 = 0x0400_0000;
 pub const WS_VSCROLL: u32 = 0x0020_0000;
+pub const WS_TABSTOP: u32 = 0x0001_0000;
 
 // ---- 控件样式 ----
 pub const BS_PUSHBUTTON: u32 = 0x0000_0000;
@@ -33,6 +34,12 @@ pub const TBS_HORZ: u32 = 0x0000;
 
 pub fn style(bits: u32) -> WINDOW_STYLE {
     WINDOW_STYLE(bits)
+}
+
+/// 滚动偏移钳制到 `[0, content_h - view_h]`（内容比视口矮时只能滚 0）。
+/// 设置面板分页与编辑器卡片列表共用同一份实现。
+pub fn clamp_scroll(scroll: i32, content_h: i32, view_h: i32) -> i32 {
+    scroll.clamp(0, (content_h - view_h).max(0))
 }
 
 // ---- 控件消息 ----

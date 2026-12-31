@@ -107,3 +107,19 @@ fn overwrite_rejects_empty_payload() {
     assert!(f.path("app/rust-fancyzones.exe").is_file());
     f.cleanup();
 }
+
+/// 回滚时某个文件还原不了必须如实报错，不能悄悄当成回滚成功。
+#[test]
+fn revert_reports_incomplete_rollback() {
+    let f = fixture("revert-fail");
+    let (app, payload, backup) = (f.path("app"), f.path("payload"), f.path("backup"));
+    apply(&app, &payload, &backup).unwrap();
+    // 把 app/LICENSE 换成同名目录，还原时 copy 必然失败
+    std::fs::remove_file(app.join("LICENSE")).unwrap();
+    std::fs::create_dir_all(app.join("LICENSE")).unwrap();
+
+    let err = revert(&app, &payload, &backup).unwrap_err();
+    assert!(err.contains("回滚不完整"), "err={err}");
+    assert!(err.contains("LICENSE"), "err={err}");
+    f.cleanup();
+}

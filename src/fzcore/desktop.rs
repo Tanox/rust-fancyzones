@@ -2,6 +2,7 @@
 //! 从注册表读取当前虚拟桌面 GUID 与桌面列表，启动/切换桌面时同步按应用分区历史，
 //! 并用 `IVirtualDesktopManager` 排除非当前桌面的窗口。
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
@@ -9,6 +10,7 @@ use serde_json::{json, Value};
 use windows::core::GUID;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
+use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Shell::{IVirtualDesktopManager, VirtualDesktopManager};
 
 #[path = "desktop_reg.rs"]
@@ -33,9 +35,37 @@ fn current_guid() -> Option<GUID> {
     read_binary(KEY_PATH, IDS_VALUE).and_then(|b| guids_from_bytes(&b).first().copied())
 }
 
-/// 当前虚拟桌面 GUID 字符串（读取失败时为 `NULL_GUID`）。
+/// 当前桌面 GUID 的缓存有效期（毫秒）：`current()` 会被轮询高频调用，
+/// 500ms 内直接复用上次结果，避免每次轮询都读注册表。
+const CACHE_TTL_MS: u64 = 500;
+
+/// `(读取时刻 tick, 桌面 GUID)`；GUID 为空表示尚未缓存。
+static ROOT_CACHE: OnceLock<Mutex<(u64, String)>> = OnceLock::new();
+
+/// 当前虚拟桌面 GUID 字符串（读取失败时为 `NULL_GUID`）；`CACHE_TTL_MS` 内复用上次读取结果。
 pub fn current() -> String {
-    current_guid().map_or_else(|| NULL_GUID.to_string(), guid_to_string)
+    let cache = ROOT_CACHE.get_or_init(|| Mutex::new((0, String::new())));
+    let now = unsafe { GetTickCount64() };
+    if let Ok(guard) = cache.lock() {
+        if !guard.1.is_empty() && now.saturating_sub(guard.0) < CACHE_TTL_MS {
+            return guard.1.clone();
+        }
+    }
+    let value = current_guid().map_or_else(|| NULL_GUID.to_string(), guid_to_string);
+    if let Ok(mut guard) = cache.lock() {
+        *guard = (now, value.clone());
+    }
+    value
+}
+
+/// 测试用：清空 `current()` 的缓存，让下一次调用重新读注册表。
+#[cfg(test)]
+pub(crate) fn reset_cache() {
+    if let Some(cache) = ROOT_CACHE.get() {
+        if let Ok(mut guard) = cache.lock() {
+            *guard = (0, String::new());
+        }
+    }
 }
 
 /// 当前存在的虚拟桌面 GUID 字符串列表（读取失败时为空）。
@@ -101,20 +131,40 @@ pub fn poll() -> bool {
     true
 }
 
+thread_local! {
+    /// 每线程复用一个 `IVirtualDesktopManager`：每次 `CoCreateInstance` 都新建 COM 对象太浪费，
+    /// 且 COM 套间对象本来只能在本线程用。创建失败时不缓存，下次再试。
+    static MANAGER: RefCell<Option<IVirtualDesktopManager>> = const { RefCell::new(None) };
+}
+
 /// 窗口是否位于当前虚拟桌面（查询失败时按 `true` 放行，不阻塞吸附）。
 pub fn is_window_on_current(hwnd: HWND) -> bool {
     super::com::ensure();
-    unsafe {
-        let Ok(manager) =
-            CoCreateInstance::<_, IVirtualDesktopManager>(&VirtualDesktopManager, None, CLSCTX_ALL)
-        else {
+    MANAGER.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.is_none() {
+            let created = unsafe {
+                CoCreateInstance::<_, IVirtualDesktopManager>(
+                    &VirtualDesktopManager,
+                    None,
+                    CLSCTX_ALL,
+                )
+            };
+            match created {
+                Ok(manager) => *slot = Some(manager),
+                Err(_) => return true,
+            }
+        }
+        let Some(manager) = slot.as_ref() else {
             return true;
         };
-        manager
-            .IsWindowOnCurrentVirtualDesktop(hwnd)
-            .map(|on| on.as_bool())
-            .unwrap_or(true)
-    }
+        unsafe {
+            manager
+                .IsWindowOnCurrentVirtualDesktop(hwnd)
+                .map(|on| on.as_bool())
+                .unwrap_or(true)
+        }
+    })
 }
 
 #[cfg(test)]

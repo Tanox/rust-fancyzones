@@ -1,10 +1,9 @@
 //! 恢复备份后把控件从 `Store` 全量回显，避免后续点「保存」把旧控件值写回覆盖恢复结果。
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::platform as p;
+use crate::platform::set_text;
 use crate::shortcut;
 use crate::store::Store;
 use crate::w32;
@@ -13,7 +12,7 @@ use super::combo;
 use super::hotkey::hotkey_state;
 use super::swatch::swatch_set;
 use super::toggle::keys::toggle_default;
-use super::widgets::{parse_color, window_text};
+use super::widgets::parse_color;
 use super::Form;
 
 impl Form {
@@ -73,16 +72,6 @@ fn set_toggle(hwnd: HWND, on: bool) {
     }
     unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, isize::from(on)) };
     w32::invalidate(hwnd);
-}
-
-fn set_text(hwnd: HWND, text: &str) {
-    if hwnd.0.is_null() || window_text(hwnd) == text {
-        return;
-    }
-    let wide = p::wide(text);
-    unsafe {
-        let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
-    }
 }
 
 fn color_default(key: &str) -> &'static str {

@@ -132,7 +132,7 @@ impl Form {
         let old_font = self.font;
         let old_mono = self.mono;
         self.font = p::font(crate::draw_util::FONT_FACE, 9.0, self.dpi, false);
-        self.mono = p::font("Consolas", 9.0, self.dpi, false);
+        self.mono = p::font(crate::draw_util::MONO_FONT_FACE, 9.0, self.dpi, false);
 
         let mut targets: Vec<(HWND, bool)> = self
             .placements

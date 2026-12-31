@@ -67,9 +67,10 @@ pub(super) fn set_host(hwnd: HWND) {
 pub(super) fn sync(enabled: bool) {
     if enabled {
         if let Some(hwnd) = HOST.get() {
+            // 自愈恢复（每进程一次）：上次异常退出若把系统光标留成全透明，这里先还原。
+            // 必须放在装钩子之前——钩子安装失败时也要先把系统光标恢复出来，否则用户看不到指针。
+            cursor::self_heal();
             if hook::install(hwnd) {
-                // 自愈恢复（每进程一次）：上次异常退出若把系统光标留成全透明，这里先还原
-                cursor::self_heal();
                 hook::health::set_check_active(true);
             }
             // 装钩子后立刻按光标所在显示器校准阈值，首次触发前不必等一次动画播完

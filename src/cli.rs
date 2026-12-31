@@ -38,7 +38,7 @@ pub fn run(args: &[String]) -> bool {
             } else if id.ends_with("excluded_apps") {
                 store.get_string(id, "").replace('\r', "|")
             } else {
-                bool_text(store.get_bool(id, false)).to_string()
+                bool_text(store.get_bool(id, bool_default(id))).to_string()
             };
             out(&format!("  {id} = {value}\n"));
         }
@@ -130,6 +130,15 @@ pub fn run(args: &[String]) -> bool {
     }
 
     false
+}
+
+/// `--get` 里布尔开关取不到键时的默认值，必须与设置面板 `ui::toggle::keys::toggle_default`
+/// 一致（两处显示同一个值；Windows 下有单测核对）。
+pub(crate) fn bool_default(id: &str) -> bool {
+    matches!(
+        id,
+        "fancyzones_shiftDrag" | "fancyzones_quickLayoutSwitch" | "fancyzones_showZoneNumber"
+    )
 }
 
 fn bool_text(value: bool) -> &'static str {

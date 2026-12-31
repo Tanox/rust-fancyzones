@@ -35,7 +35,9 @@ pub fn launch_editor() -> bool {
 }
 
 /// 请求本体写编辑器参数时的等待上限（毫秒）。
-pub(crate) const EDITOR_PARAMS_WAIT_MS: u32 = 500;
+/// 本体处理该请求要取配置写锁（最长等 5000ms，见 `store_io_lock`），这里的同步等待必须
+/// 不小于写锁超时，否则本体还在等锁、编辑器已经带着旧参数打开了。
+pub(crate) const EDITOR_PARAMS_WAIT_MS: u32 = 5000;
 
 /// 处理 `WM_APP_EDITOR_PARAMS`：同步写参数并在 `LRESULT` 回执（1 成功 / 0 失败）。
 pub(crate) fn on_params_request() -> LRESULT {
@@ -75,7 +77,10 @@ pub fn request_save_parameters(timeout_ms: u32) -> bool {
 
 /// 先请本体刷新编辑器参数（≤`EDITOR_PARAMS_WAIT_MS`），再拉起编辑器。
 pub fn launch_editor_with_params() -> bool {
-    let _ = request_save_parameters(EDITOR_PARAMS_WAIT_MS);
+    if !request_save_parameters(EDITOR_PARAMS_WAIT_MS) {
+        // 本体没运行或超时：编辑器仍按现有的 editor-parameters.json 打开，这里只留一行诊断日志
+        super::app::app_runtime::log("请求本体刷新编辑器参数失败，编辑器将按现有参数打开");
+    }
     launch_editor()
 }
 

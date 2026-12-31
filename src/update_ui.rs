@@ -39,7 +39,7 @@ enum CheckOutcome {
 fn remote_hint(current: &Version, remote: Option<Version>) -> String {
     match remote {
         Some(r) if r < *current => i18n::tf("update_remote_older", &[&r.to_string()]),
-        Some(r) => format!("（远端最新稳定版 {r}）"),
+        Some(r) => i18n::tf("update_remote_newer", &[&r.to_string()]),
         None => String::new(),
     }
 }
@@ -186,7 +186,7 @@ mod tests {
         );
         assert_eq!(
             remote_hint(&ver("2.0.127"), Some(ver("2.0.127"))),
-            "（远端最新稳定版 2.0.127）"
+            i18n::tf("update_remote_newer", &["2.0.127"])
         );
         assert_eq!(remote_hint(&ver("2.0.127"), None), "");
     }

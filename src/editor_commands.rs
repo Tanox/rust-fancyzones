@@ -2,7 +2,6 @@
 //! 卡片重建见 `editor_cards_sync.rs`，保存写回见 `editor_commands_save.rs`，
 //! 新增/删除/默认布局的按钮动作见 `editor_commands_ops.rs`。
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -18,15 +17,8 @@ use super::ui::{Editor, ID_CARDS, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_HOTKEY, I
 const EN_CHANGE: u32 = 0x0300;
 
 impl Editor {
-    pub(super) fn set_text(&self, hwnd: HWND, text: &str) {
-        let wide = p::wide(text);
-        unsafe {
-            let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
-        }
-    }
-
     pub(super) fn set_status(&self, text: &str) {
-        self.set_text(self.status, text);
+        p::set_text(self.status, text);
     }
 
     pub(super) fn on_command(&mut self, hwnd: HWND, wparam: WPARAM) -> LRESULT {
@@ -52,8 +44,8 @@ impl Editor {
 
     /// 清空右侧表单并把卡片选中一起清掉（无布局 / 读盘失败时用）。
     pub(super) fn clear_fields(&mut self) {
-        self.set_text(self.name_edit, "");
-        self.set_text(self.spacing_edit, "");
+        p::set_text(self.name_edit, "");
+        p::set_text(self.spacing_edit, "");
         self.show_hotkey(None);
         cards_api::set_selected(self.cards, None);
         unsafe {
@@ -69,8 +61,8 @@ impl Editor {
             return;
         };
         self.selected = Some(index);
-        self.set_text(self.name_edit, &layout.name);
-        self.set_text(self.spacing_edit, &layout.spacing.to_string());
+        p::set_text(self.name_edit, &layout.name);
+        p::set_text(self.spacing_edit, &layout.spacing.to_string());
         let key = crate::layout_hotkeys::map()
             .get(&layout.uuid.to_ascii_lowercase())
             .copied();

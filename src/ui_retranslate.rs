@@ -3,15 +3,11 @@
 //! 这样既保住未保存的改动（开关/热键/颜色/输入框一个字节都不碰），也不丢焦点、
 //! 不改 Tab 顺序、不引起滚动位置跳动。逐项清单见架构文档 §1.7 的 20 类控件。
 
-use windows::core::PCWSTR;
-use windows::Win32::Foundation::*;
-use windows::Win32::UI::WindowsAndMessaging::*;
-
 use crate::i18n;
 use crate::platform as p;
+use crate::platform::set_text;
 use crate::w32::{self, LvColumnW};
 
-use super::widgets::window_text;
 use super::{about, combo, tabs, Form};
 
 impl Form {
@@ -47,7 +43,7 @@ impl Form {
     /// 页签标题：`TCM_SETITEMW` 原地换文本，不删插条目、不改选中页。
     fn retranslate_tabs(&mut self) {
         for (index, page) in tabs::PAGES.iter().enumerate() {
-            let mut buf = wide_nul(i18n::t(page.title));
+            let mut buf = p::wide(i18n::t(page.title));
             let item = w32::TabItemW {
                 mask: w32::TCIF_TEXT,
                 psz_text: buf.as_mut_ptr(),
@@ -106,7 +102,7 @@ impl Form {
             .iter()
             .enumerate()
         {
-            let mut buf = wide_nul(i18n::t(key));
+            let mut buf = p::wide(i18n::t(key));
             let column = LvColumnW {
                 mask: w32::LVCF_TEXT | w32::LVCF_SUBITEM,
                 psz_text: buf.as_mut_ptr(),
@@ -137,20 +133,4 @@ impl Form {
             );
         }
     }
-}
-
-/// 文本与旧值相同就跳过 `SetWindowTextW`，避免无谓重绘造成闪烁。
-fn set_text(hwnd: HWND, text: &str) {
-    if hwnd.0.is_null() || window_text(hwnd) == text {
-        return;
-    }
-    let wide = p::wide(text);
-    unsafe {
-        let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
-    }
-}
-
-/// 以 NUL 结尾的 UTF-16 缓冲（Win32 控件结构体要求可写缓冲）。
-fn wide_nul(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(std::iter::once(0)).collect()
 }

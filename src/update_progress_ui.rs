@@ -8,6 +8,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
 use crate::platform as p;
+use crate::platform::set_text;
 use crate::w32;
 
 use super::ProgressWnd;
@@ -23,13 +24,6 @@ pub(super) fn child(
     inst: HINSTANCE,
 ) -> HWND {
     p::child_window(parent, class, text, style_bits, 0, id, inst)
-}
-
-fn set_text(hwnd: HWND, text: &str) {
-    let wide = p::wide(text);
-    unsafe {
-        let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
-    }
 }
 
 pub(super) fn refresh(state: &ProgressWnd) {

@@ -95,7 +95,12 @@ unsafe fn paint_badge(hdc: HDC, client: &RECT, number: usize, dpi: u32) {
     let _ = DeleteObject(outer.into());
 
     // 字号：上游编号字号 ≈ 半径 × 1.15（DIP），换算成像素后按 DPI 转磅值
-    let font = platform::font("Segoe UI", radius as f32 * 0.8625, dpi, true);
+    let font = platform::font(
+        crate::draw_util::ZONE_FONT_FACE,
+        radius as f32 * 0.8625,
+        dpi,
+        true,
+    );
     let mut label: Vec<u16> = number.to_string().encode_utf16().collect();
     let mut area = RECT {
         left: cx - radius,

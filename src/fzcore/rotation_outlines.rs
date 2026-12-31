@@ -1,10 +1,8 @@
 //! 旋转预览用的窗口轮廓收集（对齐上游 `CollectWindowRotationSnapshots` 与
 //! `WorkArea::ShowMonitorRotationPreview` 的窗口矩形处理）。
 
-use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONULL};
-use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
 
 use super::rotation_numbers::{is_drawable, shrink_rect, OUTLINE_SCALE};
 use super::settings::Settings;
@@ -15,18 +13,9 @@ pub(super) struct Snapshot {
     rect: RECT,
 }
 
-unsafe extern "system" fn collect(hwnd: HWND, data: LPARAM) -> BOOL {
-    let list = &mut *(data.0 as *mut Vec<HWND>);
-    list.push(hwnd);
-    BOOL(1)
-}
-
 /// 枚举当前桌面上可手动处理的顶层窗口，记录显示器与屏幕矩形。
 pub(super) fn collect_snapshots(settings: &Settings) -> Vec<Snapshot> {
-    let mut list: Vec<HWND> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut Vec<HWND> as isize));
-    }
+    let list = super::window_enum::top_level_windows();
     let mut out = Vec::new();
     for hwnd in list {
         if !super::window::is_processable(hwnd, settings) {

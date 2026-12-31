@@ -154,10 +154,8 @@ pub(crate) fn next_index(cur: Option<usize>, len: usize, nav: Nav, cols: usize) 
     (0..=last).contains(&target).then_some(target as usize)
 }
 
-/// 滚动偏移钳制到 `[0, content_h - view_h]`。
-pub(crate) fn clamp_scroll(scroll: i32, content_h: i32, view_h: i32) -> i32 {
-    scroll.clamp(0, (content_h - view_h).max(0))
-}
+/// 滚动偏移钳制到 `[0, content_h - view_h]`（实现见 `w32::clamp_scroll`，与设置面板共用）。
+pub(crate) use crate::w32::clamp_scroll;
 
 /// 让内容坐标里的卡片矩形可见：滚出上下边界时把它顶回视野（`margin` 为上下余量），
 /// 结果再经 `clamp_scroll` 兜底。

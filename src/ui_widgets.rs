@@ -3,7 +3,6 @@
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::w32::{self, LvItemW};
 
@@ -79,13 +78,7 @@ pub(super) fn insert_row(list: HWND, index: usize, cells: &[&str]) {
 }
 
 pub(super) fn window_text(hwnd: HWND) -> String {
-    let len = unsafe { GetWindowTextLengthW(hwnd) };
-    if len <= 0 {
-        return String::new();
-    }
-    let mut buf = vec![0u16; len as usize + 1];
-    let copied = unsafe { GetWindowTextW(hwnd, &mut buf) };
-    String::from_utf16_lossy(&buf[..copied as usize])
+    crate::platform::window_text(hwnd)
 }
 
 pub(super) fn parse_color(text: &str) -> COLORREF {

@@ -71,6 +71,7 @@ pub(super) fn show(owner: HWND, title: &str, body: &str) {
             btn: HWND::default(),
             scale,
         });
+        let raw = Box::into_raw(data);
         let hwnd = match CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             PCWSTR(class.as_ptr()),
@@ -83,10 +84,14 @@ pub(super) fn show(owner: HWND, title: &str, body: &str) {
             Some(owner),
             None,
             Some(instance),
-            Some(Box::into_raw(data) as *const c_void),
+            Some(raw as *const c_void),
         ) {
             Ok(h) => h,
-            Err(_) => return,
+            Err(_) => {
+                // 窗口没建成：`WM_DESTROY` 不会来，这里自己回收 `Box`，否则每次失败都漏一块内存
+                drop(Box::from_raw(raw));
+                return;
+            }
         };
         let _ = SetTimer(Some(hwnd), TIMER_AUTO_HIDE, TIMEOUT_MS, None);
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -94,10 +99,17 @@ pub(super) fn show(owner: HWND, title: &str, body: &str) {
 }
 
 /// 按钮写回：通过 `Store` 关闭提权窗口警告开关并走备份/校验落盘。
-fn dismiss_warnings() {
+/// 返回 `false` 表示保存失败（调用方保留气泡，让用户能再点一次）。
+fn dismiss_warnings() -> bool {
     let mut store = Store::load();
     store.disable_elevated_warnings();
-    let _ = store.save();
+    match store.save() {
+        Ok(()) => true,
+        Err(err) => {
+            crate::fzcore::app::app_runtime::log(&format!("保存「不再提示提权窗口」失败：{err}"));
+            false
+        }
+    }
 }
 
 unsafe extern "system" fn bubble_proc(
@@ -130,8 +142,10 @@ unsafe extern "system" fn bubble_proc(
             LRESULT(0)
         }
         WM_COMMAND if (wparam.0 & 0xFFFF) == ID_NO_MORE => {
-            dismiss_warnings();
-            let _ = DestroyWindow(hwnd);
+            // 存盘失败时保留气泡：用户还能再点一次，不会以为已经生效
+            if dismiss_warnings() {
+                let _ = DestroyWindow(hwnd);
+            }
             LRESULT(0)
         }
         WM_TIMER if wparam.0 == TIMER_AUTO_HIDE => {

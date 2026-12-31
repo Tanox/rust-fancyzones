@@ -6,8 +6,9 @@ use crate::backend::ZoneRect;
 use crate::json_util::number;
 
 pub(crate) fn grid_zones(info: &Value) -> Vec<ZoneRect> {
-    let rows = number(info.get("rows"), 0).max(0) as usize;
-    let cols = number(info.get("columns"), 0).max(0) as usize;
+    // 与 `editor_grid_parse::parse` 一致：行列上限 256，避免异常配置触发超大内存分配
+    let rows = number(info.get("rows"), 0).clamp(0, 256) as usize;
+    let cols = number(info.get("columns"), 0).clamp(0, 256) as usize;
     if rows == 0 || cols == 0 {
         return Vec::new();
     }
@@ -142,4 +143,29 @@ fn cell_map(value: Option<&Value>, rows: usize, cols: usize) -> Vec<Vec<i32>> {
     (0..rows)
         .map(|r| (0..cols).map(|c| (r * cols + c) as i32).collect())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn rows_clamp_to_256() {
+        // 异常 rows 不得让分区数量无限膨胀：clamp 后按 256 行均分，每格一个分区
+        let info = json!({ "rows": 100_000, "columns": 1 });
+        assert_eq!(grid_zones(&info).len(), 256);
+    }
+
+    #[test]
+    fn columns_clamp_to_256() {
+        let info = json!({ "rows": 1, "columns": i32::MAX });
+        assert_eq!(grid_zones(&info).len(), 256);
+    }
+
+    #[test]
+    fn non_positive_rows_or_columns_yield_no_zones() {
+        assert!(grid_zones(&json!({ "rows": -3, "columns": 2 })).is_empty());
+        assert!(grid_zones(&json!({ "rows": 2, "columns": 0 })).is_empty());
+    }
 }

@@ -41,23 +41,37 @@ pub(super) fn apply(app_dir: &Path, payload: &Path, backup: &Path) -> Result<usi
     let mut replaced: Vec<PathBuf> = Vec::with_capacity(files.len());
     for rel in &files {
         if let Err(err) = backup_one(app_dir, backup, rel) {
-            restore(app_dir, backup, &replaced);
-            return Err(err);
+            let failed = restore(app_dir, backup, &replaced);
+            return Err(with_rollback(err, failed));
         }
         replaced.push(rel.clone());
         if let Err(err) = replace_file(&payload.join(rel), &app_dir.join(rel)) {
-            restore(app_dir, backup, &replaced);
-            return Err(format!("覆盖 {} 失败：{err}", rel.display()));
+            let err = format!("覆盖 {} 失败：{err}", rel.display());
+            let failed = restore(app_dir, backup, &replaced);
+            return Err(with_rollback(err, failed));
         }
     }
     Ok(files.len())
 }
 
+/// 把回滚失败的项并入原错误文案，避免把「回滚不完整」错报成已完全还原。
+fn with_rollback(err: String, failed: Vec<String>) -> String {
+    if failed.is_empty() {
+        return err;
+    }
+    format!("{err}；且回滚不完整：{}", failed.join("；"))
+}
+
 /// 按备份还原全部载荷文件（覆盖成功但新版无法启动时使用）。
+/// 回滚不完整时返回全部失败项（调用方并入回执文案）。
 pub(super) fn revert(app_dir: &Path, payload: &Path, backup: &Path) -> Result<(), String> {
     let files = payload_files(payload)?;
-    restore(app_dir, backup, &files);
-    Ok(())
+    let failed = restore(app_dir, backup, &files);
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("回滚不完整：{}", failed.join("；")))
+    }
 }
 
 /// 备份一个旧文件；旧目录里本就没有对应项（新增文件）时无需备份。
@@ -96,16 +110,24 @@ fn replace_file(src: &Path, target: &Path) -> std::io::Result<()> {
 }
 
 /// 按备份还原已覆盖的文件；备份里没有的条目说明是新增文件，删除。
-fn restore(app_dir: &Path, backup: &Path, files: &[PathBuf]) {
+/// 返回还原失败的项（空表示全部成功），由调用方决定是并入错误还是当作回滚失败。
+fn restore(app_dir: &Path, backup: &Path, files: &[PathBuf]) -> Vec<String> {
+    let mut failed = Vec::new();
     for rel in files {
         let target = app_dir.join(rel);
         let saved = backup.join(rel);
         if saved.is_file() {
-            let _ = std::fs::copy(&saved, &target);
-        } else {
-            let _ = std::fs::remove_file(&target);
+            if let Err(err) = std::fs::copy(&saved, &target) {
+                failed.push(format!("还原 {} 失败：{err}", rel.display()));
+            }
+        } else if let Err(err) = std::fs::remove_file(&target) {
+            // 文件根本没写成功（不存在）不算回滚失败，其余错误要如实上报
+            if err.kind() != std::io::ErrorKind::NotFound {
+                failed.push(format!("删除新增 {} 失败：{err}", rel.display()));
+            }
         }
     }
+    failed
 }
 
 #[cfg(test)]

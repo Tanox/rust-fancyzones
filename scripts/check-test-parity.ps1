@@ -1,4 +1,4 @@
-# 测试对账门禁（只读）：源码里每个 #[test] 的函数名都必须出现在 `cargo test --list` 输出中。
+﻿# 测试对账门禁（只读）：源码里每个 #[test] 的函数名都必须出现在 `cargo test --list` 输出中。
 # 目的：抓「写了 #[test] 但没被编译（模块未挂载 / #[path] 写错 / cfg 误屏蔽）」的假绿用例。
 #   - 未挂载（不在 lib.rs / main.rs 的 mod 树里）的测试文件 → 直接 FAIL；
 #   - 按 `#[cfg(...)]` 判定本机不成立的模块（如 Windows 下的 `#[cfg(not(windows))]`）→ 整体跳过。

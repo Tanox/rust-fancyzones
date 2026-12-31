@@ -19,7 +19,7 @@ const TIMER_POLL: usize = 1;
 const ID_STATUS: usize = 1;
 const ID_BAR: usize = 2;
 const ID_CANCEL: usize = 3;
-const WS_TABSTOP_BIT: u32 = 0x0001_0000;
+const WS_TABSTOP_BIT: u32 = crate::w32::WS_TABSTOP;
 const PBM_SETRANGE32: u32 = 0x0406;
 
 struct ProgressWnd {

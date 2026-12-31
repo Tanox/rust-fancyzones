@@ -37,11 +37,10 @@ pub(super) fn register(inst: HINSTANCE) -> bool {
     }
 }
 
-const WS_TABSTOP: u32 = 0x0001_0000;
 const WS_BORDER: u32 = 0x0080_0000;
 const ES_AUTOHSCROLL: u32 = 0x0000_0080;
-const EDIT_STYLE: u32 = ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP;
-const BUTTON_STYLE: u32 = w32::BS_PUSHBUTTON | WS_TABSTOP;
+const EDIT_STYLE: u32 = ES_AUTOHSCROLL | WS_BORDER | w32::WS_TABSTOP;
+const BUTTON_STYLE: u32 = w32::BS_PUSHBUTTON | w32::WS_TABSTOP;
 
 impl Editor {
     /// 建全部子控件并首次装载布局：卡片控件字体随主窗口字体下发，`font_bold` 只给卡片用。

@@ -128,4 +128,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("find_my_mouse_glow", "指针背后加光晕"),
     ("tip_find_my_mouse_glow", "在放大指针背后铺深浅两层柔光，深色与浅色背景上都看得清；觉得光晕抢眼可关闭。"),
     ("update_remote_older", "远端最新发布 {0} 低于当前版本，尚未发布新版"),
+    ("update_remote_newer", "（远端最新稳定版 {0}）"),
 ];

@@ -1,6 +1,6 @@
 [package]
 name = "rust-fancyzones"
-version = "2.0.129"
+version = "2.0.130"
 edition = "2021"
 rust-version = "1.88"
 description = "rust-fancyzones：托盘宿主、设置面板与本体（Rust 重构版）"
@@ -56,4 +56,3 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
-

@@ -1,5 +1,6 @@
 ﻿# 仓库门禁（只读、零新依赖）：单文件 <=200 行 / i18n 10 语言 × 2 分片共 20 个文件各 <=200 行 /
-# mod 树覆盖（无孤儿 .rs）/ 每个 #[path] 目标存在 / app.manifest 版本与 Cargo.toml、Cargo.lock 一致。
+# mod 树覆盖（无孤儿 .rs）/ 每个 #[path] 目标存在 / app.manifest 版本与 Cargo.toml、Cargo.lock 一致 /
+# scripts/*.ps1 带 UTF-8 BOM / README.md 的「当前版本」与 Cargo.toml 一致。
 # 用法：pwsh -File scripts\check-repo-gates.ps1 [-Quiet]
 # 退出码：0 = 全部通过；1 = 至少一项失败（逐项输出 GATE PASS/FAIL）。
 param([switch]$Quiet)
@@ -163,6 +164,37 @@ if ($tomlVer -and $lockVer -and ($lockVer -ne $tomlVer)) {
 }
 $verDetail = if ($tomlVer) { "Cargo.toml $tomlVer / manifest $manifestVer / lock $lockVer" } else { '未解析到版本' }
 Report-Gate -Name 'G5-manifest-version' -Problems $g5 -OkDetail $verDetail
+
+# ---------- G6：scripts/*.ps1 必须带 UTF-8 BOM（含中文的脚本无 BOM 在 Windows PowerShell 5.1 下乱码/解析失败） ----------
+$g6 = @()
+$scriptFiles = @(Get-ChildItem -LiteralPath (Join-Path $root 'scripts') -Filter '*.ps1' | Sort-Object Name)
+foreach ($f in $scriptFiles) {
+    $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    if (-not $hasBom) { $g6 += "scripts/$($f.Name) 缺少 UTF-8 BOM" }
+}
+Report-Gate -Name 'G6-scripts-utf8-bom' -Problems $g6 -OkDetail "$($scriptFiles.Count) 个 .ps1 均带 UTF-8 BOM"
+
+# ---------- G7：README.md 里出现的「当前版本」必须等于 Cargo.toml 的 version ----------
+$g7 = @()
+$readmePath = Join-Path $root 'README.md'
+if (-not (Test-Path -LiteralPath $readmePath)) {
+    $g7 += 'README.md 缺失'
+} else {
+    $readmeLines = @(Get-Content -LiteralPath $readmePath -Encoding UTF8)
+    $readmeHits = 0
+    for ($i = 0; $i -lt $readmeLines.Count; $i++) {
+        if ($readmeLines[$i] -notmatch '当前版本') { continue }
+        if ($readmeLines[$i] -match '(\d+\.\d+\.\d+)') {
+            $readmeHits++
+            if ($tomlVer -and ($Matches[1] -ne $tomlVer)) {
+                $g7 += "README.md:$($i + 1) 当前版本 $($Matches[1]) != Cargo.toml $tomlVer"
+            }
+        }
+    }
+    if ($readmeHits -eq 0) { $g7 += 'README.md 未找到「当前版本」行' }
+}
+Report-Gate -Name 'G7-readme-version' -Problems $g7 -OkDetail "README.md 当前版本与 Cargo.toml $tomlVer 一致"
 
 if ($script:failed -gt 0) {
     Write-Host "门禁失败：$($script:failed) 项"

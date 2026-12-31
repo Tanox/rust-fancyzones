@@ -16,8 +16,6 @@ use super::backbuffer::BackBuffer;
 use super::cards::{CardGridState, CLASS_NAME};
 use super::cards_paint;
 
-const WS_TABSTOP: u32 = 0x0001_0000;
-
 pub(super) unsafe extern "system" fn cards_proc(
     hwnd: HWND,
     msg: u32,
@@ -136,7 +134,7 @@ pub(crate) fn create(parent: HWND, id: usize, inst: HINSTANCE) -> HWND {
                 w32::WS_CHILD
                     | w32::WS_VISIBLE
                     | w32::WS_VSCROLL
-                    | WS_TABSTOP
+                    | w32::WS_TABSTOP
                     | w32::WS_CLIPSIBLINGS,
             ),
             0,

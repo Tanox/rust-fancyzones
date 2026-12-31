@@ -115,8 +115,8 @@ const APPEARANCE: [(&str, bool); 2] = [
     ("fancyzones_systemTheme", true),
 ];
 
-const WS_TABSTOP_BIT: u32 = 0x0001_0000;
-const WS_VSCROLL_BIT: u32 = 0x0020_0000;
+const WS_TABSTOP_BIT: u32 = crate::w32::WS_TABSTOP;
+const WS_VSCROLL_BIT: u32 = crate::w32::WS_VSCROLL;
 const WS_EX_CLIENTEDGE_BIT: u32 = 0x0000_0200;
 
 pub(super) use widgets::{ColorField, IntField, Placement};

@@ -1,29 +1,19 @@
 //! 同分区内窗口环形切换（`nextTab` / `prevTab` 热键，对齐上游 `LayoutAssignedWindows::CycleWindows`）：
 //! 候选为同分区集合、同显示器且在当前虚拟桌面的窗口，按分区内排序键（`FancyZones_TabSortKeyWithinZone`）排列。
 
-use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetForegroundWindow, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
+    GetForegroundWindow, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
 };
 
 use crate::fzcore::{desktop, window_props, window_tabs};
-
-unsafe extern "system" fn collect(hwnd: HWND, data: LPARAM) -> BOOL {
-    let list = &mut *(data.0 as *mut Vec<HWND>);
-    list.push(hwnd);
-    BOOL(1)
-}
 
 fn same_zones(a: &[usize], b: &[usize]) -> bool {
     a.len() == b.len() && a.iter().all(|zone| b.contains(zone))
 }
 
 fn candidates(fg: HWND, assignment: &crate::fzcore::state::Assignment) -> Vec<HWND> {
-    let mut list: Vec<HWND> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(collect), LPARAM(&mut list as *mut _ as isize));
-    }
+    let list = crate::fzcore::window_enum::top_level_windows();
     let mut found: Vec<(usize, HWND)> = Vec::new();
     for hwnd in list {
         let usable = unsafe {

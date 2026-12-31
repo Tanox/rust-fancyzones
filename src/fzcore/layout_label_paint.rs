@@ -69,5 +69,10 @@ pub(super) fn point_size(font_size: i32, dpi: u32) -> f32 {
 /// 供绘制模块复用的字体创建。
 pub(super) fn make_font(label: &Label) -> HFONT {
     let dpi = label.dpi.max(96);
-    platform::font("Segoe UI", point_size(label.font_size, dpi), dpi, true)
+    platform::font(
+        crate::draw_util::ZONE_FONT_FACE,
+        point_size(label.font_size, dpi),
+        dpi,
+        true,
+    )
 }

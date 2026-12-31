@@ -9,6 +9,15 @@ use windows::Win32::System::Registry::{
 
 use crate::platform;
 
+/// 注册表二进制值体积上限：虚拟桌面相关值只有 GUID 列表（每项 16 字节），
+/// 超过上限视为异常值，不按它分配内存（防止损坏/恶意值把进程拖垮）。
+const MAX_VALUE_BYTES: usize = 4096;
+
+/// 二进制值大小是否在允许范围内（抽成纯函数便于单测）。
+fn size_within_limit(size: u32) -> bool {
+    (size as usize) <= MAX_VALUE_BYTES
+}
+
 /// 注册表 `REG_BINARY` 值原始字节（键或值不存在时返回 `None`）。
 pub(super) fn read_binary(key_path: &str, name: &str) -> Option<Vec<u8>> {
     unsafe {
@@ -34,7 +43,7 @@ pub(super) fn read_binary(key_path: &str, name: &str) -> Option<Vec<u8>> {
             Some(&mut size),
         );
         // 仅首次查询成功且 size>0 时才分配缓冲，避免无意义的大内存分配
-        if sized != ERROR_SUCCESS || size == 0 {
+        if sized != ERROR_SUCCESS || size == 0 || !size_within_limit(size) {
             let _ = RegCloseKey(key);
             return None;
         }
@@ -82,4 +91,18 @@ pub(super) fn guids_from_bytes(bytes: &[u8]) -> Vec<GUID> {
         .iter()
         .filter_map(|chunk| guid_from_bytes(chunk))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn oversized_values_are_rejected() {
+        assert!(size_within_limit(0));
+        assert!(size_within_limit(16));
+        assert!(size_within_limit(MAX_VALUE_BYTES as u32));
+        assert!(!size_within_limit(MAX_VALUE_BYTES as u32 + 1));
+        assert!(!size_within_limit(u32::MAX));
+    }
 }

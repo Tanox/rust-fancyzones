@@ -2,13 +2,15 @@
 //! 真实覆盖层窗口（`overlay_paint`）与离屏像素探针（`probe_paint`）共用同一段绘制代码，
 //! 保证探针采样的颜色与屏幕上看到的一致。
 
+use std::collections::HashSet;
+
 use windows::Win32::Foundation::{COLORREF, RECT};
 use windows::Win32::Graphics::Gdi::*;
 
+use crate::draw_util::{cached_font_face, ZONE_FONT_FACE};
 use crate::fzcore::settings::Settings;
 use crate::fzcore::system_theme;
 use crate::fzcore::zones::PixelZone;
-use crate::platform;
 
 /// 抠透明用的色键（洋红，正常分区配色不会用到）。
 pub(crate) const KEY_COLOR: COLORREF = COLORREF(0x00FF_00FF);
@@ -86,21 +88,28 @@ pub(crate) fn client_rects(work: RECT, zones: &[PixelZone]) -> Vec<RECT> {
 
 /// 把分区底色/边框/编号画到任意 DC（窗口绘制与离屏像素探针共用同一段代码）。
 pub(crate) fn paint_zones(hdc: HDC, zones: &[RECT], highlighted: &[usize], style: &ZoneStyle) {
-    // 覆盖层按显示器 DPI（≥96）；编辑器预览会传更小的 DPI 以缩小区块编号
-    let font = platform::font("Segoe UI", 20.0, style.dpi.max(1), true);
+    // 覆盖层按显示器 DPI（≥96）；编辑器预览会传更小的 DPI 以缩小区块编号。
+    // 字体按 DPI 缓存复用（进程内不删），避免每帧 CreateFontIndirectW + DeleteObject。
+    let font = cached_font_face(ZONE_FONT_FACE, 20.0, true, style.dpi.max(1));
+    // 高亮索引先转集合：分区多时每个分区 O(1) 命中
+    let active: HashSet<usize> = highlighted.iter().copied().collect();
     unsafe {
+        // 三种颜色各建一次刷子，循环内复用，最后统一释放（原来每个分区每帧建/删 2 个刷子）
+        let highlight_brush = CreateSolidBrush(style.highlight_color);
+        let zone_brush = CreateSolidBrush(style.zone_color);
+        let border = CreateSolidBrush(style.border_color);
         for (index, zone) in zones.iter().enumerate() {
-            let active = highlighted.contains(&index);
-            let brush = CreateSolidBrush(if active {
-                style.highlight_color
+            let brush = if active.contains(&index) {
+                highlight_brush
             } else {
-                style.zone_color
-            });
-            FillRect(hdc, zone, brush);
-            let _ = DeleteObject(brush.into());
-            let border = CreateSolidBrush(style.border_color);
-            FrameRect(hdc, zone, border);
-            let _ = DeleteObject(border.into());
+                zone_brush
+            };
+            if !brush.is_invalid() {
+                FillRect(hdc, zone, brush);
+            }
+            if !border.is_invalid() {
+                FrameRect(hdc, zone, border);
+            }
             if style.show_number {
                 let mut label: Vec<u16> = (index + 1).to_string().encode_utf16().collect();
                 let mut area = *zone;
@@ -116,7 +125,9 @@ pub(crate) fn paint_zones(hdc: HDC, zones: &[RECT], highlighted: &[usize], style
                 SelectObject(hdc, old);
             }
         }
-        let _ = DeleteObject(font.into());
+        let _ = DeleteObject(highlight_brush.into());
+        let _ = DeleteObject(zone_brush.into());
+        let _ = DeleteObject(border.into());
     }
 }
 

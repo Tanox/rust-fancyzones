@@ -82,9 +82,12 @@ pub fn helper_main(args: &[String]) -> i32 {
     let backup = workdir.join("backup");
     let exe = app_dir.join("rust-fancyzones.exe");
     if let Err(err) = overwrite::apply(&app_dir, &new_dir, &backup) {
-        // 已按备份回滚，旧版仍是完整可运行状态
-        super::apply_result::write_failure(&err);
-        launch(&exe, &app_dir);
+        // 已按备份回滚，旧版仍是完整可运行状态；回滚不完整或旧版起不来都并入同一份回执
+        let mut msg = err;
+        if !launch(&exe, &app_dir) {
+            msg.push_str("；旧版重启失败");
+        }
+        super::apply_result::write_failure(&msg);
         return 4;
     }
     match Command::new(&exe).current_dir(&app_dir).spawn() {
@@ -96,10 +99,15 @@ pub fn helper_main(args: &[String]) -> i32 {
             0
         }
         Err(err) => {
-            // 新版起不来：按备份还原后重启旧版，并留下失败回执
-            let _ = overwrite::revert(&app_dir, &new_dir, &backup);
-            super::apply_result::write_failure(&format!("新版无法启动：{err}"));
-            launch(&exe, &app_dir);
+            // 新版起不来：按备份还原后重启旧版，并把回滚/重启失败一并留给用户看
+            let mut msg = format!("新版无法启动：{err}");
+            if let Err(rollback) = overwrite::revert(&app_dir, &new_dir, &backup) {
+                msg.push_str(&format!("；{rollback}"));
+            }
+            if !launch(&exe, &app_dir) {
+                msg.push_str("；旧版重启失败");
+            }
+            super::apply_result::write_failure(&msg);
             5
         }
     }
@@ -117,8 +125,9 @@ fn stop_old_instances(old_pid: u32, app_dir: &Path) {
     }
 }
 
-fn launch(exe: &Path, dir: &Path) {
-    let _ = Command::new(exe).current_dir(dir).spawn();
+/// 拉起程序；返回是否成功（失败信息由调用方并入回执文案）。
+fn launch(exe: &Path, dir: &Path) -> bool {
+    Command::new(exe).current_dir(dir).spawn().is_ok()
 }
 
 #[cfg(test)]

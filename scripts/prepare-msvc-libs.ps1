@@ -1,4 +1,4 @@
-# 本机缺 Windows SDK 时的应急导入库生成器（CI 与装了 SDK 的机器都不需要）。
+﻿# 本机缺 Windows SDK 时的应急导入库生成器（CI 与装了 SDK 的机器都不需要）。
 #
 # 症状：`cargo build` 报 `LNK1181: 无法打开输入文件“kernel32.lib”` 或 `linker link.exe not found`，
 # 而 VS BuildTools 里其实有 link.exe —— 缺的是 Windows 10 SDK 的 um/ucrt 导入库。

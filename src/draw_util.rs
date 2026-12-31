@@ -11,6 +11,10 @@ use crate::platform as p;
 
 /// 面板与卡片统一字体族（消除散落的字面量）。
 pub(crate) const FONT_FACE: &str = "Microsoft YaHei UI";
+/// 分区覆盖层与编辑器预览里的区块编号字体族。
+pub(crate) const ZONE_FONT_FACE: &str = "Segoe UI";
+/// 编辑框里的等宽字体族（十六进制颜色、快捷键文本等）。
+pub(crate) const MONO_FONT_FACE: &str = "Consolas";
 
 /// 逻辑 DPI 与 96 DPI 基准的换算比例。
 pub(crate) fn dpi_scale(dpi: u32) -> f32 {
@@ -23,6 +27,7 @@ pub(crate) fn scaled(dpi: u32, value: i32) -> i32 {
 }
 
 type FontCache = OnceLock<Mutex<HashMap<(u32, bool, u32), isize>>>;
+type FaceFontCache = OnceLock<Mutex<HashMap<(&'static str, u32, bool, u32), isize>>>;
 type GdiCache = OnceLock<Mutex<HashMap<(u32, bool), isize>>>;
 
 /// 按字号（0.1 pt 精度）、粗体与 DPI 缓存 HFONT；缓存字体随进程存活，由系统统一回收。
@@ -36,6 +41,24 @@ pub(crate) fn cached_font(size_pt: f32, bold: bool, dpi: u32) -> HFONT {
         }
     }
     let font = p::font(FONT_FACE, size_pt, dpi, bold);
+    if let Ok(mut map) = cache.lock() {
+        map.insert(key, font.0 as isize);
+    }
+    font
+}
+
+/// 按字体族 + 字号（0.1 pt 精度）+ 粗体 + DPI 缓存 HFONT；缓存字体随进程存活，由系统统一回收。
+/// 供覆盖层、编辑器预览等使用非面板字体族的绘制复用，避免每帧现建现删。
+pub(crate) fn cached_font_face(face: &'static str, size_pt: f32, bold: bool, dpi: u32) -> HFONT {
+    static CACHE: FaceFontCache = OnceLock::new();
+    let key = (face, (size_pt * 10.0).round() as u32, bold, dpi);
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(map) = cache.lock() {
+        if let Some(&handle) = map.get(&key) {
+            return HFONT(handle as *mut c_void);
+        }
+    }
+    let font = p::font(face, size_pt, dpi, bold);
     if let Ok(mut map) = cache.lock() {
         map.insert(key, font.0 as isize);
     }

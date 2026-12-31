@@ -161,6 +161,9 @@ pub use apply::apply_plan;
 #[path = "backup_restore_tests.rs"]
 mod tests;
 #[cfg(test)]
+#[path = "backup_restore_tests_add.rs"]
+mod tests_add;
+#[cfg(test)]
 #[path = "backup_restore_tests_apply.rs"]
 mod tests_apply;
 #[cfg(test)]
