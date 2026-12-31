@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.125] - 2026-12-31
+
+### 新增
+
+- **寻找鼠标指针的三项可调设置**（设置面板「高级 → 其它」）：`find_my_mouse_zoom`（放大倍数 150%–500%，默认 240%）、`find_my_mouse_duration`（动画总时长 400–1600ms，默认 800ms，按 3:9:4 拆放大/停留/淡出）、`find_my_mouse_glow`（指针背后是否铺柔和光晕，默认开）。三项同时进 `--set` 白名单（布尔键 + 两个带范围整数键），并在「其它」分组里以「4 个开关 + 重叠算法下拉 + 并排两个数值行」重排，分组高度 186 → 238px，四页内容仍不超默认可视高度 577。
+- 新模块 `src\fzcore\find_mouse_timing.rs`（三阶段时长拆分与绘制预留倍率）与 `src\fzcore\find_mouse_params.rs`（由三个设置值派生动画参数），把 `Timeline` 改成可配置（`configured(now, max_scale, timing)`），动画目标倍率与节奏不再写死常量；关闭光晕时 `paint::compose` 跳过径向光晕合成。
+
+### 变更
+
+- 设置键全集 45 → 48（`BOOL_KEYS` 28 → 29、`INT_KEYS` 6 → 8）；`Settings` 增加 `find_my_mouse_zoom` / `find_my_mouse_duration` / `find_my_mouse_glow`，越界值按既有「越界忽略」语义回落默认。
+- 四语言词条新增 `find_my_mouse_zoom` / `find_my_mouse_duration` / `find_my_mouse_glow` / `tip_find_my_mouse_glow`（仍各 200 行，压缩了两处短词条行腾位置）；`TIPS` 28 → 29 条。
+- 配置热加载（`find_mouse::reload`）会收起进行中的动画，下一条晃动消息即按新参数播放。
+
 ## [2.0.124] - 2026-12-31
 
 ### 修复

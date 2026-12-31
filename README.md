@@ -4,7 +4,7 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明功能对应关系。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2026-12-31 · **当前版本**：2.0.124
+**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2026-12-31 · **当前版本**：2.0.125
 
 ## 项目简介与目标
 
@@ -16,7 +16,7 @@
 - **可脚本化**：命令行与自动化探针可直接读写设置、套用布局、检查更新与诊断。
 - **跨平台分层**：Windows 功能完整；macOS 已完成原生界面与吸附后端代码（待真机验收）；Linux 仅共享配置核心与命令行。
 
-当前版本 **2.0.124**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
+当前版本 **2.0.125**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
 
 ## 功能特性
 
@@ -40,7 +40,7 @@
   - **外观**：外观、布局名标签；
   - **高级**：热键（编辑器 / 下一标签页 / 上一标签页 / 旋转模式）、排除的应用、其它；
   - **关于**：版本、平台、许可与项目主页/许可证入口、备份与恢复（导出 / 从文件恢复 / 打开备份目录）。
-- 控件覆盖全部 **45 个设置键**（28 个自绘开关 + 4 个热键 + 6 个颜色 + 1 个滑块 + 3 个整数输入 + 2 个下拉 + 1 个排除应用列表），保存时按范围收敛；热键录制后保存前会试注册探测冲突，并与其它已配置热键查重，冲突时提示且不保存。
+- 控件覆盖全部 **48 个设置键**（29 个自绘开关 + 4 个热键 + 6 个颜色 + 1 个滑块 + 5 个整数输入 + 2 个下拉 + 1 个排除应用列表），保存时按范围收敛；热键录制后保存前会试注册探测冲突，并与其它已配置热键查重，冲突时提示且不保存。
 - 布尔开关为自绘开关（右侧胶囊 + 标题下一句行内说明，支持 Tab 聚焦、空格切换，悬停仍给出完整说明）；两个枚举设置（重叠判定算法、布局名标签位置）为下拉选择，选项顺序与取值对齐上游 FancyZones。
 - 写盘后本体通过内容指纹热加载立即重载，一般无需重启。
 - 四语言界面：简体中文（默认）/ 繁体中文 / English / 日本語，按系统 UI 语言自动选择，缺失回退简中。
@@ -86,7 +86,7 @@
 
 | 文件 | 内容 | 写入方式 |
 |---|---|---|
-| `settings.json` | 45 个配置项（`properties.<键>.value` + 未知键保留；含 4 个热键键） | `store::Store`（先备份 `.bak`、临时文件替换、写后校验） |
+| `settings.json` | 48 个配置项（`properties.<键>.value` + 未知键保留；含 4 个热键键） | `store::Store`（先备份 `.bak`、临时文件替换、写后校验） |
 | `custom-layouts.json` | 自定义布局（分区网格/画布） | 原生布局编辑器（写后校验） |
 | `applied-layouts.json` | 各显示器的已套用布局绑定 | `applied.rs`（用 `fs::copy` 覆盖以触发热加载；主文件损坏可从 `.bak` 恢复） |
 
@@ -199,7 +199,7 @@ app\rust-fancyzones.exe --check-update
 app\rust-fancyzones.exe --update
 ```
 
-**写盘与校验**：`--set` 只接受白名单内的非热键键（45 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
+**写盘与校验**：`--set` 只接受白名单内的非热键键（48 个设置键中 4 个热键键请用 `--sethotkey`），按类型校验布尔/整数范围/`#RRGGBB` 颜色；`--sethotkey` 严格解析组合键并拒绝未知令牌与越界键码。Windows 下 `--sethotkey` 与面板保存同路径：与当前配置相同放行，否则试注册检测占用，并与其它已配置热键查重。未知 `--` 参数会打印支持的命令清单而不会静默拉起托盘；以 `--` 开头的参数恒返回退出码 0，成败请看输出内容。`--layout-hotkey` 写 `layout-hotkeys.json`（一个数字键只能对应一个布局，占用时拒绝并提示）。
 
 ### 诊断与自动化探针
 
@@ -262,7 +262,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 | [`docs/usage.md`](docs/usage.md) | 使用指南：安装后上手、托盘/面板/编辑器操作、命令行示例、备份恢复与更新 |
 | [`docs/architecture.md`](docs/architecture.md) | 进程结构、热加载链路、数据文件、多平台分层 |
 | [`docs/module-reference.md`](docs/module-reference.md) | 模块与接口说明：共享核心签名（参数/返回值/示例）、角色模块、命令行契约与数据文件 schema |
-| [`docs/settings-reference.md`](docs/settings-reference.md) | 45 个设置键、热键结构与命令行 |
+| [`docs/settings-reference.md`](docs/settings-reference.md) | 48 个设置键、热键结构与命令行 |
 | [`docs/development.md`](docs/development.md) | 开发规范：目录结构、代码风格、分支与提交、版本纪律、文档同步责任、维护责任 |
 | [`docs/testing.md`](docs/testing.md) | 测试说明：测试层级与范围、运行方式、隔离要求、CI 作业对应 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见故障排查（托盘/配置/热键/吸附/更新/构建） |

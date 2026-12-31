@@ -90,6 +90,7 @@ pub(crate) struct Timeline {
 
 impl Timeline {
     /// 从 `now_ms` 开始一段默认动画（从原尺寸淡入放大到 2.4 倍）。
+    #[cfg(test)]
     pub(crate) fn new(now_ms: u64) -> Self {
         Self::configured(now_ms, MAX_SCALE, Timing::DEFAULT)
     }

@@ -4,6 +4,8 @@
 
 ## 上轮停在哪
 
+**第 107 轮（2026-12-31，v2.0.125）**：寻找鼠标指针的可调项落地。新增三个设置键 `find_my_mouse_zoom`（150–500%，默认 240）、`find_my_mouse_duration`（400–1600ms，默认 800，按 3:9:4 拆放大/停留/淡出）、`find_my_mouse_glow`（默认开），全部进 `--set` 白名单（`SETTINGS_KEYS` 45→48、`BOOL_KEYS` 28→29、`INT_KEYS` 6→8），面板「高级 → 其它」重排为「4 个开关 + 重叠算法下拉 + 并排两个数值行」，分组高 186→238（高级页 574 ≤ 577）。动画改可配置：新增 `find_mouse_timing.rs`（`Timing::from_total` 三阶段拆分 + `render_scale`）与 `find_mouse_params.rs`（由三设置值派生 `Params`），`Timeline::configured(now, max_scale, timing)` 取代写死常量；`paint::compose` 增加 `glow` 形参，关闭时跳过径向光晕。四语言各 +4 词条（仍各 200 行，压缩两处短词条行腾位）、`TIPS` 28→29。门禁：`cargo test` 359 passed、fmt/clippy 零告警、G1–G5 PASS、测试对账 PASS、`build.ps1` 产出 2.0.125。
+
 **第 106 轮（2026-12-31，v2.0.124）**：修 Vercel 部署失败。仓库根有 `Cargo.toml`，Vercel 框架探测把项目判成 Rust 并执行 `cargo metadata`，但 `.vercelignore` 只上传 `index.html` + `landing/`，`Cargo.toml` 不在产物里 → `could not find Cargo.toml in /vercel/build`。`vercel.json` 增加 `"framework": null`（Vercel 文档明确该值等价于 Framework Preset 选「Other」），静态预设覆盖自动探测，不再触发 cargo 步骤；`docs\landing-page.md` 同步说明。门禁复核：352 passed、G1–G5 PASS、构建 2.0.124 通过。
 
 **第 105 轮（2026-12-31，v2.0.123）**：T-90 收尾（H1–H5 全关闭）。新增 `scripts\check-test-parity.ps1` 测试对账门禁——自建 `lib.rs`/`main.rs` 的 mod 树，未挂载但含 `#[test]` 的文件直接 FAIL，按 `#[cfg(...)]` 跳过本机不编译模块，其余每个 `#[test]` 都必须在 `cargo test -- --list` 里（实测 353/353 对得上，删行负向验证如期 FAIL）；已接入 CI `Check (Windows)` 与 `docs\testing.md`。H2–H5 复核确认早已落地（CI 探针+仓库门禁、编辑器参数同步协议、写盘同锁与逆序回滚、`AtomicHwnd` + 监听线程 join）。门禁全绿：`cargo test` 352 passed、`check-repo-gates` G1–G5 PASS、`check-test-parity` PASS、两探针 16/16 与 17/17、`build.ps1` 成功（2.0.123）。**下一步候选**：T-88d 面板信息架构，或审查报告里的中 12 / 低 15 项。

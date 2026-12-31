@@ -4,7 +4,7 @@ use super::*;
 
 #[test]
 fn accepts_known_non_hotkey_keys() {
-    assert_eq!(SETTINGS_KEYS.len(), 45);
+    assert_eq!(SETTINGS_KEYS.len(), 48);
     assert!(validate_set_key("fancyzones_shiftDrag").is_ok());
     assert!(validate_set_key("fancyzones_highlight_opacity").is_ok());
     assert!(validate_set_key("use_cursorpos_editor_startupscreen").is_ok());
@@ -30,6 +30,34 @@ fn validates_find_my_mouse_toggle() {
     assert!(validate_set_value(FIND_MY_MOUSE, "False").is_ok());
     assert!(validate_set_value(FIND_MY_MOUSE, "1").is_err());
     assert!(validate_set_value(FIND_MY_MOUSE, "").is_err());
+}
+
+#[test]
+fn validates_find_my_mouse_tuning_keys() {
+    // 光晕是布尔键，倍率/时长是整数键且带范围（与面板控件一致）
+    assert!(BOOL_KEYS.contains(&FIND_MY_MOUSE_GLOW));
+    assert!(validate_set_value(FIND_MY_MOUSE_GLOW, "false").is_ok());
+    assert!(validate_set_value(FIND_MY_MOUSE_GLOW, "2").is_err());
+    for (key, ok, bad_low, bad_high) in [
+        (FIND_MY_MOUSE_ZOOM, "300", "149", "501"),
+        (FIND_MY_MOUSE_DURATION, "800", "399", "1601"),
+    ] {
+        assert!(SETTINGS_KEYS.contains(&key), "{key} 未进白名单");
+        assert!(validate_set_key(key).is_ok());
+        assert!(validate_set_value(key, ok).is_ok(), "{key} 合法值被拒");
+        assert!(
+            validate_set_value(key, bad_low).is_err(),
+            "{key} 下界未拦住"
+        );
+        assert!(
+            validate_set_value(key, bad_high).is_err(),
+            "{key} 上界未拦住"
+        );
+        assert!(
+            validate_set_value(key, "abc").is_err(),
+            "{key} 非数字未拦住"
+        );
+    }
 }
 
 #[test]

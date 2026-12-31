@@ -14,14 +14,14 @@
 ## 设置与布局
 
 - **`settings.json` 损坏**：主文件解析失败时自动从 `settings.json.bak` 恢复并写回；主备都损坏时保留现场、面板保存会拒绝覆盖并提示，需手工修复或删除损坏文件后重建。手改配置建议先备份。
-- **改了配置不生效**：本体每 400ms 按内容指纹检查设置与布局文件，正常无需重启；用面板保存可避免手写 JSON 语法错误。`--apply-layout` / `--restore-applied` 写入 `applied-layouts.json` 后同样由热加载生效。
+- **改了配置不生效**：本体每 500ms 按内容指纹检查设置与布局文件，正常无需重启；用面板保存可避免手写 JSON 语法错误。`--apply-layout` / `--restore-applied` 写入 `applied-layouts.json` 后同样由热加载生效。
 - **套用布局显示未匹配显示器**：显示器身份按 `monitor` + `monitor-instance` 精确匹配，失败时退回 `monitor-number`；换显卡驱动/接口后实例 ID 可能变化，重新在面板选择显示器并套用一次即可。
-- **看到「（未实现）」标注**：45 个设置键均已有消费逻辑（v2.0.58–v2.0.62 补齐最后 11 个，v2.0.118 补入 `find_my_mouse`），当前面板不再禁用任何开关；若仍见到该标注说明运行的是旧版本面板，请更新。
+- **看到「（未实现）」标注**：55 个设置键均已有消费逻辑（v2.0.58–v2.0.62 补齐最后 11 个，v2.0.118 补入 `find_my_mouse`），当前面板不再禁用任何开关；若仍见到该标注说明运行的是旧版本面板，请更新。
 - **面板出现滚动条**：默认窗口 660×700 下四页内容均放得下（常规页「拖动与吸附」「窗口行为」双列并排）；窗口尺寸会按当前显示器工作区高度钳制（`ui_open_size.rs`，最小高 320），若屏幕较小或 DPI 缩放较高，面板自动退回滚动（每页独立记忆滚动位置），属预期行为。
 
 ## 布局编辑器
 
-- **打不开编辑器或仍弹出旧版界面**：本体只以 `--editor` 拉起同一枚 `app\rust-fancyzones.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.74 起支持新建/删除布局），任务管理器里看到的仍是 `rust-fancyzones.exe`（不再是单独的 editor 进程名）；重复打开会被单实例互斥量 `Local\rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
+- **打不开编辑器或仍弹出旧版界面**：本体只以 `--editor` 拉起同一枚 `app\rust-fancyzones.exe`（Rust 原生，v2.0.71 最小闭环，v2.0.75 起支持新建/删除布局），任务管理器里看到的仍是 `rust-fancyzones.exe`（不再是单独的 editor 进程名）；重复打开会被单实例互斥量 `Local\rust-fancyzones-editor_InstanceMutex` 抑制。保存布局名称/间距或新建/删除布局后由本体热加载生效，无需重启。
 - **原生编辑器 `--probe` 写了配置**：`rust-fancyzones.exe --editor --probe` 会修改所选自定义布局的名称与间距并写 `.bak`（并在自身隔离子目录做网格单元格 / 画布分区 / 默认布局写回校验），**禁止在真实配置目录运行**；用 `scripts\probe-t39.ps1`（隔离目录 `.tmp\config-test-t39\` 自带合成布局）或先把 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本。
 - **原生编辑器能力边界**：支持列出已有自定义布局、查看分区预览、改名与改网格间距，网格布局可在预览区拖动选择单元格合并为一个分区（选区按闭包语义扩展到被部分覆盖的分区）、双击已合并分区拆回单元格、拖动内部边线调整行列比例（磁吸均分点，写回 `rows-percentage` / `columns-percentage`，拖动时实时预览），以及新建（点「新建」从 2×2 网格、两列、三列、两行、三行、3×3 网格六种内置模板中选一种，自动命名「新布局 N」）与删除布局（先弹窗确认，同时清理 `applied-layouts.json` 中引用该布局的条目）；画布布局可在预览区拖动分区移动、拖动四角与四边中点八向手柄缩放（带磁吸对齐）、双击分区删除、双击空白处新增（写回 `info.zones`）；在热键输入框按 0–9 即刻录制（末位数字生效、清空即取消，输入时即时提示数字是否被其它布局占用），点「保存」写入 `layout-hotkeys.json`；也可用 `--layout-hotkey` 分配。
 
@@ -47,7 +47,7 @@
 - **提示验签失败 / 缺少 `.sig`**：更新源必须同时提供 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`（官方发布由 CI 用 Secret `UPDATE_SIGNING_KEY` 签名）；`RUST_FANCYZONES_UPDATE_ALLOW_INSECURE=1` 只在调试构建对回环地址有效，发布版恒强制 HTTPS 与验签。
 - **找不到可用更新包**：Windows 只认完整独立版 `rust-fancyzones-v<版本>-windows-<arch>-standalone.zip`（v2.0.78 起；旧版客户端仍认旧名 `FancyZonesTray-v<版本>-windows-<arch>-standalone.zip`），其它名字的归档（含旧的无 `-standalone` 归档）会被忽略。v2.0.75 起的归档顶层带同名目录（v2.0.78 起为 `rust-fancyzones-v<版本>-<os>-<arch>/`，此前为 `FancyZonesTray-v<版本>-<os>-<arch>/`），更新器 `update\archive_layout.rs` 会自动归一化，旧平铺归档同样可用；手工改包时保持「唯一顶层目录 + 内含 `rust-fancyzones.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`」或直接平铺，二者任选其一。
 - **检查更新失败**：访问 GitHub API 受限流或断网影响，仅提示失败不影响使用；可稍后重试或手动到 Releases 下载。
-- **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\rust-fancyzones-update\work-<pid>`，新托盘启动后只清理超过 24 小时的旧目录。若提示残留错误现场，可保留 `.rust-fancyzones-failed-*` 供排障后手工删除。
+- **更新助手失败或卡住**：更新助手在旧托盘退出后替换 `app` 目录，失败会按退出码回滚并启动旧版；临时目录位于 `%TEMP%\rust-fancyzones-update\work-<pid>`，新托盘启动后只清理超过 25 小时的旧目录。若提示残留错误现场，可保留 `.rust-fancyzones-failed-*` 供排障后手工删除。
 
 ## 命令行与日志
 

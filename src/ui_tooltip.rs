@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(ids.len(), TIPS.len());
         for id in ids {
             let key = tip_key(id).unwrap_or_else(|| panic!("缺少 tooltip 映射：{id}"));
-            for lang in [Lang::ZhCn, Lang::ZhTw, Lang::En, Lang::Ja] {
+            for lang in Lang::ALL {
                 assert!(!lookup(lang, key).is_empty(), "{lang:?} 的 {key} 为空");
             }
         }

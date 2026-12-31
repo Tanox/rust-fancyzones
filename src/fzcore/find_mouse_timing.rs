@@ -1,7 +1,5 @@
 //! 放大动画的节奏与预留倍率（纯逻辑）：三阶段时长由总时长按 3:9:4 拆分，目标倍率带 5% 回弹余量。
 
-use super::anim::{FADE_MS, GROW_MS, HOLD_MS};
-
 /// 三阶段时长（毫秒）：由总时长拆分（默认 800ms → 150/450/200）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Timing {
@@ -11,11 +9,12 @@ pub(crate) struct Timing {
 }
 
 impl Timing {
-    /// 默认节奏（与 `GROW_MS` / `HOLD_MS` / `FADE_MS` 一致）。
+    /// 默认节奏（与 `anim` 的三个默认常量一致）。
+    #[cfg(test)]
     pub(crate) const DEFAULT: Timing = Timing {
-        grow_ms: GROW_MS,
-        hold_ms: HOLD_MS,
-        fade_ms: FADE_MS,
+        grow_ms: super::anim::GROW_MS,
+        hold_ms: super::anim::HOLD_MS,
+        fade_ms: super::anim::FADE_MS,
     };
 
     /// 按总时长拆分；各阶段下限 1ms，总时长钳到 200–4000ms，避免手改配置出现空转或超长动画。
@@ -29,6 +28,7 @@ impl Timing {
     }
 
     /// 整段时长（毫秒）。
+    #[cfg(test)]
     pub(crate) fn total_ms(&self) -> u64 {
         self.grow_ms + self.hold_ms + self.fade_ms
     }

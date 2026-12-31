@@ -89,7 +89,7 @@ impl Form {
         min: i32,
         max: i32,
     ) {
-        self.add_int_row_at(group, 14, y, id, default, min, max);
+        self.add_int_row_at(group, 14, y, id, default, (min, max));
     }
 
     /// 整数行的可定位版本：`x` 为标签左边界，编辑框固定在其右 186px 处（同一行可并排两列）。
@@ -100,9 +100,9 @@ impl Form {
         y: i32,
         id: &'static str,
         default: i32,
-        min: i32,
-        max: i32,
+        bounds: (i32, i32),
     ) {
+        let (min, max) = bounds;
         let inst = hinst();
         let label = child(
             self.scroll,

@@ -125,3 +125,20 @@ fn total_duration_matches_spec() {
     assert_eq!(HOLD_MS, 450);
     assert_eq!(FADE_MS, 200);
 }
+
+#[test]
+fn configured_timeline_honours_zoom_and_duration() {
+    // 1.8 倍 / 总时长 400ms：停留阶段倍率取设置值，整段按拆分后的总时长结束
+    let timing = Timing::from_total(400);
+    let mut tl = Timeline::configured(0, 1.8, timing);
+    let hold = tl.tick(timing.grow_ms + 5);
+    assert!(close(hold.scale, 1.8, 1e-3) && close(hold.alpha, 1.0, 1e-3));
+    assert!(!tl.tick(timing.total_ms() - 1).done);
+    assert!(tl.tick(timing.total_ms()).done);
+    // 更大倍率的绘制预留同步放大，回弹峰值仍落在窗口内
+    let render = render_scale(5.0);
+    let peak = (0..=100)
+        .map(|i| ease_out_back(i as f32 / 100.0, OVERSHOOT))
+        .fold(0.0f32, f32::max);
+    assert!(5.0 * peak <= render, "峰值越过预留 {render}");
+}

@@ -147,5 +147,9 @@ impl Default for Settings {
 mod settings_load;
 
 #[cfg(test)]
+#[path = "settings_find_mouse_tests.rs"]
+mod find_mouse_tests;
+
+#[cfg(test)]
 #[path = "settings_tests.rs"]
 mod tests;

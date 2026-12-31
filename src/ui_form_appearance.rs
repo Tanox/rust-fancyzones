@@ -161,7 +161,7 @@ impl Form {
         // 4 个开关占位到 y=20..176，枚举行与两个数值行随之下移（否则会与开关重叠）
         self.add_combo_row(7, 180, "fancyzones_overlappingZonesAlgorithm");
         // 寻找鼠标的两个数值项并排一行：放大倍数（%）与动画时长（ms）
-        self.add_int_row_at(7, 14, 208, "find_my_mouse_zoom", 240, 150, 500);
-        self.add_int_row_at(7, 300, 208, "find_my_mouse_duration", 800, 400, 1600);
+        self.add_int_row_at(7, 14, 208, "find_my_mouse_zoom", 240, (150, 500));
+        self.add_int_row_at(7, 300, 208, "find_my_mouse_duration", 800, (400, 1600));
     }
 }

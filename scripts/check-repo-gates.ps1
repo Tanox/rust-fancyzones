@@ -1,4 +1,4 @@
-﻿# 仓库门禁（只读、零新依赖）：单文件 <=200 行 / i18n 四语言各 200 行 /
+﻿# 仓库门禁（只读、零新依赖）：单文件 <=200 行 / i18n 10 语言 × 2 分片共 20 个文件各 <=200 行 /
 # mod 树覆盖（无孤儿 .rs）/ 每个 #[path] 目标存在 / app.manifest 版本与 Cargo.toml、Cargo.lock 一致。
 # 用法：pwsh -File scripts\check-repo-gates.ps1 [-Quiet]
 # 退出码：0 = 全部通过；1 = 至少一项失败（逐项输出 GATE PASS/FAIL）。
@@ -33,16 +33,25 @@ foreach ($f in $allFiles) {
 }
 Report-Gate -Name 'G1-src-max-200' -Problems $g1 -OkDetail "$($allFiles.Count) 个 .rs，最大 $maxLines 行"
 
-# ---------- G2：i18n 四语言各恰好 200 行 ----------
+# ---------- G2：i18n 词条分片：10 语言 × 2 分片共 20 个文件，各 <= 200 行 ----------
 $g2 = @()
-$i18nFiles = @('en.rs', 'ja.rs', 'zh_cn.rs', 'zh_tw.rs') | ForEach-Object { Join-Path $root "src\i18n\$_" }
-foreach ($f in $i18nFiles) {
-    $rel = $f.Substring($root.Length + 1).Replace('\', '/')
+$langs = @('zh_cn', 'zh_tw', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'ru', 'pt')
+$expected = @()
+foreach ($l in $langs) { $expected += "${l}_a.rs"; $expected += "${l}_b.rs" }
+$i18nDir = Join-Path $root 'src\i18n'
+foreach ($name in $expected) {
+    $f = Join-Path $i18nDir $name
+    $rel = "src/i18n/$name"
     if (-not (Test-Path -LiteralPath $f)) { $g2 += "$rel 缺失"; continue }
     $n = @(Get-Content -LiteralPath $f -Encoding UTF8).Count
-    if ($n -ne 200) { $g2 += "$rel 共 $n 行（须恰好 200）" }
+    if ($n -gt 200) { $g2 += "$rel 共 $n 行（上限 200）" }
 }
-Report-Gate -Name 'G2-i18n-exact-200' -Problems $g2 -OkDetail '4 个语言文件均 200 行'
+# 目录里不得出现未登记的词条分片（匹配 xx_a.rs / xx_yy_a.rs），防止改名后忘删旧文件
+$extra = @(Get-ChildItem -LiteralPath $i18nDir -Filter '*.rs' | Where-Object {
+    $_.Name -match '^[a-z]{2}(_[a-z]{2})?_[ab]\.rs$' -and ($expected -notcontains $_.Name)
+})
+foreach ($f in $extra) { $g2 += "src/i18n/$($f.Name) 未登记的词条分片" }
+Report-Gate -Name 'G2-i18n-tables' -Problems $g2 -OkDetail '10 语言 × 2 分片共 20 个词条文件均 <= 200 行'
 
 # ---------- 枚举所有 .rs 的 mod / #[path] 声明（G3/G4 共用） ----------
 $decls = @{}   # 文件绝对路径 -> @{ Paths = @(...); Mods = @(...) }

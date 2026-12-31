@@ -51,7 +51,7 @@ mod tests {
     #[test]
     fn creation_order_matches_setting_lookup() {
         let entries = toggle_entries();
-        assert_eq!(entries.len(), 28);
+        assert_eq!(entries.len(), 29);
         for (index, (key, default)) in entries.iter().enumerate() {
             assert_eq!(toggle_setting(index), Some(*key));
             assert_eq!(toggle_default(key), *default);
