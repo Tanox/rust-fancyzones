@@ -53,16 +53,16 @@ fn cmp(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
 
 fn sub_assign(a: &mut [u32], b: &[u32]) {
     let mut borrow = 0i64;
-    for i in 0..a.len() {
+    for (i, slot) in a.iter_mut().enumerate() {
         let y = i64::from(b.get(i).copied().unwrap_or(0));
-        let mut diff = i64::from(a[i]) - y - borrow;
+        let mut diff = i64::from(*slot) - y - borrow;
         if diff < 0 {
             diff += 1 << 32;
             borrow = 1;
         } else {
             borrow = 0;
         }
-        a[i] = diff as u32;
+        *slot = diff as u32;
     }
 }
 
@@ -98,9 +98,9 @@ fn rem_mod(a: &[u32], m: &[u32]) -> Vec<u32> {
     let mut r = Vec::new();
     for i in (0..bit_len(a)).rev() {
         // r = r * 2 + bit(a, i)
-        let mut carry = (a[i / 32] >> (i % 32)) & 1;
+        let mut carry: u32 = (a[i / 32] >> (i % 32)) & 1u32;
         for word in &mut r {
-            let next = (*word >> 31) & 1;
+            let next: u32 = (*word >> 31) & 1u32;
             *word = (*word << 1) | carry;
             carry = next;
         }

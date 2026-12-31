@@ -24,7 +24,7 @@ fn der_tlv(data: &[u8]) -> Option<(u8, &[u8], &[u8])> {
         }
         (len, 2 + count)
     };
-    Some((tag, data.get(head..head + len)?, data.get(head + len)?))
+    Some((tag, data.get(head..head + len)?, data.get(head + len..)?))
 }
 
 /// 从 SubjectPublicKeyInfo DER 中提取 RSA 模数与指数。

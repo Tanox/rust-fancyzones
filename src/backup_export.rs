@@ -1,5 +1,9 @@
 //! 备份导出与历史备份列表：默认目录 `<config_dir>/backups/`，命名去重，列表按时间倒序只读。
 
+// 备份/恢复 UI 仅 Windows 消费；非 Windows 下这些模块只被单元测试引用，
+// 整模块放行 dead_code，避免 clippy -D warnings 在非 Windows 目标上失败。
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

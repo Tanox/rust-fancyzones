@@ -1,6 +1,9 @@
 //! 备份文件格式（零新依赖）：UTF-8 JSON + FNV-1a 64 校验和。
 //! 口径与 `src/fzcore/watch.rs` 一致：`hex(fnv1a64(serde_json::to_string(&parse::<Value>(content))))`。
 
+// 备份/恢复 UI 仅 Windows 消费；非 Windows 下本模块只被单元测试引用。
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::fs;

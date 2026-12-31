@@ -10,6 +10,8 @@ mod parse_grid;
 pub(super) use parse_grid::{equal_edges, grid_from_map, grid_zones};
 
 /// 由内存中的网格行列百分比与单元格表生成归一化分区（编辑器实时预览用）。
+// 仅 Windows 布局编辑器（`editor_preview` / `editor_thumbs`）使用，macOS 下无调用方。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) fn grid_from_percents(
     row_percent: &[i32],
     col_percent: &[i32],

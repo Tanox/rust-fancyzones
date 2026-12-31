@@ -174,6 +174,8 @@ impl Store {
 }
 
 /// 合并 `properties`：备份中的键覆盖当前值，当前独有的未知键原样保留。
+// 仅备份恢复合并（`backup_restore_merge`）使用，非 Windows 释放构建下无调用方。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn merge_properties(
     current: &Map<String, Value>,
     incoming: &Map<String, Value>,

@@ -30,6 +30,8 @@ pub fn restore_backup() -> Result<String, String> {
 
 /// 恢复写回 applied-layouts.json：校验后写 `.tmp` 再 `fs::copy` 同路径覆盖以触发 FileWatcher，
 /// 禁止 `rename` 替换（同路径覆盖是本体热加载的前提），且不触碰日常 `.bak`。
+// 仅备份恢复写层（`backup_restore_apply`）使用，非 Windows 释放构建下无调用方。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn apply_restored(file: &Path, text: &str) -> io::Result<()> {
     parse_root(text).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
     store::replace_verified(file, text)

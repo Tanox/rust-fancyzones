@@ -1,5 +1,8 @@
 //! 备份时间戳：由 `SystemTime` + Windows `GetLocalTime` 推导本地 RFC3339（含 `+HH:MM` 偏移）。
 
+// 备份/恢复 UI 仅 Windows 消费；非 Windows 下本模块只被单元测试引用。
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// 本地 RFC3339 时间戳，例如 `2026-12-30T15:23:45+08:00`。

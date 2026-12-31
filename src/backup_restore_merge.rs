@@ -1,5 +1,8 @@
 //! 恢复期 settings.json 合并与键级差异明细。
 
+// 恢复 UI 仅 Windows 消费；非 Windows 下本模块只被单元测试引用。
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use serde_json::{Map, Value};
 
 use crate::backup_format;

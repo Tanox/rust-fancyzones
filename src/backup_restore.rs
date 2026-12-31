@@ -1,5 +1,8 @@
 //! 恢复校验、逐文件差异清单与写入执行；任何覆盖前先写独立 `<file>.restore.bak`。
 
+// 恢复 UI 仅 Windows 消费；非 Windows 下本模块只被单元测试引用。
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -149,6 +152,9 @@ fn planned_text(name: &str, current: Option<&str>, incoming: &str) -> Result<Str
 
 #[path = "backup_restore_apply.rs"]
 mod apply;
+// 仅 Windows 的恢复 UI（`ui_backup_restore`）消费该导出；非 Windows 只有单元测试用到，
+// 若不门控会在非 Windows 构建报 `unused import`。
+#[cfg(any(windows, test))]
 pub use apply::apply_plan;
 
 #[cfg(test)]

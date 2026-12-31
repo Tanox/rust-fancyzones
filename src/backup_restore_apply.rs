@@ -2,6 +2,9 @@
 //! 预检、逐文件写入与回滚全程在同一把配置写互斥量内（`store::with_write_lock`）；
 //! 任一文件写入失败时，先回滚当前文件，再逆序回滚本次已成功写入的更早文件。
 
+// 恢复 UI 仅 Windows 消费；非 Windows 下本模块只被单元测试引用。
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 

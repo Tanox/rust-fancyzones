@@ -27,6 +27,8 @@ pub fn zones_for_view(view: &LayoutView) -> Vec<ZoneRect> {
 }
 
 /// 由内存中的网格行列百分比与单元格表生成归一化分区（编辑器拖动网格边线时实时预览）。
+// 仅 Windows 布局编辑器（`editor_preview` / `editor_thumbs`）使用，macOS 下无调用方。
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn zones_from_grid(
     row_percent: &[i32],
     col_percent: &[i32],
