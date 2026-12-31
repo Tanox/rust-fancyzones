@@ -113,7 +113,8 @@ impl Timeline {
     pub(crate) fn restart(&mut self, now_ms: u64, current: Frame) {
         self.phase = Phase::Grow;
         self.phase_start = now_ms;
-        self.from_scale = current.scale.clamp(MIN_SCALE, self.max_scale);
+        // 回弹峰值可能略高于 max_scale：钳到绘制预留倍率，避免重触发首帧回跳
+        self.from_scale = current.scale.clamp(MIN_SCALE, self.render);
         self.from_alpha = current.alpha.clamp(0.0, 1.0);
     }
 

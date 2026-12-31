@@ -127,6 +127,31 @@ fn total_duration_matches_spec() {
 }
 
 #[test]
+fn restart_from_overshoot_peak_does_not_jump() {
+    let mut tl = Timeline::new(0);
+    let peak = (0..GROW_MS)
+        .step_by(2)
+        .map(|t| tl.tick(t))
+        .max_by(|a, b| a.scale.total_cmp(&b.scale))
+        .expect("放大阶段至少有采样帧");
+    assert!(peak.scale > MAX_SCALE, "回弹峰值应高于目标倍率");
+    assert!(peak.scale <= RENDER_SCALE, "峰值应在绘制预留内");
+    tl.restart(GROW_MS, peak);
+    let first = tl.tick(GROW_MS);
+    assert!(
+        close(first.scale, peak.scale, 1e-4),
+        "重触发首帧不应回跳：peak={}，first={}",
+        peak.scale,
+        first.scale
+    );
+    let mut max = 0.0f32;
+    for t in (GROW_MS..GROW_MS + GROW_MS + HOLD_MS).step_by(4) {
+        max = max.max(tl.tick(t).scale);
+    }
+    assert!(max <= RENDER_SCALE, "重触发后仍不得越过绘制预留");
+}
+
+#[test]
 fn configured_timeline_honours_zoom_and_duration() {
     // 1.8 倍 / 总时长 400ms：停留阶段倍率取设置值，整段按拆分后的总时长结束
     let timing = Timing::from_total(400);

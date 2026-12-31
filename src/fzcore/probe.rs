@@ -3,6 +3,8 @@
 
 #[path = "probe_client.rs"]
 mod client;
+#[path = "probe_find_mouse.rs"]
+mod find_mouse;
 #[path = "probe_layout.rs"]
 mod layout;
 #[path = "probe_overlay.rs"]
@@ -75,8 +77,21 @@ pub(crate) fn run() -> usize {
     if let Some(result) = window_check::check() {
         results.push(result);
     }
-    let failed = results.iter().filter(|item| !item.ok).count();
+    results.extend(find_mouse::checks());
+    let skipped = results.iter().filter(|item| item.detail.starts_with("SKIP ")).count();
+    let failed = results
+        .iter()
+        .filter(|item| !item.detail.starts_with("SKIP ") && !item.ok)
+        .count();
     for item in &results {
+        if item.detail.starts_with("SKIP ") {
+            platform::out(&format!(
+                "PROBE SKIP {}: {}\n",
+                item.name,
+                &item.detail["SKIP ".len()..]
+            ));
+            continue;
+        }
         platform::out(&format!(
             "PROBE {} {}: {}\n",
             if item.ok { "PASS" } else { "FAIL" },
@@ -85,9 +100,10 @@ pub(crate) fn run() -> usize {
         ));
     }
     platform::out(&format!(
-        "PROBE SUMMARY: {} passed, {} failed\n",
-        results.len() - failed,
-        failed
+        "PROBE SUMMARY: {} passed, {} failed, {} skipped\n",
+        results.len() - failed - skipped,
+        failed,
+        skipped
     ));
     failed
 }

@@ -77,7 +77,12 @@ $expectedProbes = @(
     '分区几何按新分辨率重算',
     '吸附目标矩形随几何重算',
     '重排开关按原因分别生效',
-    '已吸附窗口随显示变化重摆'
+    '已吸附窗口随显示变化重摆',
+    'find_mouse 钩子安装卸载幂等',
+    'find_mouse 晃动判定触发',
+    'find_mouse 动画时间轴',
+    'find_mouse 消息与计时器 ID 互斥',
+    'find_mouse GDI 资源 delta=0'
 )
 
 try {
@@ -92,7 +97,8 @@ try {
     }
     $failedLines = @($lines | Where-Object { $_.StartsWith('PROBE FAIL') })
     Assert-Pass ($failedLines.Count -eq 0) '无 FAIL 项'
-    Assert-Pass ($probe.Text -match ('PROBE SUMMARY: {0} passed, 0 failed' -f $expectedProbes.Count)) '汇总 N 通过 0 失败'
+    $skippedLines = @($lines | Where-Object { $_.StartsWith('PROBE SKIP') })
+    Assert-Pass ($probe.Text -match ('PROBE SUMMARY: {0} passed, 0 failed, {1} skipped' -f $expectedProbes.Count, $skippedLines.Count)) '汇总 N 通过 0 失败且 SKIP 计数一致'
     Assert-Pass ($probe.Code -eq 0) '探针退出码 0'
     foreach ($name in $stageHashes.Keys) {
         $path = Join-Path $stage $name

@@ -18,7 +18,7 @@ use crate::atomic_hwnd::AtomicHwnd;
 pub(crate) use super::messages::{WM_APP_FIND_MOUSE, WM_APP_FIND_MOUSE_CURSOR};
 
 #[path = "find_mouse_anim.rs"]
-mod anim;
+pub(super) mod anim;
 #[path = "find_mouse_canvas.rs"]
 mod canvas;
 #[path = "find_mouse_cursor.rs"]
@@ -28,7 +28,7 @@ mod cursor_icon;
 #[path = "find_mouse_cursor_ids.rs"]
 mod cursor_ids;
 #[path = "find_mouse_detect.rs"]
-mod detect;
+pub(super) mod detect;
 #[path = "find_mouse_geom.rs"]
 mod geom;
 #[path = "find_mouse_hook.rs"]
@@ -72,14 +72,21 @@ pub(super) fn sync(enabled: bool) {
             if hook::install(hwnd) {
                 // 自愈恢复（每进程一次）：上次异常退出若把系统光标留成全透明，这里先还原
                 cursor::self_heal();
+                hook::health::set_check_active(true);
             }
             // 装钩子后立刻按光标所在显示器校准阈值，首次触发前不必等一次动画播完
             calibrate_threshold();
         }
         return;
     }
+    hook::health::set_check_active(false);
     hook::uninstall();
     stop();
+}
+
+/// 本体周期计时器调用：检测 `WH_MOUSE_LL` 是否被系统静默摘钩并重装（仅开关开启时生效）。
+pub(super) fn ensure_alive() {
+    hook::health::ensure_alive();
 }
 
 /// 按当前设置同步（配置热加载后由主窗口消息循环调用）。
@@ -165,6 +172,7 @@ pub(super) fn stop() {
 
 /// 进程退出清理：卸钩子、收起动画并销毁覆盖层窗口。
 pub(super) fn shutdown() {
+    hook::health::set_check_active(false);
     hook::uninstall();
     stop();
     win::destroy();

@@ -28,11 +28,11 @@ const VK_ESCAPE: i32 = 0x1B;
 /// 触发判定用的累计位移阈值（物理像素），按光标所在显示器 DPI 换算（`set_dpi`）。
 static TRAVEL_PX: AtomicI32 = AtomicI32::new(TRAVEL_LOGICAL);
 /// 钩子句柄（原始指针值，静态量只存 `isize` 以满足 `Send`）。
-static HOOK: Mutex<isize> = Mutex::new(0);
+pub(super) static HOOK: Mutex<isize> = Mutex::new(0);
 /// 判定状态机；钩子回调里用 `try_lock` 取样，抢不到锁就跳过本次采样，绝不阻塞。
 static DETECTOR: Mutex<Detector> = Mutex::new(Detector::new());
 /// 主消息窗口句柄（触发消息的投递目标）。
-static TARGET: AtomicHwnd = AtomicHwnd::new();
+pub(super) static TARGET: AtomicHwnd = AtomicHwnd::new();
 /// 动画是否进行中：激活时才记录坐标并投递光标跟随消息（平时不增加鼠标消息开销）。
 static TRACKING: AtomicBool = AtomicBool::new(false);
 /// 最新光标坐标（打包：高 32 位 `x`、低 32 位 `y`；仅 `TRACKING` 时有效）。
@@ -82,6 +82,11 @@ pub(super) fn install(target: HWND) -> bool {
             Err(_) => false,
         }
     }
+}
+
+/// 钩子是否处于已安装状态（探针幂等校验用）。
+pub(super) fn is_installed() -> bool {
+    HOOK.lock().unwrap_or_else(|e| e.into_inner()) != 0
 }
 
 /// 卸下钩子并清空判定状态。
@@ -171,6 +176,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             post_cursor();
         }
         let now = GetTickCount64();
+        health::note_mouse_move(now, info.pt.x, info.pt.y);
         let threshold = TRAVEL_PX.load(Ordering::Relaxed);
         let fired = match DETECTOR.try_lock() {
             Ok(mut detector) => detector.on_move(now, info.pt.x, buttons_down(), threshold),
@@ -183,6 +189,9 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     }
     CallNextHookEx(None, code, wparam, lparam)
 }
+
+#[path = "find_mouse_hook_health.rs"]
+pub(super) mod health;
 
 #[cfg(test)]
 #[path = "find_mouse_hook_tests.rs"]

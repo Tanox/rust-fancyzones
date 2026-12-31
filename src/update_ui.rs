@@ -28,11 +28,20 @@ pub enum CheckUiAction {
 
 enum CheckOutcome {
     UpToDate {
-        current: String,
-        remote: Option<String>,
+        current: Version,
+        remote: Option<Version>,
     },
     Available(Box<UpdateInfo>),
     Failed(String),
+}
+
+/// 远端版本说明：低于当前版本时明确提示「尚未发布新版」，避免误以为远端有更新。
+fn remote_hint(current: &Version, remote: Option<Version>) -> String {
+    match remote {
+        Some(r) if r < *current => i18n::tf("update_remote_older", &[&r.to_string()]),
+        Some(r) => format!("（远端最新稳定版 {r}）"),
+        None => String::new(),
+    }
 }
 
 static HOST_HWND: AtomicHwnd = AtomicHwnd::new();
@@ -77,10 +86,9 @@ pub fn request_check(auto: bool) {
     CHECK_AUTO.store(auto, Ordering::SeqCst);
     std::thread::spawn(move || {
         let outcome = match update::check() {
-            Ok(CheckResult::UpToDate { current, remote }) => CheckOutcome::UpToDate {
-                current: current.to_string(),
-                remote: remote.map(|r| r.to_string()),
-            },
+            Ok(CheckResult::UpToDate { current, remote }) => {
+                CheckOutcome::UpToDate { current, remote }
+            }
             Ok(CheckResult::Available(info)) => CheckOutcome::Available(info),
             Err(err) => CheckOutcome::Failed(err),
         };
@@ -106,10 +114,11 @@ pub fn handle_checked() -> CheckUiAction {
     match outcome {
         CheckOutcome::UpToDate { current, remote } => {
             if !auto {
-                let hint = remote
-                    .map(|r| format!("（远端最新稳定版 {r}）"))
-                    .unwrap_or_default();
-                let text = format!("{}{hint}", i18n::tf("update_up_to_date", &[&current]));
+                let hint = remote_hint(&current, remote);
+                let text = format!(
+                    "{}{hint}",
+                    i18n::tf("update_up_to_date", &[&current.to_string()])
+                );
                 let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     owner(),
@@ -155,8 +164,30 @@ pub fn handle_checked() -> CheckUiAction {
                 if answer == IDYES {
                     start_apply(*info);
                 }
-                CheckUiAction::None
-            }
+            CheckUiAction::None
         }
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ver(text: &str) -> Version {
+        Version::parse(text).expect("合法版本号")
+    }
+
+    #[test]
+    fn remote_hint_distinguishes_older_and_equal_remote() {
+        assert_eq!(
+            remote_hint(&ver("2.0.127"), Some(ver("2.0.80"))),
+            i18n::tf("update_remote_older", &[&"2.0.80".to_string()])
+        );
+        assert_eq!(
+            remote_hint(&ver("2.0.127"), Some(ver("2.0.127"))),
+            "（远端最新稳定版 2.0.127）"
+        );
+        assert_eq!(remote_hint(&ver("2.0.127"), None), "");
+    }
+}
 }

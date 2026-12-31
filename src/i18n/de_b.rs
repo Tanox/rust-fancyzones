@@ -127,4 +127,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("find_my_mouse_duration", "Animation duration (ms)"),
     ("find_my_mouse_glow", "Glow behind the pointer"),
     ("tip_find_my_mouse_glow", "Draws a soft two-layer glow behind the magnified pointer so it stays visible on both dark and light backgrounds. Turn it off if the glow feels distracting."),
+    ("update_remote_older", "Latest remote release {0} is older than the current version; no newer release has been published yet."),
 ];

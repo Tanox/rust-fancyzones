@@ -7,16 +7,22 @@ use crate::platform::out;
 
 use super::{CheckResult, Stage, Version, CANCELLED};
 
+/// 已是最新版本时的远端补充说明：低于当前版本时说明远端尚未发布新版。
+fn up_to_date_detail(current: &Version, remote: Option<Version>) -> String {
+    match remote {
+        Some(r) if r < *current => format!("（远端最新发布 {r} 低于当前版本，尚未发布新版）"),
+        Some(r) => format!("（远端最新稳定版 {r} 不高于当前版本）"),
+        None => String::new(),
+    }
+}
+
 pub fn run(args: &[String]) -> bool {
     let has = |flag: &str| args.iter().any(|a| a == flag);
 
     if has("--check-update") {
         match super::check() {
             Ok(CheckResult::UpToDate { current, remote }) => {
-                let detail = match remote {
-                    Some(r) => format!("（远端最新稳定版 {r} 不高于当前版本）"),
-                    None => String::new(),
-                };
+                let detail = up_to_date_detail(&current, remote);
                 out(&format!("当前已是最新版本 {current}{detail}。\n"));
             }
             Ok(CheckResult::Available(info)) => {
@@ -49,10 +55,7 @@ pub fn run(args: &[String]) -> bool {
 fn run_update() {
     let info = match super::check() {
         Ok(CheckResult::UpToDate { current, remote }) => {
-            let detail = match remote {
-                Some(r) => format!("（远端最新稳定版 {r} 不高于当前版本）"),
-                None => String::new(),
-            };
+            let detail = up_to_date_detail(&current, remote);
             out(&format!("当前已是最新版本 {current}{detail}。\n"));
             return;
         }
@@ -133,5 +136,27 @@ fn apply(info: super::UpdateInfo, extracted: PathBuf, workdir: PathBuf) {
                 out(&format!("更新失败：{err}\n"));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ver(text: &str) -> Version {
+        Version::parse(text).expect("合法版本号")
+    }
+
+    #[test]
+    fn up_to_date_detail_covers_older_equal_and_missing_remote() {
+        assert_eq!(
+            up_to_date_detail(&ver("2.0.127"), Some(ver("2.0.80"))),
+            "（远端最新发布 2.0.80 低于当前版本，尚未发布新版）"
+        );
+        assert_eq!(
+            up_to_date_detail(&ver("2.0.127"), Some(ver("2.0.127"))),
+            "（远端最新稳定版 2.0.127 不高于当前版本）"
+        );
+        assert_eq!(up_to_date_detail(&ver("2.0.127"), None), "");
     }
 }

@@ -127,4 +127,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("find_my_mouse_duration", "動畫時長（ms）"),
     ("find_my_mouse_glow", "指標背後加光暈"),
     ("tip_find_my_mouse_glow", "在放大指標背後鋪深淺兩層柔光，深色與淺色背景上都看得清楚；覺得光暈搶眼可關閉。"),
+    ("update_remote_older", "遠端最新發布 {0} 低於目前版本，尚未發布新版"),
 ];

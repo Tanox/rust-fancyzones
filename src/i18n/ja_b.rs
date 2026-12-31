@@ -127,4 +127,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("find_my_mouse_duration", "アニメーション時間（ms）"),
     ("find_my_mouse_glow", "ポインターの背後に光を付ける"),
     ("tip_find_my_mouse_glow", "拡大したポインターの背後に濃淡 2 層の柔らかい光を敷き、明るい背景でも暗い背景でも見つけやすくします。光が目立つ場合はオフにできます。"),
+    ("update_remote_older", "リモートの最新リリース {0} は現在のバージョンより古く、新しいリリースはまだ公開されていません。"),
 ];

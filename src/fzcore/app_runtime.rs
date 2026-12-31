@@ -110,6 +110,10 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
         }
         WM_TIMER if wparam.0 == TIMER_WATCH => {
             poll_watcher(data);
+            // 仅开关开启时检测低层鼠标钩子是否被系统静默摘钩（关闭后由 sync(false) 停检）
+            if crate::fzcore::state::with(|s| s.settings.find_my_mouse) {
+                crate::fzcore::find_mouse::ensure_alive();
+            }
             if crate::fzcore::desktop::poll() {
                 log("虚拟桌面已切换");
                 monitor::invalidate_cache();
@@ -158,6 +162,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             reapply_snapped(ReapplyReason::DisplayChanged);
             // 几何已变：重写编辑器参数，下一次打开编辑器按新几何预览
             let _ = crate::fzcore::editor::save_parameters();
+            LRESULT(0)
+        }
+        // DPI 缩放突变：旧几何的放大指针覆盖层可能残留，先收起动画
+        WM_DPICHANGED => {
+            crate::fzcore::find_mouse::stop();
             LRESULT(0)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
