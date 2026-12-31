@@ -28,7 +28,7 @@
 | 编辑器 | `editor_data_*_tests.rs`、`editor_grid_tests.rs`、`editor_grid_resize_tests.rs`、`editor_canvas_tests.rs`、`editor_canvas_snap_tests.rs`、`editor_preview_tests.rs`、`editor_backbuffer_tests.rs`、`editor_cards_geom_tests.rs`、`editor_thumbs_tests.rs` | `custom-layouts.json` 读写、网格合并/拆分/比例、画布拖动/缩放/磁吸、预览缩放、双缓冲、卡片网格几何与缩略图缩放 |
 | 托盘与面板 | `ui_toggle_tests.rs`、内联单测（`ui_metrics` 尺寸约束与页签分组覆盖） | 面板布局高度约束、自绘开关、保存与套用布局（事件分发走 `ui_form_events.rs` 运行时路径，无独立单测） |
 | 本体（Windows） | `src\fzcore\*_tests.rs`：`zones_tests`、`viewport_tests`、`commands_*_tests`、`drag_wheel_tests`、`window_move_tests`、`window_props_tests`、`app_reapply_tests`、`app_history_tests`、`watch_tests`、`overlay_render_tests`、`settings_tests`、`desktop_tests`、`keyboard_tests` | 分区算法、坐标换算、键盘吸附与旋转、拖拽滚轮切换、窗口移动与属性、热加载、历史记录、桌面与设置 |
-| 寻找鼠标指针 | `find_mouse_detect_tests.rs`、`find_mouse_anim_tests.rs`、`find_mouse_geom_tests.rs`、`find_mouse_paint_tests.rs` | 晃动判定状态机、动画时间轴、几何与光晕、逐帧合成（含斜切回归） |
+| 寻找鼠标指针 | `find_mouse_detect_tests.rs`、`find_mouse_anim_tests.rs`、`find_mouse_geom_tests.rs`、`find_mouse_scale_tests.rs`、`find_mouse_scale_edge_tests.rs`、`find_mouse_cursor_ids_tests.rs`、`find_mouse_icon_tests.rs`、`find_mouse_paint_tests.rs`、`find_mouse_hook_tests.rs`、`find_mouse_tests.rs` | 晃动判定状态机、动画时间轴、窗口几何与光晕（含倍率 1.0–5.0 × DPI 96–240 的重采样滤波支撑余量）、CPU 双三次重采样（`scale=1` 恒等、热点亚像素对齐、斜边抗锯齿、alpha 能量守恒、预乘合法性、边界裁剪与非法参数）、光标槽位编解码/隐藏判定/形状切换、源图取像素与旧式光标透明度修正、整体不透明度、坐标打包与消息/计时器号互斥（测试不真实调用 `SetSystemCursor`/`SPI_SETCURSORS`） |
 | macOS | `macos-layouts.json` 读写与格式单测、跨平台编译检查 | 布局绑定存取与校验；原生行为待真机验收 |
 
 ## 3. 运行方式

@@ -238,6 +238,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 - **刚改完设置要重启吗？** 不需要。设置面板与 `--set` / `--sethotkey` 写盘后，本体通过指纹热加载立即生效；只有更改系统 UI 语言后需重启托盘。
 - **拖拽管理员窗口的警告气泡怎么关掉？** 气泡上的「不再提示」按钮会把 `enable_warnings_elevated_apps` 写为 `false`（走 `store::Store` 备份与写后校验），之后不再弹；也可在设置面板「高级 → 其它」取消「提示提权窗口警告」，或用 `--set enable_warnings_elevated_apps=False`。要恢复提示可重新勾选或 `--set enable_warnings_elevated_apps=True`。
 - **晃动鼠标后指针没有放大 / 想关掉？** 需要 700ms 内至少 2 次方向反转且累计水平位移 ≥100 逻辑像素（高 DPI 按比例提高），按住任意鼠标键期间不触发。关闭可在设置面板「高级 → 其它」取消「晃动鼠标时放大指针」，或 `--set find_my_mouse=False`（热加载后立即卸载鼠标钩子并收起动画）。
+- **晃动后看到的是放大版指针，原来的系统光标哪去了？** 动画期间会用全透明替身临时替换 16 个系统标准光标，让放大版指针彻底取代系统光标显示（并跟随光标移动与形状切换）；结束、按 `Esc`、关闭开关或退出程序都会用 `SPI_SETCURSORS` 还原你的光标方案（异常退出也会在下次启动装钩子时自愈还原）。**已知限制**：应用私有的自定义光标（不属于系统标准光标）不会被替换，动画期间它会和放大版指针同时可见。
 - **命令行抓不到输出或设置「没生效」？** 程序是 GUI 子系统进程，PowerShell 直接重定向可能为空，请用 `cmd /c "app\rust-fancyzones.exe --get > .tmp\out.txt"` 或 `Start-Process -Wait -RedirectStandardOutput`；另外 `--` 参数恒返回退出码 0，请检查输出文本判断成败。
 - **热键设置失败？** 面板与 Windows 下的 `--sethotkey` 会在保存前试注册：组合被其他程序占用，或与其它已配置热键重复，都会提示并拒绝保存（与当前配置相同则放行）。
 - **`--editor --probe` 会改配置吗？** 会。它会给所选布局改名、改间距并写 `.bak`，请务必配合 `RUST_FANCYZONES_CONFIG_DIR` 指向 `.tmp\` 副本，或直接运行 `scripts\probe-t39.ps1`。
