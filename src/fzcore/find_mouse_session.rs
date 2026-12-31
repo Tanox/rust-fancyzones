@@ -5,13 +5,14 @@ use windows::Win32::Foundation::POINT;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
 
-use super::anim::{Frame, Timeline, RENDER_SCALE};
+use super::anim::{render_scale, Frame, Timeline};
 use super::canvas::Canvas;
 use super::geom::{self, Geometry};
 use super::hook;
 use super::icon::{self, Captured};
 use super::paint;
 use super::win;
+use super::Params;
 
 /// 一次放大动画的全部状态。
 pub(super) struct Session {
@@ -23,31 +24,34 @@ pub(super) struct Session {
     canvas: Canvas,
     /// 临时画布（按最大绘制倍率预留），单独承载 `DrawIconEx` 放大后的指针。
     scratch: Canvas,
+    /// 本次动画是否铺光晕（跟随设置）。
+    glow: bool,
 }
 
 impl Session {
     /// 开始一次新的动画：抓取光标、按光标所在显示器 DPI 布局窗口与画布。
-    pub(super) fn start() -> Option<Session> {
+    pub(super) fn start(params: Params) -> Option<Session> {
         let cursor = cursor_pos()?;
         // 光标所在显示器的 DPI 同时决定覆盖层留白与晃动位移阈值（不同缩放率手感一致）
         let dpi = dpi_at(cursor);
         hook::set_dpi(dpi);
+        let render = render_scale(params.max_scale);
         let icon = icon::capture()?;
         let geo = geom::geometry(
             (cursor.x, cursor.y),
             (icon.width, icon.height),
             (icon.hot_x, icon.hot_y),
-            RENDER_SCALE,
+            render,
             dpi,
         );
         win::ensure_window()?;
         let canvas = Canvas::new(geo.width, geo.height)?;
         // 临时画布按最大绘制倍率预留（含回弹），并留 2px 取整余量
-        let scratch_w = (icon.width as f32 * RENDER_SCALE).ceil() as i32 + 2;
-        let scratch_h = (icon.height as f32 * RENDER_SCALE).ceil() as i32 + 2;
+        let scratch_w = (icon.width as f32 * render).ceil() as i32 + 2;
+        let scratch_h = (icon.height as f32 * render).ceil() as i32 + 2;
         let scratch = Canvas::new(scratch_w, scratch_h)?;
         let now = now_ms();
-        let mut timeline = Timeline::new(now);
+        let mut timeline = Timeline::configured(now, params.max_scale, params.timing);
         let frame = timeline.tick(now);
         let mut session = Session {
             icon,
@@ -56,6 +60,7 @@ impl Session {
             frame,
             canvas,
             scratch,
+            glow: params.glow,
         };
         session.present();
         Some(session)
@@ -94,6 +99,7 @@ impl Session {
             &self.icon,
             &self.geo,
             self.frame,
+            self.glow,
         );
         win::present(hwnd, &self.geo, &self.canvas);
     }

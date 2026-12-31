@@ -2,8 +2,7 @@
 
 #[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
-    ("fancyzones_shiftDrag", "Shift を押しながらスナップ"),
-    ("fancyzones_mouseSwitch", "副マウス ボタンでスナップを切替"),
+    ("fancyzones_shiftDrag", "Shift を押しながらスナップ"), ("fancyzones_mouseSwitch", "副マウス ボタンでスナップを切替"),
     ("fancyzones_mouseMiddleClickSpanningMultipleZones", "中クリックまたは Ctrl で複数ゾーンを選択"),
     ("fancyzones_overrideSnapHotkeys", "Win+矢印キーのスナップを引き継ぐ"),
     ("fancyzones_makeDraggedWindowTransparent", "ドラッグ中にウィンドウを半透明化"),
@@ -15,8 +14,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_appLastZone_moveWindows", "新規ウィンドウを前回のゾーンに戻す"),
     ("fancyzones_openWindowOnActiveMonitor", "新規ウィンドウをアクティブなモニターに開く"),
     ("fancyzones_restoreSize", "ドラッグ時に元のサイズへ戻す"),
-    ("fancyzones_moveWindowAcrossMonitors", "モニター間でウィンドウを移動"),
-    ("fancyzones_span_zones_across_monitors", "ゾーンを複数モニターにまたがらせる"),
+    ("fancyzones_moveWindowAcrossMonitors", "モニター間でウィンドウを移動"), ("fancyzones_span_zones_across_monitors", "ゾーンを複数モニターにまたがらせる"),
     ("fancyzones_show_on_all_monitors", "全モニターで同じレイアウト"),
     ("fancyzones_quickLayoutSwitch", "クイックレイアウト切替"),
     ("fancyzones_flashZonesOnQuickSwitch", "切替時にゾーンを点滅"),
@@ -197,4 +195,6 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_result", "復元完了: 成功 {0} 件 / スキップ {1} 件 / 失敗 {2} 件"), ("backup_reload_hint", "トレイは自動再起動しません。ホットキーやレイアウトが反映されない場合はトレイを再起動してください。"),
     ("backup_dir_created", "バックアップ フォルダーが存在しなかったため作成しました: {0}"), ("backup_item_add", "追加"), ("backup_item_overwrite", "上書き"), ("backup_item_skip", "スキップ"), ("backup_diff_changed", "変更キー: {0}"), ("backup_newer_merge_note", "バックアップは新しいバージョンです。欠けている項目は現在の値を保持します。"),
     ("find_my_mouse", "マウスを振ってポインターを拡大"), ("tip_find_my_mouse", "マウスを左右に素早く振ると、カーソル位置にポインターを滑らかに拡大表示して自動でフェードアウトします。Esc で途中終了できます。"),
+    ("find_my_mouse_zoom", "拡大倍率（%）"), ("find_my_mouse_duration", "アニメーション時間（ms）"), ("find_my_mouse_glow", "ポインターの背後に光を付ける"),
+    ("tip_find_my_mouse_glow", "拡大したポインターの背後に濃淡 2 層の柔らかい光を敷き、明るい背景でも暗い背景でも見つけやすくします。光が目立つ場合はオフにできます。"),
 ];

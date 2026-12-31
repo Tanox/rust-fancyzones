@@ -2,8 +2,7 @@
 
 #[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
-    ("fancyzones_shiftDrag", "Hold Shift to snap"),
-    ("fancyzones_mouseSwitch", "Secondary mouse button toggles snapping"),
+    ("fancyzones_shiftDrag", "Hold Shift to snap"), ("fancyzones_mouseSwitch", "Secondary mouse button toggles snapping"),
     ("fancyzones_mouseMiddleClickSpanningMultipleZones", "Middle-click or Ctrl selects multiple zones"),
     ("fancyzones_overrideSnapHotkeys", "Override Win+Arrow snap hotkeys"),
     ("fancyzones_makeDraggedWindowTransparent", "Transparent window while dragging"),
@@ -15,8 +14,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_appLastZone_moveWindows", "Restore new window to last zone"),
     ("fancyzones_openWindowOnActiveMonitor", "Open new window on active monitor"),
     ("fancyzones_restoreSize", "Restore window size on drag"),
-    ("fancyzones_moveWindowAcrossMonitors", "Move windows across monitors"),
-    ("fancyzones_span_zones_across_monitors", "Span zones across monitors"),
+    ("fancyzones_moveWindowAcrossMonitors", "Move windows across monitors"), ("fancyzones_span_zones_across_monitors", "Span zones across monitors"),
     ("fancyzones_show_on_all_monitors", "Use same layout on all monitors"),
     ("fancyzones_quickLayoutSwitch", "Quick layout switch"),
     ("fancyzones_flashZonesOnQuickSwitch", "Flash zones on quick switch"),
@@ -197,4 +195,6 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_result", "Restore finished: {0} applied / {1} skipped / {2} failed"), ("backup_reload_hint", "The tray is not restarted automatically; restart it if hotkeys or layouts do not take effect immediately."),
     ("backup_dir_created", "Backup folder did not exist and was created: {0}"), ("backup_item_add", "Add"), ("backup_item_overwrite", "Overwrite"), ("backup_item_skip", "Skip"), ("backup_diff_changed", "Changed keys: {0}"), ("backup_newer_merge_note", "Backup is from a newer version; missing fields keep their current values."),
     ("find_my_mouse", "Magnify pointer when shaking the mouse"), ("tip_find_my_mouse", "Shake the mouse left and right to magnify the pointer in place, then fade it out smoothly, so you can find it among many windows. Press Esc to dismiss early."),
+    ("find_my_mouse_zoom", "Zoom factor (%)"), ("find_my_mouse_duration", "Animation duration (ms)"), ("find_my_mouse_glow", "Glow behind the pointer"),
+    ("tip_find_my_mouse_glow", "Draws a soft two-layer glow behind the magnified pointer so it stays visible on both dark and light backgrounds. Turn it off if the glow feels distracting."),
 ];

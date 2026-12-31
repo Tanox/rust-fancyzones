@@ -2,8 +2,7 @@
 
 #[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
-    ("fancyzones_shiftDrag", "按住 Shift 才吸附"),
-    ("fancyzones_mouseSwitch", "副滑鼠鍵切換吸附"),
+    ("fancyzones_shiftDrag", "按住 Shift 才吸附"), ("fancyzones_mouseSwitch", "副滑鼠鍵切換吸附"),
     ("fancyzones_mouseMiddleClickSpanningMultipleZones", "中鍵／按住 Ctrl 多選分區"),
     ("fancyzones_overrideSnapHotkeys", "接管 Win+方向鍵"),
     ("fancyzones_makeDraggedWindowTransparent", "拖曳時視窗透明"),
@@ -15,8 +14,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_appLastZone_moveWindows", "新視窗回到上次分區"),
     ("fancyzones_openWindowOnActiveMonitor", "新視窗開在作用中顯示器"),
     ("fancyzones_restoreSize", "還原視窗大小"),
-    ("fancyzones_moveWindowAcrossMonitors", "跨顯示器移動視窗"),
-    ("fancyzones_span_zones_across_monitors", "分區跨顯示器"),
+    ("fancyzones_moveWindowAcrossMonitors", "跨顯示器移動視窗"), ("fancyzones_span_zones_across_monitors", "分區跨顯示器"),
     ("fancyzones_show_on_all_monitors", "所有顯示器同一配置"),
     ("fancyzones_quickLayoutSwitch", "快速切換配置"),
     ("fancyzones_flashZonesOnQuickSwitch", "切換時閃現分區"),
@@ -197,4 +195,6 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_result", "還原完成：成功 {0} 項 / 略過 {1} 項 / 失敗 {2} 項"), ("backup_reload_hint", "還原後不會自動重新啟動系統匣；若快捷鍵或配置未立即生效，請重新啟動系統匣。"),
     ("backup_dir_created", "備份目錄不存在，已建立：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆寫"), ("backup_item_skip", "略過"), ("backup_diff_changed", "變更欄位：{0}"), ("backup_newer_merge_note", "備份來自更高版本，缺少的欄位將保留目前值。"),
     ("find_my_mouse", "搖晃滑鼠時放大指標"), ("tip_find_my_mouse", "快速左右搖晃滑鼠時，在游標位置平順放大顯示指標並自動淡出，方便在眾多視窗中找回游標；按 Esc 可提前結束。"),
+    ("find_my_mouse_zoom", "放大倍數（%）"), ("find_my_mouse_duration", "動畫時長（ms）"), ("find_my_mouse_glow", "指標背後加光暈"),
+    ("tip_find_my_mouse_glow", "在放大指標背後鋪深淺兩層柔光，深色與淺色背景上都看得清楚；覺得光暈搶眼可關閉。"),
 ];

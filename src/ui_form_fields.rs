@@ -89,6 +89,20 @@ impl Form {
         min: i32,
         max: i32,
     ) {
+        self.add_int_row_at(group, 14, y, id, default, min, max);
+    }
+
+    /// 整数行的可定位版本：`x` 为标签左边界，编辑框固定在其右 186px 处（同一行可并排两列）。
+    pub(super) fn add_int_row_at(
+        &mut self,
+        group: usize,
+        x: i32,
+        y: i32,
+        id: &'static str,
+        default: i32,
+        min: i32,
+        max: i32,
+    ) {
         let inst = hinst();
         let label = child(
             self.scroll,
@@ -103,7 +117,7 @@ impl Form {
         self.placements.push(Placement {
             hwnd: label,
             group,
-            x: 14,
+            x,
             y: y + 2,
             w: 180,
             h: 20,
@@ -128,7 +142,7 @@ impl Form {
         self.placements.push(Placement {
             hwnd: edit,
             group,
-            x: 200,
+            x: x + 186,
             y,
             w: 90,
             h: 24,

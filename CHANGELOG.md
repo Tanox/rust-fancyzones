@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.124] - 2026-12-31
+
+### 修复
+
+- **Vercel 部署误判为 Rust 项目而失败**：仓库根有 `Cargo.toml`，Vercel 的框架探测会把项目判定为 Rust，随后执行 `cargo metadata`，但 `.vercelignore` 只上传 `index.html` 与 `landing/`、`Cargo.toml` 不在产物里，于是构建失败（`could not find Cargo.toml in /vercel/build`）。`vercel.json` 增加 `"framework": null`（Vercel 文档：该值即 Framework Preset 选「Other」），让静态站点预设覆盖自动探测，不再触发任何 cargo 步骤。
+
+### 变更
+
+- `docs\landing-page.md`：`vercel.json` 与 Framework Preset 两项补充 `framework: null` 的作用与兜底逻辑，适用版本升 2.0.124。
+
 ## [2.0.123] - 2026-12-31
 
 ### 新增

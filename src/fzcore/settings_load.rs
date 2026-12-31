@@ -51,6 +51,10 @@ impl Settings {
             .filter(|line| !line.is_empty())
             .collect();
         let b = |key: &str, fallback: bool| s.get_bool(key, fallback);
+        // 寻找鼠标的数值项：越界忽略（与 algorithm / opacity 一致），避免手改配置写出离谱倍率
+        let fz = |key: &str, fallback: i32, min: i32, max: i32| {
+            in_range_or(s.get_int(key, fallback), min, max, fallback)
+        };
         let mut cfg = Self {
             shift_drag: b("fancyzones_shiftDrag", d.shift_drag),
             mouse_switch: b("fancyzones_mouseSwitch", d.mouse_switch),
@@ -148,6 +152,14 @@ impl Settings {
                 d.monitor_rotation_hotkey,
             ),
             find_my_mouse: b("find_my_mouse", d.find_my_mouse),
+            find_my_mouse_zoom: fz("find_my_mouse_zoom", d.find_my_mouse_zoom, 150, 500),
+            find_my_mouse_duration: fz(
+                "find_my_mouse_duration",
+                d.find_my_mouse_duration,
+                400,
+                1600,
+            ),
+            find_my_mouse_glow: b("find_my_mouse_glow", d.find_my_mouse_glow),
             excluded_apps,
             ..d.clone()
         };

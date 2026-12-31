@@ -11,7 +11,7 @@ use super::canvas::Canvas;
 use super::geom::{self, Geometry};
 use super::icon::Captured;
 
-/// 合成一帧：清屏 → 柔和光晕 → 放大指针 → 整体不透明度。
+/// 合成一帧：清屏 → 柔和光晕（可关） → 放大指针 → 整体不透明度。
 /// `scratch` 单独承载放大后的指针位图，避免 `DrawIconEx` 覆盖已经画好的光晕。
 pub(crate) fn compose(
     canvas: &mut Canvas,
@@ -19,6 +19,7 @@ pub(crate) fn compose(
     icon: &Captured,
     geo: &Geometry,
     frame: Frame,
+    glow: bool,
 ) {
     canvas.clear();
     let place = geom::placement(
@@ -27,11 +28,13 @@ pub(crate) fn compose(
         (icon.hot_x, icon.hot_y),
         frame.scale,
     );
-    let center = (
-        place.x as f32 + place.width as f32 / 2.0,
-        place.y as f32 + place.height as f32 / 2.0,
-    );
-    paint_halo(canvas, center, geom::halo_radius(place.width, place.height));
+    if glow {
+        let center = (
+            place.x as f32 + place.width as f32 / 2.0,
+            place.y as f32 + place.height as f32 / 2.0,
+        );
+        paint_halo(canvas, center, geom::halo_radius(place.width, place.height));
+    }
     blit_icon(canvas, scratch, icon, &place);
     apply_opacity(canvas, frame.alpha);
 }

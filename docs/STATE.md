@@ -4,7 +4,11 @@
 
 ## 上轮停在哪
 
-**第 104 轮（2026-12-31，v2.0.122）**：T-88c 布局编辑器卡片化落地（详见 `docs\tasks-done.md` T-88c 条目与 `CHANGELOG.md [2.0.122]`）。编辑器左侧 `SysListView32` 文本列表换成自绘卡片网格：模板段 6 张卡（单击即新建自定义布局）+ 自定义段（缩略图 / 名称 / 默认徽标，单击选中、双击或 Enter 套用、方向键与滚轮导航、Delete 删、DPI 变更重算、新探针项「编辑器卡片布局与缩略图」）。规格落在 `.spec-flow\active\editor-cards\`（proposal / requirements / design / tasks，已全部勾选）。门禁全绿：`cargo test` **352 passed**、`probe-t39.ps1` **16/16**、`probe-t33.ps1` **17/17**、`build.ps1 -NoZip -NoRestart` 成功、真实配置零改写。**下一步候选**：T-90 H1–H5（T-88c 顺带解决 H1 的「卡片模块未挂载」部分）、T-88d 面板信息架构、真实配置下人工验一遍 Delete 确认框与多 DPI 拖动。
+**第 106 轮（2026-12-31，v2.0.124）**：修 Vercel 部署失败。仓库根有 `Cargo.toml`，Vercel 框架探测把项目判成 Rust 并执行 `cargo metadata`，但 `.vercelignore` 只上传 `index.html` + `landing/`，`Cargo.toml` 不在产物里 → `could not find Cargo.toml in /vercel/build`。`vercel.json` 增加 `"framework": null`（Vercel 文档明确该值等价于 Framework Preset 选「Other」），静态预设覆盖自动探测，不再触发 cargo 步骤；`docs\landing-page.md` 同步说明。门禁复核：352 passed、G1–G5 PASS、构建 2.0.124 通过。
+
+**第 105 轮（2026-12-31，v2.0.123）**：T-90 收尾（H1–H5 全关闭）。新增 `scripts\check-test-parity.ps1` 测试对账门禁——自建 `lib.rs`/`main.rs` 的 mod 树，未挂载但含 `#[test]` 的文件直接 FAIL，按 `#[cfg(...)]` 跳过本机不编译模块，其余每个 `#[test]` 都必须在 `cargo test -- --list` 里（实测 353/353 对得上，删行负向验证如期 FAIL）；已接入 CI `Check (Windows)` 与 `docs\testing.md`。H2–H5 复核确认早已落地（CI 探针+仓库门禁、编辑器参数同步协议、写盘同锁与逆序回滚、`AtomicHwnd` + 监听线程 join）。门禁全绿：`cargo test` 352 passed、`check-repo-gates` G1–G5 PASS、`check-test-parity` PASS、两探针 16/16 与 17/17、`build.ps1` 成功（2.0.123）。**下一步候选**：T-88d 面板信息架构，或审查报告里的中 12 / 低 15 项。
+
+**上一轮（第 104 轮，2026-12-31，v2.0.122）**：T-88c 布局编辑器卡片化落地——编辑器左侧文本列表换成自绘卡片网格（模板段 6 张卡单击新建 + 自定义段缩略图/名称/默认徽标，选中、双击或 Enter 套用、方向键与滚轮导航、Delete 删、DPI 变更重算、新探针项「编辑器卡片布局与缩略图」）。规格归档在 `.spec-flow\archive\editor-cards\`。已完成 T-88c 条目见 `docs\tasks-done.md`。
 
 **上一轮（第 103 轮，2026-12-30）**：文档整理（与并行会话共用 v2.0.119，纯文档，未改 Rust 源码）。改动：`docs\TASKS.md` 只保留未完成（T-88 后续批次，待排期）/ 受阻（T-52 / T-10 / T-1 / T-11）/ 明确不做，去掉与归档重复的「已完成」区；T-89、T-88 第一批、T-87 三条已完成条目逐字节迁入 `docs\tasks-done.md` 顶部（T-86 两处各有一份，去重保留归档侧）；`docs\tasks-done.md` 的「历史完成摘要」由一整段改写为逐条列表（46 条）；`docs\STATE.md` 精简为最近一轮 + 刷新里程碑 / 当前状态 / 基线数字 / 下一步 / 待用户决策，删除已过时的 2.0.8x 基线与重复条目。版本保持 `2.0.119`（并行会话已先升至 2.0.119，本轮不重复升版）；`CHANGELOG.md` 的 `[2.0.119]` 由并行会话写入，本轮不认领该提交的代码改动。
 
@@ -51,20 +55,20 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.122`（`app.manifest` = `2.0.122.0`，`README.md` 当前版本 2.0.122）；`app\rust-fancyzones.exe` 已是 v2.0.122 构建产物（1,042,432 字节，版本资源 `2.0.122.0`）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.124`（`app.manifest` = `2.0.124.0`，`README.md` 当前版本 2.0.124）；`app\rust-fancyzones.exe` 已是 v2.0.124 构建产物（1,042,944 字节，版本资源 `2.0.123.0`）。
 - 工作区：本轮改动＝`src\editor_cards*.rs`（6 个）、`src\editor_ui_layout.rs`、`src\editor_probe_cards.rs`、`src\editor_params_tests.rs`（新增）与 `editor.rs` / `editor_ui*.rs` / `editor_commands*.rs` / `editor_params.rs` / `editor_probe*.rs` / `i18n\*` / `scripts\probe-t39.ps1`（修改），已删除 `src\editor_template_menu.rs`；另含 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` / 本轮 `docs\`。续做前先 `git status` / `git log`，勿回退或覆盖他人改动，提交时只 `git add` 自己的文件。
 - 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（6 资产：Windows x64/arm64、Linux x64/arm64 归档、`SHA256SUMS.txt`、`.sig`；macOS 两个 zip 自 v2.0.28 起从未发布，属 T-52）。`v2.0.81`–`v2.0.122` 均未打 tag。
-- 任务盘点：`docs\TASKS.md` 未完成 2 项（T-90 全面审查高优先级修复 H1–H5 进行中；T-88 后续批次仅剩 T-88d 面板信息架构，待排期）；受阻 4 项：T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板套用布局人工真机确认）、T-11（Linux 待桌面环境）。已完成条目统一在 `docs\tasks-done.md`。
+- 任务盘点：`docs\TASKS.md` 未完成 1 项（T-88 后续批次仅剩 T-88d 面板信息架构，待排期）；受阻 4 项：T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板套用布局人工真机确认）、T-11（Linux 待桌面环境）。已完成条目统一在 `docs\tasks-done.md`（T-90 已于 v2.0.123 关闭）。
 - 已知缺失：macOS 归档从未真正发布（原因、已修项与 `Attach macOS assets` 自动补齐机制见 `docs\TASKS.md` T-52）；本机仍缺 Windows SDK 导入库（靠 `.tmp\msvc-lib` 绕行）。
 
 ## 基线数字（下一轮开工前对照）
 
 | 项 | 值 |
 |---|---|
-| 构建 | 最近一次成功构建为 v2.0.122：`build.ps1 -NoZip -NoRestart`（`cargo build --release --locked --offline`；本机缺 SDK 导入库时先跑 `scripts\prepare-msvc-libs.ps1`，`build.ps1` 自动 dot-source `.tmp\msvc-lib\env.ps1`）：`app\` 3 个文件，`rust-fancyzones.exe` **1,042,432 字节** / `2.0.122.0`，三角色 `--version` 均 2.0.122 |
+| 构建 | 最近一次成功构建为 v2.0.124：`build.ps1 -NoZip -NoRestart`（`cargo build --release --locked --offline`；本机缺 SDK 导入库时先跑 `scripts\prepare-msvc-libs.ps1`，`build.ps1` 自动 dot-source `.tmp\msvc-lib\env.ps1`）：`app\` 3 个文件，`rust-fancyzones.exe` **1,042,944 字节** / `2.0.124.0`，三角色 `--version` 均 2.0.124 |
 | 落地页 | 仓库根 `index.html` + `landing\`（5 CSS + `theme.js` + `i18n.js` + 四语言字典各 198 键 + 资源），`vercel.json` + `.vercelignore` 静态部署配置；无构建步骤；`hero.statExeValue` 为 1 |
 | 归档结构 | 顶层目录固定为 `rust-fancyzones/`（v2.0.81 起）；Windows 归档内 3 个文件：`rust-fancyzones.exe` + `LICENSE` + `THIRD-PARTY-NOTICES.md`；macOS/Linux 归档内 `rust-fancyzones` + 两份许可；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容平铺、旧同名目录与顶层目录同名内部二进制 |
-| 可执行文件 | `app\rust-fancyzones.exe` 1,042,432 字节（v2.0.122 产物）：无参数=托盘、`--core`=吸附本体（含 `--probe`）、`--editor`=原生布局编辑器，三个角色同一文件；含图标/版本/清单资源与 `--settings` 转发，不需要 .NET 运行时 |
+| 可执行文件 | `app\rust-fancyzones.exe` 1,042,944 字节（v2.0.124 产物）：无参数=托盘、`--core`=吸附本体（含 `--probe`）、`--editor`=原生布局编辑器，三个角色同一文件；含图标/版本/清单资源与 `--settings` 转发，不需要 .NET 运行时 |
 | 旧产物（不再产生） | `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`（单文件合并前产物）与旧 C# WPF 编辑器均已移除；`app\` 里若残留会被 `build.ps1` 白名单清掉 |
 | 源码规模 | 本轮实测（2026-12-31）：`src\` **348 个 `.rs` / 39,166 行**，**无文件超过 200 行**（贴边 200：`editor_cards_input.rs`、`editor_cards_paint.rs`、`i18n` 四文件、`ui_toggle.rs`、`fzcore\desktop.rs`、`fzcore\window_move.rs` 等）；构建脚本 `build.rs` + `build\coff.rs` + `build\icon_obj.rs` + `build\version_info.rs`（不属 `src\`）；唯一入口 `lib.rs` + `entry.rs` + `role.rs` + `main.rs` |
 | 面板结构 | 默认窗口 660×700（`ui_metrics.rs`；`ui_open_size.rs` 按 DPI 缩放、工作区钳制最小高 320 并居中）；**5 个标签页**（常规 / 布局 / 外观 / 高级 / 关于）、**12 个分组框**（`GROUP_HEIGHTS[12]`）；常规页「拖动与吸附」「窗口行为」双列并排 + 下方「启动」（开机自启自绘开关，读写 `Startup\rust-fancyzones.lnk`，不写 `settings.json`）；「备份与恢复」已移到「关于」页；各页内容高 ≤ 可视 577 免滚动（`ui_metrics` 守门单测） |
@@ -75,8 +79,8 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | 托盘、本体与编辑器都是 `app\rust-fancyzones.exe`（任务管理器里同名进程，靠命令行末尾的 `--core` / `--editor` 区分；编辑器探针为 `app\rust-fancyzones.exe --editor --probe`） |
-| 单元测试 | `cargo test --offline --locked`：v2.0.122 门禁实测 **352 passed / 0 failed / 1 ignored**（T-88c 净增 61 项） |
-| 隔离冒烟 | v2.0.122 统一门禁：`build.ps1 -NoZip -NoRestart` exit 0、`scripts\probe-t39.ps1` **16/16**（探针 7 项）、`scripts\probe-t33.ps1` **17/17**、三角色 `--version` 均 2.0.122、真实配置三份 json 哈希零差异、卡片交互冒烟（单击模板新建 → End + Enter 套用）通过 |
+| 单元测试 | `cargo test --offline --locked`：v2.0.124 门禁实测 **352 passed / 0 failed / 1 ignored**；另有 `scripts\check-test-parity.ps1` 对账 353 个 `#[test]` 函数（本机不编译模块里的 1 个跳过）|
+| 隔离冒烟 | v2.0.124 统一门禁：`build.ps1 -NoZip -NoRestart` exit 0、`scripts\check-repo-gates.ps1` G1–G5 PASS、`scripts\check-test-parity.ps1` PASS、`scripts\probe-t39.ps1` **16/16**（探针 7 项）、`scripts\probe-t33.ps1` **17/17**、三角色 `--version` 均 2.0.124、真实配置三份 json 哈希零差异 |
 | 面板截图 | `docs\settings-*.png` 四张为 v2.0.75 面板实测截图（646×693，隔离配置裁剪，四页免滚动）；`docs\banner.png` 右侧截屏区为 v2.0.75 常规页。v2.0.103 起（关于页卡片、v2.0.117 自绘开关、v2.0.118 新开关）截图尚未重拍 |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 

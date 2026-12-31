@@ -4,9 +4,15 @@
 pub(crate) const ENABLE_WARNINGS_ELEVATED_APPS: &str = "enable_warnings_elevated_apps";
 /// 寻找鼠标指针开关（本仓库新增键 `find_my_mouse`，默认 true：晃动鼠标时放大指针）。
 pub(crate) const FIND_MY_MOUSE: &str = "find_my_mouse";
-/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 45 项）。
+/// 放大倍数（百分比，150–500，默认 240）。
+pub(crate) const FIND_MY_MOUSE_ZOOM: &str = "find_my_mouse_zoom";
+/// 动画总时长（毫秒，400–1600，默认 800）。
+pub(crate) const FIND_MY_MOUSE_DURATION: &str = "find_my_mouse_duration";
+/// 指针背后是否铺柔和光晕（默认 true）。
+pub(crate) const FIND_MY_MOUSE_GLOW: &str = "find_my_mouse_glow";
+/// fancyzones 设置键全集（与 `settings.json` 的 `properties` 键一致，共 48 项）。
 #[rustfmt::skip]
-pub(crate) const SETTINGS_KEYS: [&str; 45] = [
+pub(crate) const SETTINGS_KEYS: [&str; 48] = [
     ENABLE_WARNINGS_ELEVATED_APPS,
     "fancyzones_allowChildWindowSnap",
     "fancyzones_allowPopupWindowSnap",
@@ -51,6 +57,9 @@ pub(crate) const SETTINGS_KEYS: [&str; 45] = [
     "fancyzones_zoneNumberColor",
     "fancyzones_zoneSetChange_moveWindows",
     FIND_MY_MOUSE,
+    FIND_MY_MOUSE_DURATION,
+    FIND_MY_MOUSE_GLOW,
+    FIND_MY_MOUSE_ZOOM,
     "use_cursorpos_editor_startupscreen",
 ];
 
@@ -63,7 +72,7 @@ pub(crate) const HOTKEY_KEYS: [&str; 4] = [
 ];
 
 /// 布尔设置键（`--set` 只接受 true/false）。
-const BOOL_KEYS: [&str; 28] = [
+const BOOL_KEYS: [&str; 29] = [
     ENABLE_WARNINGS_ELEVATED_APPS,
     "fancyzones_allowChildWindowSnap",
     "fancyzones_allowPopupWindowSnap",
@@ -91,17 +100,20 @@ const BOOL_KEYS: [&str; 28] = [
     "fancyzones_windowSwitching",
     "fancyzones_zoneSetChange_moveWindows",
     FIND_MY_MOUSE,
+    FIND_MY_MOUSE_GLOW,
     "use_cursorpos_editor_startupscreen",
 ];
 
 /// 整数设置键及允许范围（与面板控件范围一致）。
-const INT_KEYS: [(&str, i32, i32); 6] = [
+const INT_KEYS: [(&str, i32, i32); 8] = [
     ("fancyzones_highlight_opacity", 0, 100),
     ("fancyzones_layoutNameLabelDuration", 300, 10000),
     ("fancyzones_layoutNameLabelFontSize", 8, 128),
     ("fancyzones_layoutNameLabelPadding", 0, 64),
     ("fancyzones_layoutNameLabelPlacement", 0, 6),
     ("fancyzones_overlappingZonesAlgorithm", 0, 3),
+    (FIND_MY_MOUSE_DURATION, 400, 1600),
+    (FIND_MY_MOUSE_ZOOM, 150, 500),
 ];
 
 /// 颜色设置键（`#RRGGBB`）。

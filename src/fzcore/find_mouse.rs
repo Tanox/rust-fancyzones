@@ -29,10 +29,16 @@ mod hook;
 mod icon;
 #[path = "find_mouse_paint.rs"]
 mod paint;
+#[path = "find_mouse_params.rs"]
+pub(super) mod params;
 #[path = "find_mouse_session.rs"]
 mod session;
+#[path = "find_mouse_timing.rs"]
+mod timing;
 #[path = "find_mouse_win.rs"]
 mod win;
+
+pub(super) use params::{params_from, Params};
 
 use session::Session;
 
@@ -67,24 +73,40 @@ pub(super) fn sync(enabled: bool) {
 pub(super) fn reload() {
     let enabled = super::state::with(|s| s.settings.find_my_mouse);
     sync(enabled);
+    // 参数可能已改（倍率/时长/光晕）：收起进行中的动画，下次晃动按新参数重来
+    stop();
 }
 
 /// 主窗口收到晃动消息：在光标处开始放大动画；动画进行中再次晃动则从当前帧平滑重启。
 pub(super) fn on_shake() {
-    // 关闭开关后消息队列里可能还残留一条晃动消息：再查一次设置，避免多播一次动画
-    if !super::state::with(|s| s.settings.find_my_mouse) {
+    let Some(params) = current_params() else {
+        // 关闭开关后消息队列里可能还残留一条晃动消息：读不到参数（开关已关）就跳过
         return;
-    }
+    };
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     match cell.as_mut() {
         Some(session) => session.restart(),
         None => {
-            *cell = Session::start();
+            *cell = Session::start(params);
             if cell.is_some() {
                 start_timer();
             }
         }
     }
+}
+
+/// 从当前设置派生动画参数；寻找鼠标关闭时返回 `None`。
+fn current_params() -> Option<Params> {
+    super::state::with(|s| {
+        let cfg = &s.settings;
+        cfg.find_my_mouse.then(|| {
+            params_from(
+                cfg.find_my_mouse_zoom,
+                cfg.find_my_mouse_duration,
+                cfg.find_my_mouse_glow,
+            )
+        })
+    })
 }
 
 /// 主窗口计时器到点：推进一帧；Esc 提前进入淡出，播完则收起窗口、停表并释放会话资源。

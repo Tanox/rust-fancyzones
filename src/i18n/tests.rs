@@ -101,11 +101,20 @@ fn editor_cards_keys_present_in_all_languages() {
 #[test]
 fn find_my_mouse_keys_present_in_all_languages() {
     for lang in [Lang::ZhCn, Lang::ZhTw, Lang::En, Lang::Ja] {
-        for key in ["find_my_mouse", "tip_find_my_mouse"] {
+        for key in [
+            "find_my_mouse",
+            "tip_find_my_mouse",
+            "find_my_mouse_zoom",
+            "find_my_mouse_duration",
+            "find_my_mouse_glow",
+            "tip_find_my_mouse_glow",
+        ] {
             assert!(!lookup(lang, key).is_empty(), "{lang:?} 缺少 {key}");
             assert_ne!(lookup(lang, key), key, "{lang:?} 缺少 {key}");
         }
     }
     // 繁体用台湾用语
     assert_eq!(lookup(Lang::ZhTw, "find_my_mouse"), "搖晃滑鼠時放大指標");
+    assert_eq!(lookup(Lang::ZhCn, "find_my_mouse_zoom"), "放大倍数（%）");
+    assert_eq!(lookup(Lang::ZhCn, "find_my_mouse_duration"), "动画时长（ms）");
 }

@@ -1,6 +1,6 @@
 # 落地页与 Vercel 部署
 
-> 维护者：Sut（[sutchan](https://github.com/sutchan)） · 更新日期：2026-12-30 · 适用版本：2.0.120
+> 维护者：Sut（[sutchan](https://github.com/sutchan)） · 更新日期：2026-12-31 · 适用版本：2.0.124
 
 应用落地页部署在 Vercel：纯静态 HTML/CSS/JS，没有构建步骤、不跑 npm / cargo、不需要任何环境变量。默认显示简体中文，支持简中 / 繁中 / 英文 / 日文四种语言，并提供深色 / 浅色主题切换（深色为默认）。
 
@@ -19,7 +19,7 @@
 | `landing\i18n.js` | 语言切换（探测、应用字典、持久化）与截图标签页（点击 / 方向键 / `aria-selected` / `hidden`）；`applyLang` 末尾派发 `fz:lang-applied` 供主题按钮同步标签 |
 | `landing\i18n\zh-cn.js` 等 4 个 | 四语言字典：`window.FZ_I18N['zh-CN' \| 'zh-TW' \| 'en' \| 'ja']`，各 181 键（`badge.*` 徽章条、`metrics.*` 项目数据、`badges.*` 仓库元信息与原有词条），键集必须完全一致（含 `theme.toLight` / `theme.toDark`） |
 | `landing\assets\` | 站点资源：`app.ico`（来自 `assets\app.ico`）、`banner.png` 与四张 `settings-*.png`（来自 `docs\`） |
-| `vercel.json` | `cleanUrls`、`trailingSlash: false`、全站安全响应头（含 CSP）、`/landing/*` 长缓存 |
+| `vercel.json` | `framework: null`（强制 Framework Preset = Other，防止 Vercel 因仓库根有 `Cargo.toml` 误判为 Rust 项目）、`cleanUrls`、`trailingSlash: false`、全站安全响应头（含 CSP）、`/landing/*` 长缓存 |
 | `.vercelignore` | 白名单：只上传 `index.html` 与 `landing\**`，Rust 源码、文档与构建产物不进入部署 |
 
 ## 本地预览
@@ -44,7 +44,7 @@ python -m http.server 8000
    | 配置项 | 取值 | 说明 |
    |---|---|---|
    | Root Directory | 仓库根目录（留空 / `./`） | `index.html`、`vercel.json`、`.vercelignore` 都在根目录 |
-   | Framework Preset | `Other` | 纯静态站点，不启用框架预设 |
+   | Framework Preset | `Other` | 纯静态站点，不启用框架预设；由 `vercel.json` 的 `framework: null` 兜底，导入页即使误判也会被覆盖 |
    | Build Command | 留空 | 无构建步骤 |
    | Output Directory | 留空 | 直接发布上传的静态文件 |
    | Install Command | 留空 | 不执行 npm install |

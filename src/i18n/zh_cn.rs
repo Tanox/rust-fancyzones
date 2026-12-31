@@ -2,8 +2,7 @@
 
 #[rustfmt::skip]
 pub const PAIRS: &[(&str, &str)] = &[
-    ("fancyzones_shiftDrag", "按住 Shift 才吸附"),
-    ("fancyzones_mouseSwitch", "副鼠标键切换吸附"),
+    ("fancyzones_shiftDrag", "按住 Shift 才吸附"), ("fancyzones_mouseSwitch", "副鼠标键切换吸附"),
     ("fancyzones_mouseMiddleClickSpanningMultipleZones", "中键/按住 Ctrl 多选分区"),
     ("fancyzones_overrideSnapHotkeys", "接管 Win+方向键"),
     ("fancyzones_makeDraggedWindowTransparent", "拖动时窗口透明"),
@@ -15,8 +14,7 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("fancyzones_appLastZone_moveWindows", "新窗口回到上次分区"),
     ("fancyzones_openWindowOnActiveMonitor", "新窗口开在活动显示器"),
     ("fancyzones_restoreSize", "恢复窗口大小"),
-    ("fancyzones_moveWindowAcrossMonitors", "跨显示器移动窗口"),
-    ("fancyzones_span_zones_across_monitors", "分区跨显示器"),
+    ("fancyzones_moveWindowAcrossMonitors", "跨显示器移动窗口"), ("fancyzones_span_zones_across_monitors", "分区跨显示器"),
     ("fancyzones_show_on_all_monitors", "所有显示器同一布局"),
     ("fancyzones_quickLayoutSwitch", "快速切换布局"),
     ("fancyzones_flashZonesOnQuickSwitch", "切换时闪现分区"),
@@ -197,4 +195,6 @@ pub const PAIRS: &[(&str, &str)] = &[
     ("backup_result", "恢复完成：成功 {0} 项 / 跳过 {1} 项 / 失败 {2} 项"), ("backup_reload_hint", "恢复后不会自动重启托盘；若热键或布局未立即生效，请重启托盘。"),
     ("backup_dir_created", "备份目录不存在，已创建：{0}"), ("backup_item_add", "新增"), ("backup_item_overwrite", "覆盖"), ("backup_item_skip", "跳过"), ("backup_diff_changed", "变更字段：{0}"), ("backup_newer_merge_note", "备份来自更高版本，缺失字段将保留当前值。"),
     ("find_my_mouse", "晃动鼠标时放大指针"), ("tip_find_my_mouse", "快速左右晃动鼠标时，在光标处平滑放大显示指针并自动淡出，方便在密集窗口中找回指针；按 Esc 可提前结束。"),
+    ("find_my_mouse_zoom", "放大倍数（%）"), ("find_my_mouse_duration", "动画时长（ms）"), ("find_my_mouse_glow", "指针背后加光晕"),
+    ("tip_find_my_mouse_glow", "在放大指针背后铺深浅两层柔光，深色与浅色背景上都看得清；觉得光晕抢眼可关闭。"),
 ];
