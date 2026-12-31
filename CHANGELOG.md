@@ -24,6 +24,7 @@
 
 ### 修复
 
+- **编辑器热键起不来时不再静默**：`editor::toggle()` 写参数失败或拉起失败以前只 `eprintln!`，热键路径没有托盘气泡，用户只看到「按了没反应」。现在两条失败分支都写日志并弹一次 `MessageBoxW`（标题 `tray_editor_failed`、正文为失败原因或 `tray_no_editor_body` 拼出的缺失路径，`ModalGuard` 保护重入）；托盘菜单路径仍走既有气泡。
 - **`WH_MOUSE_LL` 静默摘钩自愈**：钩子系统 `LowLevelHooksTimeout` 摘钩后 `HOOK != 0` 会误判为已装；新增 `find_mouse_hook_health.rs`，在 `mouse_proc` 每次 `WM_MOUSEMOVE` 记录 64 位 tick 与光标坐标，由本体 400ms 周期计时器在开关开启时调用 `ensure_alive()`，借助 `GetLastInputInfo` 32 位 tick `wrapping_sub` 与光标位置交叉验证，仅在「最近有输入且光标确实变化但钩子 1500ms 未收到移动」时卸载残留句柄并重装、重置 Detector；`sync(false)`/`shutdown()` 停检，600ms 节流避免空转，排除纯键盘输入误判。
 - **`WM_DPICHANGED` 收起放大指针动画**：与 `WM_DISPLAYCHANGE` 一致调用 `find_mouse::stop()`，避免缩放突变时旧几何覆盖层残留。
 - **回弹重触发回跳**：`Timeline::restart` 的 `from_scale` 上界由 `max_scale` 改为 `render`（绘制预留倍率），消除峰值 ~2.46× 时重触发首帧 ≤2.5% 的回跳。

@@ -8,7 +8,9 @@ use std::path::Path;
 use serde_json::{json, Value};
 
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SendMessageTimeoutW, MB_ICONWARNING, MB_OK, SMTO_ABORTIFHUNG, SMTO_BLOCK,
+};
 
 use crate::platform;
 use crate::role;
@@ -153,12 +155,28 @@ pub fn toggle() {
         return;
     }
     if let Err(err) = save_parameters() {
-        eprintln!("{err}");
+        super::app::app_runtime::log(&format!("写编辑器参数失败：{err}"));
+        report_failure(&err);
         return;
     }
     if !launch_editor() {
-        eprintln!("无法启动编辑器：{}", editor_path());
+        let path = editor_path();
+        super::app::app_runtime::log(&format!("无法启动编辑器：{path}"));
+        report_failure(&crate::i18n::tf("tray_no_editor_body", &[&path]));
     }
+}
+
+/// 热键路径没有托盘气泡可用：起不来时弹一次警告框，否则用户只会看到「按了没反应」。
+///
+/// 托盘菜单路径（`tray_actions::open_editor`）自己出气泡，不走这里。
+fn report_failure(detail: &str) {
+    let _guard = crate::reentry::ModalGuard::enter();
+    platform::msg(
+        None,
+        detail,
+        crate::i18n::t("tray_editor_failed"),
+        MB_OK | MB_ICONWARNING,
+    );
 }
 
 #[cfg(test)]
