@@ -10,7 +10,10 @@ pub(super) const PAD_X: i32 = 14;
 pub(super) const PAD_Y: i32 = 10;
 pub(super) const GAP: i32 = 10;
 /// 分组内最大行间距补充量：内容偏少的页把多余高度均摊到分组之间，不留大片死白。
-pub(super) const GAP_FILL_MAX: i32 = 26;
+///
+/// 上限 44：两三个分组的页（如「关于」= 卡片 264 + 备份 156）视口 637，基础 450，
+/// 按 3 份均摊每份 ~62，取 44 时正好把页底剩 ~5px，再大就会把分组撑得彼此疏离。
+pub(super) const GAP_FILL_MAX: i32 = 44;
 /// 普通行距（热键框、下拉、数值行）与分组框标题区高度。
 pub(super) const ROW_STEP: i32 = 26;
 pub(super) const GROUP_HEAD: i32 = 40;

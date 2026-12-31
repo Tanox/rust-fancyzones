@@ -4,10 +4,17 @@
 
 ## [2.0.128] - 2026-12-31
 
+### 新增
+
+- **寻找鼠标指针：放大指针彻底替代系统光标并实时跟随**：动画第一帧呈现后，用 16 枚独立创建的全透明「编码光标」（热点 `x` = 槽位号）逐个 `SetSystemCursor` 替换 16 个系统标准光标 id（箭头 / I 形 / 十字 / 手形 / 缩放等；个别 id 如 `OCR_SIZE` 系统不接受即跳过），结束、`Esc`、关闭开关、配置热加载或进程退出时用 `SystemParametersInfoW(SPI_SETCURSORS)` 还原用户光标方案（含 `.ani` 方案）。会话 `Drop` 兜底恢复，每进程首次装钩子时做一次自愈恢复；结束顺序固定「先收起覆盖层、再恢复系统光标」，重触发保持隐藏不闪动；光标不可见或被系统抑制（`CURSOR_SUPPRESSED`）时不盲目替换。应用私有自定义光标不在替换范围，属已知限制（见 README 说明）。
+- **动画期间指针实时跟手并跟随形状切换**：每帧 `GetCursorPos` 更新覆盖层窗口位置（画布内容不变时只改 `UpdateLayeredWindow` 的 dst 点）；动画激活时 `WH_MOUSE_LL` 钩子把最新坐标写入原子量并以 `PostMessageW(WM_APP + 10)` 合并投递（单一待处理标记，队列最多一条），主窗口收到即按最新位置重呈现；隐藏期间由 `GetCursorInfo → GetIconInfo` 的热点编码（未隐藏时按共享句柄匹配）识别当前系统光标形状，从隐藏前预加载的 16 种原始光标源图切换，箭头 ↔ I 形 ↔ 手形等实时跟随；跨显示器 DPI 变化按新 DPI 重建几何与画布。
+- **放大指针消除锯齿**：放弃 `DrawIconEx` 放大（近邻插值锯齿），改为 1:1 画进 32 位预乘 DIB 取源像素，CPU 可分离 Catmull-Rom 双三次（a = -0.5）重采样：坐标映射 `src = hot + (s − anchor)/scale`、源像素中心 `k + 0.5`，`scale = 1` 逐像素恒等、任意倍率下热点亚像素精确落在锚点；结果按预乘收口（`RGB ≤ A`），只遍历有效包围盒并跨帧复用行缓冲；光晕仍在最底层、指针 over、整体不透明度最后乘。
+- **拓扑与内部**：新增 `find_mouse_cursor_ids.rs`（16 系统光标槽位表、热点编解码、隐藏判定与形状切换纯逻辑）、`find_mouse_cursor_icon.rs`（全透明编码光标创建）、`find_mouse_cursor.rs`（隐藏守卫与恢复、活动形状识别、自愈）、`find_mouse_scale.rs`（双三次重采样纯函数）；`find_mouse_icon.rs` 由「当前光标取图」改为预加载 16 种原始源图（+ `find_mouse_icon_capture.rs`）；`find_mouse_session.rs` 拆出 `find_mouse_session_present.rs`（跟位置/形状/DPI 的呈现管线）；`WM_APP + 10` 登记为 `WM_APP_FIND_MOUSE_CURSOR`。
+
 ### 变更
 
 - **设置面板改为单列排版，开关说明不再被截断**：页结构从 27 行双列改为每页每行一个分组（常规 = 拖动与吸附 / 窗口行为 / 启动 / 界面语言），单列下说明可用宽度约 520px，最长一条（自启提示）两行内可读完；窗口默认高度 660×700 → 660×760，开关行 36 → 50、行距 40 → 54，标题与说明作为整体在行内垂直居中，说明改用折行绘制而不是单行省略号。代价是常规页 17 个开关内容高约 1218，超出一屏由既有滚动承担（有意保留，`ui_metrics` 单测断言其余四页 ≤ 可视高度）。
-- **页面多余高度均摊**：内容不足一屏的页面按「上下留白 + 分组间距」分配剩余高度（上限 26px/处），修掉此前外观、高级、关于页底部 60–120px 死白。
+- **页面多余高度均摊**：内容不足一屏的页面按「上下留白 + 分组间距」分配剩余高度（上限 44px/处），修掉此前外观、高级、关于页底部 60–120px 死白。
 - **「目标显示器」由常开列表框改为下拉框**：3 行列表框改成 `CBS_DROPDOWNLIST`（创建高度只为展开列表），与「套用到所选显示器」按钮同行对齐；取选择改 `CB_GETCURSEL`，换语言改 `CB_RESETCONTENT`/`CB_ADDSTRING`；因之成为死代码的 `w32::WS_BORDER`、`w32::LB_SETCURSEL` 一并删除。
 - **底栏收敛为「打开配置文件 / 保存并生效 / 关闭」**：「检查更新」从底栏移到关于页自绘卡片的第三枚按钮，主操作不再和更新检查挤在一起，启用/禁用逻辑沿用原句柄。
 - **颜色行与数值行尺寸统一**：颜色行标签 170 宽、色块统一 30×24、取色按钮统一 96×26，不透明度滑块 250 宽、数值框紧贴滑块右侧；整数行编辑框统一 80 宽，枚举行下拉统一 300 宽。
@@ -25,6 +32,7 @@
 ### 验证
 
 - `--probe` 新增 5 项 find_mouse 确定性探针（钩子安装卸载幂等、晃动判定触发、动画时间轴、消息/计时器 ID 互斥、GDI `GetGuiResources` delta=0），`PROBE SKIP` 优雅跳过 SendInput 可视检查并说明原因；`scripts\probe-t33.ps1` 与 CI 同步断言。
+- 放大指针新增/更新单测：`find_mouse_scale_tests.rs` + `find_mouse_scale_edge_tests.rs`（`scale=1` 逐像素恒等、热点亚像素对齐 1.0–5.0 倍、斜边抗锯齿无硬跳变、alpha 能量守恒、预乘合法性、边界裁剪与非法参数）、`find_mouse_cursor_ids_tests.rs`（槽位表、热点编解码、隐藏判定、形状切换）、`find_mouse_icon_tests.rs`（源图取像素行距与旧式光标 alpha 修正）、`find_mouse_paint_tests.rs`（整体不透明度与预乘合法性）、`find_mouse_geom_tests.rs`（倍率 1.0–5.0 × DPI 96–240 的重采样滤波支撑余量）、`find_mouse_hook_tests.rs`（坐标打包往返与无目标投递为空操作）；测试不真实调用 `SetSystemCursor`/`SPI_SETCURSORS`。`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings`、`cargo test --offline --locked`、`scripts\check-repo-gates.ps1` 与 `check-test-parity` 全部通过。
 - 版本升至 2.0.128（`Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md`）。
 
 ## [2.0.127] - 2026-12-31

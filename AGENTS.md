@@ -45,7 +45,7 @@ rust-fancyzones 本体已由 Rust 重写（`src\fzcore\`）；布局编辑器自
    - **滚动容器不能加 `WS_CLIPCHILDREN`**：`BS_GROUPBOX` 自己不画内部底色，控件搬走后没人补那块底色，会留残影。滚动后要依次 `InvalidateRect` + `UpdateWindow` 容器、各分组框、各 placement，再 `RedrawWindow(.. RDW_INVALIDATE|RDW_ALLCHILDREN|RDW_ERASE|RDW_UPDATENOW)`。
    - **不要给顶层加 `WS_EX_COMPOSITED`**：能消残影，但会让 `SysListView32` 渲染不全（只剩一行、表头空白）。已否决。
    - `WM_CTLCOLORSTATIC` 必须 `SetBkMode(hdc, OPAQUE)` + `GetSysColorBrush(COLOR_BTNFACE)`；用 `TRANSPARENT` 会让表头与首行叠字。
-   - 分组框高度与面板尺寸统一由 `ui_metrics.rs` 定义：默认窗口 660×700（`ui_open_size.rs` 按 DPI 缩放并按工作区钳制）、行距 `ROW_STEP=26`、`rows_height(n)=40+n*26`、`GROUP_HEIGHTS`（下标与 `ui_form_build` 的 `group_defs` 一一对应）；`ui_tabs.rs` 的 `PAGES` 按「分组行」定义，同一行多个分组在 `ui_form_layout.rs::layout_groups` 中等宽并排（最后一列吃余量），不要靠自动布局；改完跑 `ui_metrics` 单测（断言四页内容 ≤ 可视高度 577 且 10 个分组恰各出现一次）；列表列宽合计要小于列表宽度（现为 180/120/190，容器 496）。
+   - 分组框高度与面板尺寸统一由 `ui_metrics.rs` 定义：默认窗口 660×760（`ui_open_size.rs` 按 DPI 缩放并按工作区钳制）、行距 `ROW_STEP=26`、`rows_height(n)=40+n*26`、`GROUP_HEIGHTS`（下标与 `ui_form_build` 的 `group_defs` 一一对应，共 13 项）；`ui_tabs.rs` 的 `PAGES` 按「分组行」定义，自 v2.0.128 起**每页每行只放一个分组**（单列，开关说明才能整段折行可读），同行多分组的等宽并排逻辑仍在 `ui_form_layout.rs::layout_groups`（最后一列吃余量），不要靠自动布局；改完跑 `ui_metrics` 单测（断言「布局/外观/高级/关于」内容 ≤ 可视高度 637、“常规”页有意滚动 1–2 屏、13 个分组恰各出现一次）；列表列宽合计要小于列表宽度（现为 220/140/220，容器 596）。
    - **滚动容器必须转发子控件通知**：分组框和控件都挂在 `FZScroll` 下，`WM_COMMAND` / `WM_NOTIFY` / `WM_HSCROLL` / `WM_DIRTY` 会先到 `scroll_proc`，必须 `SendMessageW(parent, …)` 转给主窗体；否则取色器、套用布局按钮、列表双击/灰显绘制、编辑框脏标记与滑块标签同步都会失效（v2.0.16 修复）。
    - 颜色取色按钮命令 id 为 `ID_COLOR_BASE + colors 下标`（160 起），整数编辑框为 `ID_INT_BASE + ints 下标`（170 起），开关为 `ID_TOGGLE_BASE + 下标`（200 起）；新增同类控件必须沿用区间并补 `form_proc` 的 `WM_COMMAND` 分支。
 7. **多行编辑框只认 `\r\n`**：配置文件里存的是 `\r` 分隔，读出来必须转换，否则内容被吞成一行。

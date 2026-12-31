@@ -12,7 +12,7 @@
   - 控件：`ui_form_panes.rs` 目标显示器改 `COMBOBOX`/`CBS_DROPDOWNLIST`（`CB_DROP_H` 200）、列表列宽 220/140/220；`ui_form_apply.rs` 用 `CB_GETCURSEL`、`ui_retranslate.rs` 用 `CB_RESETCONTENT`/`CB_ADDSTRING`；`ui_form_appearance.rs`/`ui_form_fields.rs`/`ui_form_rows.rs` 统一标签 170、色块 30×24、取色按钮 96×26、整数框 80、枚举下拉 300；`ui_form_build.rs` 删底栏更新按钮，`ui_form_about.rs` 在关于卡片加第三枚「检查更新」并回写 `btn_update`。
   - 编辑器：`editor_ui_layout.rs` 的状态/帮助文字改为按钮行下方通栏独占一行，不再被窗口右缘截断。
   - 诊断：设置面板支持 `RUST_FANCYZONES_TAB=0..4` 指定初始页，便于截图/探针核对。
-  - 验证：`cargo check --offline` 干净、`cargo test --offline --locked` **400 passed / 0 failed / 1 ignored**、`build.ps1 -NoZip` 产出并重启托盘；真实屏幕截图逐页核对常规（说明完整、行内居中、滚动条出现）、布局（下拉与套用按钮同行）、外观（色块/按钮/数值框对齐）、高级（4 热键框 + 排除应用 + 其它分组）、关于（自绘卡片与三枚按钮正常，`v4-a.png` 的空白是 `PrintWindow` 不触发自绘窗口 `WM_PAINT` 的取证假象）；编辑器截图确认帮助文字通栏。
+  - 验证：`cargo check --offline` 干净、`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **408 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G5 全 PASS、`check-test-parity` 409/409、`build.ps1 -NoZip` 零告警产出 2.0.128 并重启托盘；真实屏幕截图逐页核对常规（说明完整、行内居中、滚动条出现）、布局（列宽填满、下拉与套用按钮同行）、外观（色块/按钮/数值框对齐、页底无死白）、高级（4 热键框 + 排除应用 + 其它分组）、关于（自绘卡片、三枚按钮、徽标 v2.0.128、页底填满；`v4-a.png` 的空白是 `PrintWindow` 不触发自绘窗口 `WM_PAINT` 的取证假象）；编辑器截图确认帮助文字通栏。`ui_form_layout.rs` 曾超 200 行，均摊计算拆至 `ui_form_layout_fill.rs`。
 
 - **修复分区高亮蓝块在悬停/切换布局时闪烁**（2026-12-31，v2.0.127，已完成）：覆盖层为色键 + 整体 alpha 的分层窗口，旧实现每次刷新都重设 `SetLayeredWindowAttributes`、`SetWindowPos(SWP_SHOWWINDOW)` 并只异步标脏，逐笔 GDI 绘制会被合成出中间帧 →
   - `src\fzcore\overlay_present.rs`（新增，含 `overlay_present_tests.rs` 2 项）：按窗口缓存已应用 alpha 与 rect，`needs_alpha` / `needs_geometry` 判定后才调用；呈现末尾 `RedrawWindow(RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE)` 同步补画；`hide_for` / `hide_all` 后 `forget` 状态。
