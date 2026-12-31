@@ -85,12 +85,13 @@ mod tests {
         }
         assert_eq!(choice_for_id(ID_LANG_SYSTEM), Some(Choice::System));
         assert_eq!(choice_for_id(19), None, "菜单命令 1–7 不得被语言分支抢走");
-        assert_eq!(choice_for_id(ID_LANG_BASE + Lang::ALL.len()), None);
         assert_eq!(choice_for_id(0), None);
         // 常量断言走局部变量，避免 clippy::assertions_on_constants（本门禁 -D warnings）
         let base = ID_LANG_BASE;
         let system = ID_LANG_SYSTEM;
         assert!(base > 7, "不能与托盘主菜单 1–7 撞号");
-        assert!(system > base + Lang::ALL.len());
+        // 语言项占 base..base+len，「跟随系统」紧接其后，再往后不再命中
+        assert_eq!(system, base + Lang::ALL.len());
+        assert_eq!(choice_for_id(system + 1), None);
     }
 }

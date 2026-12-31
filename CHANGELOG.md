@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.127] - 2026-12-31
+
+### 修复
+
+- **分区高亮蓝色区域在悬停/切换布局时闪烁**：覆盖层是「色键抠透明 + 整体 alpha」的分层窗口，此前每次更新都重新 `SetLayeredWindowAttributes` + `SetWindowPos(SWP_SHOWWINDOW)` + 异步标脏，逐笔 GDI 绘制过程会被合成器看到中间帧，表现为蓝块「一帧消失一帧出现」。现在：
+  - **只在真需要时改属性**：分层透明度按窗口缓存，值不变不再重设；位置/尺寸不变且已可见时不再 `SetWindowPos`。
+  - **双缓冲**：整幅内容先画进与客户区等大的内存位图（尺寸变化自动重建，`WM_DESTROY` 释放 GDI 句柄），最后一次 `BitBlt` 上屏，不再暴露逐笔中间帧。
+  - **同步补画**：`RedrawWindow(RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE)` 在呈现时立刻画完这一帧，不留「先显示后绘制」的空窗。
+  - **内容未变不重画**：绘制负载（分区、高亮、样式、预览）参与相等比较，同一分区内的连续悬停、跨显示器刷新都不再整窗重绘。
+- **修复 `tray_menu_lang` 单测失败**（随上一提交引入）：断言「语言项 ID 之后不再命中」时误把紧接其后的「跟随系统」ID 当作空档，现按 `ID_LANG_SYSTEM == ID_LANG_BASE + Lang::ALL.len()` 的实际布局校正，并规避 `clippy::assertions_on_constants`。
+
+### 内部
+
+- 新增 `src\fzcore\overlay_present.rs`（分层属性/几何缓存 + 同步补画，含 2 项单测）与 `overlay_present_tests.rs`；`overlay_paint.rs` 增加内存位图缓存；`overlay.rs` / `overlay_preview.rs` 改为「内容变了才重画」；`ZoneStyle` / `Preview` 派生 `PartialEq`。
+
 ## [2.0.126] - 2026-12-31
 
 ### 变更
