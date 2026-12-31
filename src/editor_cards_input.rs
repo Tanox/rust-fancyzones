@@ -1,5 +1,5 @@
-//! 卡片控件输入：命中、键盘导航、滚轮与滚动条、选中跟随与尺寸变化。
-//! 由 `editor_cards.rs` 的窗口过程调用；不直接读配置、不写盘。
+//! 卡片控件鼠标与滚动输入：命中、悬停、滚轮、滚动条、选中跟随与尺寸变化。
+//! 键盘见 `editor_cards_keys.rs`；由 `editor_cards.rs` 的窗口过程调用。
 
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
@@ -7,8 +7,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::w32::{self, ScrollInfo};
 
-use super::cards::{CardGridState, ID_CARDS, NOTIFY_ACTIVATE, NOTIFY_DELETE, NOTIFY_SELECT};
-use super::cards_geom::{self as geom, Nav};
+use super::cards::{CardGridState, ID_CARDS, NOTIFY_ACTIVATE, NOTIFY_SELECT};
+use super::cards_geom as geom;
 
 fn point(lparam: LPARAM) -> POINT {
     POINT {
@@ -17,8 +17,8 @@ fn point(lparam: LPARAM) -> POINT {
     }
 }
 
-/// 控件 → 父窗口：只发 `WM_COMMAND(ID_CARDS, code)`，父窗口用 `cards::cursor/selected` 取下标。
-fn notify(hwnd: HWND, code: u32) {
+/// 控件 → 父窗口：只发 `WM_COMMAND(ID_CARDS, code)`，父窗口用 `cards_api::cursor/selected` 取下标。
+pub(super) fn notify(hwnd: HWND, code: u32) {
     let parent = unsafe { GetParent(hwnd) }.unwrap_or_default();
     if parent.0.is_null() {
         return;
@@ -64,7 +64,7 @@ impl CardGridState {
         }
     }
 
-    fn scroll_by(&mut self, hwnd: HWND, delta: i32) {
+    pub(super) fn scroll_by(&mut self, hwnd: HWND, delta: i32) {
         let next = geom::clamp_scroll(self.scroll + delta, self.content_h(), self.view_h());
         if next != self.scroll {
             self.scroll = next;
@@ -168,53 +168,5 @@ impl CardGridState {
             self.scroll
         };
         self.scroll_by(hwnd, target - self.scroll);
-    }
-
-    pub(super) fn on_key(&mut self, hwnd: HWND, vk: u16) {
-        let len = self.items.len();
-        let cols = self.cols.max(1);
-        let nav = match vk {
-            0x25 => Some(Nav::Left),
-            0x27 => Some(Nav::Right),
-            0x26 => Some(Nav::Up),
-            0x28 => Some(Nav::Down),
-            0x24 => Some(Nav::Home),
-            0x23 => Some(Nav::End),
-            _ => None,
-        };
-        if let Some(nav) = nav {
-            let Some(next) = geom::next_index(self.cursor, len, nav, cols) else {
-                return;
-            };
-            let had = self.selected;
-            self.cursor = Some(next);
-            if next >= self.template_count {
-                self.selected = Some(next);
-            }
-            self.reveal(hwnd, next);
-            w32::invalidate(hwnd);
-            if next >= self.template_count && had != Some(next) {
-                notify(hwnd, NOTIFY_SELECT);
-            }
-            return;
-        }
-        match vk {
-            0x0D | 0x20 => notify(hwnd, NOTIFY_ACTIVATE), // Enter / Space
-            0x2E => notify(hwnd, NOTIFY_DELETE),          // Delete：父窗口二次确认
-            0x21 => self.scroll_by(hwnd, -self.view_h()), // PageUp
-            0x22 => self.scroll_by(hwnd, self.view_h()),  // PageDown
-            0x09 => focus_next(hwnd),                     // Tab：控件自己吞了键，显式跳焦点
-            _ => {}
-        }
-    }
-}
-
-fn focus_next(hwnd: HWND) {
-    let parent = unsafe { GetParent(hwnd) }.unwrap_or_default();
-    let next = unsafe { GetNextDlgTabItem(parent, Some(hwnd), false) }.unwrap_or_default();
-    if !next.0.is_null() && next != hwnd {
-        unsafe {
-            let _ = SetFocus(Some(next));
-        }
     }
 }

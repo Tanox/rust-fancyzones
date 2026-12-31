@@ -1,5 +1,4 @@
-//! 卡片网格整帧绘制：段标题、卡底、缩略图分区、名称与徽标、边框与焦点框、空状态。
-//! 只画不读配置：分区几何来自 `CardItem.zones`（由 `editor_cards_sync.rs` 在重建时算好）。
+//! 卡片网格整帧绘制：段标题、卡底、缩略图分区、名称与徽标、边框与焦点框、空状态（分区几何来自 CardItem.zones）。
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -154,7 +153,6 @@ fn card(hdc: HDC, state: &CardGridState, item: &CardItem, rc: RECT, index: usize
     }
 }
 
-/// `DrawTextW` 格式位（`w32` 未暴露右对齐位）。
 const DT_RIGHT: u32 = 0x0000_0002;
 
 fn sys(index: SYS_COLOR_INDEX) -> COLORREF {

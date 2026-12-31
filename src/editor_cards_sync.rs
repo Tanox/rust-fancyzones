@@ -7,6 +7,7 @@ use crate::i18n;
 use crate::layout_parse;
 
 use super::cards::{self, CardItem};
+use super::cards_api;
 use super::data;
 use super::params;
 use super::thumbs;
@@ -43,7 +44,7 @@ impl Editor {
                 self.layouts.clear();
                 self.selected = None;
                 self.clear_fields();
-                cards::set_items(self.cards, Vec::new(), template_count());
+                cards_api::set_items(self.cards, Vec::new(), template_count());
                 self.set_status(&i18n::tf("editor_save_failed", &[&err]));
                 self.redraw_preview();
                 return;
@@ -65,7 +66,7 @@ impl Editor {
                 zones: thumbs::zones_of(layout, &self.target),
             });
         }
-        cards::set_items(self.cards, items, template_count());
+        cards_api::set_items(self.cards, items, template_count());
         if self.layouts.is_empty() {
             self.selected = None;
             self.clear_fields();
@@ -81,7 +82,7 @@ impl Editor {
     pub(super) fn on_cards_command(&mut self, code: u32) {
         match code {
             cards::NOTIFY_SELECT => {
-                if let Some(index) = cards::selected(self.cards) {
+                if let Some(index) = cards_api::selected(self.cards) {
                     self.on_card_selected(index);
                 }
             }
@@ -100,7 +101,7 @@ impl Editor {
 
     /// 激活光标卡：模板卡（下标 < 模板数）新建，自定义卡套用到目标显示器。
     fn on_card_activate(&mut self) {
-        let Some(index) = cards::cursor(self.cards) else {
+        let Some(index) = cards_api::cursor(self.cards) else {
             return;
         };
         if index < template_count() {

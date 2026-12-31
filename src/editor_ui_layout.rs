@@ -10,7 +10,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::draw_util;
 use crate::platform as p;
 
-use super::cards;
+use super::cards_api;
 use super::ui::Editor;
 
 fn place(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) {
@@ -121,8 +121,8 @@ impl Editor {
         ] {
             p::set_font(hwnd, self.font);
         }
-        cards::set_font(self.cards, self.font, self.font_bold);
-        cards::set_scale(self.cards, self.scale);
+        cards_api::set_font(self.cards, self.font, self.font_bold);
+        cards_api::set_scale(self.cards, self.scale);
         self.layout();
         unsafe {
             if !old_font.0.is_null() {

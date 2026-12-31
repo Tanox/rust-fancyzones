@@ -11,7 +11,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::super::{backbuffer::BackBuffer, cards, params, preview, ui_layout};
+use super::super::{backbuffer::BackBuffer, cards, cards_api, params, preview, ui_layout};
 use super::{controls, Editor, MAIN_STYLE};
 
 /// 创建编辑器窗口并运行消息循环，直到窗口关闭。
@@ -91,7 +91,7 @@ pub(super) fn run() -> i32 {
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
         let _ = UpdateWindow(hwnd);
-        cards::focus(form.cards);
+        cards_api::focus(form.cards);
 
         let mut msg = MSG::default();
         loop {

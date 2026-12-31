@@ -12,6 +12,8 @@
 
 ## 0. 结论摘要
 
+> **落地状态（2026-12-31，v2.0.122）**：T01–T05 全部实现并过统一门禁（`cargo test` 352 passed、`probe-t39.ps1` 16/16、`probe-t33.ps1` 17/17、真实配置零改写），完成记录见 `docs\tasks-done.md` 的 T-88c 条目与 `CHANGELOG.md [2.0.122]`。与本文档的实现差异：① 单文件 ≤200 行硬顶导致 `editor_cards.rs` 再拆出 `editor_cards_window.rs`（窗口过程 + 创建 + 整帧绘制）与 `editor_cards_api.rs`（对外读写 API），键盘处理单列 `editor_cards_keys.rs`；② 卡片区固定 416 逻辑像素（非本文档 §4 的比例分配）；③ 方向键在上下行之间按列对齐而非落到最近卡片。另修两处实现期缺陷：`cards_geom::cols_for` 重复扣滚动条宽度导致只排 1 列、打开时自动滚到「自定义布局」段而看不到模板段（新增 `scroll_to_top`）。设计结论其余条款未改。
+
 1. **替换范围**：`LISTBOX`（`Editor.list`）与「新建」模板弹出菜单被移除，换成一个自绘子窗口控件 `FZCardGrid`（新文件 `editor_cards*.rs`）。主窗口继续负责预览区与底部字段/按钮。
 2. **卡片两段**：上段 6 张**模板卡**（`editor_templates::TEMPLATES`，语义 = 以该模板新建自定义布局）；下段 **自定义布局卡**（`self.layouts`，缩略图 + 名称 + 默认 H/V 徽标）。
 3. **交互**：单击自定义卡 = 选中（编辑当前对象）；双击或 Enter/Space = **套用到目标显示器**（`applied::apply_layout`）；单击模板卡 = 新建；Delete = 删除选中项；方向键 / Home / End 移动光标卡，滚轮与滚动条滚动，Tab 正常跳出。

@@ -12,7 +12,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::super::cards;
+use super::super::{cards, cards_api, cards_window};
 use super::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING};
 
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
@@ -53,7 +53,7 @@ impl Editor {
         self.spacing_label = label(i18n::t("editor_spacing"));
         self.monitor_label = label(&i18n::tf("editor_monitor", &[&self.target.label]));
         self.status = label("");
-        self.cards = cards::create(hwnd, cards::ID_CARDS, inst);
+        self.cards = cards_window::create(hwnd, cards::ID_CARDS, inst);
         self.name_edit = p::child_window(hwnd, w!("EDIT"), "", EDIT_STYLE, 0, ID_NAME, inst);
         self.spacing_edit = p::child_window(hwnd, w!("EDIT"), "", EDIT_STYLE, 0, ID_SPACING, inst);
         self.build_hotkey(inst);
@@ -120,10 +120,10 @@ impl Editor {
             p::set_font(ctrl, self.font);
         }
         // 卡片控件是自绘窗口类，字体句柄由它自己保存（不走 WM_SETFONT）
-        cards::set_font(self.cards, self.font, self.font_bold);
-        cards::set_style(self.cards, self.style.clone());
+        cards_api::set_font(self.cards, self.font, self.font_bold);
+        cards_api::set_style(self.cards, self.style.clone());
         self.reload_layouts(None);
         // 打开时停在顶部（模板段），已选中的自定义卡靠滚动条/键盘再看
-        cards::scroll_to_top(self.cards);
+        cards_api::scroll_to_top(self.cards);
     }
 }

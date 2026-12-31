@@ -8,17 +8,16 @@
 ### T-90 全面审查高优先级修复（H1–H5，进行中，2026-12-30 用户选定）
 
 - **范围**：依据三路只读全面审查（架构 / 代码实现 / 测试与鲁棒性，HEAD `314ba38`、v2.0.120）的高优先级 5 项，要求保持原有功能不变、不引入额外技术栈；中/低优先级项视工作量在 CHANGELOG 逐条登记，不在本轮顺手重构。
-- **H1 未挂载卡片模块（门禁假绿）**：`src/editor_cards_geom.rs`（178 行，含 8 项单测 `editor_cards_geom_tests.rs`）与 `src/editor_thumbs.rs`（64 行，`use super::templates` 错、`#[path = "editor_thumbs_tests.rs"]` 文件不存在）未接入 `src/editor.rs`；修复模块挂载与引用、补 `editor_thumbs_tests.rs`（或按实际能力取舍）、修 `docs/testing.md:27` 失实声明，并加「mod 树覆盖 / `#[test]` 文本数 == 编译用例数」类门禁检查。
+- **H1 未挂载卡片模块（门禁假绿）**：`src/editor_cards_geom.rs`（178 行，含 8 项单测 `editor_cards_geom_tests.rs`）与 `src/editor_thumbs.rs`（64 行，`use super::templates` 错、`#[path = "editor_thumbs_tests.rs"]` 文件不存在）未接入 `src/editor.rs`；修复模块挂载与引用、补 `editor_thumbs_tests.rs`（或按实际能力取舍）、修 `docs/testing.md:27` 失实声明，并加「mod 树覆盖 / `#[test]` 文本数 == 编译用例数」类门禁检查。（**进展**：模块挂载与 `editor_thumbs_tests.rs` 已随 T-88c / v2.0.122 解决；剩余为 `docs/testing.md` 失实声明与 mod 树 / `#[test]` 计数类门禁检查。）
 - **H2 CI 门禁缺口**：`.github/workflows/build.yml` 的 `check` 缺 `probe-t39.ps1`/`probe-t33.ps1`、200 行硬顶、i18n 四语言 200 行/键集、`app.manifest` 版本与 `Cargo.toml` 一致校验；`probe-t33.ps1` 的 `\d+ passed` 未锁数量且 5 个隔离副本只校验 1 个哈希；CI 仅查 `PROBE PASS` 存在。补齐上述断言与步骤（不改现有功能）。
 - **H3 PROC-01 编辑器参数协议**：托盘 `open_editor`（`src/tray_actions.rs:48-65`）拉起编辑器前不写 `editor-parameters.json`，编辑器回退 1920×1080（多屏错误）；本体启动写一次或托盘→本体消息协议。
 - **H4 写盘并发原子性**：`store_io::write_verified` 的 `.bak` 拷贝在 `WriteLock` 外（`src/store_io.rs:106-112` vs `:68`）、`backup_export::export_to` 同理、`backup_restore_apply::apply_plan` 预检与逐文件写不在同一把锁且多文件失败只回滚当前文件、`fzcore/editor.rs:91-97` 固定 `.tmp` 名且无锁；统一纳入 `WriteLock` 作用域 + 恢复失败逆序回滚 + 参数文件走统一写层。
 - **H5 句柄/监听线程生命周期**：`fzcore/watch_event.rs` 的 `start_events` 无单实例守卫、`stop_events` 不 join、退出后可能投递旧 `HWND`；`find_mouse_hook.rs` 先存 `TARGET` 再装钩；14 处 `AtomicIsize` HWND 散落。抽 `AtomicHwnd` 类封装、CAS 单实例、join 或先停线程再销毁窗口。
 - **状态**：三路只读审查已完成（高 5 / 中 12 / 低 15）；本条目执行 H1–H5，架构设计 → 工程师实施 → QA 统一门禁 → 版本与文档收尾。
 
-### T-88 后续批次：设置面板与布局编辑器界面对齐上游（T-88c 进行中 / T-88d 待排期）
+### T-88 后续批次：设置面板与布局编辑器界面对齐上游（T-88d 待排期）
 
-- **范围**：比对上游 FancyZones 设置 UI 的界面改进本轮只做了第一批（T-88a 布尔开关自绘 + 行内说明、T-88b 两个枚举改下拉，已随 v2.0.117 落地并通过统一门禁，完整条目见 `docs/tasks-done.md`），本段只保留未做的后续批次。
-- **T-88c 布局编辑器卡片化（进行中，2026-12-31 用户选定，走标准 SOP：架构师设计 → 工程师实施 → QA 统一门禁）**：编辑器布局列表改卡片 / 缩略图网格（对齐上游卡片式窗口与布局预览缩略图；模板卡片语义已定为「以模板新建自定义布局」），含卡片选中态、缩略图按分区实时缩略、键盘上下选择与双击套用、`WM_DPICHANGED` 补全；受原生 Win32 + GDI 自绘与单源码文件 ≤200 行约束；缩略图基于现有 `editor_preview::preview_zones` 的分区几何，当前选中列表项与「默认布局」按钮功能保留。
+- **范围**：比对上游 FancyZones 设置 UI 的界面改进已做两批（T-88a 布尔开关自绘 + 行内说明、T-88b 两个枚举改下拉，随 v2.0.117；T-88c 布局编辑器卡片化，随 v2.0.122），完整条目见 `docs/tasks-done.md`）。本段只保留未做的后续批次。
 - **T-88d 面板信息架构**：设置面板剩余信息架构差异（分组折叠与页签重排、其余校验与提示对齐上游设置页、暗色主题），需与已落地现状（「备份与恢复」已移到「关于」页、27 个自绘开关 + 2 个下拉）合并评估后再动手；状态**待排期**。
 
 ## 受阻

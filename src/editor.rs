@@ -22,14 +22,20 @@ mod canvas_snap;
 mod canvas_ui;
 #[path = "editor_cards.rs"]
 mod cards;
+#[path = "editor_cards_api.rs"]
+mod cards_api;
 #[path = "editor_cards_geom.rs"]
 mod cards_geom;
 #[path = "editor_cards_input.rs"]
 mod cards_input;
+#[path = "editor_cards_keys.rs"]
+mod cards_keys;
 #[path = "editor_cards_paint.rs"]
 mod cards_paint;
 #[path = "editor_cards_sync.rs"]
 mod cards_sync;
+#[path = "editor_cards_window.rs"]
+mod cards_window;
 #[path = "editor_commands_ops.rs"]
 mod command_ops;
 #[path = "editor_commands_save.rs"]

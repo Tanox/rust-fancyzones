@@ -11,7 +11,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::cards;
+use super::cards_api;
 use super::cards_sync::template_count;
 use super::ui::{Editor, ID_CARDS, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_HOTKEY, ID_NEW, ID_SAVE};
 
@@ -55,7 +55,7 @@ impl Editor {
         self.set_text(self.name_edit, "");
         self.set_text(self.spacing_edit, "");
         self.show_hotkey(None);
-        cards::set_selected(self.cards, None);
+        cards_api::set_selected(self.cards, None);
         unsafe {
             let _ = EnableWindow(self.spacing_edit, false);
             let _ = EnableWindow(self.btn_delete, false);
@@ -80,8 +80,8 @@ impl Editor {
             let _ = EnableWindow(self.btn_delete, true);
             let _ = EnableWindow(self.btn_defaults, true);
         }
-        cards::set_selected(self.cards, Some(template_count() + index));
-        cards::set_cursor(self.cards, Some(template_count() + index));
+        cards_api::set_selected(self.cards, Some(template_count() + index));
+        cards_api::set_cursor(self.cards, Some(template_count() + index));
         if layout.kind == "grid" && layout.grid.is_some() {
             self.set_status(i18n::t("editor_grid_hint"));
         } else if layout.kind == "canvas" && layout.canvas.is_some() {
