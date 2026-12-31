@@ -7,7 +7,7 @@ use std::ffi::c_void;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, BitBlt, EndPaint, HFONT, HGDIOBJ, PAINTSTRUCT, SRCCOPY,
+    BeginPaint, BitBlt, COLOR_BTNFACE, EndPaint, HBRUSH, HFONT, PAINTSTRUCT, SRCCOPY,
 };
 use windows::Win32::UI::Controls::SetScrollInfo;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;

@@ -12,20 +12,9 @@ use super::default_menu::Action;
 use super::ui::Editor;
 
 impl Editor {
-    /// 新建布局：先在「新建」按钮弹出网格模板菜单，再按所选模板生成（默认名按当前语言 + 序号避开重名）。
+    /// 底部「新建」按钮：等价于单击第一张模板卡（`editor_cards_sync.rs::add_layout_from_template`）。
     pub(super) fn add_layout(&mut self) {
-        let Some(template) = super::template_menu::choose(self.hwnd, self.btn_new) else {
-            return;
-        };
-        let name = self.next_default_name();
-        match data::add_layout_from(template, &name) {
-            Ok(layout) => {
-                self.reload_layouts(None);
-                self.select_uuid(&layout.uuid);
-                self.set_status(i18n::t("editor_added"));
-            }
-            Err(err) => self.set_status(&i18n::tf("editor_add_failed", &[&err])),
-        }
+        self.add_layout_from_template(0);
     }
 
     /// 删除当前选中的布局（先弹窗确认），成功后选中相邻项。
@@ -91,7 +80,7 @@ impl Editor {
         }
     }
 
-    fn next_default_name(&self) -> String {
+    pub(super) fn next_default_name(&self) -> String {
         let base = i18n::t("editor_new_name");
         let mut n = 1;
         loop {
@@ -107,7 +96,7 @@ impl Editor {
         }
     }
 
-    fn select_uuid(&mut self, uuid: &str) {
+    pub(super) fn select_uuid(&mut self, uuid: &str) {
         let Some(index) = self
             .layouts
             .iter()
@@ -115,7 +104,6 @@ impl Editor {
         else {
             return;
         };
-        w32::send(self.list, w32::LB_SETCURSEL, index, 0);
         self.select_index(index);
     }
 }

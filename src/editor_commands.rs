@@ -1,5 +1,6 @@
-//! 布局编辑器控件事件：列表选中、列表刷新与状态提示；
-//! 保存写回见 `editor_commands_save.rs`，新增/删除/默认布局的按钮动作见 `editor_commands_ops.rs`。
+//! 布局编辑器控件事件：卡片命令分派、选中与状态提示；
+//! 卡片重建见 `editor_cards_sync.rs`，保存写回见 `editor_commands_save.rs`，
+//! 新增/删除/默认布局的按钮动作见 `editor_commands_ops.rs`。
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -10,33 +11,11 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::data;
-use super::ui::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_HOTKEY, ID_LIST, ID_NEW, ID_SAVE};
+use super::cards;
+use super::cards_sync::template_count;
+use super::ui::{Editor, ID_CARDS, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_HOTKEY, ID_NEW, ID_SAVE};
 
-const LBN_SELCHANGE: u32 = 1;
-const LB_RESETCONTENT: u32 = 0x0184;
 const EN_CHANGE: u32 = 0x0300;
-
-fn layout_text(layout: &data::EditorLayout, defaults: &(Option<String>, Option<String>)) -> String {
-    let kind = if layout.kind == "grid" {
-        i18n::t("editor_kind_grid")
-    } else {
-        i18n::t("editor_kind_canvas")
-    };
-    let mut text = format!("{}  [{kind}]", layout.name);
-    for (uuid, key) in [
-        (&defaults.0, "editor_default_tag_h"),
-        (&defaults.1, "editor_default_tag_v"),
-    ] {
-        if uuid
-            .as_deref()
-            .is_some_and(|u| u.eq_ignore_ascii_case(&layout.uuid))
-        {
-            text.push_str(&format!("  [{}]", i18n::t(key)));
-        }
-    }
-    text
-}
 
 impl Editor {
     pub(super) fn set_text(&self, hwnd: HWND, text: &str) {
@@ -53,11 +32,8 @@ impl Editor {
     pub(super) fn on_command(&mut self, hwnd: HWND, wparam: WPARAM) -> LRESULT {
         let id = wparam.0 & 0xFFFF;
         let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
-        if id == ID_LIST && code == LBN_SELCHANGE {
-            let sel = w32::send(self.list, w32::LB_GETCURSEL, 0, 0);
-            if sel >= 0 {
-                self.select_index(sel as usize);
-            }
+        if id == ID_CARDS {
+            self.on_cards_command(code);
         } else if id == ID_NEW && code == w32::BN_CLICKED {
             self.add_layout();
         } else if id == ID_DELETE && code == w32::BN_CLICKED {
@@ -74,42 +50,12 @@ impl Editor {
         LRESULT(0)
     }
 
-    /// 从配置重新读入布局并刷新列表；`keep` 为希望保持选中的下标。
-    pub(super) fn reload_layouts(&mut self, keep: Option<usize>) {
-        match data::load_layouts() {
-            Ok(list) => self.layouts = list,
-            Err(err) => {
-                self.layouts.clear();
-                self.selected = None;
-                self.clear_fields();
-                w32::send(self.list, LB_RESETCONTENT, 0, 0);
-                self.set_status(&i18n::tf("editor_save_failed", &[&err]));
-                self.redraw_preview();
-                return;
-            }
-        }
-        w32::send(self.list, LB_RESETCONTENT, 0, 0);
-        let defaults = data::default_uuids();
-        for layout in &self.layouts {
-            let wide = p::wide(&layout_text(layout, &defaults));
-            w32::send(self.list, w32::LB_ADDSTRING, 0, wide.as_ptr() as isize);
-        }
-        if self.layouts.is_empty() {
-            self.selected = None;
-            self.clear_fields();
-            self.set_status(i18n::t("editor_no_layouts"));
-            self.redraw_preview();
-            return;
-        }
-        let index = keep.unwrap_or(0).min(self.layouts.len() - 1);
-        w32::send(self.list, w32::LB_SETCURSEL, index, 0);
-        self.select_index(index);
-    }
-
-    fn clear_fields(&mut self) {
+    /// 清空右侧表单并把卡片选中一起清掉（无布局 / 读盘失败时用）。
+    pub(super) fn clear_fields(&mut self) {
         self.set_text(self.name_edit, "");
         self.set_text(self.spacing_edit, "");
         self.show_hotkey(None);
+        cards::set_selected(self.cards, None);
         unsafe {
             let _ = EnableWindow(self.spacing_edit, false);
             let _ = EnableWindow(self.btn_delete, false);
@@ -117,6 +63,7 @@ impl Editor {
         }
     }
 
+    /// 选中布局：刷新表单与预览，并把卡片选中同步到 `模板数 + index`。
     pub(super) fn select_index(&mut self, index: usize) {
         let Some(layout) = self.layouts.get(index).cloned() else {
             return;
@@ -133,6 +80,8 @@ impl Editor {
             let _ = EnableWindow(self.btn_delete, true);
             let _ = EnableWindow(self.btn_defaults, true);
         }
+        cards::set_selected(self.cards, Some(template_count() + index));
+        cards::set_cursor(self.cards, Some(template_count() + index));
         if layout.kind == "grid" && layout.grid.is_some() {
             self.set_status(i18n::t("editor_grid_hint"));
         } else if layout.kind == "canvas" && layout.canvas.is_some() {

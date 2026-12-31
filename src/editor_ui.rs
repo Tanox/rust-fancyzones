@@ -16,7 +16,6 @@ use crate::fzcore::overlay_render::ZoneStyle;
 
 use super::{backbuffer::BackBuffer, data::EditorLayout, params::TargetMonitor};
 
-pub(super) const ID_LIST: usize = 1001;
 pub(super) const ID_NAME: usize = 1002;
 pub(super) const ID_SPACING: usize = 1003;
 pub(super) const ID_SAVE: usize = 1004;
@@ -25,18 +24,19 @@ pub(super) const ID_NEW: usize = 1006;
 pub(super) const ID_DELETE: usize = 1007;
 pub(super) const ID_HOTKEY: usize = 1008;
 pub(super) const ID_DEFAULTS: usize = 1009;
+pub(super) use super::cards::ID_CARDS;
 
 const MAIN_STYLE: u32 = 0x00CE_0000 | 0x0200_0000; // WS_OVERLAPPEDWINDOW 去最大化 + WS_CLIPCHILDREN
 
 /// 编辑器窗口状态（由 GWLP_USERDATA 持有）。
 pub(crate) struct Editor {
     pub(super) hwnd: HWND,
-    pub(super) list: HWND,
-    list_label: HWND,
-    preview_label: HWND,
-    name_label: HWND,
-    spacing_label: HWND,
-    hotkey_label: HWND,
+    /// 卡片网格控件（见 `editor_cards.rs`）。
+    pub(super) cards: HWND,
+    pub(super) preview_label: HWND,
+    pub(super) name_label: HWND,
+    pub(super) spacing_label: HWND,
+    pub(super) hotkey_label: HWND,
     pub(super) name_edit: HWND,
     pub(super) spacing_edit: HWND,
     pub(super) hotkey_edit: HWND,
@@ -54,7 +54,9 @@ pub(crate) struct Editor {
     pub(super) target: TargetMonitor,
     pub(super) preview_rect: RECT,
     pub(super) scale: f32,
-    font: HFONT,
+    pub(super) font: HFONT,
+    /// 卡片名称与段标题用的粗体（随 DPI 与 `font` 一起重建、一起释放）。
+    pub(super) font_bold: HFONT,
     pub(super) style: ZoneStyle,
     /// 预览区离屏双缓冲（位图随客户区尺寸重建，`Drop` 释放 GDI 资源）。
     pub(super) buffer: BackBuffer,
@@ -85,6 +87,10 @@ unsafe extern "system" fn editor_proc(
             LRESULT(0)
         }
         WM_COMMAND => form.on_command(hwnd, wparam),
+        WM_DPICHANGED => {
+            form.on_dpi_changed(wparam, lparam);
+            LRESULT(0)
+        }
         m if super::grid_ui::is_pointer_message(m) => form.on_pointer(m, lparam),
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
@@ -101,6 +107,9 @@ unsafe extern "system" fn editor_proc(
         WM_DESTROY => {
             if !form.font.0.is_null() {
                 let _ = DeleteObject(form.font.into());
+            }
+            if !form.font_bold.0.is_null() {
+                let _ = DeleteObject(form.font_bold.into());
             }
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             // 释放 Editor 本体：字体已删，离屏位图与内存 DC 由 BackBuffer 的 Drop 释放

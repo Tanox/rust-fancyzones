@@ -2,7 +2,7 @@
 //! 由 `editor_cards.rs` 的窗口过程调用；不直接读配置、不写盘。
 
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
-use windows::Win32::UI::Input::KeyboardAndMouse::{SetCursor, SetFocus};
+use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::w32::{self, ScrollInfo};
@@ -214,7 +214,7 @@ impl CardGridState {
 
 fn focus_next(hwnd: HWND) {
     let parent = unsafe { GetParent(hwnd) }.unwrap_or_default();
-    let next = unsafe { GetNextDlgTabItem(Some(parent), Some(hwnd), false) };
+    let next = unsafe { GetNextDlgTabItem(parent, hwnd, false) }.unwrap_or_default();
     if !next.0.is_null() && next != hwnd {
         unsafe {
             let _ = SetFocus(Some(next));

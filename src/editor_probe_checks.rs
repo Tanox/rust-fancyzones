@@ -22,6 +22,8 @@ use super::{result, ProbeResult};
 pub(super) fn probe_target() -> TargetMonitor {
     TargetMonitor {
         label: "PROBE".to_string(),
+        name: "PROBE".to_string(),
+        number: 0,
         work_w: 1920,
         work_h: 1080,
     }

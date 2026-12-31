@@ -1,4 +1,5 @@
-//! 编辑器窗口子控件创建、尺寸排布与预览区自绘。
+//! 编辑器窗口子控件创建（卡片网格、预览标签、编辑框、按钮）与窗口类注册。
+//! 控件落位见 `editor_ui_layout.rs`，控件状态同步见 `editor_cards_sync.rs`。
 
 use std::ffi::c_void;
 
@@ -11,9 +12,8 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::{
-    Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_LIST, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING,
-};
+use super::super::cards;
+use super::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_NAME, ID_NEW, ID_SAVE, ID_SPACING};
 
 /// 注册编辑器窗口类（`editor_proc` 定义在父模块）。
 /// 不带 `CS_HREDRAW | CS_VREDRAW`：尺寸变化时整窗重绘改由 `WM_SIZE` 里同步做一次（双缓冲整帧），
@@ -39,30 +39,21 @@ pub(super) fn register(inst: HINSTANCE) -> bool {
 
 const WS_TABSTOP: u32 = 0x0001_0000;
 const WS_BORDER: u32 = 0x0080_0000;
-const WS_VSCROLL: u32 = 0x0020_0000;
-const LBS_NOTIFY: u32 = 0x0000_0001;
 const ES_AUTOHSCROLL: u32 = 0x0000_0080;
-const LIST_STYLE: u32 = LBS_NOTIFY | WS_BORDER | WS_VSCROLL | WS_TABSTOP;
 const EDIT_STYLE: u32 = ES_AUTOHSCROLL | WS_BORDER | WS_TABSTOP;
 const BUTTON_STYLE: u32 = w32::BS_PUSHBUTTON | WS_TABSTOP;
 
-fn place(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) {
-    unsafe {
-        let _ = SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
-    }
-}
-
 impl Editor {
+    /// 建全部子控件并首次装载布局：卡片控件字体随主窗口字体下发，`font_bold` 只给卡片用。
     pub(super) fn build(&mut self, inst: HINSTANCE) {
         let hwnd = self.hwnd;
         let label = move |text: &str| p::child_window(hwnd, w!("STATIC"), text, 0, 0, 0, inst);
-        self.list_label = label(i18n::t("editor_layouts"));
         self.preview_label = label(i18n::t("editor_preview"));
         self.name_label = label(i18n::t("editor_name"));
         self.spacing_label = label(i18n::t("editor_spacing"));
         self.monitor_label = label(&i18n::tf("editor_monitor", &[&self.target.label]));
         self.status = label("");
-        self.list = p::child_window(hwnd, w!("LISTBOX"), "", LIST_STYLE, 0, ID_LIST, inst);
+        self.cards = cards::create(hwnd, cards::ID_CARDS, inst);
         self.name_edit = p::child_window(hwnd, w!("EDIT"), "", EDIT_STYLE, 0, ID_NAME, inst);
         self.spacing_edit = p::child_window(hwnd, w!("EDIT"), "", EDIT_STYLE, 0, ID_SPACING, inst);
         self.build_hotkey(inst);
@@ -112,13 +103,11 @@ impl Editor {
             inst,
         );
         let controls = [
-            self.list_label,
             self.preview_label,
             self.name_label,
             self.spacing_label,
             self.monitor_label,
             self.status,
-            self.list,
             self.name_edit,
             self.spacing_edit,
             self.btn_save,
@@ -130,70 +119,9 @@ impl Editor {
         for ctrl in controls {
             p::set_font(ctrl, self.font);
         }
+        // 卡片控件是自绘窗口类，字体句柄由它自己保存（不走 WM_SETFONT）
+        cards::set_font(self.cards, self.font, self.font_bold);
+        cards::set_style(self.cards, self.style);
         self.reload_layouts(None);
-    }
-
-    pub(super) fn layout(&mut self) {
-        let mut client = RECT::default();
-        unsafe {
-            let _ = GetClientRect(self.hwnd, &mut client);
-        }
-        let s = self.scale;
-        let px = |v: f32| (v * s).round() as i32;
-        let margin = px(12.0);
-        let header_y = px(10.0);
-        let label_h = px(18.0);
-        let top = px(36.0);
-        let bottom = (client.bottom - px(132.0)).max(top + px(80.0));
-        let list_w = px(180.0);
-        place(self.list_label, margin, header_y, list_w, label_h);
-        place(self.list, margin, top, list_w, bottom - top);
-        let preview_left = margin + list_w + margin;
-        let preview_right = (client.right - margin).max(preview_left + px(80.0));
-        self.preview_rect = RECT {
-            left: preview_left,
-            top,
-            right: preview_right,
-            bottom,
-        };
-        place(
-            self.preview_label,
-            preview_left,
-            header_y,
-            preview_right - preview_left,
-            label_h,
-        );
-
-        let y1 = bottom + px(10.0);
-        let edit_h = px(24.0);
-        let edit_y = y1 + px(20.0);
-        let name_w = px(340.0);
-        let spacing_x = margin + name_w + px(16.0);
-        place(self.name_label, margin, y1, name_w, label_h);
-        place(self.name_edit, margin, edit_y, name_w, edit_h);
-        place(self.spacing_label, spacing_x, y1, px(98.0), label_h);
-        place(self.spacing_edit, spacing_x, edit_y, px(90.0), edit_h);
-        self.layout_hotkey(spacing_x + px(102.0), y1, edit_y, edit_h);
-
-        let y2 = edit_y + edit_h + px(10.0);
-        let gap = px(8.0);
-        let btn_w = px(80.0);
-        let btn_h = px(28.0);
-        let right = client.right - margin;
-        let buttons_w = btn_w * 5 + gap * 4;
-        let info_w = (right - buttons_w - margin - gap).max(px(160.0));
-        place(self.monitor_label, margin, y2, info_w, label_h);
-        place(self.status, margin, y2 + px(22.0), info_w, label_h);
-        let mut x = right - btn_w;
-        for hwnd in [
-            self.btn_close,
-            self.btn_save,
-            self.btn_delete,
-            self.btn_new,
-            self.btn_defaults,
-        ] {
-            place(hwnd, x, y2, btn_w, btn_h);
-            x -= btn_w + gap;
-        }
     }
 }

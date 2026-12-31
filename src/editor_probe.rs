@@ -3,6 +3,8 @@
 //! → 新增/删除布局 → 网格单元格 / 画布分区 / 默认布局写回。
 //! 校验子步骤见 `editor_probe_checks.rs` 与 `editor_probe_edits.rs`；由 `scripts\probe-t39.ps1` 断言输出。
 
+#[path = "editor_probe_cards.rs"]
+mod cards;
 #[path = "editor_probe_checks.rs"]
 mod checks;
 #[path = "editor_probe_edits.rs"]
@@ -154,6 +156,7 @@ pub(crate) fn run() -> usize {
         Err(err) => results.push(result("编辑器读取自定义布局", false, err)),
     }
     results.push(check_add_delete(&dir));
+    results.push(cards::check(&dir));
     results.push(edits::check_edits(&dir));
 
     let failed = results.iter().filter(|item| !item.ok).count();

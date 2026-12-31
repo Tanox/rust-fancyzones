@@ -11,17 +11,18 @@ use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::super::{backbuffer::BackBuffer, params, preview};
+use super::super::{backbuffer::BackBuffer, cards, params, preview, ui_layout};
 use super::{controls, Editor, MAIN_STYLE};
 
 /// 创建编辑器窗口并运行消息循环，直到窗口关闭。
+/// `IsDialogMessageW` 让 Tab/Shift+Tab 在子控件间移动焦点；卡片控件用 `DLGC_WANTALLKEYS` 自己处理方向键。
 pub(super) fn run() -> i32 {
     unsafe {
         let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
             return 1;
         };
         let inst = HINSTANCE(module.0);
-        if !controls::register(inst) {
+        if !controls::register(inst) || !cards::register(inst) {
             return 1;
         }
         let class_name = p::wide(crate::role::EDITOR_WINDOW_CLASS);
@@ -33,8 +34,8 @@ pub(super) fn run() -> i32 {
             w32::style(MAIN_STYLE),
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            720,
-            500,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
             None,
             None,
             Some(inst),
@@ -46,8 +47,7 @@ pub(super) fn run() -> i32 {
         let settings = Settings::load();
         let ed = Box::new(Editor {
             hwnd,
-            list: HWND::default(),
-            list_label: HWND::default(),
+            cards: HWND::default(),
             preview_label: HWND::default(),
             name_label: HWND::default(),
             spacing_label: HWND::default(),
@@ -70,29 +70,20 @@ pub(super) fn run() -> i32 {
             preview_rect: RECT::default(),
             scale: crate::draw_util::dpi_scale(dpi),
             font: p::font(crate::draw_util::FONT_FACE, 9.0, dpi, false),
+            font_bold: p::font(crate::draw_util::FONT_FACE, 9.0, dpi, true),
             style: preview::style_from(&settings),
             buffer: BackBuffer::new(),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ed) as isize);
         let form = &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Editor);
         form.build(inst);
-        let width = crate::draw_util::scaled(dpi, 720);
-        let height = crate::draw_util::scaled(dpi, 500);
-        let screen_w = GetSystemMetrics(SM_CXSCREEN);
-        let screen_h = GetSystemMetrics(SM_CYSCREEN);
-        let _ = SetWindowPos(
-            hwnd,
-            None,
-            (screen_w - width) / 2,
-            (screen_h - height) / 2,
-            width,
-            height,
-            SWP_NOZORDER | SWP_NOACTIVATE,
-        );
+        let (x, y, width, height) = ui_layout::initial_rect(dpi);
+        let _ = SetWindowPos(hwnd, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
         form.layout();
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
         let _ = UpdateWindow(hwnd);
+        cards::focus(form.cards);
 
         let mut msg = MSG::default();
         loop {
@@ -100,8 +91,10 @@ pub(super) fn run() -> i32 {
             if ret == 0 || ret == -1 {
                 break;
             }
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+            if !IsDialogMessageW(hwnd, &msg).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
         }
     }
     0
