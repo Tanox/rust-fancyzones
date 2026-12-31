@@ -5,7 +5,6 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
 use crate::platform as p;
-use crate::w32;
 
 use super::data;
 use super::default_menu::Action;

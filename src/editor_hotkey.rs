@@ -35,7 +35,7 @@ impl Editor {
         p::set_font(self.hotkey_edit, self.font);
     }
 
-    pub(super) fn layout_hotkey(&self, left: i32, y1: i32, edit_y: i32, edit_h: i32) {
+    pub(crate) fn layout_hotkey(&self, left: i32, y1: i32, edit_y: i32, edit_h: i32) {
         let (label, edit) = hotkey_rects(self.scale, left, y1, edit_y, edit_h);
         unsafe {
             let _ = SetWindowPos(
