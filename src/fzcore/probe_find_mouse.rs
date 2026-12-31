@@ -4,10 +4,11 @@
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Threading::{GetCurrentProcess, GetGuiResources, GR_GDIOBJECTS};
 
-use super::find_mouse::{
+use crate::fzcore::find_mouse::{
     anim, detect, hook, TIMER_FIND_MOUSE, WM_APP_FIND_MOUSE, WM_APP_FIND_MOUSE_CURSOR,
 };
-use super::probe::ProbeResult;
+use crate::fzcore::probe::ProbeResult;
+use crate::fzcore::{drag, flash, keyboard, messages, new_window, rotation_preview, watch};
 
 fn result(name: &'static str, ok: bool, detail: String) -> ProbeResult {
     ProbeResult { name, ok, detail }
@@ -74,12 +75,12 @@ fn message_and_timer_ids() -> ProbeResult {
     let messages = [
         WM_APP_FIND_MOUSE,
         WM_APP_FIND_MOUSE_CURSOR,
-        super::keyboard::WM_APP_KB_KEY,
-        super::keyboard::WM_APP_KB_UP,
-        super::drag::WM_APP_DRAG_MOUSE,
-        super::new_window::WM_APP_NEW_WINDOW,
-        super::watch::WM_APP_CONFIG_CHANGED,
-        super::messages::WM_APP_EDITOR_PARAMS,
+        keyboard::WM_APP_KB_KEY,
+        keyboard::WM_APP_KB_UP,
+        drag::WM_APP_DRAG_MOUSE,
+        new_window::WM_APP_NEW_WINDOW,
+        watch::WM_APP_CONFIG_CHANGED,
+        messages::WM_APP_EDITOR_PARAMS,
         crate::update_ui::WM_UPDATE_CHECKED,
         crate::update_ui::WM_UPDATE_APPLIED,
     ];
@@ -88,8 +89,8 @@ fn message_and_timer_ids() -> ProbeResult {
         .all(|m| messages.iter().filter(|n| *n == m).count() == 1);
     let timers = [
         TIMER_FIND_MOUSE,
-        super::flash::TIMER_FLASH,
-        super::rotation_preview::TIMER_ROTATE,
+        flash::TIMER_FLASH,
+        rotation_preview::TIMER_ROTATE,
         1usize,
     ];
     let timer_unique = timers

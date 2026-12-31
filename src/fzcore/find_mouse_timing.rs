@@ -10,7 +10,6 @@ pub(crate) struct Timing {
 
 impl Timing {
     /// 默认节奏（与 `anim` 的三个默认常量一致）。
-    #[cfg(test)]
     pub(crate) const DEFAULT: Timing = Timing {
         grow_ms: super::anim::GROW_MS,
         hold_ms: super::anim::HOLD_MS,

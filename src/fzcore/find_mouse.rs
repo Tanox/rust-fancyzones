@@ -32,7 +32,7 @@ pub(super) mod detect;
 #[path = "find_mouse_geom.rs"]
 mod geom;
 #[path = "find_mouse_hook.rs"]
-mod hook;
+pub(super) mod hook;
 #[path = "find_mouse_icon.rs"]
 mod icon;
 #[path = "find_mouse_paint.rs"]

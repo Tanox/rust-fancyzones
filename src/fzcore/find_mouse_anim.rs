@@ -4,18 +4,14 @@
 //! 帧间只由 `GetTickCount64` 的时间戳驱动，掉帧时也会直接落在正确位置。
 
 /// 默认放大阶段时长（毫秒）。
-#[cfg(test)]
 pub(crate) const GROW_MS: u64 = 150;
 /// 默认满倍率停留时长（毫秒）。
-#[cfg(test)]
 pub(crate) const HOLD_MS: u64 = 450;
 /// 默认淡出阶段时长（毫秒）。
-#[cfg(test)]
 pub(crate) const FADE_MS: u64 = 200;
 /// 静止倍率：原始图标尺寸的倍数（即不放大）。
 pub(crate) const MIN_SCALE: f32 = 1.0;
 /// 默认放大目标倍率：放大到 2.4 倍。
-#[cfg(test)]
 pub(crate) const MAX_SCALE: f32 = 2.4;
 /// 回弹力度：`ease_out_back` 的过冲系数，峰值约为目标的 1.045 倍（轻微「弹一下」）。
 pub(crate) const OVERSHOOT: f32 = 1.1;
@@ -23,7 +19,6 @@ pub(crate) const OVERSHOOT: f32 = 1.1;
 pub(crate) use super::timing::{render_scale, Timing};
 
 /// 默认目标倍率下的绘制预留倍率（窗口与临时画布按它预留）。
-#[cfg(test)]
 pub(crate) const RENDER_SCALE: f32 = render_scale(MAX_SCALE);
 
 /// 一帧的渲染参数。
@@ -90,7 +85,6 @@ pub(crate) struct Timeline {
 
 impl Timeline {
     /// 从 `now_ms` 开始一段默认动画（从原尺寸淡入放大到 2.4 倍）。
-    #[cfg(test)]
     pub(crate) fn new(now_ms: u64) -> Self {
         Self::configured(now_ms, MAX_SCALE, Timing::DEFAULT)
     }

@@ -168,26 +168,26 @@ pub fn handle_checked() -> CheckUiAction {
             }
         }
     }
+}
 
-    #[cfg(test)]
-    mod tests {
-        use super::*;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        fn ver(text: &str) -> Version {
-            Version::parse(text).expect("合法版本号")
-        }
+    fn ver(text: &str) -> Version {
+        Version::parse(text).expect("合法版本号")
+    }
 
-        #[test]
-        fn remote_hint_distinguishes_older_and_equal_remote() {
-            assert_eq!(
-                remote_hint(&ver("2.0.127"), Some(ver("2.0.80"))),
-                i18n::tf("update_remote_older", &[&"2.0.80".to_string()])
-            );
-            assert_eq!(
-                remote_hint(&ver("2.0.127"), Some(ver("2.0.127"))),
-                "（远端最新稳定版 2.0.127）"
-            );
-            assert_eq!(remote_hint(&ver("2.0.127"), None), "");
-        }
+    #[test]
+    fn remote_hint_distinguishes_older_and_equal_remote() {
+        assert_eq!(
+            remote_hint(&ver("2.0.127"), Some(ver("2.0.80"))),
+            i18n::tf("update_remote_older", &["2.0.80"])
+        );
+        assert_eq!(
+            remote_hint(&ver("2.0.127"), Some(ver("2.0.127"))),
+            "（远端最新稳定版 2.0.127）"
+        );
+        assert_eq!(remote_hint(&ver("2.0.127"), None), "");
     }
 }

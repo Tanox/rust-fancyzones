@@ -6,6 +6,14 @@
 
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
+- **T-88e 面板可读性与编辑器版面**（2026-12-31，v2.0.128，已完成）：按 `docs\product-ui-review.md` 整改——开关说明不再被省略号截断、目标显示器改下拉、页面多余高度均摊、底栏收敛、颜色/数值控件尺寸统一、布局列表列宽填满、编辑器状态行通栏。
+  - 结构：`ui_tabs.rs::PAGES` 由 27 行双列改为每页每行一个分组；`ui_metrics.rs` 重算窗口 660×760、`ROW_STEP` 26、`GROUP_HEAD` 40、`TOGGLE_H` 50、`TOGGLE_STEP` 54、13 项 `GROUP_HEIGHTS`，新增 `GAP_FILL_MAX`；单测改为「布局/外观/高级/关于 ≤ 可视高度、常规页有意滚动（1–2 屏）」并保留「10 个分组恰各出现一次」。
+  - 排版：`ui_form_layout.rs::layout_groups` 两遍布局（先量行高、再把 `extra` 均摊到上下与分组间距）；`ui_toggle.rs::paint` 量说明所需高度后整块垂直居中，说明用折行 flags 而不是单行省略。
+  - 控件：`ui_form_panes.rs` 目标显示器改 `COMBOBOX`/`CBS_DROPDOWNLIST`（`CB_DROP_H` 200）、列表列宽 220/140/220；`ui_form_apply.rs` 用 `CB_GETCURSEL`、`ui_retranslate.rs` 用 `CB_RESETCONTENT`/`CB_ADDSTRING`；`ui_form_appearance.rs`/`ui_form_fields.rs`/`ui_form_rows.rs` 统一标签 170、色块 30×24、取色按钮 96×26、整数框 80、枚举下拉 300；`ui_form_build.rs` 删底栏更新按钮，`ui_form_about.rs` 在关于卡片加第三枚「检查更新」并回写 `btn_update`。
+  - 编辑器：`editor_ui_layout.rs` 的状态/帮助文字改为按钮行下方通栏独占一行，不再被窗口右缘截断。
+  - 诊断：设置面板支持 `RUST_FANCYZONES_TAB=0..4` 指定初始页，便于截图/探针核对。
+  - 验证：`cargo check --offline` 干净、`cargo test --offline --locked` **400 passed / 0 failed / 1 ignored**、`build.ps1 -NoZip` 产出并重启托盘；真实屏幕截图逐页核对常规（说明完整、行内居中、滚动条出现）、布局（下拉与套用按钮同行）、外观（色块/按钮/数值框对齐）、高级（4 热键框 + 排除应用 + 其它分组）、关于（自绘卡片与三枚按钮正常，`v4-a.png` 的空白是 `PrintWindow` 不触发自绘窗口 `WM_PAINT` 的取证假象）；编辑器截图确认帮助文字通栏。
+
 - **修复分区高亮蓝块在悬停/切换布局时闪烁**（2026-12-31，v2.0.127，已完成）：覆盖层为色键 + 整体 alpha 的分层窗口，旧实现每次刷新都重设 `SetLayeredWindowAttributes`、`SetWindowPos(SWP_SHOWWINDOW)` 并只异步标脏，逐笔 GDI 绘制会被合成出中间帧 →
   - `src\fzcore\overlay_present.rs`（新增，含 `overlay_present_tests.rs` 2 项）：按窗口缓存已应用 alpha 与 rect，`needs_alpha` / `needs_geometry` 判定后才调用；呈现末尾 `RedrawWindow(RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE)` 同步补画；`hide_for` / `hide_all` 后 `forget` 状态。
   - `src\fzcore\overlay_paint.rs`：每窗口一块内存位图（`CreateCompatibleDC` + `CreateCompatibleBitmap`，句柄存原始指针以满足 `Send`），整幅先画进内存再一次 `BitBlt`；尺寸变化重建、`WM_DESTROY` 释放；绘制负载仍在 `payloads()` 里取。

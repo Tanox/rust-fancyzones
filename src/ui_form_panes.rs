@@ -50,10 +50,11 @@ impl Form {
             stretch: true,
         });
 
+        // 列宽按单列排版后的列表宽度（596）重算，合计 580 留出竖直滚动条与边框
         for (index, (title, width)) in [
-            (i18n::t("col_layout"), 180),
-            (i18n::t("col_structure"), 120),
-            (i18n::t("col_monitors"), 190),
+            (i18n::t("col_layout"), 220),
+            (i18n::t("col_structure"), 140),
+            (i18n::t("col_monitors"), 220),
         ]
         .iter()
         .enumerate()

@@ -50,18 +50,18 @@ fn buttons_down() -> bool {
 }
 
 /// 按显示器 DPI 更新累计位移阈值：不同缩放率下的手感保持一致。
-pub(super) fn set_dpi(dpi: u32) {
+pub(in crate::fzcore) fn set_dpi(dpi: u32) {
     TRAVEL_PX.store(scaled_threshold(dpi), Ordering::Relaxed);
 }
 
 /// Esc 是否被按住：动画计时器每帧轮询（避免为了提前收尾再加一个键盘钩子）。
-pub(super) fn escape_down() -> bool {
+pub(in crate::fzcore) fn escape_down() -> bool {
     key_down(VK_ESCAPE)
 }
 
 /// 安装钩子（幂等）：已装时只刷新目标窗口，不重复挂钩也不重置判定状态。
 /// 先装钩、成功后才写目标：失败分支不留悬空目标。
-pub(super) fn install(target: HWND) -> bool {
+pub(in crate::fzcore) fn install(target: HWND) -> bool {
     let mut slot = HOOK.lock().unwrap_or_else(|e| e.into_inner());
     if *slot != 0 {
         TARGET.set(target);
@@ -85,12 +85,12 @@ pub(super) fn install(target: HWND) -> bool {
 }
 
 /// 钩子是否处于已安装状态（探针幂等校验用）。
-pub(super) fn is_installed() -> bool {
-    HOOK.lock().unwrap_or_else(|e| e.into_inner()) != 0
+pub(in crate::fzcore) fn is_installed() -> bool {
+    *HOOK.lock().unwrap_or_else(|e| e.into_inner()) != 0
 }
 
 /// 卸下钩子并清空判定状态。
-pub(super) fn uninstall() {
+pub(in crate::fzcore) fn uninstall() {
     let raw = {
         let mut slot = HOOK.lock().unwrap_or_else(|e| e.into_inner());
         std::mem::replace(&mut *slot, 0)
@@ -115,7 +115,7 @@ fn post_trigger() {
 }
 
 /// 光标跟随开关：动画开始置真、结束置假；关闭时清掉待处理标记。
-pub(super) fn set_tracking(active: bool) {
+pub(in crate::fzcore) fn set_tracking(active: bool) {
     TRACKING.store(active, Ordering::Relaxed);
     if !active {
         PENDING.store(false, Ordering::Relaxed);
@@ -133,7 +133,7 @@ fn latch_point(x: i32, y: i32) {
 }
 
 /// 动画期间钩子写入的最新坐标；未跟踪时为 `None`。
-pub(super) fn cursor_point() -> Option<(i32, i32)> {
+pub(in crate::fzcore) fn cursor_point() -> Option<(i32, i32)> {
     if !TRACKING.load(Ordering::Relaxed) {
         return None;
     }
@@ -162,7 +162,7 @@ fn post_cursor() {
 }
 
 /// 主窗口收到跟随消息：清掉待处理标记并返回当前坐标（未跟踪时 `None`）。
-pub(super) fn take_cursor_point() -> Option<(i32, i32)> {
+pub(in crate::fzcore) fn take_cursor_point() -> Option<(i32, i32)> {
     PENDING.store(false, Ordering::Release);
     cursor_point()
 }

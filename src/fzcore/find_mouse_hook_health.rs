@@ -2,7 +2,6 @@
 //! 这里用 `GetLastInputInfo` + 钩子最近采样时间与光标位置交叉验证，只在确有鼠标移动却没收到
 //! 钩子回调时重装；仅在 `find_mouse` 开关开启期间由本体 400ms 周期计时器调用。
 
-use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use windows::Win32::Foundation::POINT;
@@ -37,13 +36,13 @@ fn unpack_point(raw: u64) -> (i32, i32) {
 }
 
 /// 钩子回调在每次 `WM_MOUSEMOVE` 更新采样时间与光标坐标（只写原子量）。
-pub(super) fn note_mouse_move(now_ms: u64, x: i32, y: i32) {
+pub(in crate::fzcore) fn note_mouse_move(now_ms: u64, x: i32, y: i32) {
     LAST_MOUSE_TICK.store(now_ms, Ordering::Relaxed);
     LAST_SEEN_POINT.store(pack_point(x, y), Ordering::Relaxed);
 }
 
 /// 开关状态变化时启用/停止自愈检测。
-pub(super) fn set_check_active(active: bool) {
+pub(in crate::fzcore) fn set_check_active(active: bool) {
     CHECK_ACTIVE.store(active, Ordering::Release);
     if !active {
         LAST_MOUSE_TICK.store(0, Ordering::Release);
@@ -66,11 +65,11 @@ fn hook_looks_detached(
 }
 
 /// 本体周期计时器调用：摘钩则卸载残留句柄并重装、重置判定状态。
-pub(super) fn ensure_alive() {
+pub(in crate::fzcore) fn ensure_alive() {
     if !CHECK_ACTIVE.load(Ordering::Acquire) || !super::is_installed() {
         return;
     }
-    let now64 = GetTickCount64();
+    let now64 = unsafe { GetTickCount64() };
     if now64.saturating_sub(LAST_CHECK_TICK.load(Ordering::Relaxed)) < CHECK_INTERVAL_MS {
         return;
     }
