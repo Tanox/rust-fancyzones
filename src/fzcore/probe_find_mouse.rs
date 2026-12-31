@@ -54,18 +54,28 @@ fn animation_timeline() -> ProbeResult {
     for t in (0..anim::GROW_MS).step_by(5) {
         peak = peak.max(timeline.tick(t).scale);
     }
-    let hold = timeline.tick(anim::GROW_MS + 10);
-    let end = timeline.tick(anim::GROW_MS + anim::HOLD_MS + anim::FADE_MS);
-    let ok = peak > anim::MAX_SCALE
-        && peak <= anim::RENDER_SCALE
+    let full = timeline.tick(anim::GROW_MS + 10);
+    // 指针继续移动：保持阶段续期，倍率维持不变
+    timeline.touch(anim::GROW_MS + 10, full);
+    let hold = timeline.tick(anim::GROW_MS + 10 + anim::IDLE_MS - 10);
+    // 静止判定到点的那一帧才开始缩回（缩回从该帧起算），再取缩回中途与终帧
+    let shrink_at = anim::GROW_MS + 10 + anim::IDLE_MS;
+    let begin = timeline.tick(shrink_at);
+    let mid = timeline.tick(shrink_at + anim::SHRINK_MS / 2);
+    let end = timeline.tick(shrink_at + anim::SHRINK_MS);
+    let ok = peak <= anim::MAX_SCALE + 1e-3
+        && (full.scale - anim::MAX_SCALE).abs() < 1e-4
         && (hold.scale - anim::MAX_SCALE).abs() < 1e-4
+        && (begin.scale - anim::MAX_SCALE).abs() < 1e-4
+        && mid.scale < anim::MAX_SCALE
+        && mid.scale > anim::MIN_SCALE
         && end.done;
     result(
         "find_mouse 动画时间轴",
         ok,
         format!(
-            "峰值={peak:.3}，停留={:.3}，终帧 done={}",
-            hold.scale, end.done
+            "峰值={peak:.3}，保持={:.3}，缩回中={:.3}，终帧 done={}",
+            hold.scale, mid.scale, end.done
         ),
     )
 }

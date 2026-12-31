@@ -30,25 +30,25 @@ fn find_my_mouse_defaults_on_and_reads_config() {
 #[test]
 fn find_my_mouse_tuning_defaults_and_ranges() {
     let d = Settings::default();
-    assert_eq!((d.find_my_mouse_zoom, d.find_my_mouse_duration), (240, 800));
-    assert!(d.find_my_mouse_glow);
+    assert_eq!((d.find_my_mouse_zoom, d.find_my_mouse_duration), (300, 250));
+    assert!(!d.find_my_mouse_glow);
     // 合法值照读
     let tuned = store_with(&[
         ("find_my_mouse_zoom", json!(300)),
-        ("find_my_mouse_duration", json!(1200)),
+        ("find_my_mouse_duration", json!(800)),
         ("find_my_mouse_glow", json!(false)),
     ]);
     let s = Settings::from_store(&tuned);
-    assert_eq!(
-        (s.find_my_mouse_zoom, s.find_my_mouse_duration),
-        (300, 1200)
+    assert_eq!((s.find_my_mouse_zoom, s.find_my_mouse_duration), (300, 800));
+    assert!(
+        Settings::from_store(&store_with(&[("find_my_mouse_glow", json!(true))]))
+            .find_my_mouse_glow
     );
-    assert!(!s.find_my_mouse_glow);
     // 越界值忽略并回落默认（与 algorithm / opacity 同一套语义）
     let wild = store_with(&[
         ("find_my_mouse_zoom", json!(9000)),
         ("find_my_mouse_duration", json!(-5)),
     ]);
     let w = Settings::from_store(&wild);
-    assert_eq!((w.find_my_mouse_zoom, w.find_my_mouse_duration), (240, 800));
+    assert_eq!((w.find_my_mouse_zoom, w.find_my_mouse_duration), (300, 250));
 }

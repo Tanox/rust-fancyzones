@@ -40,7 +40,7 @@ fn validates_find_my_mouse_tuning_keys() {
     assert!(validate_set_value(FIND_MY_MOUSE_GLOW, "2").is_err());
     for (key, ok, bad_low, bad_high) in [
         (FIND_MY_MOUSE_ZOOM, "300", "149", "501"),
-        (FIND_MY_MOUSE_DURATION, "800", "399", "1601"),
+        (FIND_MY_MOUSE_DURATION, "250", "99", "801"),
     ] {
         assert!(SETTINGS_KEYS.contains(&key), "{key} 未进白名单");
         assert!(validate_set_key(key).is_ok());

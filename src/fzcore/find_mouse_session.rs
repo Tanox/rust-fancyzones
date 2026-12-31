@@ -84,30 +84,41 @@ impl Session {
         Some(session)
     }
 
-    /// 再次晃动：以当前帧为起点重新放大并立即呈现，避免画面跳变（系统光标保持隐藏）。
-    pub(super) fn restart(&mut self) {
+    /// 再次晃动：把缩回时间往后推并立即呈现；正在缩回时从当前倍率重新放大（不改透明度）。
+    pub(super) fn shake(&mut self) {
         let now = now_ms();
-        self.timeline.restart(now, self.frame);
+        self.timeline.touch(now, self.frame);
         self.frame = self.timeline.tick(now);
         self.present_at(None);
     }
 
     /// 推进一帧并呈现；返回 `true` 表示动画已播完（调用方先收起窗口再释放会话）。
+    /// 帧参数没变时（保持阶段）不重绘画布，只由跟随消息负责平移窗口。
     pub(super) fn advance(&mut self, escape: bool) -> bool {
         let now = now_ms();
         if escape {
             self.timeline.finish(now, self.frame);
         }
-        self.frame = self.timeline.tick(now);
-        if self.frame.done {
+        let next = self.timeline.tick(now);
+        if next.done {
+            self.frame = next;
             return true;
         }
-        self.present_at(None);
+        if next != self.frame {
+            self.frame = next;
+            self.present_at(None);
+        }
         false
     }
 
-    /// 钩子投递光标移动后的即时跟随：按最新坐标重呈现当前帧（不推进时间轴）。
+    /// 钩子投递光标移动后的即时跟随：续期静止判定并按最新坐标重呈现当前帧。
     pub(super) fn follow(&mut self, hint: Option<(i32, i32)>) {
+        let now = now_ms();
+        self.timeline.touch(now, self.frame);
+        let next = self.timeline.tick(now);
+        if next != self.frame {
+            self.frame = next;
+        }
         self.present_at(hint);
     }
 }

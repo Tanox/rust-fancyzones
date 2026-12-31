@@ -1,4 +1,4 @@
-//! 寻找鼠标指针：快速左右晃动鼠标时，在光标处显示一个放大版指针并平滑淡出（仿 macOS 手感）。
+//! 寻找鼠标指针：快速左右晃动鼠标时，在光标处显示一个放大版指针（对齐 macOS「摇动鼠标指针以定位」）。
 //!
 //! 分工：`find_mouse_detect`（晃动判定纯逻辑）、`find_mouse_hook`（`WH_MOUSE_LL` 轻量采样与坐标跟随）、
 //! `find_mouse_anim`（时间轴与缓动，纯逻辑）、`find_mouse_geom`（窗口几何与光晕，纯逻辑）、
@@ -6,7 +6,7 @@
 //! （系统光标隐藏/恢复与形状识别）、`find_mouse_icon`（16 种光标源图预加载）、`find_mouse_scale`
 //! （CPU 双三次重采样，纯函数）、`find_mouse_canvas`/`find_mouse_paint`（预乘 alpha 画布与逐帧合成）、
 //! `find_mouse_win`（分层覆盖层窗口与 `UpdateLayeredWindow`）、`find_mouse_session`（一次动画的会话）。
-//! 本模块只做编排：钩子投递消息 → 建会话（隐藏系统光标）→ 约 60fps 计时器逐帧合成 → 播完收起并恢复光标。
+//! 本模块只做编排：钩子投递消息 → 建会话（隐藏系统光标）→ 约 60fps 计时器逐帧合成 → 指针停止移动后缩回并恢复光标。
 
 use std::sync::Mutex;
 
@@ -95,7 +95,7 @@ pub(super) fn reload() {
     stop();
 }
 
-/// 主窗口收到晃动消息：在光标处开始放大动画；动画进行中再次晃动则从当前帧平滑重启。
+/// 主窗口收到晃动消息：在光标处开始放大动画；动画进行中再次晃动则续期并保持放大。
 pub(super) fn on_shake() {
     let Some(params) = current_params() else {
         // 关闭开关后消息队列里可能还残留一条晃动消息：读不到参数（开关已关）就跳过
@@ -103,7 +103,7 @@ pub(super) fn on_shake() {
     };
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     match cell.as_mut() {
-        Some(session) => session.restart(),
+        Some(session) => session.shake(),
         None => {
             *cell = Session::start(params);
             if cell.is_some() {
@@ -127,7 +127,7 @@ fn current_params() -> Option<Params> {
     })
 }
 
-/// 主窗口计时器到点：推进一帧；Esc 提前进入淡出，播完则收起窗口、停表并释放会话资源。
+/// 主窗口计时器到点：推进一帧；静止到期后缩回原尺寸，Esc 提前缩回，完成后收起窗口、停表并释放资源。
 pub(super) fn on_timer() {
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     let Some(session) = cell.as_mut() else {
@@ -144,7 +144,7 @@ pub(super) fn on_timer() {
     }
 }
 
-/// 主窗口收到光标移动消息（动画激活时钩子合并投递）：立即按最新坐标/形状重呈现。
+/// 主窗口收到光标移动消息（动画激活时钩子合并投递）：续期静止判定并立即按最新坐标/形状重呈现。
 pub(super) fn on_cursor_moved() {
     let hint = hook::take_cursor_point();
     let mut cell = SESSION.lock().unwrap_or_else(|e| e.into_inner());

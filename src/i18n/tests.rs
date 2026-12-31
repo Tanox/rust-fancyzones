@@ -153,7 +153,7 @@ fn find_my_mouse_keys_present_in_all_languages() {
     assert_eq!(lookup(Lang::ZhCn, "find_my_mouse_zoom"), "放大倍数（%）");
     assert_eq!(
         lookup(Lang::ZhCn, "find_my_mouse_duration"),
-        "动画时长（ms）"
+        "静止判定（ms）"
     );
 }
 

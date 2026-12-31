@@ -4,6 +4,15 @@
 
 ## 已完成
 
+- **寻找鼠标指针对齐 macOS「摇动鼠标指针以定位」**（2026-12-31，v2.0.129，已完成）：
+  - **事实核对**：Apple 支持文档（`support.apple.com` 「在 Mac 上使指针更易看清」「macOS 中的指针」）确认——快速晃动指针会**暂时变大**、**停止移动后**缩回、默认开启、位于 无障碍 → 显示 → 指针；外部说明明确指出「没有控制放大多少的选项」。放大倍率、放大/缩回时长、静止判定 Apple 未公开，按观感标定为产品参数（3 倍 / 0.12s / 0.26s / 0.25s），记录在新增 `docs\find-my-mouse.md`（含来源、推断、保留差异）。
+  - **动画模型改为移动驱动**：`find_mouse_anim.rs` 由「GROW 150 → HOLD 450 → FADE 200 固定总时长」改为 `Grow → Full（随指针移动续期）→ Shrink` 状态机；`touch(now, frame)` 每收到一次跟随消息就把静止截止推到 `now + idle`，缩回途中再移动从当前倍率重新放大（不回跳）；全程 alpha=1.0（不淡入不淡出，缩回即交还系统光标），删除 `ease_out_back` 回弹。
+  - **节奏与参数**：`find_mouse_timing.rs` 的 `Timing` 改为 `{grow_ms, shrink_ms, idle_ms}`，`from_idle` 只把静止判定开放给设置（100–800ms，默认 250），放大 120ms / 缩回 260ms 固定；`find_mouse_params.rs` 改 `params_from(zoom, idle, glow)`。
+  - **默认值对齐 macOS**：`find_my_mouse_zoom` 240→300、`find_my_mouse_duration` 由「动画总时长 400–1600」改为「静止判定 100–800」且默认 800→250、`find_my_mouse_glow` 默认开→关；`settings.rs`/`settings_load.rs`/`settings_keys.rs`/`ui_form_appearance.rs`/`ui.rs` 同步，面板「高级 → 其它」两行数值与关态光晕开关已截图核对。
+  - **会话与呈现**：`find_mouse_session.rs` 的 `restart` 改名 `shake`（续期+重呈现），`follow` 同时续期静止判定；`advance` 在帧参数未变时跳过重绘（保持阶段不再每 16ms 重采样整块画布）；`find_mouse.rs::on_shake` 相应改调 `session.shake()`。
+  - **文案与探针**：十语言更新 `find_my_mouse_duration` 标签（静止判定 / Shrink after still）与 `tip_find_my_mouse`（0.12s 放大到 3 倍、动则保持、停约 0.25s 缩回、Esc 可提前缩回）；`probe_find_mouse` 时间轴探针改断言「峰值=目标倍率、保持期不衰减、静止后缩回并 done」。
+  - **验证**：`cargo fmt --all -- --check`、`cargo clippy --offline --locked --all-targets -- -D warnings` 零告警、`cargo test --offline --locked` **406 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G5 全 PASS（403 个 `.rs`，最大 200 行）、`check-test-parity` **407/407**、`build.ps1 -NoZip` 产出 2.0.129 并重启托盘；实机用 `SendInput` 合成晃动 + 100ms 步进抓帧（`.tmp\fzmouse2\t000..t1300.png`）确认「一晃即 3 倍 → 移动保持 → 停约 0.25s 后 0.26s 缩回 → 覆盖层收起」，并确认 `CopyFromScreen` 不抓系统光标（收起后帧里看不到光标是取证假象）。
+
 按时间倒序；详细验证记录见 `CHANGELOG.md` 与 `docs\STATE.md`。
 
 - **T-88e 面板可读性与编辑器版面**（2026-12-31，v2.0.128，已完成）：按 `docs\product-ui-review.md` 整改——开关说明不再被省略号截断、目标显示器改下拉、页面多余高度均摊、底栏收敛、颜色/数值控件尺寸统一、布局列表列宽填满、编辑器状态行通栏。

@@ -156,8 +156,8 @@ impl Settings {
             find_my_mouse_duration: fz(
                 "find_my_mouse_duration",
                 d.find_my_mouse_duration,
-                400,
-                1600,
+                100,
+                800,
             ),
             find_my_mouse_glow: b("find_my_mouse_glow", d.find_my_mouse_glow),
             excluded_apps,

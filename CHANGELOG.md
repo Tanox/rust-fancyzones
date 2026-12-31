@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.129] - 2026-12-31
+
+### 变更
+
+- **寻找鼠标指针完全对齐 macOS「摇动鼠标指针以定位」**：动画模型从「固定总时长 800ms 的放大 → 0.45s 停留 → 0.2s 淡出」改为**移动驱动**：晃动成立后 0.12s 快速放大（三次缓出、不回弹、不淡入、全程不透明）→ 只要指针还在移动就一直保持放大 → 停止移动 250ms 后用 0.26s 平滑缩回原尺寸并交还系统光标；缩回途中再移动会从当前倍率重新放大（不回跳、不闪）。放大与缩回时长固定对齐 macOS，不再受设置影响。
+- **默认手感改为 macOS**：`find_my_mouse_zoom` 默认 240 → **300**（约 3 倍）；`find_my_mouse_duration` 语义由「动画总时长 400–1600」改为「静止判定 100–800（停止移动多久后开始缩回）」，默认 800 → **250**；`find_my_mouse_glow` 默认由开改为**关**（macOS 无光晕）。旧配置非法值仍按「越界忽略并回落默认」处理。
+- **保持阶段不再重复合成整块画布**：帧参数未变时跳过重绘，只由跟随消息平移窗口（长保持期不再每 16ms 重采样一次）。
+- **文案**：十语言更新「静止判定（ms）」标签与寻找鼠标提示（0.12s 放大到 3 倍、动则保持、停约 0.25s 缩回、Esc 可提前缩回）。
+- **文档**：新增 `docs\find-my-mouse.md`（macOS 侧可核实事实与来源、无法核实的参数标定为产品参数、本仓库实现、可调项、与 macOS 的保留差异、验收方式）；`docs\settings-reference.md` 四个 `find_my_mouse*` 行同步新语义与默认值。
+
+### 内部
+
+- `find_mouse_anim.rs` 重写为 `Grow → Full（随指针移动续期）→ Shrink` 状态机（`touch` / `finish` / `tick`），新增 `SHRINK_MS = 260`、`IDLE_MS = 250`，删除 `HOLD_MS` / `FADE_MS` / 回弹过冲 `ease_out_back`；`Timing` 改为 `{grow_ms, shrink_ms, idle_ms}` + `Timing::from_idle`（只把静止判定留给设置）；`params_from(zoom, idle, glow)`。
+- `find_mouse_session.rs`：`restart` 改为 `shake`（续期并重呈现），`follow` 现在同时续期静止判定；`find_mouse.rs` 的 `on_shake` 相应改调 `session.shake()`。
+- `probe_find_mouse` 的时间轴探针改为断言「峰值 = 目标倍率（不回弹越界）、保持期不衰减、静止后进入缩回并最终 `done`」。单测按新模型重写（`find_mouse_anim_tests` / `find_mouse_timing` / `find_mouse_params` / `find_mouse_geom_tests` / `settings_find_mouse_tests` / `settings_keys_tests` / `i18n::tests`），`cargo test` **406 passed / 0 failed / 1 ignored**。
+
 ## [2.0.128] - 2026-12-31
 
 ### 新增

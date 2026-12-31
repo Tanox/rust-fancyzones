@@ -12,10 +12,11 @@ fn hotspot_sits_on_anchor_and_moves_with_cursor() {
     let p1 = placement(&geo, (32, 32), (0, 0), 1.0);
     assert_eq!((p1.x, p1.y), (geo.anchor_x, geo.anchor_y));
     assert_eq!((p1.width, p1.height), (32, 32));
-    // 放大到 2.4 倍：热点仍在锚点上，尺寸按倍率放大
+    // 放大到目标倍率：热点仍在锚点上，尺寸按倍率放大
     let p2 = placement(&geo, (32, 32), (0, 0), MAX_SCALE);
     assert_eq!((p2.x, p2.y), (geo.anchor_x, geo.anchor_y));
-    assert_eq!((p2.width, p2.height), (77, 77));
+    let expect = (32.0 * MAX_SCALE).round() as i32;
+    assert_eq!((p2.width, p2.height), (expect, expect));
 }
 
 #[test]

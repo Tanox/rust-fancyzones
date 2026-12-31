@@ -107,7 +107,7 @@ const MISC_TOGGLES: [(&str, bool); 4] = [
     ("use_cursorpos_editor_startupscreen", true),
     ("enable_warnings_elevated_apps", true),
     ("find_my_mouse", true),
-    ("find_my_mouse_glow", true),
+    ("find_my_mouse_glow", false),
 ];
 
 const APPEARANCE: [(&str, bool); 2] = [

@@ -63,11 +63,11 @@ pub struct Settings {
     pub monitor_rotation_hotkey: Hotkey,
     /// 寻找鼠标指针：晃动鼠标时在光标处放大显示指针（对齐本仓库新增设置键 `find_my_mouse`）。
     pub find_my_mouse: bool,
-    /// 放大倍数（百分比，150–500）。
+    /// 放大倍数（百分比，150–500，默认 300）。
     pub find_my_mouse_zoom: i32,
-    /// 动画总时长（毫秒，400–1600）。
+    /// 静止判定（毫秒，100–800）：指针停止移动多久后缩回原尺寸。
     pub find_my_mouse_duration: i32,
-    /// 指针背后是否铺柔和光晕。
+    /// 指针背后是否铺柔和光晕（macOS 没有光晕，默认关）。
     pub find_my_mouse_glow: bool,
     pub excluded_apps: Vec<String>,
 }
@@ -135,9 +135,9 @@ impl Default for Settings {
                 ..Default::default()
             },
             find_my_mouse: true,
-            find_my_mouse_zoom: 240,
-            find_my_mouse_duration: 800,
-            find_my_mouse_glow: true,
+            find_my_mouse_zoom: 300,
+            find_my_mouse_duration: 250,
+            find_my_mouse_glow: false,
             excluded_apps: Vec::new(),
         }
     }

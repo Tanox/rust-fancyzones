@@ -112,7 +112,7 @@ const INT_KEYS: [(&str, i32, i32); 8] = [
     ("fancyzones_layoutNameLabelPadding", 0, 64),
     ("fancyzones_layoutNameLabelPlacement", 0, 6),
     ("fancyzones_overlappingZonesAlgorithm", 0, 3),
-    (FIND_MY_MOUSE_DURATION, 400, 1600),
+    (FIND_MY_MOUSE_DURATION, 100, 800),
     (FIND_MY_MOUSE_ZOOM, 150, 500),
 ];
 
