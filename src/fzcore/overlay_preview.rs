@@ -39,11 +39,17 @@ pub(crate) fn show_preview(
             number,
         }),
     };
-    payloads()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .insert(hwnd.0 as isize, payload);
-    present(hwnd, monitor, settings);
+    let changed = {
+        let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
+        match map.get(&(hwnd.0 as isize)) {
+            Some(previous) if *previous == payload => false,
+            _ => {
+                map.insert(hwnd.0 as isize, payload);
+                true
+            }
+        }
+    };
+    present(hwnd, monitor, settings, changed);
 }
 
 /// 画旋转预览：底幕、窗口轮廓与编号徽标（由覆盖层窗口的 WM_PAINT 调用）。

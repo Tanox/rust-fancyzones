@@ -14,7 +14,7 @@ use crate::platform;
 pub(crate) const KEY_COLOR: COLORREF = COLORREF(0x00FF_00FF);
 
 /// 一次绘制需要的颜色与显示选项（窗口绘制与离屏探针共用）。
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct ZoneStyle {
     pub(crate) zone_color: COLORREF,
     pub(crate) border_color: COLORREF,

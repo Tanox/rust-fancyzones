@@ -1,5 +1,6 @@
 //! 分区高亮覆盖层：每个显示器一个置顶、点击穿透、不抢焦点的分层窗口，
 //! 用 GDI 绘制分区底色/边框/高亮分区/分区编号；背景用色键抠透明，整体透明度取设置。
+//! 呈现细节（只在必要时改分层属性/位置、同步补画）见 `overlay_present`。
 
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -7,14 +8,13 @@ use std::sync::{Mutex, OnceLock};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform;
 
 use super::monitor::MonitorGeom;
-use super::overlay_render::{client_rects, zone_style, ZoneStyle, KEY_COLOR};
+use super::overlay_render::{client_rects, zone_style, ZoneStyle};
 use super::rect::RectExt;
 use super::settings::Settings;
 use super::zones::PixelZone;
@@ -22,7 +22,11 @@ use super::zones::PixelZone;
 #[path = "overlay_paint.rs"]
 mod overlay_paint;
 use overlay_paint::ensure_class;
+#[path = "overlay_present.rs"]
+mod overlay_present;
 
+/// 覆盖层一次绘制需要的全部数据（与上次相同就不必重画）。
+#[derive(Clone, PartialEq)]
 struct Payload {
     zones: Vec<RECT>,
     highlighted: Vec<usize>,
@@ -31,7 +35,7 @@ struct Payload {
 }
 
 /// 旋转预览的绘制负载：窗口轮廓（客户区坐标）与显示器内容编号。
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(super) struct Preview {
     pub(super) outlines: Vec<RECT>,
     pub(super) number: usize,
@@ -96,22 +100,10 @@ fn window_for(monitor: &MonitorGeom) -> Option<HWND> {
     }
 }
 
-/// 按设置透明度定位并显示覆盖层窗口（只标脏不强制同步绘制，由消息循环合并到下一轮 WM_PAINT）。
-fn present(hwnd: HWND, monitor: &MonitorGeom, settings: &Settings) {
-    let alpha = ((settings.highlight_opacity * 2 + 15).clamp(30, 200)) as u8;
-    unsafe {
-        let _ = SetLayeredWindowAttributes(hwnd, KEY_COLOR, alpha, LWA_COLORKEY | LWA_ALPHA);
-        let _ = SetWindowPos(
-            hwnd,
-            Some(HWND_TOPMOST),
-            monitor.work.left,
-            monitor.work.top,
-            monitor.work.width(),
-            monitor.work.height(),
-            SWP_NOACTIVATE | SWP_SHOWWINDOW,
-        );
-        let _ = InvalidateRect(Some(hwnd), None, false);
-    }
+/// 按设置透明度定位并显示覆盖层窗口（必要时才改分层属性/位置，随后同步补画一帧）。
+/// `content_changed` 为 false 时不重画——同一分区内的连续悬停不再整窗重绘。
+fn present(hwnd: HWND, monitor: &MonitorGeom, settings: &Settings, content_changed: bool) {
+    overlay_present::show(hwnd, monitor, settings, content_changed);
 }
 
 /// 在指定显示器上显示（或更新）覆盖层并高亮指定分区。
@@ -124,19 +116,23 @@ pub fn show_for(
     let Some(hwnd) = window_for(monitor) else {
         return;
     };
-    {
+    let payload = Payload {
+        zones: client_rects(monitor.work, zones),
+        highlighted: highlighted.to_vec(),
+        style: zone_style(settings, monitor.dpi),
+        preview: None,
+    };
+    let changed = {
         let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
-        map.insert(
-            hwnd.0 as isize,
-            Payload {
-                zones: client_rects(monitor.work, zones),
-                highlighted: highlighted.to_vec(),
-                style: zone_style(settings, monitor.dpi),
-                preview: None,
-            },
-        );
-    }
-    present(hwnd, monitor, settings);
+        match map.get(&(hwnd.0 as isize)) {
+            Some(previous) if *previous == payload => false,
+            _ => {
+                map.insert(hwnd.0 as isize, payload);
+                true
+            }
+        }
+    };
+    present(hwnd, monitor, settings, changed);
 }
 
 #[path = "overlay_preview.rs"]
@@ -149,7 +145,9 @@ pub fn hide_for(monitor_handle: isize) {
     let raw = reg.windows.get(&monitor_handle).copied();
     drop(reg);
     if let Some(raw) = raw {
-        let _ = unsafe { ShowWindow(as_hwnd(raw), SW_HIDE) };
+        let hwnd = as_hwnd(raw);
+        let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
+        overlay_present::forget(hwnd);
     }
 }
 
@@ -160,7 +158,9 @@ pub fn hide_all() {
         reg.windows.values().copied().collect()
     };
     for raw in handles {
-        let _ = unsafe { ShowWindow(as_hwnd(raw), SW_HIDE) };
+        let hwnd = as_hwnd(raw);
+        let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
+        overlay_present::forget(hwnd);
     }
 }
 
