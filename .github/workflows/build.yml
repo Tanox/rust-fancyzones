@@ -103,6 +103,11 @@ jobs:
         shell: pwsh
         run: ./scripts/check-repo-gates.ps1
 
+      - name: Test parity (Windows, 每个 #[test] 都必须被编译)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/check-test-parity.ps1
+
       - name: Core probe t33 (Windows, isolated config)
         if: runner.os == 'Windows'
         shell: pwsh
