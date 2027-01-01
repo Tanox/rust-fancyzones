@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.132] - 2027-01-01
+
+### 性能
+
+- **配置热加载预筛**：`fzcore/watch.rs` 指纹改为「长度 + mtime + 内容哈希」三级缓存，元数据未变时直接复用上轮指纹，400ms 轮询不再每次都读 5 个配置文件并算 FNV；同内容重写只刷新 mtime 不触发重载（新增 2 项回归测试）。
+
+### 安全
+
+- **窗口类冒充防护**：`platform/win_role_process.rs::hwnd_by_class` 校验窗口所属进程的可执行文件必须是本程序，同用户伪冒同名类不再能接收钩子投递的 `WM_APP` 按键/光标消息；查不到映像（跨提权查询失败）时按自身处理，避免把真实本体误判成缺席而重复起实例。
+- **配置写层加固**：`store_io.rs` 临时文件由 `fs::write` 改 `create_new` 打开，不覆盖已存在的同名文件、不跟随符号链接；序号复用残留时清掉重试一次。`RUST_FANCYZONES_CONFIG_DIR` 只接受非空绝对路径（三平台统一走 `platform::env_config_dir`），相对路径与空白值回落平台默认目录。
+
+### 文档
+
+- `docs/TASKS.md` 移除本轮完成的 3 项 T-92 待排期条目，`docs/tasks-done.md`、`docs/STATE.md` 记录第 113 轮。
+
 ## [2.0.130] - 2026-12-31
 
 ### 修复

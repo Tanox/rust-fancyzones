@@ -17,10 +17,7 @@
 状态**待排期**；本轮已落地的安全/健壮性、性能、去重、门禁与文档修复见 `docs\tasks-done.md`。
 
 - **WinEvent 回调异步化**：`src/fzcore/app_runtime.rs:39-64` 的 `win_event_proc` 把重活搬进本体窗口过程，需设计消息合并语义，避免钩子回调线程阻塞。
-- **配置轮询预筛**：`src/fzcore/watch.rs` 400ms 轮询加 `mtime + len` 预筛，减少无变更时的读盘与哈希开销。
 - **寻找鼠标指针呈现优化**：`src/fzcore/find_mouse_win.rs` 每条 move 消息 `GetDC(None) + UpdateLayeredWindow` 做 DC 缓存/节流。
-- **配置写层加固**：`src/store_io.rs` 临时文件改 `create_new` 防符号链接跟随 + `RUST_FANCYZONES_CONFIG_DIR` 绝对路径校验。
-- **窗口类冒充防护**：`src/platform/win_role_process.rs::hwnd_by_class` 加进程路径校验，防同用户伪冒。
 - **消息号登记表**：`src/fzcore/messages.rs` 扩成全窗口 WM_APP 登记表，按窗口分组做互异断言。
 - **fzcore→外壳依赖倒置**：消息号 / DPI / `Monitor` 模型迁到中性模块 + `pub use` 桥。
 - **`unsafe` 注释补齐**：存量约 350+ 处补 `// Safety` 与边界假设，分批推进。
