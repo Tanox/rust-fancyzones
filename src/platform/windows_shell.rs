@@ -68,7 +68,7 @@ pub fn kill_pid_in_dir(pid: u32, target: &std::path::Path) {
     }
 }
 
-fn process_image_path(pid: u32) -> Option<std::path::PathBuf> {
+pub(crate) fn process_image_path(pid: u32) -> Option<std::path::PathBuf> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut buf = [0u16; 1024];

@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -61,6 +61,16 @@ pub fn value_to_int(value: &Value) -> Option<i32> {
     }
 }
 
+/// 用 `create_new` 新建临时文件并写入：目标已存在时失败，不跟随符号链接/不覆盖既有文件。
+fn stage(tmp: &Path, text: &str) -> io::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(tmp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()
+}
+
 /// 写临时文件并回读校验 → 覆盖目标并回读校验（不触碰 `.bak`）。
 /// 覆盖同一路径才会触发本体 FileWatcher，因此必须复制覆盖而非 rename。
 pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
@@ -70,9 +80,17 @@ pub(crate) fn replace_verified(file: &Path, text: &str) -> io::Result<()> {
     let cleanup = || {
         let _ = fs::remove_file(&tmp);
     };
-    if let Err(err) = fs::write(&tmp, text) {
-        cleanup();
-        return Err(err);
+    if let Err(err) = stage(&tmp, text) {
+        // 序号复用留下同名残留（进程号被回收后重号）：清掉后重试一次
+        if err.kind() == io::ErrorKind::AlreadyExists && fs::remove_file(&tmp).is_ok() {
+            if let Err(retry) = stage(&tmp, text) {
+                cleanup();
+                return Err(retry);
+            }
+        } else {
+            cleanup();
+            return Err(err);
+        }
     }
     match fs::read_to_string(&tmp) {
         Ok(staged) if staged == text => {}

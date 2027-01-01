@@ -56,12 +56,10 @@ pub fn from_wide(buf: &[u16]) -> String {
 }
 
 /// 配置目录。`RUST_FANCYZONES_CONFIG_DIR` 只用于开发/验收时指向临时副本，
-/// 免得测试写坏真实配置。
+/// 免得测试写坏真实配置；只接受绝对路径，相对路径会让产物写到工作目录下的意外位置。
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("RUST_FANCYZONES_CONFIG_DIR") {
-        if !dir.trim().is_empty() {
-            return PathBuf::from(dir);
-        }
+    if let Some(dir) = super::env_config_dir() {
+        return dir;
     }
     let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
     PathBuf::from(local)

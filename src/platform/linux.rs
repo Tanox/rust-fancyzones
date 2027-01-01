@@ -12,10 +12,8 @@ pub fn out(text: &str) {
 /// 配置目录：`RUST_FANCYZONES_CONFIG_DIR` 优先（测试隔离），否则 `$XDG_CONFIG_HOME/fancyzones`
 /// 或 `~/.config/fancyzones`。
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("RUST_FANCYZONES_CONFIG_DIR") {
-        if !dir.trim().is_empty() {
-            return PathBuf::from(dir);
-        }
+    if let Some(dir) = super::env_config_dir() {
+        return dir;
     }
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {

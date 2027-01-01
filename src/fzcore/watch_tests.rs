@@ -1,5 +1,6 @@
 use super::*;
 use std::fs;
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn temp_dir(tag: &str) -> PathBuf {
@@ -27,6 +28,33 @@ fn scan_detects_same_length_rewrite() {
     // 长度相同、内容不同：仅靠 (mtime, len) 可能漏判，内容哈希必须识别
     fs::write(&file, "bbbb").unwrap();
     assert!(watcher.scan(&dir));
+    assert!(!watcher.scan(&dir));
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn stale_metadata_reuses_cached_stamp() {
+    let dir = temp_dir("cache");
+    let file = dir.join("settings.json");
+    fs::write(&file, r#"{"a":1}"#).unwrap();
+    let mut watcher = Watcher::new_in(&dir);
+    assert!(!watcher.scan(&dir));
+    // 长度与 mtime 都没变时走缓存分支，结果必须仍然是「无变化」
+    let cached = watcher.stamps[0].expect("指纹已缓存");
+    assert_eq!(cached.len, 7);
+    assert!(!watcher.scan(&dir));
+    assert_eq!(watcher.stamps[0], Some(cached));
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn identical_rewrite_only_refreshes_stamp() {
+    let dir = temp_dir("same-content");
+    let file = dir.join("default-layouts.json");
+    fs::write(&file, "{\"same\":true}").unwrap();
+    let mut watcher = Watcher::new_in(&dir);
+    // 同内容重写：mtime 变了但哈希相同，不应触发重载
+    fs::write(&file, "{\"same\":true}").unwrap();
     assert!(!watcher.scan(&dir));
     let _ = fs::remove_dir_all(dir);
 }
