@@ -87,3 +87,42 @@ pub(super) fn verify_pkcs1_sha256(
         Err("更新校验文件签名验证失败，已中止更新".into())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::update::signature::SIG_B64;
+
+    fn decode(b64: &str) -> Vec<u8> {
+        crate::update::base64::decode_base64(b64).unwrap()
+    }
+
+    /// 纯 Rust 路径在 Windows 测试构建里也要跑：v2.0.134 前它只在非 Windows 编译，
+    /// 指数位序写反的缺陷一路没被发现，导致 macOS/Linux 客户端永远验签失败。
+    #[test]
+    fn verifies_real_rsa_signature_and_rejects_tampering() {
+        let content = b"SHA256SUMS test vector\n";
+        let sig = decode(SIG_B64);
+        verify_pkcs1_sha256(content, &sig, crate::update::signature_key::PUBLIC_KEY_DER).unwrap();
+        assert!(verify_pkcs1_sha256(
+            b"SHA256SUMS tampered\n",
+            &sig,
+            crate::update::signature_key::PUBLIC_KEY_DER
+        )
+        .is_err());
+        let mut flipped = sig.clone();
+        flipped[0] ^= 1;
+        assert!(verify_pkcs1_sha256(
+            content,
+            &flipped,
+            crate::update::signature_key::PUBLIC_KEY_DER
+        )
+        .is_err());
+        assert!(verify_pkcs1_sha256(
+            content,
+            &sig[..255],
+            crate::update::signature_key::PUBLIC_KEY_DER
+        )
+        .is_err());
+    }
+}

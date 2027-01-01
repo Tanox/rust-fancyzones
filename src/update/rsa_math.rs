@@ -116,11 +116,13 @@ fn rem_mod(a: &[u32], m: &[u32]) -> Vec<u32> {
 }
 
 /// 模幂运算：`base^exponent mod modulus`（平方-乘，指数为大端字节序列）。
+/// 平方-乘的「乘后平方」形式必须从**最低位**开始取指数的二进制位，
+/// 否则每一位的权重会错位（曾导致非 Windows 验签恒失败，v2.0.134 修正）。
 pub(super) fn pow_mod(base: &[u32], exponent: &[u8], modulus: &[u32]) -> Vec<u32> {
     let mut result = vec![1u32];
     let mut b = rem_mod(base, modulus);
-    for byte in exponent {
-        for shift in (0..8).rev() {
+    for byte in exponent.iter().rev() {
+        for shift in 0..8 {
             if (byte >> shift) & 1 != 0 {
                 result = rem_mod(&mul(&result, &b), modulus);
             }
@@ -128,4 +130,41 @@ pub(super) fn pow_mod(base: &[u32], exponent: &[u8], modulus: &[u32]) -> Vec<u32
         }
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn le(bytes: &[u8]) -> Vec<u32> {
+        from_be(bytes)
+    }
+
+    #[test]
+    fn pow_mod_matches_known_vectors() {
+        // 2^13 mod 1000 = 192；指数位序写反会得到 136
+        assert_eq!(
+            to_be_fixed(&pow_mod(&le(&[0x02]), &[0x0d], &le(&[0x03, 0xE8])), 2),
+            vec![0x00, 0xC0]
+        );
+        // 2^65537 mod 1000 = 472
+        assert_eq!(
+            to_be_fixed(
+                &pow_mod(&le(&[0x02]), &[0x01, 0x00, 0x01], &le(&[0x03, 0xE8])),
+                2
+            ),
+            vec![0x01, 0xD8]
+        );
+        // 模数为 1 时恒为 0
+        assert_eq!(
+            pow_mod(&le(&[0x07]), &[0x03], &le(&[0x01])),
+            Vec::<u32>::new()
+        );
+    }
+
+    #[test]
+    fn fixed_width_round_trip() {
+        assert_eq!(from_be(&[0x01, 0x00]), vec![0x00_01_00]);
+        assert_eq!(to_be_fixed(&le(&[0x01, 0x00]), 4), vec![0, 0, 1, 0]);
+    }
 }

@@ -2,6 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.134] - 2027-01-01
+
+### 修复
+
+- **非 Windows 平台更新验签恒失败（安全且阻断更新）**：`src\update\rsa_math.rs::pow_mod` 用的是「乘后平方」的模幂形式，却按指数**最高位**优先遍历字节与位，导致每一位权重错位——`2^13 mod 1000` 算成 136（正确 192）。Windows 走 CryptoAPI 不受影响，macOS / Linux 客户端则任何签名都验不过，等于自更新被彻底卡死。改为从**最低位**开始遍历（`exponent.iter().rev()` + `0..8`），并补 `pow_mod_matches_known_vectors` / `fixed_width_round_trip` 单测。
+- **纯 Rust 验签在 Windows 测试构建里没被编译**：`update\mod.rs` 三个模块原本 `#[cfg(not(windows))]`，本地 `cargo test` 完全覆盖不到这条路径（上面的缺陷因此一直没发现）。改为 `#[cfg(any(not(windows), test))]` + `#[cfg_attr(windows, allow(dead_code))]`，并新增带真实签名向量的 `verifies_real_rsa_signature_and_rejects_tampering`，现在 Windows 上也能回归。
+- **CI 上 `install_win` 测试偶发失败**：`install_win_tests.rs` 多个测试并发在 `%TEMP%\rust-fancyzones-update` 下建目录，Windows 的 std `create_dir_all` 在并发创建同一路径时会返回 `ERROR_ALREADY_EXISTS`（os error 183），CI 多核机器上必现、本机单次跑不出来。改为统一走 `ensure_dir`（把「已存在」当成功、其它瞬时错误重试 8 次），并停止在 `cleanup` 里删共享临时根（会把它打进删除挂起态）。
+
+### 验证
+
+- 本机：`cargo test` **425 passed / 0 failed / 1 ignored**（修前 421，新增 4 项）、`check-repo-gates` G1–G8、测试对账 **426/426**、`probe-t33` 22/22、`probe-t39` 16/16、构建 2.0.134。
+- 发现手段：push 后 CI 三个 `Check` 作业都在 `Test` 失败，从作业日志里定位到具体断言与 os error。此前 `v2.0.81`–`v2.0.133` 从未 push，CI 一直没机会暴露这两个缺陷。
+
 ## [2.0.133] - 2027-01-01
 
 ### 变更

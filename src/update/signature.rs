@@ -55,6 +55,14 @@ impl Drop for CryptoHandles {
     }
 }
 
+#[cfg(test)]
+pub(super) const SIG_B64: &str = concat!(
+    "nwBZwguOtS7FvQxeQ3RA7oBCU4RgLcJzHvNqkfnf6L59xGzbshNmFFt4asS6/7tes9VXvvftxcxAK9zcuvG6zRb",
+    "jG0TWmiktWgRQ7b5UKnyWVxomAZOjU0QHsYpP+kUZh0GYO0POhMxhl5tgrvvpAgSd+HNZgCsf9pznRQWtwJijoc",
+    "W+nRJgp792xSIgNyczR/0ulaaf2HLtBg9dLZ0jr+wn8+Zyl7EgMMYkyzGb58TOfmhZIDoiRtEA6yDGz6FEnlB6bp",
+    "TkrEe4hiWIZsLzd8hEWJ3dgRBJC4YnUSOzP1+gh/jyXBUUaK0ipWSpSJYwuMrC542EAHrGjuCmqA3uaw=="
+);
+
 /// 用指定 RSA 公钥 DER（SubjectPublicKeyInfo）执行 CryptoAPI 验签。
 #[cfg(windows)]
 fn verify_signature_with_key(
@@ -136,14 +144,6 @@ mod tests {
             assert!(!verification_disabled());
         }
     }
-
-    #[cfg(test)]
-    const SIG_B64: &str = concat!(
-        "nwBZwguOtS7FvQxeQ3RA7oBCU4RgLcJzHvNqkfnf6L59xGzbshNmFFt4asS6/7tes9VXvvftxcxAK9zcuvG6zRb",
-        "jG0TWmiktWgRQ7b5UKnyWVxomAZOjU0QHsYpP+kUZh0GYO0POhMxhl5tgrvvpAgSd+HNZgCsf9pznRQWtwJijoc",
-        "W+nRJgp792xSIgNyczR/0ulaaf2HLtBg9dLZ0jr+wn8+Zyl7EgMMYkyzGb58TOfmhZIDoiRtEA6yDGz6FEnlB6bp",
-        "TkrEe4hiWIZsLzd8hEWJ3dgRBJC4YnUSOzP1+gh/jyXBUUaK0ipWSpSJYwuMrC542EAHrGjuCmqA3uaw=="
-    );
 
     #[test]
     fn verifies_real_rsa_signature_and_rejects_tampering() {

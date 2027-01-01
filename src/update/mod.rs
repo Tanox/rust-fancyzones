@@ -24,14 +24,17 @@ pub(crate) mod install_unix;
 pub(crate) mod install_win;
 #[path = "policy.rs"]
 mod policy;
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
+#[cfg_attr(windows, allow(dead_code))]
 #[path = "rsa_math.rs"]
 mod rsa_math;
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
+#[cfg_attr(windows, allow(dead_code))]
 #[path = "rsa_verify.rs"]
 mod rsa_verify;
 mod sha256;
-#[cfg(not(windows))]
+#[cfg(any(not(windows), test))]
+#[cfg_attr(windows, allow(dead_code))]
 #[path = "sha256_pure.rs"]
 mod sha256_pure;
 #[path = "signature.rs"]

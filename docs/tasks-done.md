@@ -4,6 +4,12 @@
 
 ## 已完成
 
+- **CI 首跑暴露的两个真实缺陷 + 测试并发竞态（2027-01-01，v2.0.134，已完成）**
+  - **非 Windows 更新验签恒失败**：`src/update/rsa_math.rs::pow_mod` 用「乘后平方」形式却按指数高位优先遍历，`2^13 mod 1000` 算成 136（正确 192）。Windows 走 CryptoAPI 不受影响，macOS/Linux 客户端任何签名都验不过，自更新被彻底卡死。改为从最低位开始（`exponent.iter().rev()` + `0..8`），补 `pow_mod_matches_known_vectors`、`fixed_width_round_trip`。
+  - **纯 Rust 验签不进 Windows 测试构建**：`src/update/mod.rs` 的 `rsa_math` / `rsa_verify` / `sha256_pure` 原为 `#[cfg(not(windows))]`，本地 `cargo test` 覆盖不到这条路径，所以上面那个缺陷长期无人发现。改成 `#[cfg(any(not(windows), test))]` + `#[cfg_attr(windows, allow(dead_code))]`；`signature.rs` 的 `SIG_B64` 提为模块级 `#[cfg(test)] pub(super)` 供复用，`rsa_verify.rs` 新增真实签名向量的正负用例（篡改内容、翻转首字节、截短签名）。
+  - **CI 上 `install_win` 测试偶发失败**：`src/update/install_win_tests.rs` 多个测试并发在 `%TEMP%\rust-fancyzones-update` 下建目录，Windows std `create_dir_all` 并发创建同一路径会返回 `ERROR_ALREADY_EXISTS`（os error 183），CI 多核机器必现、本机跑不出来。统一改走 `ensure_dir`（「已存在」视为成功 + 其它瞬时错误重试 8 次），`cleanup` 不再删共享临时根。
+  - **验证**：`cargo fmt --all -- --check` 0、`cargo clippy --offline --locked --all-targets -- -D warnings` 0、`cargo test --offline --locked` **425 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` **426/426**、`probe-t33` **22/22**、`probe-t39` **16/16**、`.\build.ps1` 产出 2.0.134（1,082,368 字节）+ `dist\rust-fancyzones-v2.0.134-windows-x64-local.zip`。
+
 - **CI 构建统一 + 全部在线工作流审查（2027-01-01，v2.0.133，已完成）**
   - **构建分工**：用户指令「统一改成 GitHub Actions 构建」。发布资产（Windows x64/arm64、Linux x64/arm64、macOS x64/arm64 归档 + `SHA256SUMS.txt` + 签名 + Release）只由 `.github/workflows/build.yml` 产出；本地 `build.ps1` 降级为开发自测，包的命名由 `-standalone` 改 `-local`（`dist\rust-fancyzones-v<版本>-windows-x64-local.zip`）并在脚本头与输出文案写明「发布走 CI，勿上传本包」，从命名上杜绝误把本地产物传上 Release。
   - **工作流审查修复（`.github/workflows/build.yml` 是仓库唯一工作流）**：① `build` 原 `needs: version`，fmt/clippy/test/门禁失败也照样跑 4 条 45 分钟 release 构建 → 改 `needs: [version, check]`；② `audit` 注释写「不阻塞发布」而 `release.needs` 含 `audit`，实现与注释矛盾 → 保留阻塞语义（更安全）并改注释如实描述；③ debug 形态有 `--version` 校验、release 产物没有 → 新增三步 release 自检：Windows x64 用 `Start-Process -RedirectStandardOutput`（GUI 子系统进程直接捕获 stdout 得空串）、Linux x64 直接执行、macOS 仅 `aarch64-apple-darwin`（runner 原生架构，x86_64 需 Rosetta 故跳过）；④ `SHA256SUMS.txt` 生成后无完整性断言 → `release` 新增 `Verify checksum coverage`（条目数 == 归档数且每个归档都有条目），`attach-macos` 合并重算后加同款断言；⑤ 头部注释明确「CI 是发布构建唯一权威来源」与归档命名契约；未引入任何新第三方 action（现有 action 仍全部固定 commit SHA）。
