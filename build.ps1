@@ -1,4 +1,6 @@
-﻿# 编译 rust-fancyzones 托盘外壳（Rust），并组装运行目录 app\
+﻿# 编译 rust-fancyzones（Rust），组装运行目录 app\ —— **仅限本地开发与排障**。
+# 发布资产一律由 GitHub Actions（.github/workflows/build.yml）产出，本脚本产出的 zip 故意用
+# `-local.zip` 后缀，永远不会被误当成发布资产或上传到 Release。
 # 用法：.\build.ps1 [-NoZip] [-NoRestart] [-CleanTmp]
 param(
     [switch]$NoZip,
@@ -105,7 +107,7 @@ Write-Host ("完成：{0}  （{1} MB / {2} 个文件）" -f $app, [math]::Round(
 if (-not $NoZip) {
     $dist = Join-Path $root 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $zipName = "rust-fancyzones-v$version-windows-x64-standalone"
+    $zipName = "rust-fancyzones-v$version-windows-x64-local"
     $zip = Join-Path $dist "$zipName.zip"
     # 归档内固定一层顶层目录 rust-fancyzones/，避免解压时文件散落且不随版本改名
     $topName = 'rust-fancyzones'
@@ -120,7 +122,7 @@ if (-not $NoZip) {
     if (-not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw "缺少系统 tar.exe：$tar" }
     & $tar -a -cf $zip -C $zipParent $topName
     if ($LASTEXITCODE -ne 0) { throw "tar.exe 打包失败（退出码 $LASTEXITCODE）" }
-    Write-Host ("发版包：{0}（{1} MB，顶层目录 {2}/）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1), $topName)
+    Write-Host ("本地自测包：{0}（{1} MB，顶层目录 {2}/；发布走 CI，勿上传本包）" -f $zip, [math]::Round((Get-Item $zip).Length / 1MB, 1), $topName)
 }
 
 # 构建前要是停过 app\ 里的托盘，把新版本起回来，别让用户机器上少个托盘图标

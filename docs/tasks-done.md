@@ -4,6 +4,13 @@
 
 ## 已完成
 
+- **CI 构建统一 + 全部在线工作流审查（2027-01-01，v2.0.133，已完成）**
+  - **构建分工**：用户指令「统一改成 GitHub Actions 构建」。发布资产（Windows x64/arm64、Linux x64/arm64、macOS x64/arm64 归档 + `SHA256SUMS.txt` + 签名 + Release）只由 `.github/workflows/build.yml` 产出；本地 `build.ps1` 降级为开发自测，包的命名由 `-standalone` 改 `-local`（`dist\rust-fancyzones-v<版本>-windows-x64-local.zip`）并在脚本头与输出文案写明「发布走 CI，勿上传本包」，从命名上杜绝误把本地产物传上 Release。
+  - **工作流审查修复（`.github/workflows/build.yml` 是仓库唯一工作流）**：① `build` 原 `needs: version`，fmt/clippy/test/门禁失败也照样跑 4 条 45 分钟 release 构建 → 改 `needs: [version, check]`；② `audit` 注释写「不阻塞发布」而 `release.needs` 含 `audit`，实现与注释矛盾 → 保留阻塞语义（更安全）并改注释如实描述；③ debug 形态有 `--version` 校验、release 产物没有 → 新增三步 release 自检：Windows x64 用 `Start-Process -RedirectStandardOutput`（GUI 子系统进程直接捕获 stdout 得空串）、Linux x64 直接执行、macOS 仅 `aarch64-apple-darwin`（runner 原生架构，x86_64 需 Rosetta 故跳过）；④ `SHA256SUMS.txt` 生成后无完整性断言 → `release` 新增 `Verify checksum coverage`（条目数 == 归档数且每个归档都有条目），`attach-macos` 合并重算后加同款断言；⑤ 头部注释明确「CI 是发布构建唯一权威来源」与归档命名契约；未引入任何新第三方 action（现有 action 仍全部固定 commit SHA）。
+  - **G8 落地页门禁**：`scripts/check-repo-gates.ps1` 新增 G8——`index.html` 引用的 17 个 `landing/` 资源逐个存在、四语言词条（zh-cn / zh-tw / en / ja 各 198 键）键集完全一致、无空键无重复键。负向验证：临时删除 `zh-tw` 的 `nav.features` → `GATE FAIL G8-landing-i18n 1 项 / FAIL zh-tw 缺少键：nav.features`；恢复后 8/8 PASS。
+  - **文档同步**：`README.md`（构建分工）、`AGENTS.md`（命令段 + 发布只走 CI）、`docs/release-process.md`（第 2/4/5 节按新作业链重写）、`docs/testing.md`（门禁 G1–G8、CI 表、末尾口径）、`docs/architecture.md`（check/build/checksum/audit 四处）。
+  - **验证**：`cargo fmt --all -- --check` 0、`cargo clippy --offline --locked --all-targets -- -D warnings` 0、`cargo test --offline --locked` **421 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（408 个 `.rs`）、`check-test-parity` **422/422**、`probe-t33` **22/22**、`probe-t39` **16/16**、`.\build.ps1` 产出 2.0.133 exe（1,082,368 字节）与 `-local.zip`；YAML 结构用 PyYAML `safe_load` 校验（jobs 8 个、`build.needs = ['version','check']`）。**未做**：MSRV 守卫（`rust-version = 1.88` 本机无该工具链，盲加 job 有首次即红风险，留在 `docs/TASKS.md` T-92）。
+
 - **T-92 收尾三项：轮询预筛 / 写层加固 / 窗口类冒充防护（2027-01-01，v2.0.132，已完成）**
   - **配置轮询预筛**：`src/fzcore/watch.rs` 指纹由「长度 + 内容哈希」改为三级缓存 `Stamp{len, mtime, hash}`——元数据（长度 + mtime 纳秒）与上轮一致时直接复用缓存，不读盘不算哈希；哈希不同才判为变化，同内容重写只刷新 mtime 不触发重载。`scan` 去掉按 `WATCHED` 长度兜底的 resize 分支改为开头统一归一。新增 `stale_metadata_reuses_cached_stamp`、`identical_rewrite_only_refreshes_stamp` 两项回归测试。
   - **配置写层加固**：`src/store_io.rs` 新增 `stage()`，临时文件由 `fs::write`（覆盖已存在文件、可能跟随符号链接）改为 `OpenOptions::create_new`，写入后 `sync_all`；`ErrorKind::AlreadyExists`（进程号回收后残留同名临时文件）清掉后重试一次。`RUST_FANCYZONES_CONFIG_DIR` 校验收到 `src/platform/mod.rs::env_config_dir_from`：只接受非空绝对路径，相对路径/空白值回落平台默认目录，三个平台实现统一调用它（含 `only_absolute_override_is_accepted` 单测）。

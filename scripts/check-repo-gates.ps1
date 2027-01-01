@@ -1,6 +1,6 @@
 ﻿# 仓库门禁（只读、零新依赖）：单文件 <=200 行 / i18n 10 语言 × 2 分片共 20 个文件各 <=200 行 /
 # mod 树覆盖（无孤儿 .rs）/ 每个 #[path] 目标存在 / app.manifest 版本与 Cargo.toml、Cargo.lock 一致 /
-# scripts/*.ps1 带 UTF-8 BOM / README.md 的「当前版本」与 Cargo.toml 一致。
+# scripts/*.ps1 带 UTF-8 BOM / README.md 的「当前版本」与 Cargo.toml 一致 / 落地页 index.html 引用的资源存在且四语言词条键集一致。
 # 用法：pwsh -File scripts\check-repo-gates.ps1 [-Quiet]
 # 退出码：0 = 全部通过；1 = 至少一项失败（逐项输出 GATE PASS/FAIL）。
 param([switch]$Quiet)
@@ -200,5 +200,47 @@ if ($script:failed -gt 0) {
     Write-Host "门禁失败：$($script:failed) 项"
     exit 1
 }
+# ---------- G8：落地页静态资源与四语言词条 ----------
+# 落地页无构建步骤（AGENTS 硬约束），所以「引用的资源是否存在」「四语言键集是否一致」只能靠门禁守。
+$g8 = @()
+$htmlFile = Join-Path $root 'index.html'
+$refs = @()
+if (-not (Test-Path -LiteralPath $htmlFile)) {
+    $g8 += 'index.html 缺失'
+} else {
+    $html = Get-Content -LiteralPath $htmlFile -Raw -Encoding UTF8
+    $refs = @([regex]::Matches($html, 'landing/[A-Za-z0-9_./\-]+') |
+        ForEach-Object { $_.Value } | Sort-Object -Unique)
+    if ($refs.Count -eq 0) { $g8 += 'index.html 未引用任何 landing/ 资源' }
+    foreach ($rel in $refs) {
+        $target = Join-Path $root ($rel.Replace('/', '\'))
+        if (-not (Test-Path -LiteralPath $target)) { $g8 += "index.html 引用的 $rel 不存在" }
+    }
+}
+$dictLangs = @('zh-cn', 'zh-tw', 'en', 'ja')
+$dictKeys = @{}
+foreach ($lang in $dictLangs) {
+    $file = Join-Path $root "landing\i18n\$lang.js"
+    if (-not (Test-Path -LiteralPath $file)) { $g8 += "缺失词条文件 landing/i18n/$lang.js"; continue }
+    $text = Get-Content -LiteralPath $file -Raw -Encoding UTF8
+    $keys = @([regex]::Matches($text, "(?m)^\s*'([A-Za-z0-9_.]+)':") | ForEach-Object { $_.Groups[1].Value })
+    if ($keys.Count -eq 0) { $g8 += "landing/i18n/$lang.js 未解析出任何键（格式变动？）" }
+    if (@($keys | Sort-Object -Unique).Count -ne $keys.Count) { $g8 += "landing/i18n/$lang.js 存在重复键" }
+    $dictKeys[$lang] = $keys
+}
+$baseLang = 'zh-cn'
+if ($dictKeys.ContainsKey($baseLang)) {
+    $base = @($dictKeys[$baseLang])
+    foreach ($lang in $dictLangs) {
+        if ($lang -eq $baseLang -or -not $dictKeys.ContainsKey($lang)) { continue }
+        $other = @($dictKeys[$lang])
+        $missing = @($base | Where-Object { $other -notcontains $_ })
+        $extra = @($other | Where-Object { $base -notcontains $_ })
+        if ($missing.Count -gt 0) { $g8 += "$lang 缺少键：$($missing -join ', ')" }
+        if ($extra.Count -gt 0) { $g8 += "$lang 多出键：$($extra -join ', ')" }
+    }
+}
+$keyCount = if ($dictKeys.ContainsKey($baseLang)) { @($dictKeys[$baseLang]).Count } else { 0 }
+Report-Gate -Name 'G8-landing-i18n' -Problems $g8 -OkDetail "index.html 引用 $($refs.Count) 个资源均存在；四语言键集一致（各 $keyCount 键）"
 if (-not $Quiet) { Write-Host 'GATE ALL PASS' }
 exit 0

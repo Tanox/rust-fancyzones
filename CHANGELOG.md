@@ -2,6 +2,27 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.133] - 2027-01-01
+
+### 变更
+
+- **构建权威来源统一为 GitHub Actions**：发布资产只由 `.github/workflows/build.yml` 产出（Windows x64/arm64、Linux x64/arm64、macOS x64/arm64 + `SHA256SUMS.txt` + 签名 + Release）。本地 `build.ps1` 降级为开发与冒烟工具，它打的包改名为 `dist\rust-fancyzones-v<版本>-windows-x64-local.zip`，与发布用的 `-standalone.zip` 刻意区分，避免被误传上 Release。
+
+### 修复
+
+- **`build` 作业不再越过门禁**：`needs: version` → `needs: [version, check]`，fmt / clippy / test / G1–G8 / 测试对账 / 两个探针任一失败时不再白跑 4 条 release 构建（原先最多浪费 4×45 分钟）。
+- **审计口径与注释对齐**：`audit` 注释原写「不阻塞发布」，实际 `release` 的 needs 含 `audit`，即审计失败会拦住发布；注释改为如实描述（安全优先，有已知漏洞的版本不进 Release）。
+
+### 新增
+
+- **发布产物版本自检**：`check` 只校验 debug 二进制，现补 release 二进制自检——Windows x64 用 `Start-Process -RedirectStandardOutput`（GUI 子系统进程直接捕获 stdout 是空串）、Linux x64 直接执行、macOS arm64 在原生 runner 上执行；跨架构目标跳过，避免误红。
+- **校验清单完整性**：`release` 新增 `Verify checksum coverage`，断言 `SHA256SUMS.txt` 条目数等于归档数且每个归档都有条目；`attach-macos` 合并重算后做同样断言，防 macOS 补挂时清单漏项导致某个平台的自更新拿不到校验值。
+- **G8 落地页门禁**：`scripts\check-repo-gates.ps1` 新增 G8，校验 `index.html` 引用的每个 `landing/` 资源都存在、四语言词条（zh-cn / zh-tw / en / ja 各 198 键）键集完全一致且无重复键；落地页无构建步骤，这是它唯一的自动化守卫。
+
+### 文档
+
+- `docs\release-process.md` 第 2 / 4 / 5 节按「CI 是唯一发布构建链路」重写，`docs\testing.md` 门禁清单补 G8 与 CI 作业表，`docs\architecture.md` 的 CI 段同步新依赖与校验步骤，`README.md` 与 `AGENTS.md` 补构建分工说明。
+
 ## [2.0.132] - 2027-01-01
 
 ### 性能

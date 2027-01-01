@@ -4,7 +4,7 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明功能对应关系。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2027-01-01 · **当前版本**：2.0.132
+**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2027-01-01 · **当前版本**：2.0.133
 
 ## 项目简介与目标
 
@@ -16,7 +16,7 @@
 - **可脚本化**：命令行与自动化探针可直接读写设置、套用布局、检查更新与诊断。
 - **跨平台分层**：Windows 功能完整；macOS 已完成原生界面与吸附后端代码（待真机验收）；Linux 仅共享配置核心与命令行。
 
-当前版本 **2.0.132**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
+当前版本 **2.0.133**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
 
 ## 功能特性
 
@@ -103,16 +103,18 @@
 
 ### 从源码构建
 
-要求：Rust `1.88+`（`stable-x86_64-pc-windows-msvc`，链接器随 Visual Studio 安装）与 PowerShell（5.1 或 7）。依赖只用本机缓存，本地 cargo 命令一律加 `--offline --locked`（不联网、不改锁文件；CI 用 `--locked`）。Windows 完整独立版走脚本：
+要求：Rust `1.88+`（`stable-x86_64-pc-windows-msvc`，链接器随 Visual Studio 安装）与 PowerShell（5.1 或 7）。依赖只用本机缓存，本地 cargo 命令一律加 `--offline --locked`（不联网、不改锁文件；CI 用 `--locked`）。
+
+**构建分工（统一口径）**：发布资产只由 GitHub Actions 产出（`.github/workflows/build.yml`：Windows x64/arm64、Linux x64/arm64、macOS x64/arm64 + 校验和 + 签名 + Release）。本地 `build.ps1` 仅用于开发编译与冒烟，它打的包固定叫 `dist\rust-fancyzones-v<版本>-windows-x64-local.zip`，与发布用的 `-standalone.zip` 刻意区分，不要上传到 Release。
 
 ```powershell
-.\build.ps1                 # release 构建 → app\，并打 dist\zip
+.\build.ps1                 # 本地 release 构建 → app\，并打 local 自测包
 .\build.ps1 -NoZip          # 不打 zip
 .\build.ps1 -NoRestart      # 构建后不自动拉起托盘
 .\build.ps1 -CleanTmp       # 同时清理 .tmp\（保留 msvc-lib）
 ```
 
-构建前需关闭正在运行的托盘/本体/编辑器（三者是同一枚 exe 的角色，运行中会锁文件）；`build.ps1` 会自动结束 `app\` 与 `target\release\` 侧的旧进程，组装时会清掉 `app\` 内除 exe 与两份许可文件外的旧残留。打包命令：
+构建前需关闭正在运行的托盘/本体/编辑器（三者是同一枚 exe 的角色，运行中会锁文件）；`build.ps1` 会自动结束 `app\` 与 `target\release\` 侧的旧进程，组装时会清掉 `app\` 内除 exe 与两份许可文件外的旧残留。需要与发布同形态的归档（例如排查更新包）时用打包脚本：
 
 ```powershell
 .\scripts\package.ps1 -Target x86_64-pc-windows-msvc -Standalone   # Windows 归档（写 dist\）

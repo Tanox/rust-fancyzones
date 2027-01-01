@@ -1,6 +1,7 @@
 name: CI
 
-# 跨平台构建工作流（Windows / macOS / Linux）：
+# 跨平台构建工作流（Windows / macOS / Linux）：**发布构建的唯一权威来源**。
+#   本地 `build.ps1` 只用于开发期冒烟与手动排障，不进发布链路：发布资产一律由本工作流产出。
 #   1. version：从 Cargo.toml 读取版本号，校验 Cargo.lock 一致、tag 与版本一致
 #   2. check：Windows / Ubuntu 门禁（fmt / clippy -D warnings / test / debug build）+ Windows 资源与版本信息校验 + RustSec 依赖审计；macOS 检查与构建独立为非阻塞作业
 #   3. build：Windows / Linux 4 目标 release 构建并打包
@@ -9,6 +10,8 @@ name: CI
 # 所有第三方 Actions 固定到 commit SHA（Dependabot 周更）。
 # Windows CI 归档含单枚 rust-fancyzones.exe（托盘/本体/编辑器三角色）与两份许可文件，共 3 个文件；
 # 旧 WPF 编辑器及其 .NET 运行时已于 v2.0.73 移除，不再组装进 app\ 或随 CI 归档发布。
+# 归档命名是对外契约：改 suffix / 平台 / 架构时必须同步 src\update\feed.rs::expected_asset_name_for，
+# 否则应用内更新会因为找不到同名资产而永远报「已是最新」。
 
 on:
   push:
@@ -165,7 +168,8 @@ jobs:
             exit 1
           fi
 
-  # 依赖安全审计：RustSec Advisory DB（不阻塞发布作业，但失败会显红）。
+  # 依赖安全审计：RustSec Advisory DB。审计失败会阻塞发布（`release` 的 needs 含本作业），
+  # 即有漏洞的版本不允许进入 Release；只在 push/PR 上失败时表现为整体显红，无需人工补跑。
   audit:
     name: Audit dependencies
     needs: version
@@ -230,7 +234,8 @@ jobs:
 
   build:
     name: Build (${{ matrix.target }})
-    needs: version
+    # 门禁（fmt / clippy / test / 探针）先行：check 任一失败就不浪费 4 条 release 构建。
+    needs: [version, check]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -289,6 +294,33 @@ jobs:
 
       - name: Build release
         run: cargo build --release --locked --target ${{ matrix.target }}
+
+      # 发布产物自检：check 里校验的是 debug 二进制，这里校验真正会被打进 Release 的 release 二进制。
+      # Windows 为 GUI 子系统进程，直接捕获 stdout 得到空串，必须经 Start-Process 重定向到文件。
+      - name: Verify release binary version (Windows x64)
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        shell: pwsh
+        run: |
+          $exe = 'target/x86_64-pc-windows-msvc/release/rust-fancyzones.exe'
+          $outFile = Join-Path $env:RUNNER_TEMP 'release-version.txt'
+          Start-Process -FilePath $exe -ArgumentList '--version' -NoNewWindow -Wait -RedirectStandardOutput $outFile
+          $out = (Get-Content -LiteralPath $outFile -Raw).Trim()
+          $expected = 'rust-fancyzones ${{ needs.version.outputs.version }}'
+          if ($out -ne $expected) { throw "release 产物 --version 不符：期望 '$expected'，实际 '$out'" }
+          Write-Output "release 产物版本校验通过：$out"
+
+      - name: Verify release binary version (Linux x64)
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(./target/x86_64-unknown-linux-gnu/release/rust-fancyzones --version)"
+          echo "$out"
+          expected="rust-fancyzones ${{ needs.version.outputs.version }}"
+          if [[ "$out" != "$expected" ]]; then
+            echo "::error::release 产物 --version 不符：期望 '$expected'，实际 '$out'"
+            exit 1
+          fi
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -377,6 +409,20 @@ jobs:
       - name: Build release
         run: cargo build --release --locked --target ${{ matrix.target }}
 
+      # 只在 arm64（runner 原生架构）上直接执行；x86_64 需要 Rosetta，跳过以免误红。
+      - name: Verify release binary version (macOS arm64)
+        if: matrix.target == 'aarch64-apple-darwin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(./target/aarch64-apple-darwin/release/rust-fancyzones --version)"
+          echo "$out"
+          expected="rust-fancyzones ${{ needs.version.outputs.version }}"
+          if [[ "$out" != "$expected" ]]; then
+            echo "::error::release 产物 --version 不符：期望 '$expected'，实际 '$out'"
+            exit 1
+          fi
+
       - name: Package (macOS)
         shell: bash
         run: bash scripts/package.sh '${{ matrix.target }}' '${{ needs.version.outputs.version }}'
@@ -450,6 +496,26 @@ jobs:
           cd dist
           sha256sum *.zip *.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+      # 清单完整性：每个归档都必须有条目，且条目数与归档数一致，防漏项让某个平台的自更新拿不到校验值。
+      - name: Verify checksum coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          archives=$(ls -1 *.zip *.tar.gz | wc -l)
+          entries=$(grep -c . SHA256SUMS.txt)
+          if [[ "$archives" -ne "$entries" ]]; then
+            echo "::error::SHA256SUMS.txt 条目数 $entries 与归档数 $archives 不一致"
+            exit 1
+          fi
+          for f in *.zip *.tar.gz; do
+            if ! grep -q "  $f\$" SHA256SUMS.txt; then
+              echo "::error::SHA256SUMS.txt 缺少归档条目 $f"
+              exit 1
+            fi
+          done
+          echo "校验和覆盖全部 $archives 个归档"
 
       - name: Sign checksums
         env:
@@ -551,6 +617,13 @@ jobs:
           cd dist
           sha256sum *.zip *.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          # 合并重算后同样要求清单完整覆盖（含刚补进来的两个 macOS zip）
+          entries=$(grep -c . SHA256SUMS.txt)
+          archives=$(ls -1 *.zip *.tar.gz | wc -l)
+          if [[ "$entries" -ne "$archives" ]]; then
+            echo "::error::重算后清单条目 $entries 与归档数 $archives 不一致"
+            exit 1
+          fi
 
       - name: Sign checksums
         if: steps.detect.outputs.found == 'true'

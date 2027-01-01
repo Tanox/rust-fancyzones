@@ -4,6 +4,7 @@
 
 ## 上轮停在哪
 
+**第 114 轮（2027-01-01，v2.0.133）**：按用户指令把构建权威来源统一到 GitHub Actions，并审查唯一工作流 `.github\workflows\build.yml`。修掉三处真问题：① `build` 原 `needs: version`，门禁失败也白跑 4 条 release 构建 → 改 `needs: [version, check]`；② `audit` 注释写「不阻塞发布」而 `release.needs` 实际含 `audit`，改为如实描述（审计失败阻塞发布）；③ debug 二进制有 `--version` 校验而 release 产物没有 → 新增 Windows x64（`Start-Process -RedirectStandardOutput`，GUI 子系统直接捕获得空串）/ Linux x64 / macOS arm64（仅 `aarch64-apple-darwin`，x86_64 需 Rosetta 故跳过）三步自检。另补 `release` 的 `Verify checksum coverage`（条目数 == 归档数）与 `attach-macos` 合并重算后的同款断言；门禁脚本新增 **G8**（`index.html` 引用的 17 个 `landing/` 资源存在 + 四语言各 198 键键集一致 + 空键/重复键检查，负向验证删 `zh-tw` 的 `nav.features` 如期 FAIL）；本地 `build.ps1` 包名改 `-local.zip` 并注明「发布走 CI，勿上传本包」，`README.md` / `AGENTS.md` / `docs\release-process.md` / `docs\testing.md` / `docs\architecture.md` 同步。门禁：fmt / clippy `-D warnings` / `cargo test` **421 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（408 个 `.rs`）、`check-test-parity` **422/422**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1` 产出 **2.0.133**（1,082,368 字节）+ `dist\rust-fancyzones-v2.0.133-windows-x64-local.zip`。YAML 结构用 PyYAML 校验（本机默认无 PyYAML，需 `pip install pyyaml`）。有意未做：MSRV 守卫（`rust-version = 1.88` 无工具链可验，勿盲加 job 首次即红）。
 **第 113 轮（2027-01-01，v2.0.132）**：T-92 剩余待排期项里的「配置轮询预筛 / 配置写层加固 / 窗口类冒充防护」三项。`fzcore/watch.rs` 指纹改三级缓存 `Stamp{len, mtime, hash}`，元数据未变直接复用不读盘不算哈希，同内容重写不触发重载（+2 测试）；`store_io.rs` 临时文件改 `create_new` + `sync_all`，序号残留清掉重试一次；`platform/mod.rs::env_config_dir_from` 只接受非空绝对路径，三平台统一调用（+1 测试）；`platform/win_role_process.rs::hwnd_by_class` 校验窗口所属进程映像必须是本程序（`process_image_path` 提为 `pub(crate)`），查不到映像按自身处理，新增 `win_role_process_tests.rs`（+1 测试）。门禁：fmt / clippy `-D warnings` / `cargo test` **421 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G7 全 PASS**（408 个 `.rs` 最大 200 行、256 处 `#[path]`、版本 2.0.132）、`check-test-parity` **422/422**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1` 产出 **2.0.132** exe。注意：2.0.131 由并行会话占用但 CHANGELOG 尚未有小节，本轮按最小 +1 直接升 2.0.132。
 **第 112 轮（2026-12-31，v2.0.130）**：T-92 全面审查修复（全量 P1 + P2 去重 + 文档/BOM/门禁）。代码与版本见 `259435e`（65 文件），本轮补齐超长文件拆分、文档、脚本容错与构建产物。A 组：备份恢复新增文件回滚改删除、`.restore.bak` 失败回滚更早已写文件、预检 skipped 计数对齐（新增 `backup_restore_tests_add.rs` 2 项，修正 `applied` 语义断言为 `(1, 1)`）；提权气泡 `Box` 泄漏回收与保存失败保留气泡；更新覆盖还原失败项并入回执、旧版重启失败不再静默；寻找鼠标光标自愈前置与探针画布判空；网格行列 clamp 256、注册表值 4096 上限、编辑器参数等待 5000ms、CLI `--get` 布尔默认值对齐面板；仓库门禁新增 G6（脚本 UTF-8 BOM）/G7（README 版本一致）并给两个脚本补 BOM。B 组：覆盖层画刷/字体缓存与高亮集合加速、虚拟桌面 GUID 500ms TTL 缓存与 COM 对象线程局部复用。C 组：`platform::{set_text, window_text}`、`w32::clamp_scroll`/`WS_TABSTOP`、`fzcore::window_enum::top_level_windows`、`draw_util` 字体族常量等去重，十语言新增 `update_remote_newer` 与 29 开关 + 2 下拉守卫单测；`Cargo.toml` 两个 `windows` feature 实测为 `WriteFile` 与 `PropVariant*` 所需，不能删。D 组：超长 `tests.rs`/`windows.rs` 拆为 `i18n/tests_remote.rs`/`platform/windows_text.rs`，文档同步 2.0.130，T-92 未覆盖项登记在 `docs/TASKS.md`。门禁：fmt / clippy `-D warnings` / `cargo test` **417 passed / 0 failed / 1 ignored**、Linux-gnu 与 Apple-darwin 跨目标 clippy 均 0、`check-repo-gates` **G1–G7 全 PASS**（407 个 `.rs` 最大 200 行、9 个脚本带 BOM、版本 2.0.130）、`check-test-parity` **418/418 PASS**、`build.ps1 -NoRestart` 产出 **2.0.130** exe。
 **第 111 轮（2026-12-31，v2.0.129）**：把「寻找鼠标指针」完全对齐 macOS「摇动鼠标指针以定位」。核对 Apple 支持文档与外部说明的可核实事实：快速左右晃动 → 指针**暂时变大**、**停止移动后**缩回、默认开启、**没有**倍率/时长/光晕等可调项（来源见新增 `docs\find-my-mouse.md`）。动画模型由「固定总时长 800ms 的放大→停留→淡出」改为**移动驱动**：晃动成立后 0.12s 三次缓出放大到目标倍率（无回弹、无淡入、全程不透明）→ 指针继续移动就一直保持（钩子每条跟随消息把「静止截止」推到 `now+idle`）→ 静止 250ms 后用 0.26s 平滑缩回并交还系统光标；缩回途中再移动从当前倍率重新放大、不回跳。默认手感改为 macOS：`find_my_mouse_zoom` 240→**300**、`find_my_mouse_duration` 语义由「动画总时长 400–1600」改为「静止判定 100–800」且默认 800→**250**、`find_my_mouse_glow` 默认开→**关**；十语言更新「静止判定（ms）」标签与提示文案。`find_mouse_anim.rs` 重写为 `Grow→Full(续期)→Shrink`（`touch`/`finish`/`tick`，删 `HOLD_MS`/`FADE_MS`/`ease_out_back`），`Timing{grow,shrink,idle}+from_idle`，`params_from(zoom,idle,glow)`，`session.restart→shake`、`follow` 兼续期，保持阶段帧不变时跳过重绘，`probe_find_mouse` 时间轴探针改为断言「峰值=目标倍率、保持不衰减、静止后缩回并 done」。门禁：fmt / clippy `-D warnings` / `cargo test` **406 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G5 全 PASS（403 个 .rs，最大 200 行）、`check-test-parity` **407/407**、`build.ps1 -NoZip` 零告警产出 **2.0.129** 并重启托盘。实机验证：`.tmp\fzshake3.ps1` 用 `SendInput` 合成晃动并按 100ms 步进抓帧（`.tmp\fzmouse2\t000..t1300.png`）——t000–t400 保持约 3 倍放大、t500–t600 平滑缩回、t700 起覆盖层收起；（`CopyFromScreen` 不包含系统光标，所以收起后的帧里「看不到光标」是取证假象，不是光标丢失）。`--set` 与面板显示同步：高级页「其它」显示「放大倍数（%）/ 静止判定（ms）」与关闭态光晕开关。
@@ -62,9 +63,9 @@
 
 ## 当前状态
 
-- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.132`（`app.manifest` = `2.0.132.0`）；`app\rust-fancyzones.exe` 已是 v2.0.132 构建产物（1,082,368 字节）。
+- 版本：`Cargo.toml` / `Cargo.lock` = `2.0.133`（`app.manifest` = `2.0.133.0`）；`app\rust-fancyzones.exe` 已是 v2.0.133 构建产物（1,082,368 字节）。
 - 工作区：本轮改动＝`src\editor_cards*.rs`（6 个）、`src\editor_ui_layout.rs`、`src\editor_probe_cards.rs`、`src\editor_params_tests.rs`（新增）与 `editor.rs` / `editor_ui*.rs` / `editor_commands*.rs` / `editor_params.rs` / `editor_probe*.rs` / `i18n\*` / `scripts\probe-t39.ps1`（修改），已删除 `src\editor_template_menu.rs`；另含 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` / 本轮 `docs\`。续做前先 `git status` / `git log`，勿回退或覆盖他人改动，提交时只 `git add` 自己的文件。
-- 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（6 资产：Windows x64/arm64、Linux x64/arm64 归档、`SHA256SUMS.txt`、`.sig`；macOS 两个 zip 自 v2.0.28 起从未发布，属 T-52）。`v2.0.81`–`v2.0.122` 均未打 tag。
+- 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（6 资产：Windows x64/arm64、Linux x64/arm64 归档、`SHA256SUMS.txt`、`.sig`；macOS 两个 zip 自 v2.0.28 起从未发布，属 T-52）。`v2.0.81`–`v2.0.133` 均未打 tag；发布资产此后只由 CI 产出。
 - 任务盘点：`docs\TASKS.md` 未完成 1 项（T-88 后续批次仅剩 T-88d 面板信息架构，待排期）；受阻 4 项：T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板套用布局人工真机确认）、T-11（Linux 待桌面环境）。已完成条目统一在 `docs\tasks-done.md`（T-90 已于 v2.0.123 关闭）。
 - 已知缺失：macOS 归档从未真正发布（原因、已修项与 `Attach macOS assets` 自动补齐机制见 `docs\TASKS.md` T-52）；本机仍缺 Windows SDK 导入库（靠 `.tmp\msvc-lib` 绕行）。
 
@@ -72,10 +73,10 @@
 
 | 项 | 值 |
 |---|---|
-| 构建 | 最近一次成功构建为 v2.0.132：`build.ps1 -NoRestart`（`cargo build --release --locked --offline`；本机缺 SDK 导入库时先跑 `scripts\prepare-msvc-libs.ps1`，`build.ps1` 自动 dot-source `.tmp\msvc-lib\env.ps1`）：`app\` 3 个文件，`rust-fancyzones.exe` **1,082,368 字节**（v2.0.132） |
+| 构建 | 最近一次成功构建为 v2.0.133：`build.ps1 -NoRestart`（`cargo build --release --locked --offline`；本机缺 SDK 导入库时先跑 `scripts\prepare-msvc-libs.ps1`，`build.ps1` 自动 dot-source `.tmp\msvc-lib\env.ps1`）：`app\` 3 个文件，`rust-fancyzones.exe` **1,082,368 字节**（v2.0.133） |
 | 落地页 | 仓库根 `index.html` + `landing\`（5 CSS + `theme.js` + `i18n.js` + 四语言字典各 198 键 + 资源），`vercel.json` + `.vercelignore` 静态部署配置；无构建步骤；`hero.statExeValue` 为 1 |
 | 归档结构 | 顶层目录固定为 `rust-fancyzones/`（v2.0.81 起）；Windows 归档内 3 个文件：`rust-fancyzones.exe` + `LICENSE` + `THIRD-PARTY-NOTICES.md`；macOS/Linux 归档内 `rust-fancyzones` + 两份许可；更新器 `update\archive_layout.rs::normalize_payload_layout` 兼容平铺、旧同名目录与顶层目录同名内部二进制 |
-| 可执行文件 | `app\rust-fancyzones.exe` 1,082,368 字节（v2.0.132 产物）：无参数=托盘、`--core`=吸附本体（含 `--probe`）、`--editor`=原生布局编辑器，三个角色同一文件；含图标/版本/清单资源与 `--settings` 转发，不需要 .NET 运行时 |
+| 可执行文件 | `app\rust-fancyzones.exe` 1,082,368 字节（v2.0.133 产物）：无参数=托盘、`--core`=吸附本体（含 `--probe`）、`--editor`=原生布局编辑器，三个角色同一文件；含图标/版本/清单资源与 `--settings` 转发，不需要 .NET 运行时 |
 | 旧产物（不再产生） | `rust-fancyzones-core.exe` / `rust-fancyzones-editor.exe`（单文件合并前产物）与旧 C# WPF 编辑器均已移除；`app\` 里若残留会被 `build.ps1` 白名单清掉 |
 | 源码规模 | 本轮实测（2026-12-31）：`src\` **408 个 `.rs`**，**无文件超过 200 行**（贴边 200：`editor_cards_input.rs`、`editor_cards_paint.rs`、`i18n` 四文件、`ui_toggle.rs`、`fzcore\desktop.rs`、`fzcore\window_move.rs` 等）；构建脚本 `build.rs` + `build\coff.rs` + `build\icon_obj.rs` + `build\version_info.rs`（不属 `src\`）；唯一入口 `lib.rs` + `entry.rs` + `role.rs` + `main.rs` |
 | 面板结构 | 默认窗口 660×760（`ui_metrics.rs`；`ui_open_size.rs` 按 DPI 缩放、工作区钳制最小高 320 并居中）；**5 个标签页**（常规 / 布局 / 外观 / 高级 / 关于）、**13 个分组框**（`GROUP_HEIGHTS[13]`）；自 v2.0.128 起**每页每行一个分组**（单列），常规页自上而下「拖动与吸附 / 窗口行为 / 启动 / 界面语言」，开关说明整段折行不再截断（「常规」有意超出 1–2 屏靠滚动）；页面内容不足一屏时把多余高度均摊到留白与组间距（`GAP_FILL_MAX=44`）；「备份与恢复」在「关于」页；其余四页内容高 ≤ 可视 637（`ui_metrics` 守门单测） |
@@ -86,8 +87,8 @@
 | 编辑器热键 | `Win + Shift + \``（`fancyzones_editor_hotkey`，win+shift+code 192） |
 | 高亮不透明度 | 15 |
 | 运行中进程 | 托盘、本体与编辑器都是 `app\rust-fancyzones.exe`（任务管理器里同名进程，靠命令行末尾的 `--core` / `--editor` 区分；编辑器探针为 `app\rust-fancyzones.exe --editor --probe`） |
-| 单元测试 | `cargo test --offline --locked`：v2.0.132 门禁实测 **421 passed / 0 failed / 1 ignored**；`scripts\check-test-parity.ps1` 对账 **422/422** |
-| 隔离冒烟 | v2.0.132 统一门禁：`build.ps1 -NoRestart` exit 0、`scripts\check-repo-gates.ps1` G1–G7 PASS、`scripts\check-test-parity.ps1` PASS、`scripts\probe-t39.ps1` **16/16**（探针 7 项）、`scripts\probe-t33.ps1` **22/22**、三角色 `--version` 均 2.0.132、真实配置三份 json 哈希零差异 |
+| 单元测试 | `cargo test --offline --locked`：v2.0.133 门禁实测 **421 passed / 0 failed / 1 ignored**；`scripts\check-test-parity.ps1` 对账 **422/422** |
+| 隔离冒烟 | v2.0.133 统一门禁：`build.ps1` exit 0（产出 `-local.zip`）、`scripts\check-repo-gates.ps1` G1–G8 PASS、`scripts\check-test-parity.ps1` PASS、`scripts\probe-t39.ps1` **16/16**（探针 7 项）、`scripts\probe-t33.ps1` **22/22**、三角色 `--version` 均 2.0.133、真实配置三份 json 哈希零差异 |
 | 面板截图 | `docs\settings-*.png` 四张为 v2.0.75 面板实测截图（646×693，隔离配置裁剪，四页免滚动）；`docs\banner.png` 右侧截屏区为 v2.0.75 常规页。v2.0.103 起（关于页卡片、v2.0.117 自绘开关、v2.0.118 新开关）截图尚未重拍 |
 | 显示器 | 三块，主屏 3840×2160；窗体 `CenterScreen` 可能落副屏，截图要按窗口 rect 裁 |
 
@@ -172,6 +173,7 @@
 
 ## 下一步
 
+- **发布链路（本轮已定）**：发布资产只由 GitHub Actions（`.github\workflows\build.yml`）产出，本地 `build.ps1` 产出 `dist\rust-fancyzones-v<版本>-windows-x64-local.zip` 仅供自测、不得上传。首次真发版前先用 `workflow_dispatch` 跑一次，确认 6 个目标 + checksum 覆盖 + 签名全绿，再打 `v*` tag。
 - **T-88 后续批次（待排期）**：T-88d 面板信息架构（分组折叠与页签重排、暗色主题）、T-88f 首次引导与设置搜索、T-88g 排除应用改列表 + 备份恢复搬家。开工前先复读 `docs\upstream-parity-audit.md` 与上游截图，重新出方案与任务分解；受 Win32/GDI 自绘与单文件 ≤200 行约束。
 - **T-92 剩余待排期**：WinEvent 回调异步化、`find_mouse_win` 呈现 DC 缓存/节流、WM_APP 消息号登记表、`fzcore→外壳`依赖倒置、`unsafe` 注释补齐、`Form` 50 字段拆分、覆盖层 payload 改 `Arc`、网格解析合并、GDI 判空收敛、MSRV 守卫、`docs/architecture.md` 长行拆分（清单见 `docs\TASKS.md`）。
 - **T-89 真机可视验收**：晃动手感、100% / 125% / 150% / 200% DPI 观感、多显示器负坐标、光晕在浅/深色壁纸上的对比度；覆盖层不抢焦点 / 不进任务栏与 Alt+Tab；连续晃动、`WM_DISPLAYCHANGE`、长跑无 GDI/句柄泄漏。
@@ -180,11 +182,11 @@
 - **T-10 / T-11**：macOS 原生界面待 `macos-latest` runner 真机验收；Linux 原生界面待提供 X11/Wayland 桌面环境与工具链。
 - **Windows SDK 需 GUI 手动安装（非阻塞）**：Visual Studio Installer → 修改 → 单个组件 → 勾选「Windows 11 SDK (10.0.26100)」。装成前本机编译一律先 `. .\.tmp\msvc-lib\env.ps1`（`build.ps1` 会自动 dot-source）。
 - **落地页部署（用户手动）**：按 `docs\landing-page.md` 在 Vercel 控制台导入仓库（Root Directory 仓库根、Framework Preset `Other`、Build/Output/Install Command 留空）即可上线。
-- **版本纪律**：当前 `2.0.132` 未发布，最新 Release 仍是 `v2.0.80`；发布前按 `docs\release-process.md` 核对 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` 一致，重建 `app\rust-fancyzones.exe` 并跑 fmt / clippy / test / `build.ps1` / 两个探针脚本，再打 tag。
+- **版本纪律**：当前 `2.0.133` 未发布，最新 Release 仍是 `v2.0.80`；发布前按 `docs\release-process.md` 核对 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` 一致，重建 `app\rust-fancyzones.exe` 并跑 fmt / clippy / test / `build.ps1` / 两个探针脚本，再打 tag。
 
 ## 待用户决策
 
 - **macOS 构建路线**：继续挂着等 hosted runner / 改付费 macOS 大机型（走计费）/ 自托管 Mac runner（当前先收尾，缺口记入 T-52）。
 - **Windows SDK**：是否走 GUI 安装（Visual Studio Installer → 修改 → 单个组件 → Windows 11 SDK 10.0.26100）；不装也不阻塞本机编译（靠 `.tmp\msvc-lib`）。
 - **T-88d / T-88f / T-88g 排期**：是否安排后续批次对齐上游面板信息架构、首次引导与排除应用列表。
-- **推送与发版**：本地 `main` 领先 `origin/main` 若干提交，是否推送、是否打 tag 发布待定。落地页上线（Vercel 控制台导入）由用户手动完成。
+- **推送与发版**：本地 `main` 领先 `origin/main` 若干提交，是否推送、是否打 tag 发布待定；另需确认仓库 secret `UPDATE_SIGNING_KEY` 已配置（CI `Sign checksums` 缺失即失败，且须与 `src\update\signature_key.rs` 内嵌公钥配对）。落地页上线（Vercel 控制台导入）由用户手动完成。

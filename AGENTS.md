@@ -11,10 +11,12 @@ rust-fancyzones 本体已由 Rust 重写（`src\fzcore\`）；布局编辑器自
 ## 命令
 
 ```powershell
-.\build.ps1                                   # cargo 构建 + 组装 app\ + 打 dist\zip
+.\build.ps1                                   # 本地 release 构建 + 组装 app\ + 打 dist\...-local.zip
 .\build.ps1 -NoZip                            # 不打 zip
 .\build.ps1 -NoRestart                        # 构建后不自动拉起托盘
 ```
+
+**构建分工：发布资产只由 GitHub Actions 产出**（`.github\workflows\build.yml`）。本地 `build.ps1` 只用于开发与冒烟，它打的包固定叫 `dist\rust-fancyzones-v<版本>-windows-x64-local.zip`，与发布用的 `-standalone.zip` 刻意区分，**不得上传到 Release**；需要发布同形态的包时用 `.\scripts\package.ps1 -Target x86_64-pc-windows-msvc -Standalone`。
 
 - 编译：`cargo build --release --locked --offline`（`build.ps1` 里就是这个命令；`--locked` 保证不改 `Cargo.lock`，与 CI 一致）。单一产物 `target\release\rust-fancyzones.exe`，`build.ps1` 复制为 `app\rust-fancyzones.exe`
 - 本机若报 `linker link.exe not found` 或 `LNK1181: 无法打开输入文件“kernel32.lib”`（缺 Windows 10 SDK 的导入库），先跑 `scripts\prepare-msvc-libs.ps1` 生成应急库到 `.tmp\msvc-lib\`，`build.ps1` 会自动 dot-source 其中的 `env.ps1`；手工跑 cargo 时先 `. .\.tmp\msvc-lib\env.ps1`。`.tmp` 被清理后需重跑该脚本
