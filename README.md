@@ -4,7 +4,7 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明功能对应关系。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2026-12-31 · **当前版本**：2.0.130
+**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2026-12-31 · **当前版本**：2.0.131
 
 ## 项目简介与目标
 
@@ -16,7 +16,7 @@
 - **可脚本化**：命令行与自动化探针可直接读写设置、套用布局、检查更新与诊断。
 - **跨平台分层**：Windows 功能完整；macOS 已完成原生界面与吸附后端代码（待真机验收）；Linux 仅共享配置核心与命令行。
 
-当前版本 **2.0.130**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
+当前版本 **2.0.131**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
 
 ## 功能特性
 
@@ -254,7 +254,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 - 使用 AI 代理/自动化工具贡献前，请先读 [`AGENTS.md`](AGENTS.md)（硬约束、验收命令与踩坑清单）。
 - 基本流程：从 `main` 切 `feature/*` 或 `fix/*` 分支 → 本地通过上述门禁（fmt / clippy `-D warnings` / test，零 warning）→ 文档与 `CHANGELOG.md` 同步 → 提 PR（模板在 `.github/PULL_REQUEST_TEMPLATE.md`）。
 - 几条硬约定：不引入新依赖（cargo 使用 `--offline --locked`）；写配置只走 `store::Store` 与 `applied.rs`；不修改 PowerToys 上游源码；不提交 `app\`、`dist\`、`.tmp\`；任何改动同步升一次 patch 版本（`Cargo.toml`、`Cargo.lock`、`app.manifest`、`CHANGELOG.md`）。
-- CI（`.github\workflows\build.yml`）含版本校验、Windows/Linux 检查与构建、macOS 检查与构建（非阻塞）、RustSec 依赖审计、tag 发布与签名、macOS 资产补挂共 8 个作业。
+- CI（`.github\workflows\build.yml`）含版本校验、Windows/Linux 检查与构建、macOS 检查与构建（非阻塞）、RustSec 依赖审计、tag 发布与签名、macOS 资产补挂共 8 个作业。推送后可用本地脚本 `node scripts\ci-loop.mjs --sha HEAD --wait` 跑「等 CI → 读失败日志 → 修复 → 重推」的自动修复循环（见 [`docs/ci-loop.md`](docs/ci-loop.md)）。
 
 **文档索引**
 
@@ -271,6 +271,7 @@ cmd /c "app\rust-fancyzones.exe --get > .tmp\fz-get.txt"
 | [`docs/release-process.md`](docs/release-process.md) / [`docs/SIGNING-KEY-ROTATION.md`](docs/SIGNING-KEY-ROTATION.md) | 发布流程、签名密钥轮换与泄露应急 |
 | [`docs/landing-page.md`](docs/landing-page.md) | 落地页（`index.html` + `landing\`）维护与 Vercel 部署 |
 | [`docs/temp-files.md`](docs/temp-files.md) | 临时文件规范（统一放 `.tmp\`） |
+| [`docs/ci-loop.md`](docs/ci-loop.md) | CI 自动修复循环：触发、流程、脚本参数与退出码、必选作业、停止条件与红线 |
 | [`docs/TASKS.md`](docs/TASKS.md) / [`docs/tasks-done.md`](docs/tasks-done.md) / [`docs/STATE.md`](docs/STATE.md) | 任务清单与受阻项 / 已完成归档 / 接力状态与基线数字 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 各版本变更记录 |
 

@@ -1,5 +1,19 @@
 {
   "enabledPlugins": {
     "software-company@recommend": false
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CODEBUDDY_PROJECT_DIR/.codebuddy/hooks/post-push.mjs\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }

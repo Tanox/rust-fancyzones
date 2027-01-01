@@ -1,4 +1,4 @@
-> 维护者：Sut（sutchan） · 更新日期：2026-12-30 · 适用版本：2.0.120
+> 维护者：Sut（sutchan） · 更新日期：2026-12-31 · 适用版本：2.0.131
 
 # 开发规范
 
@@ -11,7 +11,8 @@
 | `src\` | 全部 Rust 源码（单文件 ≤200 行），按职责前缀分组：`fzcore\`（本体）、`editor*.rs`、`tray*.rs`、`ui*.rs`、`store*.rs`、`backup_*.rs`、`layout_*.rs`、`update\`、`zone_geometry\`、`layout_assignments\`、`i18n\`、`platform\`、`backend\`、`macos\`、`hotkey*.rs`、`keycode.rs`、`cli*.rs`、`monitors.rs`、`shortcut.rs` 等 | 是 |
 | `build.rs`、`build\` | 离线生成 Windows 资源（图标、版本信息、清单）的构建脚本，不引入额外 crate | 是 |
 | `assets\`、`app.manifest` | 应用图标与清单模板 | 是 |
-| `scripts\` | 构建辅助与验证脚本：`prepare-msvc-libs.ps1`、`package.ps1`、`package.sh`、`probe-t33.ps1`、`probe-t39.ps1`、`smoke-p2.ps1`、`sign-release.ps1`、`signing-key.ps1` | 是 |
+| `scripts\` | 构建辅助与验证脚本：`prepare-msvc-libs.ps1`、`package.ps1`、`package.sh`、`probe-t33.ps1`、`probe-t39.ps1`、`smoke-p2.ps1`、`sign-release.ps1`、`signing-key.ps1`、`check-repo-gates.ps1`、`check-test-parity.ps1`；CI 自动修复循环：`ci-loop.mjs` + `ci-loop-*.mjs` 辅助模块（纯 Node、无新依赖，见 [`ci-loop.md`](ci-loop.md)） | 是 |
+| `.codebuddy\` | CodeBuddy 钩子与规则：`settings.json`（PostToolUse 注册 `hooks\post-push.mjs`，检测 `git push` 成功并提示启动 CI 修复循环）、`rules\ci-loop.md`（循环规则） | 是 |
 | `app\`、`dist\`、`target\` | 构建与打包产物（`app\` 只放 `rust-fancyzones.exe`、`LICENSE`、`THIRD-PARTY-NOTICES.md`） | 否 |
 | `index.html`、`landing\`、`vercel.json`、`.vercelignore` | 纯静态落地页与部署配置（无构建步骤，规范见 [`landing-page.md`](landing-page.md)） | 是 |
 | `docs\` | 全部文档（索引见 [`README.md`](../README.md) 文档索引） | 是 |
@@ -81,6 +82,7 @@ cargo test --offline --locked
 - 构建前结束运行中的托盘 / 本体 / 编辑器（三者是同一枚 exe，会锁文件），`build.ps1` 会自动清理 `app\` 与 `target\release\` 的旧进程。
 - 需真机冒烟时：`scripts\probe-t33.ps1`（本体只读探针）、`scripts\probe-t39.ps1`（编辑器探针，隔离配置）、`scripts\smoke-p2.ps1`；均不得触碰真实配置目录。
 - 提交前确认工作区无调试残留与 `.tmp\` 产物，`CHANGELOG.md` 与任务/状态文档已更新。
+- CI 失败后的自动修复循环见 [`ci-loop.md`](ci-loop.md)：推送后 `node scripts\ci-loop.mjs --sha HEAD --wait` 给出判定与退出码（0 全绿 / 1 修复 / 2 未决 / 3 Vercel 未决 / 4 未推送 / 5 已触发停止），轮次上限 5、同签名连续 2 轮、总耗时 60 分钟即停；钩子与规则在 `.codebuddy\`。
 
 ## 7. 维护责任
 

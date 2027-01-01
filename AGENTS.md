@@ -32,6 +32,11 @@ rust-fancyzones 本体已由 Rust 重写（`src\fzcore\`）；布局编辑器自
 | `docs\` | 架构、设置项对照、路线图、截图 |
 | `index.html` + `landing\` | 应用落地页，纯静态 HTML/CSS/JS、无构建步骤：`landing\i18n\{zh-cn,zh-tw,en,ja}.js` 四语言字典（各 124 键，键集必须一致）、`landing\i18n.js`（语言切换与截图标签页）、`landing\assets\` 为 `assets\app.ico` 与 `docs\*.png` 的副本；`index.html` 默认内嵌简体中文文案 |
 | `vercel.json` + `.vercelignore` | Vercel 静态部署配置（`cleanUrls`、CSP 等安全头、`/landing/*` 缓存）与上传白名单（只含 `index.html` 与 `landing\`）；部署步骤见 `docs\landing-page.md` |
+| `.codebuddy\` + `scripts\ci-loop*.mjs` | CI 自动修复循环：`hooks\post-push.mjs`（PostToolUse 钩子检测 `git push` 成功并提示）、`settings.json`（钩子注册）、`rules\ci-loop.md`（智能体规则）、脚本 `scripts\ci-loop.mjs` 与辅助模块（状态、GitHub/Vercel 查询、报告）；规范见 `docs\ci-loop.md` |
+
+## CI 自动修复循环
+
+推送成功后跑「等 CI → 读失败日志 → 修复 → 本地门禁 → 重推」的会话内循环：`node scripts\ci-loop.mjs --sha HEAD --wait`（`--once` 单次快照、`--json` 机器可读、`--reset` 需用户同意）。必选作业全绿（tag 另加 `Release`）且 Vercel `READY`/`unmonitored` 才算过；轮次上限 5、同失败签名连续 2 轮、总耗时 60 分钟、Vercel 10 分钟未决即停，触发停止后脚本退出码 5 拒绝再开新一轮。钩子配置在 `.codebuddy\settings.json`，智能体规则在 `.codebuddy\rules\ci-loop.md`，完整口径（参数、退出码、必选作业表、token 放置、红线）见 [`docs\ci-loop.md`](docs/ci-loop.md)。Vercel token 放 `.tmp\vercel-token.txt`、可选 GitHub token 放 `.tmp\github-token.txt`（均不入库、不得输出）。
 
 ## 硬约束
 
