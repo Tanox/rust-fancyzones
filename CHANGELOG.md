@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.139] - 2027-01-01
+
+### 变更
+
+- **消息号收口为全仓库登记表**：新增 `src\wm_app_ids.rs`，把散在托盘（`WM_TRAY` +1、`WM_OPEN_SETTINGS` +4、`WM_UPDATE_CHECKED` +21、`WM_UPDATE_APPLIED` +22、`WM_ELEVATION_WARNING` +23）与设置面板（`WM_DIRTY` +2、`WM_RETRANSLATE` +3）的 `WM_APP` 常量集中登记，本体主窗口那 8 个继续由 `fzcore\messages.rs` 定义并由登记表按分组转出；各消费点改成从登记表 `use`，调用点零改动。文件头按窗口列出现状与「下一可用号」，写明新消息必须先登记再使用。
+- 新增 `wm_app_ids_tests.rs` 三条断言：每个窗口分组内部消息号两两互异、全部落在 `WM_APP … WM_APP + 0x3FFF` 保留区内、本体分组仍是 +3…+10 这 8 个。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **433 passed / 0 failed / 1 ignored**（+3）、`check-repo-gates` G1–G8、测试对账、两探针、`build.ps1` 产出 2.0.139。
 ## [2.0.138] - 2027-01-01
 
 ### 变更

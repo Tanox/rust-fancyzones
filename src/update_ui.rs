@@ -13,8 +13,7 @@ use crate::i18n;
 use crate::platform as p;
 use crate::update::{self, CheckResult, UpdateInfo, Version};
 
-pub const WM_UPDATE_CHECKED: u32 = WM_APP + 21;
-pub const WM_UPDATE_APPLIED: u32 = WM_APP + 22;
+pub use crate::wm_app_ids::tray::{WM_UPDATE_APPLIED, WM_UPDATE_CHECKED};
 
 #[path = "update_apply.rs"]
 mod update_apply;

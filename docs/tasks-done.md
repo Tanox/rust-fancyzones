@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **T-92 收尾三项：覆盖层负载 `Arc` 化、GDI 实心画刷收敛、架构文档长行拆分（2027-01-01，v2.0.138，已完成）**
+- **消息号登记表全窗口化（2027-01-01，v2.0.139，已完成）**
+  - **现状**：本体主窗口 8 个 `WM_APP` 号收在 `fzcore\messages.rs`，但托盘的 `WM_TRAY`(+1) / `WM_OPEN_SETTINGS`(+4) / `WM_UPDATE_CHECKED`(+21) / `WM_UPDATE_APPLIED`(+22) / `WM_ELEVATION_WARNING`(+23) 与设置面板的 `WM_DIRTY`(+2) / `WM_RETRANSLATE`(+3) 仍散在各模块就地 `const`，不同窗口之间没有一张总表，靠人肉记忆避让。
+  - **改动**：新增 `src\wm_app_ids.rs`（`#[cfg(windows)]`，中立模块）按窗口分组登记：`core` 转出 `fzcore::messages` 的 8 个，`tray` 定义托盘 5 个，`panel` 定义面板 2 个，文件头用表格列出各窗口号段与「新消息先登记再用」的规则；`ui.rs` / `tray.rs` / `tray_wnd.rs` / `update_ui.rs` 的常量声明改为从登记表 `use`，各消费点代码不变；`fzcore\messages.rs` 头部加一行指向总表。
+  - **验证**：新增 `wm_app_ids_tests.rs` 三条断言（分组内互异、都在 `WM_APP` 保留区、本体分组仍是 +3…+10 共 8 个）；fmt 0、clippy `-D warnings` 0、`cargo test` **433 passed / 0 failed / 1 ignored**（+3）、`check-repo-gates` G1–G8 全 PASS、`check-test-parity` PASS、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 2.0.139。- **T-92 收尾三项：覆盖层负载 `Arc` 化、GDI 实心画刷收敛、架构文档长行拆分（2027-01-01，v2.0.138，已完成）**
   - **覆盖层负载**：`src\fzcore\overlay.rs` 的 `PAYLOADS` 由 `HashMap<isize, Payload>` 改为 `HashMap<isize, Arc<Payload>>`，`WM_PAINT` 只克隆一次 `Arc`（引用计数 +1）再取 `&Payload` 交给 `compose_and_blit` / `paint_preview`，逐帧深拷贝 zones / highlighted / style / preview 四份数据的问题消失；`show_for` 与窗口销毁路径比较旧负载改用 `Arc::as_ref() == &payload`，语义不变。
   - **GDI 判空收敛**：`src\draw_util.rs` 新增 `solid(color, draw)`（建刷 → 回调 → 删刷，`CreateSolidBrush` 失败整笔跳过）、`fill_solid(hdc, rc, color)`、`frame_solid(hdc, rc, color)`；转换点 `overlay_paint`（色键底色）、`overlay_preview`（暗色底幕 / 窗口轮廓，徽标双画刷与 `DrawText` 字体补 `is_invalid()` 守卫）、`layout_label_paint`、`probe_canvas`、`editor_cards_paint::fill/edge`、`editor_preview::fill`、`ui_swatch`、`ui_hotkey` 共 8 处「三行样板」收敛为一行；`overlay_render.rs` 本轮未动（原本已 per-frame 复用 + 判空）。
   - **文档长行**：`docs\architecture.md` 原第 73 行 1966 字符的 `fzcore\` 单元格拆成短行（职责概述 + 指向下节），模块清单 43 条移入新分节「### 本体模块一览」，表格不再被单行撑爆。

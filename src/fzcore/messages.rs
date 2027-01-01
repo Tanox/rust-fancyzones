@@ -4,6 +4,7 @@
 //! 各消费模块用 `pub(crate) use super::messages::…;` 保留原常量名，调用点零改动。
 //! 当前占用：+3 键盘按键、+4 拖拽鼠标、+5 新窗口、+6 配置变更、+7 按键释放、
 //! +8 晃动鼠标触发、+9 写编辑器参数请求、+10 放大指针时光标移动；下一可用号 `WM_APP + 11`。
+//! 全仓库（本体 / 托盘 / 设置面板）的消息号总表见 `crate::wm_app_ids`。
 
 use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 

@@ -21,10 +21,10 @@ mod tray_actions;
 mod tray_menu;
 #[path = "tray_wnd.rs"]
 mod tray_wnd;
+pub(super) use crate::wm_app_ids::tray::WM_TRAY;
 use tray_wnd::{pump_messages, tray_proc};
 pub use tray_wnd::{request_open_settings, WM_ELEVATION_WARNING};
 
-const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_OPEN_SETTINGS: usize = 2;
 const TIMER_AUTO_UPDATE: usize = 3;
 /// 模态重入期间延后重投更新结果消息的轮询定时器。

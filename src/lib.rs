@@ -86,6 +86,8 @@ mod ui;
 mod w32;
 #[cfg(windows)]
 mod w32_types;
+#[cfg(windows)]
+mod wm_app_ids;
 
 /// 程序唯一入口：托盘（默认）/ 本体（`--core`）/ 布局编辑器（`--editor`）。
 pub fn run_tray() {

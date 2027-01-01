@@ -2,7 +2,6 @@
 
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::HFONT;
-use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 
 use crate::atomic_hwnd::AtomicHwnd;
 use crate::layouts::LayoutView;
@@ -11,9 +10,7 @@ use crate::store::Store;
 
 static SETTINGS_HWND: AtomicHwnd = AtomicHwnd::new();
 
-const WM_DIRTY: u32 = WM_APP + 2;
-/// 托盘切换语言后投递给已打开面板的「原地换文案」消息（同进程，`PostMessageW` 投递）。
-const WM_RETRANSLATE: u32 = WM_APP + 3;
+use crate::wm_app_ids::panel::{WM_DIRTY, WM_RETRANSLATE};
 
 #[path = "ui_ids.rs"]
 mod ids;
