@@ -1,4 +1,4 @@
-> 维护者：Sut（sutchan） · 更新日期：2026-12-31 · 适用版本：2.0.123
+> 维护者：Sut（sutchan） · 更新日期：2026-12-31 · 适用版本：2.0.130
 
 # 测试说明
 
@@ -13,7 +13,7 @@
 | 本体诊断探针 | `app\rust-fancyzones.exe --core --probe`、`scripts\probe-t33.ps1` | 覆盖层像素级校验、非零工作区原点换算、分辨率变化重算、已吸附窗口重摆、几何与分区命中 | 否（只读，探针脚本用隔离副本 `.tmp\config-test-t33\`） |
 | 编辑器诊断探针 | `scripts\probe-t39.ps1` | 读取布局 → 预览 → 保存写回 → 本体热加载 → 新增/删除 → 网格单元格 / 画布分区 / 默认布局写回 | **会写配置**，必须隔离（`.tmp\config-test-t39\`） |
 | 构建与产物检查 | `.\build.ps1 -NoZip -NoRestart`、CI 资源校验 | 发布构建、`app\` 白名单 3 文件、exe 资源（图标 / 版本 / 清单） | 否（构建脚本会结束运行中的进程） |
-| 仓库门禁 | `scripts\check-repo-gates.ps1`、`scripts\check-test-parity.ps1` | 单文件 ≤200 行、i18n 四语言各 200 行、mod 树无孤儿 `.rs`、每个 `#[path]` 目标存在、`app.manifest` 版本一致；每个 `#[test]` 都必须出现在 `cargo test --list` 里（抓「写了测试但没编译」的假绿） | 否（只读源码与用例列表） |
+| 仓库门禁 | `scripts\check-repo-gates.ps1`、`scripts\check-test-parity.ps1` | G1 单文件 ≤200 行、G2 i18n 10 语言 × 2 分片共 20 文件各 ≤200 行、G3 mod 树无孤儿 `.rs`、G4 每个 `#[path]` 目标存在、G5 `app.manifest` / `Cargo.lock` 版本一致、G6 `scripts\*.ps1` 带 UTF-8 BOM、G7 `README.md` 当前版本与 `Cargo.toml` 一致；每个 `#[test]` 都必须出现在 `cargo test --list` 里（抓「写了测试但没编译」的假绿） | 否（只读源码与用例列表） |
 | 手工验收 | 人工操作 | 面板视觉与交互、编辑器和托盘真机体验、多 DPI / 多显示器、托盘与开机自启 | 真机需谨慎备份 |
 
 ## 2. 测试范围（按领域）
@@ -66,7 +66,7 @@ cargo clippy --offline --locked --all-targets -- -D warnings
 .\scripts\smoke-p2.ps1                    # CLI 白名单与隔离写入
 .\scripts\probe-t33.ps1                   # 本体只读探针（隔离副本）
 .\scripts\probe-t39.ps1                   # 编辑器探针（隔离目录，会写配置）
-.\scripts\check-repo-gates.ps1             # 仓库门禁：200 行 / i18n / mod 树 / manifest 版本
+.\scripts\check-repo-gates.ps1             # 仓库门禁 G1–G7：200 行 / i18n / mod 树 / #[path] / 版本 / 脚本 BOM / README 版本
 .\scripts\check-test-parity.ps1            # 测试对账：每个 #[test] 都必须被编译（需先能 cargo test）
 ```
 

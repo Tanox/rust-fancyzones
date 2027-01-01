@@ -137,7 +137,14 @@ if ($ListFile) {
     $listText = Get-Content -LiteralPath $ListFile -Encoding UTF8
 } else {
     Push-Location $root
-    try { $listText = & cargo test --offline --locked -- --list 2>$null } finally { Pop-Location }
+    try {
+        # PS 5.1 下 cargo 的 stderr 进度行在 $ErrorActionPreference='Stop' 时会触发 NativeCommandError，
+        # 这里临时恢复 Continue 仅用于收集名单；真正的对账失败仍由下面显式 exit 1 决定。
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { $listText = & cargo test --offline --locked -- --list 2>$null }
+        finally { $ErrorActionPreference = $prevEap }
+    } finally { Pop-Location }
 }
 $compiled = @{}
 foreach ($raw in $listText) {

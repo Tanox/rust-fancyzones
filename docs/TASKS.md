@@ -8,9 +8,28 @@
 ### T-88 后续批次：设置面板与布局编辑器界面对齐上游（T-88d 待排期）
 
 - **范围**：比对上游 FancyZones 设置 UI 的界面改进已做两批（T-88a 布尔开关自绘 + 行内说明、T-88b 两个枚举改下拉，随 v2.0.117；T-88c 布局编辑器卡片化，随 v2.0.122），完整条目见 `docs/tasks-done.md`）。本段只保留未做的后续批次。
-- **T-88d 面板信息架构**：设置面板剩余信息架构差异（分组折叠与页签重排、其余校验与提示对齐上游设置页、暗色主题），需与已落地现状（「备份与恢复」已移到「关于」页、27 个自绘开关 + 2 个下拉）合并评估后再动手；状态**待排期**。
+- **T-88d 面板信息架构**：设置面板剩余信息架构差异（分组折叠与页签重排、其余校验与提示对齐上游设置页、暗色主题），需与已落地现状（「备份与恢复」已移到「关于」页、29 个自绘开关 + 2 个下拉）合并评估后再动手；状态**待排期**。
 - **T-88f 首次引导与设置搜索**（审查报告 P1 项，待排期）：`i18n` 无「首次/引导/欢迎」词条，首次打开没有一句话说明面板能做什么；48 个设置键无搜索入口。
 - **T-88g 排除应用改列表 + 备份恢复搬家**（审查报告 P2 项，待排期）：排除应用现在是多行编辑框，上游是「添加应用」列表；「备份与恢复」在关于页偏挤，考虑独立页或折叠区。
+
+### T-92 后续待排期（全量修复未覆盖的结构与 P2 项，审查基线 v2.0.129）
+
+状态**待排期**；本轮已落地的安全/健壮性、性能、去重、门禁与文档修复见 `docs\tasks-done.md`。
+
+- **WinEvent 回调异步化**：`src/fzcore/app_runtime.rs:39-64` 的 `win_event_proc` 把重活搬进本体窗口过程，需设计消息合并语义，避免钩子回调线程阻塞。
+- **配置轮询预筛**：`src/fzcore/watch.rs` 400ms 轮询加 `mtime + len` 预筛，减少无变更时的读盘与哈希开销。
+- **寻找鼠标指针呈现优化**：`src/fzcore/find_mouse_win.rs` 每条 move 消息 `GetDC(None) + UpdateLayeredWindow` 做 DC 缓存/节流。
+- **配置写层加固**：`src/store_io.rs` 临时文件改 `create_new` 防符号链接跟随 + `RUST_FANCYZONES_CONFIG_DIR` 绝对路径校验。
+- **窗口类冒充防护**：`src/platform/win_role_process.rs::hwnd_by_class` 加进程路径校验，防同用户伪冒。
+- **消息号登记表**：`src/fzcore/messages.rs` 扩成全窗口 WM_APP 登记表，按窗口分组做互异断言。
+- **fzcore→外壳依赖倒置**：消息号 / DPI / `Monitor` 模型迁到中性模块 + `pub use` 桥。
+- **`unsafe` 注释补齐**：存量约 350+ 处补 `// Safety` 与边界假设，分批推进。
+- **结构收拢**：`Form` 50 字段拆分、`src` 平铺目录收拢。
+- **覆盖层负载优化**：`src/fzcore/overlay_paint.rs` payload 改 `Arc`，免每帧 4 次 `clone()`。
+- **网格解析合并**：`src/zone_geometry/parse_grid.rs` 与 `src/editor_grid_parse.rs` 解析实现合并（本轮已各自补 256 行列 clamp，未合并）。
+- **GDI 判空收敛**：其余 19 处 `CreateSolidBrush` / `CreateFontIndirectW` 不判空处收拢为统一助手。
+- **MSRV 守卫**：`Cargo.toml` `rust-version = "1.88"` 无人守护，加 MSRV CI job 或删声明。
+- **文档长行**：`docs/architecture.md:73` 单行 1966 字符拆成表。
 
 
 ## 受阻

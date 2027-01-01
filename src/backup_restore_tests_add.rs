@@ -62,7 +62,9 @@ fn newly_added_file_is_deleted_when_later_entry_fails() {
     ];
     let plan = plan(diffs, &["custom-layouts.json", "settings.json"]);
     let summary = apply_plan(&plan, &dir, true);
-    assert_eq!((summary.applied, summary.failed), (0, 1));
+    // `applied` 的语义是「失败前已成功写入的文件数」（即使随后被回滚），与
+    // `apply_plan_rolls_back_all_applied_files_in_reverse` 的 (2, 1) 同口径
+    assert_eq!((summary.applied, summary.failed), (1, 1));
     let err = summary.error.unwrap();
     assert!(err.contains("合并后的 settings.json 无法解析"), "{err}");
     assert!(err.contains("已删除新增文件"), "{err}");

@@ -47,4 +47,6 @@ mod runtime_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_remote;
+#[cfg(test)]
 mod tests_tables;
