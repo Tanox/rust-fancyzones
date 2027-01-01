@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **更新无法覆盖正在运行的应用程序（2027-01-01，v2.0.137，已完成）**
+  - **现象**：应用内更新在「覆盖」这一步失败并整体回滚，报「覆盖 rust-fancyzones.exe 失败」。根因是 Windows 允许给运行中的 exe **改名**，但不允许**覆盖或删除**它：旧实现直接 `rename(tmp, target)`（目标被占用即 `ERROR_ACCESS_DENIED`），只要安装目录里还剩一个同映像进程——窗口类没建起来的本体、刚拉起的编辑器、旧托盘还没完全退出——整次更新就失败。
+  - **修复三层**：① 覆盖前不再只靠窗口类定位角色，新增 `platform::pids_in_dir` 按「映像位于安装目录」枚举、`wait::stop_dir_processes` 循环结束并复查（`install_win.rs::stop_old_instances` 返回残留 pid，仍不干净就写进失败回执）；② `overwrite::replace_file` 改名覆盖被拒时走 `displaced_rename`：把旧文件改名挪到 `<名字>.fzold`（唯一名，占用则退到 `.fzold-<pid>-<n>`），再把新文件放到原位置，任何一步失败还原旧名；③ 新增 `update/install_win_sweep.rs`：更新助手收尾和托盘启动后延时清理各扫一次 `.fznew` / `.fzold*`，仍被占用就跳过、下次启动再清。
+  - **验证**：新增 `replace_file_displaces_running_image`（用真实运行中的 `cmd.exe` 副本验证「运行中的映像也能被覆盖」）、`replace_file_leaves_no_temp_for_normal_target`、`sweep_removes_update_leftovers_only`、`sweep_on_missing_dir_is_noop`；`cargo fmt` 0、`clippy -D warnings` 0、`cargo test` **429 passed / 0 failed / 1 ignored**（+4）、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` **430/430**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1` 产出 2.0.137（1,085,952 字节）+ `dist\rust-fancyzones-v2.0.137-windows-x64-local.zip`。
 - **T-52 关闭：macOS 归档真实发布（2027-01-01，v2.0.136，已完成）**
   - **真实原因**：不是「缺 macOS runner」。`v2.0.135` 首次真发版的运行记录显示两个 macOS 构建（`aarch64-apple-darwin` / `x86_64-apple-darwin`）都是 success，失败点是 `attach-macos` 的 `Upload macOS assets to release`：`gh release upload` 没带 `--repo`，该作业又不 checkout 源码，`gh` 报 `fatal: not a git repository (...)`。
   - **修复**：该步骤补 `--repo "${{ github.repository }}"` 并加 `GH_REPO` 环境变量，与前面 `gh release download --repo` 口径一致；不再依赖工作目录里的 git 上下文。

@@ -90,23 +90,66 @@ fn backup_one(app_dir: &Path, backup: &Path, rel: &Path) -> Result<(), String> {
 }
 
 /// 先复制成同目录临时文件再改名覆盖，避免中途失败留下半写文件。
+/// 目标仍被运行中的进程占用（改名覆盖被拒）时改走「先挪开旧文件、再放入新文件」。
 fn replace_file(src: &Path, target: &Path) -> std::io::Result<()> {
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent)?;
     }
+    let tmp = with_suffix(target, ".fznew");
+    std::fs::copy(src, &tmp)?;
+    match std::fs::rename(&tmp, target) {
+        Ok(()) => Ok(()),
+        Err(first) => match displaced_rename(&tmp, target) {
+            Ok(()) => Ok(()),
+            Err(_) => {
+                let _ = std::fs::remove_file(&tmp);
+                Err(first)
+            }
+        },
+    }
+}
+
+/// 目标文件正被映像占用时的替换：Windows 允许给运行中的 exe 改名，但不允许覆盖或删除它。
+/// 因此把旧文件改名挪到 `<名字>.fzold`，再把新文件放到原位置；任何一步失败都还原旧名。
+fn displaced_rename(tmp: &Path, target: &Path) -> std::io::Result<()> {
+    let old = free_slot(target, ".fzold");
+    std::fs::rename(target, &old)?;
+    match std::fs::rename(tmp, target) {
+        Ok(()) => {
+            // 旧映像已退出就能立刻删掉；仍在占用时留给启动后的 sweep 清理
+            let _ = std::fs::remove_file(&old);
+            Ok(())
+        }
+        Err(err) => {
+            let _ = std::fs::rename(&old, target);
+            Err(err)
+        }
+    }
+}
+
+/// 未被占用、可用来挪开旧文件的路径：`.fzold`，占用了依次退到 `.fzold-<pid>-<n>`。
+fn free_slot(target: &Path, suffix: &str) -> PathBuf {
+    let base = with_suffix(target, suffix);
+    if !base.exists() {
+        return base;
+    }
+    let pid = std::process::id();
+    for n in 0..100 {
+        let candidate = with_suffix(target, &format!("{suffix}-{pid}-{n}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    with_suffix(target, &format!("{suffix}-{pid}"))
+}
+
+/// 同目录同名的派生路径（`foo.exe` + `.fznew` → `foo.exe.fznew`）。
+fn with_suffix(target: &Path, suffix: &str) -> PathBuf {
     let name = target
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let tmp = target.with_file_name(format!("{name}.fznew"));
-    std::fs::copy(src, &tmp)?;
-    match std::fs::rename(&tmp, target) {
-        Ok(()) => Ok(()),
-        Err(err) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(err)
-        }
-    }
+    target.with_file_name(format!("{name}{suffix}"))
 }
 
 /// 按备份还原已覆盖的文件；备份里没有的条目说明是新增文件，删除。

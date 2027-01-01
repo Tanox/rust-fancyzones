@@ -32,6 +32,9 @@ pub fn ensure_workdir(dir: &std::path::Path) -> std::io::Result<()> {
 pub fn cleanup_temp_later() {
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(4));
+        // 上次更新若把旧映像改名挪开却没删掉（当时还在占用），到这里它已退出，可以清掉
+        #[cfg(windows)]
+        crate::update::install_win::sweep_app_leftovers();
         let root = std::env::temp_dir().join("rust-fancyzones-update");
         let own_prefix = format!("work-{}-", std::process::id());
         let Ok(entries) = std::fs::read_dir(&root) else {

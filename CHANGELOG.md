@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.137] - 2027-01-01
+
+### 修复
+
+- **更新时无法覆盖正在运行的应用程序**：Windows 允许给运行中的 exe 改名，但不允许覆盖或删除它。原来覆盖走「改名覆盖」（目标被占用即 `ERROR_ACCESS_DENIED`），只要安装目录里还剩一个同映像进程（窗口类没建起来的本体、刚拉起的编辑器、旧托盘还没完全退出），整个更新就会回滚并报「覆盖 rust-fancyzones.exe 失败」。现在分三层解决：① 覆盖前按「映像位于安装目录」反复结束并复查同名进程（不再只靠窗口类定位），仍不干净时把残留 pid 写进失败回执；② 改名覆盖被拒时先把旧文件改名挪到 `<名字>.fzold`，再把新文件放到原位置，任何一步失败还原旧名；③ 安装目录里遗留的 `.fznew` / `.fzold*` 由更新助手收尾与启动后延时清理各扫一次，仍被占用就跳过、下次启动再清。
+- 新增 `platform::pids_in_dir`（按映像所在目录枚举进程）、`wait::stop_dir_processes`（结束并复查）、`update::install_win_sweep`（中间文件清理）；`replace_file_displaces_running_image` 用真实运行中的 `cmd.exe` 副本验证「运行中的映像也能被覆盖」。
+
+### 验证
+
+- 本机：`cargo test` **429 passed / 0 failed / 1 ignored**（+4）、`check-repo-gates` **G1–G8**、测试对账、两探针、`build.ps1` 产出 2.0.137。
 ## [2.0.136] - 2027-01-01
 
 ### 修复

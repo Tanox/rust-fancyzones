@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use super::{apply, payload_files, revert};
+use super::{apply, payload_files, replace_file, revert};
 
 fn stamp() -> u128 {
     std::time::SystemTime::now()
@@ -121,5 +121,49 @@ fn revert_reports_incomplete_rollback() {
     let err = revert(&app, &payload, &backup).unwrap_err();
     assert!(err.contains("回滚不完整"), "err={err}");
     assert!(err.contains("LICENSE"), "err={err}");
+    f.cleanup();
+}
+
+/// 目标 exe 正在运行（映像被占用、改名覆盖会被拒）时仍要能覆盖：
+/// 先把旧文件改名挪到 `.fzold`，再把新文件放到原位置，目标路径上必须是新内容。
+#[test]
+fn replace_file_displaces_running_image() {
+    let f = fixture("running");
+    let app = f.path("app");
+    let comspec =
+        std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".to_string());
+    let live = app.join("live.exe");
+    std::fs::copy(comspec, &live).unwrap();
+    let mut child = std::process::Command::new(&live)
+        .args(["/c", "ping -n 20 127.0.0.1"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("启动被占用的 exe");
+    // 命令行已返回说明映像已映射，此时该文件既不能删也不能被覆盖
+    std::thread::sleep(std::time::Duration::from_millis(300));
+
+    std::fs::write(app.join("new.exe"), b"new body").unwrap();
+    replace_file(&app.join("new.exe"), &live).expect("运行中的 exe 也应能覆盖");
+
+    assert_eq!(std::fs::read(&live).unwrap(), b"new body");
+    assert!(!app.join("live.exe.fznew").exists());
+    let _ = child.kill();
+    let _ = child.wait();
+    // 旧映像退出后挪开的副本可以删；删不掉也由启动 sweep 兜底
+    let _ = std::fs::remove_file(app.join("live.exe.fzold"));
+    f.cleanup();
+}
+
+/// 覆盖顺序里目标不是 exe 的普通文件同样走「先写 `.fznew` 再改名」，成功后不残留中间文件。
+#[test]
+fn replace_file_leaves_no_temp_for_normal_target() {
+    let f = fixture("normal");
+    let app = f.path("app");
+    std::fs::write(app.join("src.txt"), b"payload").unwrap();
+    replace_file(&app.join("src.txt"), &app.join("dst.txt")).unwrap();
+    assert_eq!(std::fs::read(app.join("dst.txt")).unwrap(), b"payload");
+    assert!(!app.join("dst.txt.fznew").exists());
+    assert!(!app.join("dst.txt.fzold").exists());
     f.cleanup();
 }

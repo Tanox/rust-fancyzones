@@ -66,6 +66,23 @@ pub fn pids_by_class(class: &str) -> Vec<u32> {
     pids
 }
 
+/// 返回可执行文件位于 `dir` 内的同名进程号（含没有窗口的本体/编辑器实例）。
+/// 覆盖安装前用它确认安装目录已经「干净」，否则被占用的 exe 无法原地替换。
+pub fn pids_in_dir(name: &str, dir: &Path) -> Vec<u32> {
+    let target = super::canonical_clean(dir);
+    super::pids_by_name(name)
+        .into_iter()
+        .filter(|pid| in_dir(*pid, &target))
+        .collect()
+}
+
+fn in_dir(pid: u32, target: &Path) -> bool {
+    super::process_image_path(pid)
+        .and_then(|image| image.parent().map(super::canonical_clean))
+        .map(|parent| super::same_path(&parent, target))
+        .unwrap_or(false)
+}
+
 /// 结束指定窗口类、且可执行文件位于 `dir` 内的进程（避免误伤其它目录的副本）。
 pub fn kill_class_in_dir(class: &str, dir: &Path) {
     let target = super::canonical_clean(dir);

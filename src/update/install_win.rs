@@ -19,9 +19,14 @@ mod helper_args;
 mod overwrite;
 #[path = "install_win_stage.rs"]
 mod stage;
+#[path = "install_win_sweep.rs"]
+mod sweep;
 #[path = "install_win_wait.rs"]
 mod wait;
 use helper_args::{parse_helper_args, HelperArgs};
+
+/// 单文件三角色的进程名（不含扩展名）：覆盖前要确认安装目录里不再有它。
+const EXE_STEM: &str = "rust-fancyzones";
 
 /// 下载收尾：把新版暂存到工作目录、放好更新助手并以 `--apply-update` 拉起，随后托盘退出。
 pub fn apply(_info: &UpdateInfo, extracted: &Path, workdir: &Path) -> Result<(), String> {
@@ -77,19 +82,27 @@ pub fn helper_main(args: &[String]) -> i32 {
         Err(_) => return 2,
     };
     super::apply_result::clear();
-    stop_old_instances(old_pid, &app_dir);
+    let stuck = stop_old_instances(old_pid, &app_dir);
 
     let backup = workdir.join("backup");
     let exe = app_dir.join("rust-fancyzones.exe");
     if let Err(err) = overwrite::apply(&app_dir, &new_dir, &backup) {
         // 已按备份回滚，旧版仍是完整可运行状态；回滚不完整或旧版起不来都并入同一份回执
         let mut msg = err;
+        if !stuck.is_empty() {
+            msg.push_str(&format!(
+                "；安装目录内仍有进程未退出（pid {}）",
+                join_pids(&stuck)
+            ));
+        }
         if !launch(&exe, &app_dir) {
             msg.push_str("；旧版重启失败");
         }
         super::apply_result::write_failure(&msg);
         return 4;
     }
+    // 被占用而挪开的旧映像只有等它退出后才能删，删不掉的那份留给下次启动清理
+    sweep::sweep(&app_dir);
     match Command::new(&exe).current_dir(&app_dir).spawn() {
         Ok(_) => {
             // 先删暂存与备份，再删工作目录（助手自身 exe 仍被占用，遗留的空目录由过期清理兜底）
@@ -113,15 +126,33 @@ pub fn helper_main(args: &[String]) -> i32 {
     }
 }
 
-/// 等待旧托盘退出并结束同目录的本体/编辑器（单 exe 三角色，按窗口类识别）。
-fn stop_old_instances(old_pid: u32, app_dir: &Path) {
+/// 等待旧托盘退出并结束同目录的本体/编辑器，返回仍活着的进程号（空表示目录已干净）。
+/// 先按窗口类精确定位；窗口没建起来（本体初始化失败、编辑器刚拉起）的实例查不到窗口类，
+/// 但它锁着的还是同一个 exe，所以最后按「映像位于安装目录」兜底结束并复查。
+fn stop_old_instances(old_pid: u32, app_dir: &Path) -> Vec<u32> {
     wait::wait_pid_exit(old_pid, Duration::from_secs(15));
     std::thread::sleep(Duration::from_millis(200));
-    for _ in 0..2 {
-        crate::platform::kill_class_in_dir(crate::role::CORE_WINDOW_CLASS, app_dir);
-        crate::platform::kill_class_in_dir(crate::role::EDITOR_WINDOW_CLASS, app_dir);
-        crate::platform::kill_in_dir("PowerToys.FancyZonesEditor", app_dir);
-        std::thread::sleep(Duration::from_millis(250));
+    crate::platform::kill_class_in_dir(crate::role::CORE_WINDOW_CLASS, app_dir);
+    crate::platform::kill_class_in_dir(crate::role::EDITOR_WINDOW_CLASS, app_dir);
+    crate::platform::kill_in_dir("PowerToys.FancyZonesEditor", app_dir);
+    wait::stop_dir_processes(app_dir, EXE_STEM, Duration::from_secs(6))
+}
+
+/// 把残留进程号拼成回执文案里的一段。
+fn join_pids(pids: &[u32]) -> String {
+    pids.iter()
+        .map(|pid| pid.to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// 启动后清理安装目录里遗留的 `.fznew` / `.fzold*` 中间文件（旧映像退出后就能删）。
+pub fn sweep_app_leftovers() {
+    let Ok(current) = std::env::current_exe() else {
+        return;
+    };
+    if let Some(dir) = current.parent() {
+        sweep::sweep(dir);
     }
 }
 

@@ -25,3 +25,17 @@ pub(super) fn wait_pid_exit(pid: u32, timeout: Duration) {
         std::thread::sleep(Duration::from_millis(100));
     }
 }
+
+/// 反复结束安装目录内的同名进程，直到目录里不再有它（或超时）；返回仍存活的进程号。
+/// 循环里每次都重新枚举：进程可能刚被结束、也可能在等待退出期间又起来一个（本体重启）。
+pub(super) fn stop_dir_processes(dir: &std::path::Path, name: &str, timeout: Duration) -> Vec<u32> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        crate::platform::kill_in_dir(name, dir);
+        let left = crate::platform::pids_in_dir(name, dir);
+        if left.is_empty() || Instant::now() >= deadline {
+            return left;
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
