@@ -80,15 +80,13 @@ impl Canvas {
     /// 用色键色铺满背景（与真实覆盖层的抠透明底色一致）。
     pub(crate) fn fill_key_color(&self) {
         unsafe {
-            let brush = CreateSolidBrush(KEY_COLOR);
             let rect = RECT {
                 left: 0,
                 top: 0,
                 right: self.width,
                 bottom: self.height,
             };
-            FillRect(self.dc, &rect, brush);
-            let _ = DeleteObject(brush.into());
+            crate::draw_util::fill_solid(self.dc, &rect, KEY_COLOR);
         }
     }
 

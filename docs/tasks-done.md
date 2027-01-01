@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **更新无法覆盖正在运行的应用程序（2027-01-01，v2.0.137，已完成）**
+- **T-92 收尾三项：覆盖层负载 `Arc` 化、GDI 实心画刷收敛、架构文档长行拆分（2027-01-01，v2.0.138，已完成）**
+  - **覆盖层负载**：`src\fzcore\overlay.rs` 的 `PAYLOADS` 由 `HashMap<isize, Payload>` 改为 `HashMap<isize, Arc<Payload>>`，`WM_PAINT` 只克隆一次 `Arc`（引用计数 +1）再取 `&Payload` 交给 `compose_and_blit` / `paint_preview`，逐帧深拷贝 zones / highlighted / style / preview 四份数据的问题消失；`show_for` 与窗口销毁路径比较旧负载改用 `Arc::as_ref() == &payload`，语义不变。
+  - **GDI 判空收敛**：`src\draw_util.rs` 新增 `solid(color, draw)`（建刷 → 回调 → 删刷，`CreateSolidBrush` 失败整笔跳过）、`fill_solid(hdc, rc, color)`、`frame_solid(hdc, rc, color)`；转换点 `overlay_paint`（色键底色）、`overlay_preview`（暗色底幕 / 窗口轮廓，徽标双画刷与 `DrawText` 字体补 `is_invalid()` 守卫）、`layout_label_paint`、`probe_canvas`、`editor_cards_paint::fill/edge`、`editor_preview::fill`、`ui_swatch`、`ui_hotkey` 共 8 处「三行样板」收敛为一行；`overlay_render.rs` 本轮未动（原本已 per-frame 复用 + 判空）。
+  - **文档长行**：`docs\architecture.md` 原第 73 行 1966 字符的 `fzcore\` 单元格拆成短行（职责概述 + 指向下节），模块清单 43 条移入新分节「### 本体模块一览」，表格不再被单行撑爆。
+  - **验证**：新增 `solid_brush_runs_callback_and_releases`；fmt 0、clippy `-D warnings` 0、`cargo test` **430 passed / 0 failed / 1 ignored**（+1）、`check-repo-gates` **G1–G8 全 PASS**（410 个 `.rs`）、`check-test-parity` **431/431**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1 -NoRestart` 产出 2.0.138（1,084,416 字节）+ `dist\rust-fancyzones-v2.0.138-windows-x64-local.zip`。- **更新无法覆盖正在运行的应用程序（2027-01-01，v2.0.137，已完成）**
   - **现象**：应用内更新在「覆盖」这一步失败并整体回滚，报「覆盖 rust-fancyzones.exe 失败」。根因是 Windows 允许给运行中的 exe **改名**，但不允许**覆盖或删除**它：旧实现直接 `rename(tmp, target)`（目标被占用即 `ERROR_ACCESS_DENIED`），只要安装目录里还剩一个同映像进程——窗口类没建起来的本体、刚拉起的编辑器、旧托盘还没完全退出——整次更新就失败。
   - **修复三层**：① 覆盖前不再只靠窗口类定位角色，新增 `platform::pids_in_dir` 按「映像位于安装目录」枚举、`wait::stop_dir_processes` 循环结束并复查（`install_win.rs::stop_old_instances` 返回残留 pid，仍不干净就写进失败回执）；② `overwrite::replace_file` 改名覆盖被拒时走 `displaced_rename`：把旧文件改名挪到 `<名字>.fzold`（唯一名，占用则退到 `.fzold-<pid>-<n>`），再把新文件放到原位置，任何一步失败还原旧名；③ 新增 `update/install_win_sweep.rs`：更新助手收尾和托盘启动后延时清理各扫一次 `.fznew` / `.fzold*`，仍被占用就跳过、下次启动再清。
   - **验证**：新增 `replace_file_displaces_running_image`（用真实运行中的 `cmd.exe` 副本验证「运行中的映像也能被覆盖」）、`replace_file_leaves_no_temp_for_normal_target`、`sweep_removes_update_leftovers_only`、`sweep_on_missing_dir_is_noop`；`cargo fmt` 0、`clippy -D warnings` 0、`cargo test` **429 passed / 0 failed / 1 ignored**（+4）、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` **430/430**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1` 产出 2.0.137（1,085,952 字节）+ `dist\rust-fancyzones-v2.0.137-windows-x64-local.zip`。

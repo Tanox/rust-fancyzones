@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
@@ -51,7 +51,8 @@ fn as_hwnd(raw: isize) -> HWND {
 }
 
 static REGISTRY: OnceLock<Mutex<Registry>> = OnceLock::new();
-static PAYLOADS: OnceLock<Mutex<HashMap<isize, Payload>>> = OnceLock::new();
+/// 每个窗口的绘制负载只读共享：`WM_PAINT` 每帧取一份 `Arc` 引用，不再整份拷贝。
+static PAYLOADS: OnceLock<Mutex<HashMap<isize, Arc<Payload>>>> = OnceLock::new();
 
 fn registry() -> &'static Mutex<Registry> {
     REGISTRY.get_or_init(|| {
@@ -61,7 +62,7 @@ fn registry() -> &'static Mutex<Registry> {
     })
 }
 
-fn payloads() -> &'static Mutex<HashMap<isize, Payload>> {
+fn payloads() -> &'static Mutex<HashMap<isize, Arc<Payload>>> {
     PAYLOADS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -125,9 +126,9 @@ pub fn show_for(
     let changed = {
         let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
         match map.get(&(hwnd.0 as isize)) {
-            Some(previous) if *previous == payload => false,
+            Some(previous) if previous.as_ref() == &payload => false,
             _ => {
-                map.insert(hwnd.0 as isize, payload);
+                map.insert(hwnd.0 as isize, Arc::new(payload));
                 true
             }
         }

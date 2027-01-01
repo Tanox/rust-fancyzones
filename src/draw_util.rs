@@ -99,6 +99,35 @@ pub(crate) unsafe fn round_rect_colors(hdc: HDC, rc: &RECT, d: i32, fill: u32, e
     SelectObject(hdc, old_brush);
 }
 
+/// 实心填充：建刷 → 填充 → 立即释放。GDI 创建失败时整笔跳过，
+/// 不把 NULL 句柄交给 `FillRect`，也不会对 NULL 调 `DeleteObject`。
+pub(crate) unsafe fn fill_solid(hdc: HDC, rc: &RECT, color: COLORREF) {
+    solid(color, |brush| {
+        let _ = FillRect(hdc, rc, brush);
+    });
+}
+
+/// 实心描边（1px 框）：同样是「建-用-删」一次完成。
+pub(crate) unsafe fn frame_solid(hdc: HDC, rc: &RECT, color: COLORREF) {
+    solid(color, |brush| {
+        let _ = FrameRect(hdc, rc, brush);
+    });
+}
+
+/// 实心画刷的统一生命周期出口：创建成功才回调，回调结束立刻释放。
+/// 需要 `SelectObject` 的场景（同时选笔/选字）仍由调用方自行管理顺序。
+pub(crate) unsafe fn solid<F>(color: COLORREF, draw: F)
+where
+    F: FnOnce(HBRUSH),
+{
+    let brush = CreateSolidBrush(color);
+    if brush.is_invalid() {
+        return;
+    }
+    draw(brush);
+    let _ = DeleteObject(brush.into());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,5 +137,20 @@ mod tests {
         assert_eq!(dpi_scale(96), 1.0);
         assert_eq!(scaled(96, 20), 20);
         assert_eq!(scaled(192, 20), 40);
+    }
+
+    /// 实心画刷的统一出口：创建成功才回调，句柄非 NULL，用完即释放（`solid` 不 panic）。
+    #[test]
+    fn solid_brush_runs_callback_and_releases() {
+        let mut called = false;
+        let mut raw = 0isize;
+        unsafe {
+            solid(COLORREF(0x00FF_0000), |brush| {
+                called = true;
+                raw = brush.0 as isize;
+            });
+        }
+        assert!(called);
+        assert_ne!(raw, 0);
     }
 }

@@ -22,11 +22,8 @@
 - **fzcore→外壳依赖倒置**：消息号 / DPI / `Monitor` 模型迁到中性模块 + `pub use` 桥。
 - **`unsafe` 注释补齐**：存量约 350+ 处补 `// Safety` 与边界假设，分批推进。
 - **结构收拢**：`Form` 50 字段拆分、`src` 平铺目录收拢。
-- **覆盖层负载优化**：`src/fzcore/overlay_paint.rs` payload 改 `Arc`，免每帧 4 次 `clone()`。
 - **网格解析合并**：`src/zone_geometry/parse_grid.rs` 与 `src/editor_grid_parse.rs` 解析实现合并（本轮已各自补 256 行列 clamp，未合并）。
-- **GDI 判空收敛**：其余 19 处 `CreateSolidBrush` / `CreateFontIndirectW` 不判空处收拢为统一助手。
 - **MSRV 守卫**：`Cargo.toml` `rust-version = "1.88"` 无人守护，加 MSRV CI job 或删声明。
-- **文档长行**：`docs/architecture.md:73` 单行 1966 字符拆成表。
 
 
 ## 受阻

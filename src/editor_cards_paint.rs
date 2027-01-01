@@ -161,9 +161,7 @@ fn sys(index: SYS_COLOR_INDEX) -> COLORREF {
 
 fn fill(hdc: HDC, rect: RECT, color: COLORREF) {
     unsafe {
-        let brush = CreateSolidBrush(color);
-        FillRect(hdc, &rect, brush);
-        let _ = DeleteObject(brush.into());
+        crate::draw_util::fill_solid(hdc, &rect, color);
     }
 }
 
@@ -180,9 +178,7 @@ fn edge(hdc: HDC, rect: RECT, color: COLORREF, width: i32) {
             break;
         }
         unsafe {
-            let brush = CreateSolidBrush(color);
-            FrameRect(hdc, &rc, brush);
-            let _ = DeleteObject(brush.into());
+            crate::draw_util::frame_solid(hdc, &rc, color);
         }
     }
 }

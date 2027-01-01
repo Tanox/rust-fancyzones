@@ -42,9 +42,9 @@ pub(crate) fn show_preview(
     let changed = {
         let mut map = payloads().lock().unwrap_or_else(|e| e.into_inner());
         match map.get(&(hwnd.0 as isize)) {
-            Some(previous) if *previous == payload => false,
+            Some(previous) if previous.as_ref() == &payload => false,
             _ => {
-                map.insert(hwnd.0 as isize, payload);
+                map.insert(hwnd.0 as isize, std::sync::Arc::new(payload));
                 true
             }
         }
@@ -56,9 +56,7 @@ pub(crate) fn show_preview(
 pub(super) fn paint_preview(hdc: HDC, client: &RECT, preview: &Preview, dpi: u32) {
     unsafe {
         // 暗色底幕（对齐上游 0.88 alpha 黑幕，整体透明度由分层窗口控制）
-        let backdrop = CreateSolidBrush(rgb((16, 16, 20)));
-        FillRect(hdc, client, backdrop);
-        let _ = DeleteObject(backdrop.into());
+        crate::draw_util::fill_solid(hdc, client, rgb((16, 16, 20)));
         paint_outlines(hdc, &preview.outlines);
         paint_badge(hdc, client, preview.number, dpi);
     }
@@ -67,12 +65,8 @@ pub(super) fn paint_preview(hdc: HDC, client: &RECT, preview: &Preview, dpi: u32
 /// 窗口轮廓：深色填充 + 浅色边框。
 unsafe fn paint_outlines(hdc: HDC, outlines: &[RECT]) {
     for rect in outlines {
-        let fill = CreateSolidBrush(rgb((32, 40, 52)));
-        FillRect(hdc, rect, fill);
-        let _ = DeleteObject(fill.into());
-        let border = CreateSolidBrush(rgb((200, 210, 220)));
-        FrameRect(hdc, rect, border);
-        let _ = DeleteObject(border.into());
+        crate::draw_util::fill_solid(hdc, rect, rgb((32, 40, 52)));
+        crate::draw_util::frame_solid(hdc, rect, rgb((200, 210, 220)));
     }
 }
 
@@ -84,13 +78,16 @@ unsafe fn paint_badge(hdc: HDC, client: &RECT, number: usize, dpi: u32) {
     let cx = client.left + width / 2;
     let cy = client.top + height / 2;
     let outer = CreateSolidBrush(rgb(accent_color(number)));
-    let old = SelectObject(hdc, outer.into());
-    let ring = radius + radius / 8;
-    let _ = Ellipse(hdc, cx - ring, cy - ring, cx + ring, cy + ring);
     let inner = CreateSolidBrush(rgb((24, 28, 36)));
-    SelectObject(hdc, inner.into());
-    let _ = Ellipse(hdc, cx - radius, cy - radius, cx + radius, cy + radius);
-    SelectObject(hdc, old);
+    // GDI 资源耗尽时两个圆都画不出来，这一笔画直接跳过（不影响后续数字）
+    if !outer.is_invalid() && !inner.is_invalid() {
+        let old = SelectObject(hdc, outer.into());
+        let ring = radius + radius / 8;
+        let _ = Ellipse(hdc, cx - ring, cy - ring, cx + ring, cy + ring);
+        SelectObject(hdc, inner.into());
+        let _ = Ellipse(hdc, cx - radius, cy - radius, cx + radius, cy + radius);
+        SelectObject(hdc, old);
+    }
     let _ = DeleteObject(inner.into());
     let _ = DeleteObject(outer.into());
 
@@ -110,13 +107,16 @@ unsafe fn paint_badge(hdc: HDC, client: &RECT, number: usize, dpi: u32) {
     };
     let _ = SetBkMode(hdc, TRANSPARENT);
     let _ = SetTextColor(hdc, rgb((255, 255, 255)));
-    let old_font = SelectObject(hdc, font.into());
-    DrawTextW(
-        hdc,
-        &mut label,
-        &mut area,
-        DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-    );
-    SelectObject(hdc, old_font);
+    // 字体建不出来时只剩两个圆圈，不把 NULL 选进 DC
+    if !font.is_invalid() {
+        let old_font = SelectObject(hdc, font.into());
+        DrawTextW(
+            hdc,
+            &mut label,
+            &mut area,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+        SelectObject(hdc, old_font);
+    }
     let _ = DeleteObject(font.into());
 }

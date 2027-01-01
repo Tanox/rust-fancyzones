@@ -40,9 +40,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
         .clone();
     let mut area = RECT::default();
     let _ = GetClientRect(hwnd, &mut area);
-    let brush = CreateSolidBrush(label.background_color);
-    FillRect(hdc, &area, brush);
-    let _ = DeleteObject(brush.into());
+    crate::draw_util::fill_solid(hdc, &area, label.background_color);
     if !label.text.is_empty() {
         let font = make_font(&label);
         let old = SelectObject(hdc, font.into());

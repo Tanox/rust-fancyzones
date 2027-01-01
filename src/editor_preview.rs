@@ -188,9 +188,7 @@ fn draw_selection(hdc: HDC, rect: RECT) {
 
 fn fill(hdc: HDC, rect: RECT, color: COLORREF) {
     unsafe {
-        let brush = CreateSolidBrush(color);
-        FillRect(hdc, &rect, brush);
-        let _ = DeleteObject(brush.into());
+        crate::draw_util::fill_solid(hdc, &rect, color);
     }
 }
 

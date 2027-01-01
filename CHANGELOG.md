@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.138] - 2027-01-01
+
+### 变更
+
+- **覆盖层负载改按引用传递**：`fzcore\overlay.rs` 的 `PAYLOADS` 由 `HashMap<isize, Payload>` 改为 `HashMap<isize, Arc<Payload>>`，`WM_PAINT` 只克隆一次 `Arc`（引用计数 +1），不再逐帧把 zones / highlighted / style / preview 四份数据整体深拷贝；窗口销毁时与旧负载比较改用 `Arc::as_ref()`，语义不变。
+- **GDI 实心画刷收敛到助手函数**：新增 `draw_util::solid(color, draw)`（建刷 → 回调 → 删刷，创建失败整笔跳过）、`fill_solid(hdc, rect, color)`、`frame_solid(hdc, rect, color)`。原先手写「`CreateSolidBrush` + `FillRect`/`FrameRect` + `DeleteObject`」三行的 8 处调用点改为一行，漏删 `DeleteObject` 的隐患与样板代码一并消失；`overlay_preview` 的双画刷徽标与字体补 `is_invalid()` 守卫。`overlay_render.rs` 本来就是按帧复用 + 判空，未改。
+- `docs\architecture.md` 里 1966 字符的 `fzcore\` 表格单元格拆成短行，模块清单移到新分节「本体模块一览」（43 条），表格不再被单行撑爆。
+
+### 验证
+
+- 本机：`cargo test` **430 passed / 0 failed / 1 ignored**（+1，新增 `solid_brush_runs_callback_and_releases`）、`check-repo-gates` G1–G8、测试对账、两探针、`build.ps1` 产出 2.0.138。
 ## [2.0.137] - 2027-01-01
 
 ### 修复

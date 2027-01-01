@@ -44,12 +44,8 @@ pub(super) unsafe extern "system" fn swatch_proc(
             let hdc = BeginPaint(hwnd, &mut ps);
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
-            let brush = CreateSolidBrush(state.color);
-            FillRect(hdc, &rect, brush);
-            let _ = DeleteObject(brush.into());
-            let border = CreateSolidBrush(COLORREF(0x00AA_AAAA));
-            FrameRect(hdc, &rect, border);
-            let _ = DeleteObject(border.into());
+            crate::draw_util::fill_solid(hdc, &rect, state.color);
+            crate::draw_util::frame_solid(hdc, &rect, COLORREF(0x00AA_AAAA));
             let _ = EndPaint(hwnd, &ps);
             LRESULT(0)
         }

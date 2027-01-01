@@ -99,25 +99,17 @@ unsafe fn compose_and_blit(hwnd: HWND, hdc: HDC, rect: &RECT) {
         return;
     };
 
-    let key = CreateSolidBrush(KEY_COLOR);
-    FillRect(buf, rect, key);
-    let _ = DeleteObject(key.into());
+    crate::draw_util::fill_solid(buf, rect, KEY_COLOR);
 
     let payload = {
         let map = payloads().lock().unwrap_or_else(|e| e.into_inner());
-        map.get(&(hwnd.0 as isize)).map(|p| {
-            (
-                p.zones.clone(),
-                p.highlighted.clone(),
-                p.style.clone(),
-                p.preview.clone(),
-            )
-        })
+        // 只取一次引用计数：整份负载（分区表/高亮/样式/预览）不再逐帧拷贝
+        map.get(&(hwnd.0 as isize)).cloned()
     };
-    if let Some((zones, highlighted, style, preview)) = payload {
-        paint_zones(buf, &zones, &highlighted, &style);
-        if let Some(preview) = preview {
-            super::preview::paint_preview(buf, rect, &preview, style.dpi);
+    if let Some(payload) = payload {
+        paint_zones(buf, &payload.zones, &payload.highlighted, &payload.style);
+        if let Some(preview) = payload.preview.as_ref() {
+            super::preview::paint_preview(buf, rect, preview, payload.style.dpi);
         }
     }
     let _ = BitBlt(hdc, 0, 0, width, height, Some(buf), 0, 0, SRCCOPY);

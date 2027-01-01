@@ -89,18 +89,14 @@ pub(super) unsafe extern "system" fn hotkey_proc(
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
 
-            let background = CreateSolidBrush(COLORREF(0x00FF_FFFF));
-            FillRect(hdc, &rect, background);
-            let _ = DeleteObject(background.into());
+            crate::draw_util::fill_solid(hdc, &rect, COLORREF(0x00FF_FFFF));
 
             let border_color = if state.capturing {
                 COLORREF(0x00D7_7800)
             } else {
                 COLORREF(0x00AA_AAAA)
             };
-            let border = CreateSolidBrush(border_color);
-            FrameRect(hdc, &rect, border);
-            let _ = DeleteObject(border.into());
+            crate::draw_util::frame_solid(hdc, &rect, border_color);
 
             let text = if state.capturing {
                 i18n::t("hotkey_capturing").to_string()
