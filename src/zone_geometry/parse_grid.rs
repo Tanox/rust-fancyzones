@@ -1,20 +1,20 @@
 //! grid 布局解析：百分比边界归一化与 `cell-child-map` 合并（矩形校验）。
+//! 行列上限、整数列表与单元格表解析在 `grid_spec.rs`（与编辑器共用）。
 
 use serde_json::Value;
 
 use crate::backend::ZoneRect;
-use crate::json_util::number;
+use crate::zone_geometry::grid_spec;
+
+pub(crate) use crate::zone_geometry::grid_spec::{edges, equal_edges};
 
 pub(crate) fn grid_zones(info: &Value) -> Vec<ZoneRect> {
-    // 与 `editor_grid_parse::parse` 一致：行列上限 256，避免异常配置触发超大内存分配
-    let rows = number(info.get("rows"), 0).clamp(0, 256) as usize;
-    let cols = number(info.get("columns"), 0).clamp(0, 256) as usize;
-    if rows == 0 || cols == 0 {
+    let Some((rows, cols)) = grid_spec::dims(info) else {
         return Vec::new();
-    }
-    let row_edges = edges(&int_list(info.get("rows-percentage")), rows);
-    let col_edges = edges(&int_list(info.get("columns-percentage")), cols);
-    let map = cell_map(info.get("cell-child-map"), rows, cols);
+    };
+    let row_edges = edges(&grid_spec::int_list(info.get("rows-percentage")), rows);
+    let col_edges = edges(&grid_spec::int_list(info.get("columns-percentage")), cols);
+    let map = grid_spec::cell_map(info.get("cell-child-map"), rows, cols);
     grid_from_map(rows, cols, &row_edges, &col_edges, &map)
 }
 
@@ -62,87 +62,6 @@ fn cells_to_rects(cells: &[(usize, usize)], row_edges: &[f32], col_edges: &[f32]
     let mut sorted = cells.to_vec();
     sorted.sort_unstable();
     sorted.into_iter().map(|(r, c)| rect(r, r, c, c)).collect()
-}
-
-pub(crate) fn equal_edges(count: usize) -> Vec<f32> {
-    let mut out = vec![0.0f32; count + 1];
-    for (i, edge) in out.iter_mut().enumerate().skip(1) {
-        *edge = i as f32 / count as f32;
-    }
-    out[count] = 1.0;
-    out
-}
-
-/// 把百分比列表转成累积边界（0.0–1.0）；长度不符或全为 0 时退化为均分，否则按实际总和归一化。
-pub(super) fn edges(percents: &[i32], count: usize) -> Vec<f32> {
-    if percents.len() != count {
-        return equal_edges(count);
-    }
-    let positive: Vec<f32> = percents.iter().map(|&p| p.max(0) as f32).collect();
-    let total: f32 = positive.iter().sum();
-    if total <= 0.0 {
-        return equal_edges(count);
-    }
-    let mut out = vec![0.0f32; count + 1];
-    let mut acc = 0.0f32;
-    for i in 0..count {
-        acc += positive[i];
-        out[i + 1] = (acc / total).clamp(0.0, 1.0);
-    }
-    out[count] = 1.0;
-    out
-}
-
-fn int_list(value: Option<&Value>) -> Vec<i32> {
-    value
-        .and_then(|v| v.as_array())
-        .map(|items| {
-            items
-                .iter()
-                .map(|item| {
-                    item.as_i64()
-                        .map(|n| n.clamp(i32::MIN as i64, i32::MAX as i64) as i32)
-                        .unwrap_or(0)
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn cell_map(value: Option<&Value>, rows: usize, cols: usize) -> Vec<Vec<i32>> {
-    if let Some(rows_value) = value.and_then(|v| v.as_array()) {
-        if rows_value.len() == rows {
-            let mut out = Vec::with_capacity(rows);
-            let mut valid = true;
-            for (r, row) in rows_value.iter().enumerate() {
-                match row.as_array() {
-                    Some(cells) if cells.len() == cols => {
-                        out.push(
-                            cells
-                                .iter()
-                                .enumerate()
-                                .map(|(c, cell)| {
-                                    cell.as_i64()
-                                        .map(|n| n.clamp(i32::MIN as i64, i32::MAX as i64) as i32)
-                                        .unwrap_or((r * cols + c) as i32)
-                                })
-                                .collect(),
-                        );
-                    }
-                    _ => {
-                        valid = false;
-                        break;
-                    }
-                }
-            }
-            if valid {
-                return out;
-            }
-        }
-    }
-    (0..rows)
-        .map(|r| (0..cols).map(|c| (r * cols + c) as i32).collect())
-        .collect()
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@ use crate::json_util::{read_array, text};
 use crate::layouts::LayoutView;
 
 mod defaults;
+pub(crate) mod grid_spec;
 mod parse;
 mod priority;
 #[cfg(test)]

@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.140] - 2027-01-01
+
+### 变更
+
+- **网格解析合并为一份实现**：本体套用（`zone_geometry\parse_grid.rs`）与布局编辑器（`editor_grid_parse.rs`）各自实现了一套「rows/columns 钳 256 → 百分比列表 → `cell-child-map` 补齐」的解析，口径靠注释互相提示保持一致，改一处漏一处就会漂移。新增 `src\zone_geometry\grid_spec.rs` 收拢 `dims` / `int_list` / `cell_map` / `equal_edges` / `edges`，两处改为调用它：`parse_grid` 只剩「按 `cell-child-map` 合并矩形」与测试（151 → 80 行），`editor_grid_parse` 只剩「百分比补成 10000 基数 + 编号归一」（87 → 28 行）。
+- `equal_edges(0)` 返回 `[0.0]` 而不是 `[1.0]`（零列网格没有边界，避免调用方误算成一个满幅分区）；新增 `grid_spec_tests.rs` 三条断言（行列钳制与非正数拒绝、`cell-child-map` 形状不符回退行优先、百分比总和归一与退化均分）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **436 passed / 0 failed / 1 ignored**（+3）、`check-repo-gates` G1–G8（414 个 `.rs`、260 处 `#[path]`）、测试对账、两探针、`build.ps1` 产出 2.0.140。
 ## [2.0.139] - 2027-01-01
 
 ### 变更

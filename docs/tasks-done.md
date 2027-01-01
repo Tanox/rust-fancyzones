@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **消息号登记表全窗口化（2027-01-01，v2.0.139，已完成）**
+- **网格解析合并（2027-01-01，v2.0.140，已完成）**
+  - **问题**：同一份 `custom-layouts.json` 的 grid `info` 节点被两处解析——本体套用 `src\zone_geometry\parse_grid.rs` 与布局编辑器 `src\editor_grid_parse.rs`，各自实现行列钳 256、整数列表解析、`cell-child-map` 形状容错，靠注释「与 `editor_grid_parse::parse` 一致」互相对齐；口径一旦漂移就是「编辑器里看到的网格」与「实际吸附的分区」不一致。
+  - **改动**：新增 `src\zone_geometry\grid_spec.rs`（`pub(crate)`），收拢 `MAX_DIM` / `dims` / `int_list` / `cell_map` / `equal_edges` / `edges`；`parse_grid.rs` 保留 `grid_zones` / `grid_from_map` / `cells_to_rects` 并从 `grid_spec` 转出 `edges`、`equal_edges`（`zone_geometry::parse` 与 `defaults` / `priority` 的调用点零改动），`editor_grid_parse.rs` 只留「百分比补成 10000 基数 + 归一」。副作用修正：`equal_edges(0)` 由 `[1.0]` 改为 `[0.0]`。
+  - **验证**：新增 `grid_spec_tests.rs`（行列钳制与非正数拒绝、`cell-child-map` 形状不符回退行优先、百分比总和归一与退化均分）；fmt 0、clippy `-D warnings` 0、`cargo test` **436 passed / 0 failed / 1 ignored**（+3）、`check-repo-gates` G1–G8 全 PASS（414 个 `.rs`、260 处 `#[path]`）、`probe-t39` 16/16（编辑器网格增删合并探针全过）、`probe-t33` 22/22、`build.ps1 -NoRestart` 产出 2.0.140。- **消息号登记表全窗口化（2027-01-01，v2.0.139，已完成）**
   - **现状**：本体主窗口 8 个 `WM_APP` 号收在 `fzcore\messages.rs`，但托盘的 `WM_TRAY`(+1) / `WM_OPEN_SETTINGS`(+4) / `WM_UPDATE_CHECKED`(+21) / `WM_UPDATE_APPLIED`(+22) / `WM_ELEVATION_WARNING`(+23) 与设置面板的 `WM_DIRTY`(+2) / `WM_RETRANSLATE`(+3) 仍散在各模块就地 `const`，不同窗口之间没有一张总表，靠人肉记忆避让。
   - **改动**：新增 `src\wm_app_ids.rs`（`#[cfg(windows)]`，中立模块）按窗口分组登记：`core` 转出 `fzcore::messages` 的 8 个，`tray` 定义托盘 5 个，`panel` 定义面板 2 个，文件头用表格列出各窗口号段与「新消息先登记再用」的规则；`ui.rs` / `tray.rs` / `tray_wnd.rs` / `update_ui.rs` 的常量声明改为从登记表 `use`，各消费点代码不变；`fzcore\messages.rs` 头部加一行指向总表。
   - **验证**：新增 `wm_app_ids_tests.rs` 三条断言（分组内互异、都在 `WM_APP` 保留区、本体分组仍是 +3…+10 共 8 个）；fmt 0、clippy `-D warnings` 0、`cargo test` **433 passed / 0 failed / 1 ignored**（+3）、`check-repo-gates` G1–G8 全 PASS、`check-test-parity` PASS、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 2.0.139。- **T-92 收尾三项：覆盖层负载 `Arc` 化、GDI 实心画刷收敛、架构文档长行拆分（2027-01-01，v2.0.138，已完成）**
