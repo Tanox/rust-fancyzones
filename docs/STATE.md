@@ -67,7 +67,7 @@
 
 - 版本：`Cargo.toml` / `Cargo.lock` = `2.0.136`（`app.manifest` = `2.0.136.0`）；`app\rust-fancyzones.exe` 已是 v2.0.136 构建产物（1,082,368 字节）。
 - 工作区：本轮改动＝`src\editor_cards*.rs`（6 个）、`src\editor_ui_layout.rs`、`src\editor_probe_cards.rs`、`src\editor_params_tests.rs`（新增）与 `editor.rs` / `editor_ui*.rs` / `editor_commands*.rs` / `editor_params.rs` / `editor_probe*.rs` / `i18n\*` / `scripts\probe-t39.ps1`（修改），已删除 `src\editor_template_menu.rs`；另含 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` / 本轮 `docs\`。续做前先 `git status` / `git log`，勿回退或覆盖他人改动，提交时只 `git add` 自己的文件。
-- 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（6 资产：Windows x64/arm64、Linux x64/arm64 归档、`SHA256SUMS.txt`、`.sig`；macOS 两个 zip 自 v2.0.28 起从未发布，属 T-52）。远端最新 Release 为 `v2.0.135`（2027-01-01，4 个归档 + 清单 + 签名，缺两个 macOS zip）；`main` 与远端同步，此后发布资产只由 CI 产出。
+- 远端：最新 tag / GitHub Release 为 **`v2.0.80`**（6 资产：Windows x64/arm64、Linux x64/arm64 归档、`SHA256SUMS.txt`、`.sig`；macOS 两个 zip 自 v2.0.28 起从未发布，属 T-52）。远端最新 Release 为 **`v2.0.136`**（2027-01-01，**8 个资产**：Windows x64/arm64、Linux x64/arm64、**macOS x64/arm64** 共 6 个归档 + `SHA256SUMS.txt` + `.sig`）；`main` 与远端同步，发布资产只由 CI 产出。
 - 任务盘点：`docs\TASKS.md` 未完成 1 项（T-88 后续批次仅剩 T-88d 面板信息架构，待排期）；受阻 4 项：T-52（macOS 归档缺 runner）、T-10（macOS 真机验收）、T-1（面板套用布局人工真机确认）、T-11（Linux 待桌面环境）。已完成条目统一在 `docs\tasks-done.md`（T-90 已于 v2.0.123 关闭）。
 - 已知缺失：macOS 归档从未真正发布（原因、已修项与 `Attach macOS assets` 自动补齐机制见 `docs\TASKS.md` T-52）；本机仍缺 Windows SDK 导入库（靠 `.tmp\msvc-lib` 绕行）。
 
@@ -184,11 +184,11 @@
 - **T-10 / T-11**：macOS 原生界面待 `macos-latest` runner 真机验收；Linux 原生界面待提供 X11/Wayland 桌面环境与工具链。
 - **Windows SDK 需 GUI 手动安装（非阻塞）**：Visual Studio Installer → 修改 → 单个组件 → 勾选「Windows 11 SDK (10.0.26100)」。装成前本机编译一律先 `. .\.tmp\msvc-lib\env.ps1`（`build.ps1` 会自动 dot-source）。
 - **落地页部署（用户手动）**：按 `docs\landing-page.md` 在 Vercel 控制台导入仓库（Root Directory 仓库根、Framework Preset `Other`、Build/Output/Install Command 留空）即可上线。
-- **版本纪律**：当前 `2.0.136` 待发布（`2.0.135` 已发布但缺 macOS 资产），最新 Release 仍是 `v2.0.80`；发布前按 `docs\release-process.md` 核对 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` 一致，重建 `app\rust-fancyzones.exe` 并跑 fmt / clippy / test / `build.ps1` / 两个探针脚本，再打 tag。
+- **版本纪律**：当前 `2.0.136` 已发布（含 macOS 两个归档，T-52 关闭），最新 Release 仍是 `v2.0.80`；发布前按 `docs\release-process.md` 核对 `Cargo.toml` / `Cargo.lock` / `app.manifest` / `README.md` / `CHANGELOG.md` 一致，重建 `app\rust-fancyzones.exe` 并跑 fmt / clippy / test / `build.ps1` / 两个探针脚本，再打 tag。
 
 ## 待用户决策
 
-- **macOS 构建路线**：继续挂着等 hosted runner / 改付费 macOS 大机型（走计费）/ 自托管 Mac runner（当前先收尾，缺口记入 T-52）。
+- **macOS 构建路线**：已解决——hosted runner 正常产出，缺资产是 `gh` 缺 `--repo`，v2.0.136 起 6 个归档齐全；付费大机型/自托管不再必要。
 - **Windows SDK**：是否走 GUI 安装（Visual Studio Installer → 修改 → 单个组件 → Windows 11 SDK 10.0.26100）；不装也不阻塞本机编译（靠 `.tmp\msvc-lib`）。
 - **T-88d / T-88f / T-88g 排期**：是否安排后续批次对齐上游面板信息架构、首次引导与排除应用列表。
 - **推送与发版**：本地 `main` 领先 `origin/main` 若干提交，是否推送、是否打 tag 发布待定；另需确认仓库 secret `UPDATE_SIGNING_KEY` 已配置（CI `Sign checksums` 缺失即失败，且须与 `src\update\signature_key.rs` 内嵌公钥配对）。落地页上线（Vercel 控制台导入）由用户手动完成。
