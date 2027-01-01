@@ -2,6 +2,33 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.130] - 2026-12-31
+
+### 修复
+
+- **备份恢复回滚完整性**：新增文件（确认时不存在）写入失败后回滚时改为删除该文件，不再留半套恢复结果；写 `.restore.bak` 失败时一并回滚先前已写文件；预检中止时 `skipped` 按「除失败项外全部跳过」计；补 2 项回归测试并确认 `applied` 仍保持「失败前已写入数量」语义（与既有用例 `(2, 1)` 同口径）。
+- **提权警告气泡**：`CreateWindowExW` 失败时回收已装箱的 `Bubble`，消除每次失败的内存泄漏；「不再提示」保存失败写诊断日志并保留气泡，让用户能重试，不再误以为已生效。
+- **更新助手失败回执**：`restore` 逐项收集还原/删除失败并入原错误（`且回滚不完整`），`revert` 返回 `Result`；覆盖失败、新版无法启动与旧版重启失败统一并入 `apply-result.txt`，不再静默吞错。
+- **光标与画布**：寻找鼠标指针的「每进程一次自愈恢复系统光标」提前到钩子安装之前（钩子装不上也能还原全透明光标）；离屏探针画布补 `bits.is_null()` / `SelectObject` 判空与成对释放。
+- **输入与命令行**：编辑器参数同步等待 500→5000ms，对齐配置写锁超时，失败写诊断日志；`--get` 布尔键缺键默认值与设置面板开关默认值一致（含一致性单测）；网格分区 `rows`/`columns` clamp 0..256；虚拟桌面注册表二进制值 4096 字节上限。
+- **仓库门禁与脚本**：G6 强制 `scripts\*.ps1` 带 UTF-8 BOM、G7 校验 `README.md` 当前版本与 `Cargo.toml` 一致；测试对账脚本兼容 Windows PowerShell 5.1 的原生 stderr 处理。
+
+### 性能
+
+- **覆盖层绘制**：底色/边框/高亮三种画刷提到分区循环外各建一次，高亮索引预转 `HashSet` 命中，编号字体按 DPI 缓存复用（不再每帧 `CreateFontIndirectW` + `DeleteObject`）；创建失败时跳过对应绘制。
+- **虚拟桌面查询**：当前桌面 GUID 读取加 500ms TTL 缓存（定时轮询不再每次读注册表）；`IVirtualDesktopManager` 按线程复用，创建失败不缓存、下次重试。
+
+### 内部
+
+- **去重与守卫**：`platform::{set_text, window_text}` 收敛 4 份 `set_text` 与面板文字读取；`w32::clamp_scroll` 统一两处滚动钳制；`w32::WS_TABSTOP` 收敛 5 处样式魔数、`WS_VSCROLL_BIT` 复用 `w32::WS_VSCROLL`；`fzcore::window_enum::top_level_windows` 收敛 5 份 `EnumWindows` 收集回调；`draw_util::{ZONE_FONT_FACE, MONO_FONT_FACE}` 收敛字体族字面量；开关创建调度表加 `debug_assert_eq!` 与 `entries.get()` 防越界；更新工作目录不再预删路径；`ui_retranslate.rs` 删本地 `wide_nul` 复用 `platform::wide`。
+- **i18n**：新增 `update_remote_newer` 十语言词条（键数 255→256），远端版本说明改走 i18n；新增 29 个开关与 2 个下拉的简中词条守卫单测；超长测试文件拆分为 `i18n/tests_remote.rs` 与 `platform/windows_text.rs`。
+- **Cargo feature 核实**：尝试移除 `Win32_System_IO` 与 `Win32_System_Variant`，实测分别导致 `WriteFile` 与 `PropVariantClear`/`PropVariantToString`/`IPropertyStore::GetValue` 无法解析，故保留两项 feature（源码无直接命名空间引用但被依赖 API 需要）。
+
+### 文档
+
+- `docs/testing.md` 适用版本更新至 2.0.130，门禁清单补 G6/G7 与 i18n 10 语言 × 2 分片口径；`docs/TASKS.md` 开关数校正为 29 个并新增 T-92 待排期小节；`docs/tasks-done.md`、`docs/STATE.md` 记录第 112 轮；`README.md` 版本校正为 2.0.130。
+- **门禁实测**：`cargo fmt --all -- --check` 0、`cargo clippy --offline --locked --all-targets -- -D warnings` 0、`cargo test --offline --locked` **417 passed / 0 failed / 1 ignored**、Linux-gnu / Apple-darwin 跨目标 clippy 均 0、`check-repo-gates` **G1–G7 全 PASS**（407 个 `.rs` 最大 200 行、9 个 `.ps1` 带 BOM、版本一致）、`check-test-parity` **418/418 PASS**、`build.ps1 -NoRestart` 产出 2.0.130 exe。
+
 ## [2.0.129] - 2026-12-31
 
 ### 变更
