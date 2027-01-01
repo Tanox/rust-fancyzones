@@ -25,8 +25,14 @@ fn scan_detects_same_length_rewrite() {
     let mut watcher = watcher_before;
     assert!(watcher.scan(&dir));
     assert!(!watcher.scan(&dir));
-    // 长度相同、内容不同：仅靠 (mtime, len) 可能漏判，内容哈希必须识别
+    // 长度相同、内容不同：仅靠 (mtime, len) 可能漏判，内容哈希必须识别。
+    // CI 的部分文件系统时间戳粒度粗，同长度改写会落在同一个 tick 内，
+    // 所以这里显式把 mtime 推后，让断言只考察哈希分支（v2.0.135）。
     fs::write(&file, "bbbb").unwrap();
+    let handle = fs::OpenOptions::new().write(true).open(&file).unwrap();
+    handle
+        .set_modified(SystemTime::now() + std::time::Duration::from_secs(2))
+        .unwrap();
     assert!(watcher.scan(&dir));
     assert!(!watcher.scan(&dir));
     let _ = fs::remove_dir_all(dir);

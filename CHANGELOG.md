@@ -2,6 +2,11 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.135] - 2027-01-01
+
+### 修复
+
+- **CI Windows 上 `fzcore::watch` 测试不稳定**：`scan_detects_same_length_rewrite` 依赖「同长度改写后 mtime 必然变化」。CI 的部分文件系统时间戳粒度粗，两次写在同一个 tick 内完成，元数据缓存直接命中导致断言失败（本机分辨率够细，跑不出来）。测试改为写完显式把 mtime 推后 2 秒，断言只考察「内容哈希识别同长度不同内容」这条路径。产品侧的三级缓存 `Stamp{len, mtime, hash}` 取舍不变。
 ## [2.0.134] - 2027-01-01
 
 ### 修复
