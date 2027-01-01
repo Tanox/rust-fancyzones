@@ -2,6 +2,12 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.136] - 2027-01-01
+
+### 修复
+
+- **macOS 归档补齐失败**：`attach-macos` 的 `gh release upload` 没有 `--repo`，而该作业刻意不 checkout 源码，`gh` 找不到 git 上下文直接报 `fatal: not a git repository`，于是 `v2.0.135` 的 Release 只发出 4 个归档、两个 macOS zip 没补上（这就是 T-52 真正的原因，此前一直以为是缺 runner）。现在补 `--repo "${{ github.repository }}"` 与 `GH_REPO` 环境变量，两个 `gh` 调用都不再依赖工作目录。
+- `v2.0.135` 的 Release 保持原样（代码无问题，只是资产缺两个 macOS zip）；`v2.0.136` 是第一个完整发布 6 个归档 + 重签清单的版本。
 ## [2.0.135] - 2027-01-01
 
 ### 修复

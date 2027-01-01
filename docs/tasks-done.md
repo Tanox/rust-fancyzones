@@ -4,6 +4,11 @@
 
 ## 已完成
 
+- **T-52 关闭：macOS 归档真实发布（2027-01-01，v2.0.136，已完成）**
+  - **真实原因**：不是「缺 macOS runner」。`v2.0.135` 首次真发版的运行记录显示两个 macOS 构建（`aarch64-apple-darwin` / `x86_64-apple-darwin`）都是 success，失败点是 `attach-macos` 的 `Upload macOS assets to release`：`gh release upload` 没带 `--repo`，该作业又不 checkout 源码，`gh` 报 `fatal: not a git repository (...)`。
+  - **修复**：该步骤补 `--repo "${{ github.repository }}"` 并加 `GH_REPO` 环境变量，与前面 `gh release download --repo` 口径一致；不再依赖工作目录里的 git 上下文。
+  - **口径**：`v2.0.135` Release 保持原样（4 归档 + 清单 + 签名，缺两个 macOS zip）；`v2.0.136` 验证完整发布（6 归档 + 合并重算并重签的 `SHA256SUMS`）。
+
 - **CI 首跑暴露的两个真实缺陷 + 测试并发竞态（2027-01-01，v2.0.134，已完成）**
   - **非 Windows 更新验签恒失败**：`src/update/rsa_math.rs::pow_mod` 用「乘后平方」形式却按指数高位优先遍历，`2^13 mod 1000` 算成 136（正确 192）。Windows 走 CryptoAPI 不受影响，macOS/Linux 客户端任何签名都验不过，自更新被彻底卡死。改为从最低位开始（`exponent.iter().rev()` + `0..8`），补 `pow_mod_matches_known_vectors`、`fixed_width_round_trip`。
   - **纯 Rust 验签不进 Windows 测试构建**：`src/update/mod.rs` 的 `rsa_math` / `rsa_verify` / `sha256_pure` 原为 `#[cfg(not(windows))]`，本地 `cargo test` 覆盖不到这条路径，所以上面那个缺陷长期无人发现。改成 `#[cfg(any(not(windows), test))]` + `#[cfg_attr(windows, allow(dead_code))]`；`signature.rs` 的 `SIG_B64` 提为模块级 `#[cfg(test)] pub(super)` 供复用，`rsa_verify.rs` 新增真实签名向量的正负用例（篡改内容、翻转首字节、截短签名）。

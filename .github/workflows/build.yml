@@ -647,6 +647,8 @@ jobs:
         if: steps.detect.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          # 本作业不 checkout 源码，gh 没有 git 上下文可推断仓库，必须显式指定
+          GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
@@ -656,5 +658,6 @@ jobs:
             "dist/rust-fancyzones-v$version-macos-x64.zip" \
             dist/SHA256SUMS.txt \
             dist/SHA256SUMS.txt.sig \
+            --repo "${{ github.repository }}" \
             --clobber
           echo "已补齐 macOS 资产并重签 SHA256SUMS"
