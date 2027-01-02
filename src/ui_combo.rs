@@ -84,7 +84,7 @@ pub(crate) fn get(combo: HWND, opts: &[(&'static str, i32)], default: i32) -> i3
 impl Form {
     /// 保存枚举下拉：读选中项写回 Store，并把越界选值归位到默认项（回显与落盘一致）。
     pub(super) fn save_combos(&mut self) {
-        for (id, combo) in &self.combos {
+        for (id, combo) in &self.collections.combos {
             let opts = options_for(id).unwrap_or(&[]);
             let default = default_for(id).unwrap_or(OVERLAP_DEFAULT);
             let value = get(*combo, opts, default);

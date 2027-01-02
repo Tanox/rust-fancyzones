@@ -62,14 +62,14 @@ impl Form {
     /// 通过 `labels` 注册表刷新的静态文本与按钮（4 个底部按钮、颜色/整数行标签、
     /// 外观区、热键区、布局区、关于页按钮、备份区）。
     fn retranslate_labels(&mut self) {
-        for (key, hwnd) in &self.labels {
+        for (key, hwnd) in &self.collections.labels {
             set_text(*hwnd, i18n::t(key));
         }
     }
 
     /// 自绘开关的标题即控件文字；行内说明由 `ui_toggle` 绘制时现取 `i18n::t`，只须重绘。
     fn retranslate_toggles(&mut self) {
-        for (key, hwnd) in &self.toggles {
+        for (key, hwnd) in &self.collections.toggles {
             set_text(*hwnd, i18n::t(key));
             w32::invalidate(*hwnd);
         }
@@ -81,7 +81,7 @@ impl Form {
 
     /// 两个枚举下拉：记下当前下标 → 用新语言重填 → 原样选回同一项。
     fn retranslate_combos(&mut self) {
-        for (key, hwnd) in &self.combos {
+        for (key, hwnd) in &self.collections.combos {
             let opts = combo::options_for(key).unwrap_or(&[]);
             if opts.is_empty() {
                 continue;
@@ -118,11 +118,11 @@ impl Form {
             );
         }
         // 空态行由 `refresh_layout_rows` 现取 `no_custom_layout`；有布局时是数据，不动
-        if self.layout_list.is_empty() {
+        if self.collections.layout_list.is_empty() {
             self.refresh_layout_rows();
         }
         // 监视器列表非空时是显示器名（不译），只有空态占位项需要换文案
-        if self.monitors.is_empty() && !self.inputs.monitor_list.0.is_null() {
+        if self.collections.monitors.is_empty() && !self.inputs.monitor_list.0.is_null() {
             w32::send(self.inputs.monitor_list, w32::CB_RESETCONTENT, 0, 0);
             let text = p::wide(i18n::t("no_monitor"));
             w32::send(

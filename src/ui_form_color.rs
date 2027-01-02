@@ -47,13 +47,13 @@ impl Form {
     }
 
     pub(super) fn pick_color_at(&mut self, index: usize) {
-        let Some(field) = self.colors.get(index) else {
+        let Some(field) = self.collections.colors.get(index) else {
             return;
         };
         let Some((hex, rgb)) = self.choose_color(&field.color) else {
             return;
         };
-        if let Some(field) = self.colors.get_mut(index) {
+        if let Some(field) = self.collections.colors.get_mut(index) {
             field.color = hex;
             swatch_set(field.swatch, rgb);
             self.dirty = true;

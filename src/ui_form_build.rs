@@ -167,8 +167,11 @@ impl Form {
             p::set_font(button, self.metrics.font);
         }
         // 底栏 3 个按钮进文案注册表，切语言时原地换字（「检查更新」在关于页卡片内，见 `build_about`）
-        self.labels.push(("btn_save", self.controls.btn_save));
-        self.labels.push(("btn_close", self.controls.btn_close));
-        self.labels.push(("btn_open_cfg", self.controls.btn_open));
+        self.collections
+            .push_label("btn_save", self.controls.btn_save);
+        self.collections
+            .push_label("btn_close", self.controls.btn_close);
+        self.collections
+            .push_label("btn_open_cfg", self.controls.btn_open);
     }
 }

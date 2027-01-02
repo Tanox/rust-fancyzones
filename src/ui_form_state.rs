@@ -111,3 +111,42 @@ impl Inputs {
         }
     }
 }
+
+/// 控件集合与数据集合：29 个自绘开关、2 个枚举下拉、热键行、颜色行、整数行，
+/// 以及重译用的文案登记表、布局列表的灰显标记、布局/显示器/备份三份数据。
+/// 这一组都是 `Vec`，共同点是「建控件时 push、保存或重译时遍历」。
+pub(super) struct Collections {
+    pub(super) toggles: Vec<(&'static str, HWND)>,
+    pub(super) combos: Vec<(&'static str, HWND)>,
+    pub(super) hotkeys: Vec<(&'static str, HWND)>,
+    pub(super) colors: Vec<crate::ui::widgets::ColorField>,
+    pub(super) ints: Vec<crate::ui::widgets::IntField>,
+    pub(super) labels: Vec<(&'static str, HWND)>,
+    pub(super) gray: Vec<bool>,
+    pub(super) layout_list: Vec<crate::layouts::LayoutView>,
+    pub(super) monitors: Vec<crate::monitors::Monitor>,
+    pub(super) backup_infos: Vec<crate::backup_export::BackupInfo>,
+}
+
+impl Collections {
+    /// 全部从空集合起步，由 `build()` / `refresh_layout_rows()` 等内容来源逐个填。
+    pub(super) fn empty() -> Self {
+        Self {
+            toggles: Vec::new(),
+            combos: Vec::new(),
+            hotkeys: Vec::new(),
+            colors: Vec::new(),
+            ints: Vec::new(),
+            labels: Vec::new(),
+            gray: Vec::new(),
+            layout_list: Vec::new(),
+            monitors: Vec::new(),
+            backup_infos: Vec::new(),
+        }
+    }
+
+    /// 登记一条「词条键 + 控件句柄」，重译时按登记表原地换字。
+    pub(super) fn push_label(&mut self, key: &'static str, hwnd: HWND) {
+        self.labels.push((key, hwnd));
+    }
+}

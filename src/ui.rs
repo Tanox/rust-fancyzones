@@ -3,8 +3,6 @@
 use windows::Win32::Foundation::HWND;
 
 use crate::atomic_hwnd::AtomicHwnd;
-use crate::layouts::LayoutView;
-use crate::monitors::Monitor;
 use crate::store::Store;
 
 static SETTINGS_HWND: AtomicHwnd = AtomicHwnd::new();
@@ -17,13 +15,11 @@ use ids::*;
 
 #[path = "ui_form_state.rs"]
 pub(super) mod state;
-use state::{Controls, Inputs, Metrics, Pane};
+use state::{Collections, Controls, Inputs, Metrics, Pane};
 
 struct Form {
     hwnd: HWND,
     tip: HWND,
-    colors: Vec<ColorField>,
-    ints: Vec<IntField>,
     /// 字体与度量（`dpi`/`scale`/`font`/`mono`）。
     metrics: Metrics,
     store: Store,
@@ -33,21 +29,14 @@ struct Form {
     group_defs: Vec<(&'static str, i32)>,
     placements: Vec<Placement>,
     dirty: bool,
-    toggles: Vec<(&'static str, HWND)>,
-    combos: Vec<(&'static str, HWND)>,
+    /// 控件集合与数据集合（开关/下拉/热键/颜色/整数行、文案登记表、布局与显示器与备份）。
+    collections: Collections,
     /// 输入类控件（`edit`/`track`/`track_value`/`swatch`/`list`/`monitor_list`/`lang_combo`/`backup_list`）。
     inputs: Inputs,
-    hotkeys: Vec<(&'static str, HWND)>,
     color: String,
-    gray: Vec<bool>,
-    layout_list: Vec<LayoutView>,
-    monitors: Vec<Monitor>,
     btn_apply: HWND,
     /// 底栏与备份区的动作型控件（`btn_save`/`btn_close`/…/`btn_open_backup_dir`）。
     controls: Controls,
-    backup_infos: Vec<crate::backup_export::BackupInfo>,
-    /// 文案注册表：(词条键, 控件句柄)；`retranslate()` 遍历它原地换字，不重建控件。
-    labels: Vec<(&'static str, HWND)>,
 }
 
 // 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应
@@ -131,6 +120,8 @@ mod form_autostart;
 mod form_build;
 #[path = "ui_form_color.rs"]
 mod form_color;
+#[path = "ui_form_excluded.rs"]
+mod form_excluded;
 #[path = "ui_form_fields.rs"]
 mod form_fields;
 #[path = "ui_form_hotkey_field.rs"]

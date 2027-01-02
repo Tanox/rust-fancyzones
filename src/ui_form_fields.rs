@@ -33,7 +33,7 @@ impl Form {
             inst,
         );
         p::set_font(label, self.metrics.font);
-        self.labels.push((id, label));
+        self.collections.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
             group,
@@ -60,7 +60,7 @@ impl Form {
             h: 24,
             stretch: false,
         });
-        let index = self.colors.len();
+        let index = self.collections.colors.len();
         let button = child(
             self.pane.scroll,
             w!("BUTTON"),
@@ -71,7 +71,7 @@ impl Form {
             inst,
         );
         p::set_font(button, self.metrics.font);
-        self.labels.push(("btn_pick_color", button));
+        self.collections.labels.push(("btn_pick_color", button));
         self.placements.push(Placement {
             hwnd: button,
             group,
@@ -81,7 +81,9 @@ impl Form {
             h: 26,
             stretch: false,
         });
-        self.colors.push(ColorField { id, swatch, color });
+        self.collections
+            .colors
+            .push(ColorField { id, swatch, color });
     }
 
     pub(super) fn add_int_row(
@@ -118,7 +120,7 @@ impl Form {
             inst,
         );
         p::set_font(label, self.metrics.font);
-        self.labels.push((id, label));
+        self.collections.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
             group,
@@ -128,7 +130,7 @@ impl Form {
             h: 20,
             stretch: false,
         });
-        let index = self.ints.len();
+        let index = self.collections.ints.len();
         let edit = child(
             self.pane.scroll,
             w!("EDIT"),
@@ -154,7 +156,7 @@ impl Form {
             h: 24,
             stretch: false,
         });
-        self.ints.push(IntField {
+        self.collections.ints.push(IntField {
             id,
             edit,
             default,

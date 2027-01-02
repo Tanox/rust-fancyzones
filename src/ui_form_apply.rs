@@ -28,13 +28,13 @@ impl Form {
             );
             return;
         }
-        let layout = match self.layout_list.get(selected as usize) {
+        let layout = match self.collections.layout_list.get(selected as usize) {
             Some(layout) => layout.clone(),
             None => return,
         };
         let picked = w32::send(self.inputs.monitor_list, w32::CB_GETCURSEL, 0, 0);
         let monitor = if picked >= 0 {
-            self.monitors.get(picked as usize).cloned()
+            self.collections.monitors.get(picked as usize).cloned()
         } else {
             None
         };
@@ -51,7 +51,7 @@ impl Form {
 
         match applied::apply_layout(&layout, &monitor) {
             Ok(message) => {
-                self.layout_list = layouts::list_views();
+                self.collections.layout_list = layouts::list_views();
                 self.refresh_layout_rows();
                 let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(

@@ -83,8 +83,7 @@ pub fn open() -> bool {
     let form = Box::new(Form {
         hwnd,
         tip: HWND::default(),
-        colors: Vec::new(),
-        ints: Vec::new(),
+
         metrics: super::state::Metrics::new(dpi),
         store,
         // 诊断/截图用：RUST_FANCYZONES_TAB=0..4 可指定初始页（越界回落到常规页）
@@ -101,20 +100,12 @@ pub fn open() -> bool {
         group_defs: Vec::new(),
         placements: Vec::new(),
         dirty: false,
-        toggles: Vec::new(),
-        combos: Vec::new(),
+        collections: super::state::Collections::empty(),
         inputs: super::state::Inputs::empty(),
-        hotkeys: Vec::new(),
         color,
-        gray: Vec::new(),
-        layout_list: Vec::new(),
-        monitors: Vec::new(),
         btn_apply: HWND::default(),
 
         controls: super::state::Controls::empty(),
-
-        backup_infos: Vec::new(),
-        labels: Vec::new(),
     });
 
     // SAFETY: `Box::into_raw` 交出 `Form` 所有权、此后本函数不再释放；该裸指针只被窗口

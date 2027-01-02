@@ -1,8 +1,7 @@
 //! 设置面板的布局应用区与排除应用输入区。
 
-use windows::core::{w, PCWSTR};
+use windows::core::w;
 use windows::Win32::Foundation::*;
-use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::i18n;
 use crate::layouts;
@@ -11,8 +10,8 @@ use crate::w32::{self, LvColumnW};
 
 use super::widgets::child;
 use super::{
-    Form, Placement, ID_APPLY_LAYOUT, ID_EDIT, ID_LIST, ID_MONITOR, WS_EX_CLIENTEDGE_BIT,
-    WS_TABSTOP_BIT, WS_VSCROLL_BIT,
+    Form, Placement, ID_APPLY_LAYOUT, ID_LIST, ID_MONITOR, WS_EX_CLIENTEDGE_BIT, WS_TABSTOP_BIT,
+    WS_VSCROLL_BIT,
 };
 
 /// 下拉框创建高度（逻辑像素）：给足展开列表高度，压成一行高会让下拉只剩一项可见。
@@ -75,8 +74,8 @@ impl Form {
             );
         }
 
-        self.layout_list = layouts::list_views();
-        self.monitors = crate::layout_apply::current_monitors();
+        self.collections.layout_list = layouts::list_views();
+        self.collections.monitors = crate::layout_apply::current_monitors();
         self.refresh_layout_rows();
 
         // 布局切换：选布局 + 选显示器 -> 写 applied-layouts.json
@@ -90,7 +89,8 @@ impl Form {
             inst,
         );
         p::set_font(monitor_label, self.metrics.font);
-        self.labels.push(("label_target_monitor", monitor_label));
+        self.collections
+            .push_label("label_target_monitor", monitor_label);
         self.placements.push(Placement {
             hwnd: monitor_label,
             group: 4,
@@ -113,11 +113,11 @@ impl Form {
             inst,
         );
         p::set_font(monitor_list, self.metrics.font);
-        if self.monitors.is_empty() {
+        if self.collections.monitors.is_empty() {
             let text = p::wide(i18n::t("no_monitor"));
             w32::send(monitor_list, w32::CB_ADDSTRING, 0, text.as_ptr() as isize);
         } else {
-            for monitor in &self.monitors {
+            for monitor in &self.collections.monitors {
                 let text = p::wide(&monitor.label());
                 w32::send(monitor_list, w32::CB_ADDSTRING, 0, text.as_ptr() as isize);
             }
@@ -144,7 +144,8 @@ impl Form {
             inst,
         );
         p::set_font(apply_button, self.metrics.font);
-        self.labels.push(("btn_apply_layout", apply_button));
+        self.collections
+            .push_label("btn_apply_layout", apply_button);
         self.btn_apply = apply_button;
         self.placements.push(Placement {
             hwnd: apply_button,
@@ -154,47 +155,6 @@ impl Form {
             w: 140,
             h: 28,
             stretch: false,
-        });
-    }
-
-    pub(super) fn build_excluded(&mut self, inst: HINSTANCE) {
-        let scroll = self.pane.scroll;
-
-        // 排除应用（多行 TextBox 只认 \r\n）
-        let edit = child(
-            scroll,
-            w!("EDIT"),
-            "",
-            w32::ES_MULTILINE
-                | w32::ES_AUTOVSCROLL
-                | w32::ES_WANTRETURN
-                | WS_VSCROLL_BIT
-                | WS_TABSTOP_BIT,
-            WS_EX_CLIENTEDGE_BIT,
-            ID_EDIT,
-            inst,
-        );
-        p::set_font(edit, self.metrics.mono);
-        let apps = self.store.get_string("fancyzones_excluded_apps", "");
-        let text = apps
-            .split(['\r', '\n'])
-            .map(|line| line.trim())
-            .filter(|line| !line.is_empty())
-            .collect::<Vec<_>>()
-            .join("\r\n");
-        let text_w = p::wide(&text);
-        unsafe {
-            let _ = SetWindowTextW(edit, PCWSTR(text_w.as_ptr())); // SAFETY: `text_w` 活到返回，`edit` 是子控件。
-        };
-        self.inputs.edit = edit;
-        self.placements.push(Placement {
-            hwnd: edit,
-            group: 5,
-            x: 10,
-            y: 22,
-            w: 400,
-            h: 120,
-            stretch: true,
         });
     }
 }

@@ -48,7 +48,7 @@ impl Form {
             inst,
         );
         p::set_font(button, self.metrics.font);
-        self.labels.push((key, button));
+        self.collections.labels.push((key, button));
         self.placements.push(Placement {
             hwnd: button,
             group: about::GROUP,

@@ -41,7 +41,7 @@ impl Form {
             inst,
         );
         self.place(hint, 14, 20, 590, 18, false);
-        self.labels.push(("backup_hint", hint));
+        self.collections.labels.push(("backup_hint", hint));
         let list = child(
             scroll,
             w!("LISTBOX"),
@@ -68,7 +68,7 @@ impl Form {
                 inst,
             );
             self.place(btn, x, 130, 134, 26, false);
-            self.labels.push((label, btn));
+            self.collections.labels.push((label, btn));
             match id {
                 ID_EXPORT_BACKUP => self.controls.btn_export_backup = btn,
                 ID_RESTORE_BACKUP => self.controls.btn_restore_backup = btn,
@@ -79,9 +79,9 @@ impl Form {
     }
 
     pub(super) fn refresh_backup_list(&mut self) {
-        self.backup_infos = backup_export::list_backups();
+        self.collections.backup_infos = backup_export::list_backups();
         w32::send(self.inputs.backup_list, w32::LB_RESETCONTENT, 0, 0);
-        for info in &self.backup_infos {
+        for info in &self.collections.backup_infos {
             let line = format!(
                 "{}  |  {}  |  {}",
                 info.name, info.created_at, info.app_version

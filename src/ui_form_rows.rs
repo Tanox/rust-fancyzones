@@ -35,7 +35,7 @@ impl Form {
             self.store.get_bool(id, default),
             hinst(),
         );
-        self.toggles.push((id, hwnd));
+        self.collections.toggles.push((id, hwnd));
         self.placements.push(Placement {
             hwnd,
             group,
@@ -62,7 +62,7 @@ impl Form {
         );
         p::set_font(label, self.metrics.font);
         // 枚举行的标签走文案注册表，切语言时原地换字
-        self.labels.push((id, label));
+        self.collections.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
             group,
@@ -74,7 +74,7 @@ impl Form {
         });
         let opts = combo::options_for(id).unwrap_or(&[]);
         let default = combo::default_for(id).unwrap_or(0);
-        let index = self.combos.len();
+        let index = self.collections.combos.len();
         let hwnd = child(
             self.pane.scroll,
             w!("COMBOBOX"),
@@ -96,7 +96,7 @@ impl Form {
             h: COMBO_DROP_H,
             stretch: false,
         });
-        self.combos.push((id, hwnd));
+        self.collections.combos.push((id, hwnd));
     }
 
     pub(super) fn sync_track_label(&self) {

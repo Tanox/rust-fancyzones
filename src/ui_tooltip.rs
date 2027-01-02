@@ -36,7 +36,7 @@ impl Form {
 
     /// 面板控件建完后创建提示控件并给每个开关挂上说明。
     pub(super) fn setup_tooltips(&mut self) {
-        if self.toggles.is_empty() {
+        if self.collections.toggles.is_empty() {
             return;
         }
         let inst = hinst();
@@ -77,7 +77,7 @@ impl Form {
         }
         // 长说明自动换行，避免单行 tooltip 横跨整个屏幕
         w32::send(tip, TTM_SETMAXTIPWIDTH, 0, self.px(380) as isize);
-        for (id, control) in &self.toggles {
+        for (id, control) in &self.collections.toggles {
             if let Some(key) = tip_key(id) {
                 add_tip(tip, self.hwnd, *control, i18n::t(key));
             }

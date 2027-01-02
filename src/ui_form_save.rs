@@ -19,8 +19,8 @@ impl Form {
     /// 保存面板设置；返回 `false` 表示未落盘（热键冲突或写盘失败），关闭窗口时据此保留窗口。
     pub(super) fn save(&mut self) -> bool {
         // 先做热键冲突预检，通过后才改内存 Store，避免拒绝保存时内存与磁盘分叉
-        let captured: Vec<(&'static str, Hotkey)> = self
-            .hotkeys
+        let hotkeys = &self.collections.hotkeys;
+        let captured: Vec<(&'static str, Hotkey)> = hotkeys
             .iter()
             .map(|(key, hwnd)| (*key, hotkey_get(*hwnd)))
             .collect();
@@ -59,15 +59,15 @@ impl Form {
             }
         }
 
-        for (id, hwnd) in &self.toggles {
+        for (id, hwnd) in &self.collections.toggles {
             self.store.set_bool(id, super::toggle::get(*hwnd));
         }
         self.store
             .set_string("fancyzones_zoneHighlightColor", &self.color);
-        for field in &self.colors {
+        for field in &self.collections.colors {
             self.store.set_string(field.id, &field.color);
         }
-        for field in &self.ints {
+        for field in &self.collections.ints {
             let value = window_text(field.edit)
                 .trim()
                 .parse::<i32>()
@@ -162,7 +162,7 @@ impl Form {
             p::set_font(hwnd, font);
         }
 
-        for (_, hwnd) in &self.hotkeys {
+        for (_, hwnd) in &self.collections.hotkeys {
             hotkey_state(*hwnd).font = self.metrics.font;
         }
 
@@ -181,20 +181,20 @@ impl Form {
     pub(super) fn refresh_layout_rows(&mut self) {
         let list = self.inputs.list;
         w32::send(list, w32::LVM_DELETEALLITEMS, 0, 0);
-        self.gray.clear();
-        if self.layout_list.is_empty() {
+        self.collections.gray.clear();
+        if self.collections.layout_list.is_empty() {
             insert_row(list, 0, &[i18n::t("no_custom_layout"), "", ""]);
-            self.gray.push(true);
+            self.collections.gray.push(true);
             return;
         }
-        for (index, layout) in self.layout_list.iter().enumerate() {
+        for (index, layout) in self.collections.layout_list.iter().enumerate() {
             insert_row(
                 list,
                 index,
                 &[&layout.name, &layout.geometry, &layout.applied_to],
             );
             let gray = layout.applied_count == 0;
-            self.gray.push(gray);
+            self.collections.gray.push(gray);
         }
     }
 }

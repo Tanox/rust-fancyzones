@@ -24,23 +24,23 @@ impl Form {
             .get_string("fancyzones_zoneHighlightColor", "#008CFF");
         swatch_set(self.inputs.swatch, parse_color(&self.color));
 
-        for (key, hwnd) in &self.toggles {
+        for (key, hwnd) in &self.collections.toggles {
             set_toggle(*hwnd, self.store.get_bool(key, toggle_default(key)));
         }
         set_toggle(self.controls.autostart_box, shortcut::exists());
 
-        for field in &mut self.colors {
+        for field in &mut self.collections.colors {
             field.color = self.store.get_string(field.id, color_default(field.id));
             swatch_set(field.swatch, parse_color(&field.color));
         }
-        for field in &self.ints {
+        for field in &self.collections.ints {
             let value = self
                 .store
                 .get_int(field.id, field.default)
                 .clamp(field.min, field.max);
             set_text(field.edit, &value.to_string());
         }
-        for (key, hwnd) in &self.combos {
+        for (key, hwnd) in &self.collections.combos {
             let opts = combo::options_for(key).unwrap_or(&[]);
             let default = combo::default_for(key).unwrap_or(0);
             let value = self.store.get_int(key, default);
@@ -54,7 +54,7 @@ impl Form {
         w32::send(self.inputs.track, w32::TBM_SETPOS, 1, opacity as isize);
         self.sync_track_label();
 
-        for (key, hwnd) in &self.hotkeys {
+        for (key, hwnd) in &self.collections.hotkeys {
             hotkey_state(*hwnd).hotkey = self.store.get_hotkey(key);
             w32::invalidate(*hwnd);
         }

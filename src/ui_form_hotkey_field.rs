@@ -36,7 +36,7 @@ impl Form {
                 inst,
             );
             p::set_font(label, self.metrics.font);
-            self.labels.push((*label_key, label));
+            self.collections.labels.push((*label_key, label));
             self.placements.push(Placement {
                 hwnd: label,
                 group: 8,
@@ -66,7 +66,7 @@ impl Form {
             unsafe {
                 SetWindowLongPtrW(hotkey, GWLP_USERDATA, Box::into_raw(hotkey_state) as isize)
             };
-            self.hotkeys.push((key, hotkey));
+            self.collections.hotkeys.push((key, hotkey));
             self.placements.push(Placement {
                 hwnd: hotkey,
                 group: 8,
@@ -88,7 +88,7 @@ impl Form {
             inst,
         );
         p::set_font(hint, self.metrics.font);
-        self.labels.push(("hint_hotkey", hint));
+        self.collections.labels.push(("hint_hotkey", hint));
         self.placements.push(Placement {
             hwnd: hint,
             group: 8,

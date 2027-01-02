@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.169] - 2027-01-02
+
+### 变更
+
+- **`Form` 拆分第五刀：控件集合与数据集合收进 `Collections`（T-92 结构收拢）**：10 个 `Vec` 字段（29 个自绘开关、2 个枚举下拉、热键行、颜色行、整数行、文案登记表、布局列表灰显标记，以及布局/显示器/备份三份数据）——它们的共性是「建控件时 push、保存或重译时整体遍历」，散着放就要在 5 处各自记得同步。`ui_form_state.rs` 新增 `Collections` + `empty()`，`Form` 字段 23 → 14。
+- **文案登记表加 `push_label()` 助手**：原来「登记一条词条键 + 句柄」写成三行链式调用（`self.collections` / `.labels` / `.push((..))`），`ui_form_panes`、`ui_form_appearance`、`ui_form_build` 里共 7 处，收成 `self.collections.push_label(key, hwnd)` 一行；`Form` 的 `retranslate()` 遍历逻辑不变。
+- **`ui_form_panes.rs` 再拆一次**：本版改名后该文件 204 行（G1 上限 200），把「排除应用」多行输入区（`build_excluded`，44 行）搬到新文件 `src\ui_form_excluded.rs`（54 行），`ui_form_panes.rs` 降到 161 行，`ui.rs` 增加 `mod form_excluded`。
+- `ui_form_save.rs` 同时压到 200 行以内（`captured` 的热键快照先绑 `let hotkeys = &self.collections.hotkeys;` 再迭代）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（`ui.rs` 171 行、`ui_form_state.rs` 155 行、`ui_form_panes.rs` 161 行、`ui_form_excluded.rs` 54 行）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.169**。
 ## [2.0.168] - 2027-01-02
 
 ### 变更

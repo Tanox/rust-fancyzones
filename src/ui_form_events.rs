@@ -63,31 +63,32 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         // 但顺序上先命中更保险；切换语言不置 `dirty`（不是 `settings.json` 的键）
         ID_LANG_COMBO if code == w32::CBN_SELCHANGE => form.on_language_changed(),
         x if x >= ID_COLOR_BASE
-            && x < ID_COLOR_BASE + form.colors.len()
+            && x < ID_COLOR_BASE + form.collections.colors.len()
             && code == w32::BN_CLICKED =>
         {
             form.pick_color_at(x - ID_COLOR_BASE);
         }
-        x if (x == ID_EDIT || (x >= ID_INT_BASE && x < ID_INT_BASE + form.ints.len()))
+        x if (x == ID_EDIT
+            || (x >= ID_INT_BASE && x < ID_INT_BASE + form.collections.ints.len()))
             && code == w32::EN_CHANGE =>
         {
             form.dirty = true;
         }
         x if x >= ID_COMBO_BASE
-            && x < ID_COMBO_BASE + form.combos.len()
+            && x < ID_COMBO_BASE + form.collections.combos.len()
             && code == w32::CBN_SELCHANGE =>
         {
             form.dirty = true;
         }
         x if (x == ID_AUTOSTART_TOGGLE
-            || (x >= ID_TOGGLE_BASE && x < ID_TOGGLE_BASE + form.toggles.len()))
+            || (x >= ID_TOGGLE_BASE && x < ID_TOGGLE_BASE + form.collections.toggles.len()))
             && code == w32::BN_CLICKED =>
         {
             // 自绘开关自己翻转状态（系统不认识 BS_OWNERDRAW 的选中态）
             let control = if x == ID_AUTOSTART_TOGGLE {
                 form.controls.autostart_box
             } else {
-                form.toggles[x - ID_TOGGLE_BASE].1
+                form.collections.toggles[x - ID_TOGGLE_BASE].1
             };
             toggle::click(control);
             form.dirty = true;
@@ -124,7 +125,7 @@ pub(super) unsafe fn handle_notify(form: &mut Form, lparam: LPARAM) -> LRESULT {
             }
             if draw.nmcd.dw_draw_stage == w32::CDDS_ITEMPREPAINT_VALUE {
                 let index = draw.nmcd.dw_item_spec;
-                if form.gray.get(index).copied().unwrap_or(false) {
+                if form.collections.gray.get(index).copied().unwrap_or(false) {
                     draw.clr_text = 0x0080_8080;
                     return LRESULT(w32::CDRF_NEWFONT);
                 }
