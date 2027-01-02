@@ -8,11 +8,11 @@ static SETTINGS_HWND: AtomicHwnd = AtomicHwnd::new();
 
 use crate::wm_app_ids::panel::{WM_DIRTY, WM_RETRANSLATE};
 
-#[path = "ui_ids.rs"]
+#[path = "ui/ui_ids.rs"]
 mod ids;
 use ids::*;
 
-#[path = "ui_form_state.rs"]
+#[path = "ui/ui_form_state.rs"]
 pub(super) mod state;
 use state::{Collections, Controls, Data, Inputs, Metrics, Pane, Rows};
 
@@ -91,77 +91,77 @@ impl Form {
     }
 }
 
-#[path = "ui_about.rs"]
+#[path = "ui/ui_about.rs"]
 mod about;
-#[path = "ui_backup.rs"]
+#[path = "ui/ui_backup.rs"]
 mod backup;
-#[path = "ui_backup_dialog.rs"]
+#[path = "ui/ui_backup_dialog.rs"]
 mod backup_dialog;
-#[path = "ui_backup_restore.rs"]
+#[path = "ui/ui_backup_restore.rs"]
 mod backup_restore;
-#[path = "ui_classes.rs"]
+#[path = "ui/ui_classes.rs"]
 mod classes;
-#[path = "ui_combo.rs"]
+#[path = "ui/ui_combo.rs"]
 mod combo;
-#[path = "ui_form_about.rs"]
+#[path = "ui/ui_form_about.rs"]
 mod form_about;
-#[path = "ui_form_appearance.rs"]
+#[path = "ui/ui_form_appearance.rs"]
 mod form_appearance;
-#[path = "ui_form_apply.rs"]
+#[path = "ui/ui_form_apply.rs"]
 mod form_apply;
-#[path = "ui_form_autostart.rs"]
+#[path = "ui/ui_form_autostart.rs"]
 mod form_autostart;
-#[path = "ui_form_build.rs"]
+#[path = "ui/ui_form_build.rs"]
 mod form_build;
-#[path = "ui_form_color.rs"]
+#[path = "ui/ui_form_color.rs"]
 mod form_color;
-#[path = "ui_form_excluded.rs"]
+#[path = "ui/ui_form_excluded.rs"]
 mod form_excluded;
-#[path = "ui_form_fields.rs"]
+#[path = "ui/ui_form_fields.rs"]
 mod form_fields;
-#[path = "ui_form_hotkey_field.rs"]
+#[path = "ui/ui_form_hotkey_field.rs"]
 mod form_hotkey_field;
-#[path = "ui_form_layout.rs"]
+#[path = "ui/ui_form_layout.rs"]
 mod form_layout;
-#[path = "ui_form_layout_fill.rs"]
+#[path = "ui/ui_form_layout_fill.rs"]
 mod form_layout_fill;
-#[path = "ui_form_layout_paint.rs"]
+#[path = "ui/ui_form_layout_paint.rs"]
 mod form_layout_paint;
-#[path = "ui_form_panes.rs"]
+#[path = "ui/ui_form_panes.rs"]
 mod form_panes;
-#[path = "ui_form_reload.rs"]
+#[path = "ui/ui_form_reload.rs"]
 mod form_reload;
-#[path = "ui_form_restyle.rs"]
+#[path = "ui/ui_form_restyle.rs"]
 mod form_restyle;
-#[path = "ui_form_rows.rs"]
+#[path = "ui/ui_form_rows.rs"]
 mod form_rows;
-#[path = "ui_form_save.rs"]
+#[path = "ui/ui_form_save.rs"]
 mod form_save;
-#[path = "ui_form_window.rs"]
+#[path = "ui/ui_form_window.rs"]
 mod form_window;
-#[path = "ui_hotkey.rs"]
+#[path = "ui/ui_hotkey.rs"]
 mod hotkey;
-#[path = "ui_lang.rs"]
+#[path = "ui/ui_lang.rs"]
 mod lang;
-#[path = "ui_metrics.rs"]
+#[path = "ui/ui_metrics.rs"]
 mod metrics;
-#[path = "ui_open.rs"]
+#[path = "ui/ui_open.rs"]
 mod open;
-#[path = "ui_open_size.rs"]
+#[path = "ui/ui_open_size.rs"]
 mod open_size;
-#[path = "ui_retranslate.rs"]
+#[path = "ui/ui_retranslate.rs"]
 mod retranslate;
-#[path = "ui_scroll.rs"]
+#[path = "ui/ui_scroll.rs"]
 mod scroll;
-#[path = "ui_swatch.rs"]
+#[path = "ui/ui_swatch.rs"]
 mod swatch;
-#[path = "ui_tabs.rs"]
+#[path = "ui/ui_tabs.rs"]
 mod tabs;
-#[path = "ui_toggle.rs"]
+#[path = "ui/ui_toggle.rs"]
 mod toggle;
-#[path = "ui_tooltip.rs"]
+#[path = "ui/ui_tooltip.rs"]
 mod tooltip;
-#[path = "ui_widgets.rs"]
+#[path = "ui/ui_widgets.rs"]
 mod widgets;
 
 pub use lang::refresh_language;

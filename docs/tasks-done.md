@@ -4,7 +4,12 @@
 
 ## 已完成
 
-- **`Form` 字段拆分收官：Rows + Data + restyle 拆文件（2027-01-02，v2.0.170，已完成 · T-92 结构收拢）**
+- **`src` 平铺目录收拢（2027-01-02，v2.0.171，已完成 · T-92 结构收拢）**
+  - **问题**：`src\` 根平铺 180 个 `.rs`，63 个 `editor_*.rs`、45 个 `ui_*.rs` 与核心/托盘/平台层混在一起，`#[path]` 满天飞时看不出边界。
+  - **做法**：`git mv` 到 `src\editor\` 与 `src\ui\`（历史按重命名追踪），根目录剩 72 个 `.rs`；模块根 `src\editor.rs`/`src\ui.rs` 留在根，107 处 `#[path]` 改成 `editor/editor_x.rs` / `ui/ui_x.rs`；`lib.rs` 的 `mod editor_templates` 原本靠「模块名=文件名」自动发现，移动后补显式 `#[path = "editor/editor_templates.rs"]`。
+  - **子目录内引用不动**：同目录互引的 `#[path]` 相对声明文件所在目录，移动后仍成立；G4 复跑 266 处全部存在。
+  - **文档**：`AGENTS.md` 目录表新增 `src\editor\` + `src\ui\` 分层行、两处旧路径改掉；`docs\architecture.md` 的 `editor*.rs` / `ui.rs` 两行改新路径。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.171。- **`Form` 字段拆分收官：Rows + Data + restyle 拆文件（2027-01-02，v2.0.170，已完成 · T-92 结构收拢）**
   - **问题**：`groups`/`group_defs`/`placements` 三张表必须一一对应（布局按下标取标题与行数、滚动按 placements 搬位置、重译按 groups 换字），散放时错一位就串行；`store`/`dirty`/`color` 也是同一份配置状态的三个面。
   - **做法**：新增 `Rows`（`empty()`）与 `Data`（`new(store, color)`），`btn_apply`、`tip` 归入 `Controls`；`Form` 46 → **8 字段**。`ui_form_state.rs` 192 行。
   - **顺带**：`ui_form_save.rs` 改名后 204 行，`restyle()`（字体随 DPI 重建 + 旧句柄释放）拆到 `src\ui_form_restyle.rs`（62 行），save 152 行；补齐「`self` 换行 + `.字段`」4 处漏改，清掉 `ui_open` 残留 `color,` 与多余导入。

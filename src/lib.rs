@@ -61,6 +61,7 @@ mod atomic_hwnd;
 #[cfg(windows)]
 mod editor;
 #[cfg(windows)]
+#[path = "editor/editor_templates.rs"]
 mod editor_templates;
 #[cfg(windows)]
 pub mod fzcore;

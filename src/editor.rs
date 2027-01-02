@@ -10,59 +10,59 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use crate::platform;
 
-#[path = "editor_backbuffer.rs"]
+#[path = "editor/editor_backbuffer.rs"]
 mod backbuffer;
-#[path = "editor_canvas.rs"]
+#[path = "editor/editor_canvas.rs"]
 mod canvas;
-#[path = "editor_canvas_drag.rs"]
+#[path = "editor/editor_canvas_drag.rs"]
 mod canvas_drag;
-#[path = "editor_canvas_snap.rs"]
+#[path = "editor/editor_canvas_snap.rs"]
 mod canvas_snap;
-#[path = "editor_canvas_ui.rs"]
+#[path = "editor/editor_canvas_ui.rs"]
 mod canvas_ui;
-#[path = "editor_cards.rs"]
+#[path = "editor/editor_cards.rs"]
 mod cards;
-#[path = "editor_cards_api.rs"]
+#[path = "editor/editor_cards_api.rs"]
 mod cards_api;
-#[path = "editor_cards_geom.rs"]
+#[path = "editor/editor_cards_geom.rs"]
 mod cards_geom;
-#[path = "editor_cards_input.rs"]
+#[path = "editor/editor_cards_input.rs"]
 mod cards_input;
-#[path = "editor_cards_keys.rs"]
+#[path = "editor/editor_cards_keys.rs"]
 mod cards_keys;
-#[path = "editor_cards_paint.rs"]
+#[path = "editor/editor_cards_paint.rs"]
 mod cards_paint;
-#[path = "editor_cards_sync.rs"]
+#[path = "editor/editor_cards_sync.rs"]
 mod cards_sync;
-#[path = "editor_cards_window.rs"]
+#[path = "editor/editor_cards_window.rs"]
 mod cards_window;
-#[path = "editor_commands_ops.rs"]
+#[path = "editor/editor_commands_ops.rs"]
 mod command_ops;
-#[path = "editor_commands_save.rs"]
+#[path = "editor/editor_commands_save.rs"]
 mod command_save;
-#[path = "editor_commands.rs"]
+#[path = "editor/editor_commands.rs"]
 mod commands;
-#[path = "editor_data.rs"]
+#[path = "editor/editor_data.rs"]
 mod data;
-#[path = "editor_default_menu.rs"]
+#[path = "editor/editor_default_menu.rs"]
 mod default_menu;
-#[path = "editor_grid.rs"]
+#[path = "editor/editor_grid.rs"]
 mod grid;
-#[path = "editor_grid_ui.rs"]
+#[path = "editor/editor_grid_ui.rs"]
 mod grid_ui;
-#[path = "editor_paint.rs"]
+#[path = "editor/editor_paint.rs"]
 mod paint;
-#[path = "editor_params.rs"]
+#[path = "editor/editor_params.rs"]
 pub(crate) mod params;
-#[path = "editor_preview.rs"]
+#[path = "editor/editor_preview.rs"]
 mod preview;
-#[path = "editor_probe.rs"]
+#[path = "editor/editor_probe.rs"]
 mod probe;
-#[path = "editor_thumbs.rs"]
+#[path = "editor/editor_thumbs.rs"]
 mod thumbs;
-#[path = "editor_ui.rs"]
+#[path = "editor/editor_ui.rs"]
 mod ui;
-#[path = "editor_ui_layout.rs"]
+#[path = "editor/editor_ui_layout.rs"]
 mod ui_layout;
 
 /// 编辑器角色入口（由入口在 `--editor` 后调用）：`--version` / `--probe` 走控制台输出，其余打开编辑器窗口。

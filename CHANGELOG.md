@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.171] - 2027-01-02
+
+### 变更
+
+- **`src` 平铺目录收拢（T-92 最后一项）**：`src\` 根原来平铺 180 个 `.rs`，其中 63 个 `editor_*.rs`、45 个 `ui_*.rs` 与核心、托盘、平台层混在一起。现在分到 `src\editor\`（原生布局编辑器子模块）与 `src\ui\`（设置面板子模块），根目录只剩 72 个文件。用 `git mv` 移动，git 历史按重命名追踪。
+- **模块根不变、只改 `#[path]`**：`src\editor.rs` 与 `src\ui.rs` 仍留在根目录作模块根，各自的 `#[path = "editor_x.rs"]` 改成 `#[path = "editor/editor_x.rs"]`（ui 同理），共 107 处；`src\lib.rs` 的 `mod editor_templates` 补上 `#[path = "editor/editor_templates.rs"]`（它原本靠「模块名 = 文件名」自动发现，移动后必须显式声明）。
+- **子目录内部引用不动**：`src\editor\` / `src\ui\` 之间互相 `#[path = "editor_data_cells.rs"]` 这类同目录引用保持原样——`#[path]` 是相对声明所在文件的目录，移动后仍然成立；G4 门禁复跑确认 **266 处 `#[path]` 全部存在**。
+- 文档同步：`AGENTS.md` 目录表新增 `src\editor\` + `src\ui\` 分层行并把两处旧路径改掉，`docs\architecture.md` 的 `editor*.rs` / `ui.rs` 两行改为新路径。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（G4：266 处 `#[path]` 全部存在）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.171**。
 ## [2.0.170] - 2027-01-02
 
 ### 变更

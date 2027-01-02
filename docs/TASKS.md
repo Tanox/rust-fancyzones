@@ -18,7 +18,7 @@
 
 - **fzcore→外壳依赖倒置（v2.0.164 已完成）**：消息号 v2.0.143 迁到 `src\wm_app_ids.rs`；DPI 换算（`dpi_scale`/`scaled`）、`Monitor`、`MonitorGeom` 于 v2.0.164 迁到中性模块 `src\monitor_model.rs`，原路径 `pub use` 桥保留，调用点零改动。
 - **`unsafe` 注释补齐（分批）**：全仓库 461 处 `unsafe`，`src\platform\` 20 处已于 v2.0.144 补齐 `// SAFETY:`；仍待补：`fzcore\` 41 处（第二至八批已补 113 处：寻找鼠标指针闭环 20、`system_theme` 3、`probe_window_win` 4、`layout_label_win` 4、第四批 17、第五批 17、第六批 16、第七批 17、第八批 12）、`macos\` 63（本机不编译，暂缓）、**`src` 根与 `src\update\` 已全部补完（第十九批 24 处，缺口归零）**；第九至十九批各补 16/16/17/17/17/16/32/33/35/24 处，`fzcore\` 113 处、`src\platform\` 20 处更早已完成。仅剩 `macos\` 63 处（本机不编译，暂缓）。每批只写「谁保证有效 / 容量 / 所有权 / 释放路径」，不复述代码。
-- **结构收拢**：`Form` 字段拆分 **已完成（v2.0.165–v2.0.170）**——46 字段降到 **8 字段**（`hwnd`/`metrics`/`data`/`pane`/`rows`/`collections`/`inputs`/`controls`），六个子结构都在 `src\ui_form_state.rs`：`Pane`（滚动与页签）、`Metrics`（DPI 与字体）、`Controls`（动作型控件）、`Inputs`（输入类控件）、`Collections`（10 个 `Vec`）、`Rows`（分组与摆放）、`Data`（配置内存态与脏标记）。顺带拆出 `ui_form_excluded.rs`（排除应用区）、`ui_form_restyle.rs`（字体随 DPI 重建）、`ui_tooltip_tips.rs`（tooltip 词条表）。仍待做：**`src` 平铺目录收拢**。
+- **结构收拢：已完成（v2.0.165–v2.0.171）**。① `Form` 46 字段 → **8 字段**（`hwnd`/`metrics`/`data`/`pane`/`rows`/`collections`/`inputs`/`controls`），子结构都在 `src\ui_form_state.rs`：`Pane`（滚动与页签）、`Metrics`（DPI 与字体）、`Controls`（动作型控件）、`Inputs`（输入类控件）、`Collections`（10 个 `Vec`）、`Rows`（分组与摆放）、`Data`（配置内存态与脏标记）；顺带拆出 `ui_form_excluded.rs`、`ui_form_restyle.rs`、`ui_tooltip_tips.rs`。② `src` 平铺目录收拢：63 个 `editor_*.rs` → `src\editor\`、45 个 `ui_*.rs` → `src\ui\`（根目录 180 → 72 个 `.rs`），模块根 `editor.rs`/`ui.rs` 不动，107 处 `#[path]` 改为子目录前缀 + `lib.rs` 的 `editor_templates` 补显式路径。
 - **MSRV 守卫（v2.0.163 已完成）**：`build.yml` 新增 `msrv` 作业（读 `Cargo.toml` 的 `rust-version` → 该工具链 `cargo check --locked --all-targets`），已进 `release.needs` 与必选作业表。
 
 
