@@ -51,7 +51,7 @@ impl Form {
         // 先建分组框，保证它们垫在控件下面；关于页没有分组框，换成自绘卡片窗口
         for (index, (title, _)) in defs.iter().enumerate() {
             if index == super::about::GROUP {
-                let card = super::about::create(scroll, self.dpi);
+                let card = super::about::create(scroll, self.metrics.dpi);
                 self.groups.push(card);
                 continue;
             }
@@ -64,7 +64,7 @@ impl Form {
                 500 + index,
                 inst,
             );
-            p::set_font(hwnd, self.font);
+            p::set_font(hwnd, self.metrics.font);
             self.groups.push(hwnd);
         }
         self.group_defs = defs;
@@ -160,7 +160,7 @@ impl Form {
             inst,
         );
         for button in [self.btn_save, self.btn_close, self.btn_open] {
-            p::set_font(button, self.font);
+            p::set_font(button, self.metrics.font);
         }
         // 底栏 3 个按钮进文案注册表，切语言时原地换字（「检查更新」在关于页卡片内，见 `build_about`）
         self.labels.push(("btn_save", self.btn_save));

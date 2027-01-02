@@ -47,10 +47,10 @@ pub(super) unsafe extern "system" fn form_proc(
             LRESULT(0)
         }
         WM_DPICHANGED => {
-            let old_dpi = form.dpi;
-            form.dpi = (wparam.0 & 0xFFFF) as u32;
-            form.scale = crate::draw_util::dpi_scale(form.dpi);
-            form.rescale_scroll(old_dpi, form.dpi);
+            let old_dpi = form.metrics.dpi;
+            form.metrics.dpi = (wparam.0 & 0xFFFF) as u32;
+            form.metrics.scale = crate::draw_util::dpi_scale(form.metrics.dpi);
+            form.rescale_scroll(old_dpi, form.metrics.dpi);
             form.restyle();
             let rect = &*(lparam.0 as *const RECT);
             let _ = SetWindowPos(
@@ -119,8 +119,8 @@ pub(super) unsafe extern "system" fn form_proc(
             if !form.tip.0.is_null() {
                 let _ = DestroyWindow(form.tip);
             }
-            let _ = DeleteObject(form.font.into());
-            let _ = DeleteObject(form.mono.into());
+            let _ = DeleteObject(form.metrics.font.into());
+            let _ = DeleteObject(form.metrics.mono.into());
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             drop(Box::from_raw(ptr));
             LRESULT(0)

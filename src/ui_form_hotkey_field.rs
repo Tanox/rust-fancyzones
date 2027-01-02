@@ -35,7 +35,7 @@ impl Form {
                 0,
                 inst,
             );
-            p::set_font(label, self.font);
+            p::set_font(label, self.metrics.font);
             self.labels.push((*label_key, label));
             self.placements.push(Placement {
                 hwnd: label,
@@ -59,7 +59,7 @@ impl Form {
             let hotkey_state = Box::new(HotkeyState {
                 hotkey: self.store.get_hotkey(key),
                 capturing: false,
-                font: self.font,
+                font: self.metrics.font,
             });
             // SAFETY: `hotkey_state` 刚 `Box::new`，`Box::into_raw` 把所有权交给窗口；
             // 回收由 `FZHotkey` 类的 `WM_DESTROY` 分支 `Box::from_raw` 完成，只回收一次。
@@ -87,7 +87,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(hint, self.font);
+        p::set_font(hint, self.metrics.font);
         self.labels.push(("hint_hotkey", hint));
         self.placements.push(Placement {
             hwnd: hint,

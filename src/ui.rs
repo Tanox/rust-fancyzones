@@ -1,7 +1,6 @@
 //! 设置面板：Win32 原生控件手工布局（分组框、自绘开关、下拉、滑块、列表、多行编辑、热键框）；实现按职责拆分到各 ui_* 子模块（构建、布局、动作、热键框、样例块、滚动、窗体）。
 
 use windows::Win32::Foundation::HWND;
-use windows::Win32::Graphics::Gdi::HFONT;
 
 use crate::atomic_hwnd::AtomicHwnd;
 use crate::layouts::LayoutView;
@@ -18,15 +17,15 @@ use ids::*;
 
 #[path = "ui_form_state.rs"]
 pub(super) mod state;
-use state::Pane;
+use state::{Metrics, Pane};
 
 struct Form {
     hwnd: HWND,
     tip: HWND,
     colors: Vec<ColorField>,
     ints: Vec<IntField>,
-    dpi: u32,
-    scale: f32,
+    /// 字体与度量（`dpi`/`scale`/`font`/`mono`）。
+    metrics: Metrics,
     store: Store,
     /// 滚动容器与页签状态（`content_h`/`view_h`/`scroll_y` 也在里面）。
     pane: Pane,
@@ -48,8 +47,6 @@ struct Form {
     monitors: Vec<Monitor>,
     monitor_list: HWND,
     btn_apply: HWND,
-    font: HFONT,
-    mono: HFONT,
     btn_save: HWND,
     btn_close: HWND,
     btn_open: HWND,
@@ -119,7 +116,7 @@ pub(super) use widgets::{ColorField, IntField, Placement};
 
 impl Form {
     fn px(&self, base: i32) -> i32 {
-        (base as f32 * self.scale).round() as i32
+        (base as f32 * self.metrics.scale).round() as i32
     }
 }
 

@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **`Form` 字段拆分第一刀（2027-01-02，v2.0.165，已完成 · T-92 结构收拢）**
+- **`Form` 字段拆分第二刀：字体与度量（2027-01-02，v2.0.166，已完成 · T-92 结构收拢）**
+  - **问题**：`dpi`、`scale`、`font`、`mono` 四个字段必须一起改；漏了就是「控件按新 DPI 建、排版用旧字体」或反过来，字段表里看不出这层约束。
+  - **做法**：`src\ui_form_state.rs` 新增 `Metrics` 与 `Metrics::new(dpi)`（`dpi_scale` 算缩放、按 9pt 建正文/等宽字体），`Form` 40 → 37 字段；`ui_open.rs` 构造点改 `metrics: state::Metrics::new(dpi)`；12 个 `ui_*.rs` 改 `self.metrics.*` / `form.metrics.*`；`ui_about.rs`（`impl AboutState` 自带 `dpi`）整体跳过；`ui.rs` 不再需要 `HFONT` 导入。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.166。- **`Form` 字段拆分第一刀（2027-01-02，v2.0.165，已完成 · T-92 结构收拢）**
   - **问题**：设置面板的 `Form` 有 46 个平坦字段，其中「滚动容器 + 页签」7 个状态（`scroll`/`tab`/`tab_index`/`tab_scroll`/`scroll_y`/`content_h`/`view_h`）必须一起改一起读，分散在字段表里无法约束，漏改一处就会出现「页签切了但滚动条还在旧页位置」这类脱节。
   - **做法**：新增 `src\ui_form_state.rs`（24 行）装 `Pane` 与 `Pane::new(scroll, pages)`；`Form` 改为持有 `pane: Pane`，字段 46 → 40；`ui_open.rs` 唯一构造点用 `pane:` 块（先 `Pane::new` 再覆盖 `tab_index`，`RUST_FANCYZONES_TAB` 诊断入口不变）；19 个 `ui_*.rs` 共 64 处取值改 `self.pane.*` / `form.pane.*`，方法仍各自 `impl Form`。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.165。- **显示器 / DPI 模型迁中性模块（2027-01-02，v2.0.164，已完成 · T-92 依赖倒置）**

@@ -89,7 +89,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(tab, self.font);
+        p::set_font(tab, self.metrics.font);
         for (index, page) in PAGES.iter().enumerate() {
             let title = i18n::t(page.title);
             let mut buf: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();

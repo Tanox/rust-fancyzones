@@ -32,7 +32,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(label, self.font);
+        p::set_font(label, self.metrics.font);
         self.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
@@ -70,7 +70,7 @@ impl Form {
             ID_COLOR_BASE + index,
             inst,
         );
-        p::set_font(button, self.font);
+        p::set_font(button, self.metrics.font);
         self.labels.push(("btn_pick_color", button));
         self.placements.push(Placement {
             hwnd: button,
@@ -117,7 +117,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(label, self.font);
+        p::set_font(label, self.metrics.font);
         self.labels.push((id, label));
         self.placements.push(Placement {
             hwnd: label,
@@ -138,7 +138,7 @@ impl Form {
             ID_INT_BASE + index,
             inst,
         );
-        p::set_font(edit, self.font);
+        p::set_font(edit, self.metrics.font);
         let value = self.store.get_int(id, default).clamp(min, max);
         let text = p::wide(&value.to_string());
         // SAFETY: `text` 是本栈帧宽串，活到调用返回；`SetWindowTextW` 拷贝内容、不持有指针。

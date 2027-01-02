@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.166] - 2027-01-02
+
+### 变更
+
+- **`Form` 拆分第二刀：字体与度量收进 `Metrics`（T-92 结构收拢）**：`dpi`、`scale`、`font`、`mono` 四个字段总是一起用——改 DPI 却漏换字体、排版用 `scale` 而建控件用 `dpi` 这类错配，靠字段表本身约束不住。`ui_form_state.rs` 新增 `Metrics`（`new(dpi)` 里按 96 基准算 `scale`、按 9pt 建正文/等宽两条字体），`Form` 字段 40 → 37。
+- **改名一次到底**：`ui.rs` 的字段与 `HFONT` 导入一起去掉；`ui_open.rs` 构造点改 `metrics: state::Metrics::new(dpi)`（局部 `dpi` 仍供窗口尺寸计算，原有 `p::font` 两行删除）；12 个 `ui_*.rs` 的 `self.<字段>` / `form.<字段>` 改成 `self.metrics.<字段>`；`ui_about.rs` 的 `impl AboutState` 自己有 `dpi`，该文件整体跳过。
+- `ui_form_state.rs` 55 行、`ui.rs` 193 行，仍在 G1 单文件 200 行以内。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.166**。
 ## [2.0.165] - 2027-01-02
 
 ### 变更

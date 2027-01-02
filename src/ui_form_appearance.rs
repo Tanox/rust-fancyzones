@@ -25,7 +25,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(color_label, self.font);
+        p::set_font(color_label, self.metrics.font);
         self.labels.push(("label_highlight_color", color_label));
         self.placements.push(Placement {
             hwnd: color_label,
@@ -64,7 +64,7 @@ impl Form {
             ID_COLOR,
             inst,
         );
-        p::set_font(color_button, self.font);
+        p::set_font(color_button, self.metrics.font);
         self.labels.push(("btn_color", color_button));
         self.placements.push(Placement {
             hwnd: color_button,
@@ -85,7 +85,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(opacity_label, self.font);
+        p::set_font(opacity_label, self.metrics.font);
         self.labels.push(("label_opacity", opacity_label));
         self.placements.push(Placement {
             hwnd: opacity_label,
@@ -125,7 +125,7 @@ impl Form {
         });
 
         let track_value = child(scroll, w!("STATIC"), "50%", w32::SS_LEFT, 0, 0, inst);
-        p::set_font(track_value, self.font);
+        p::set_font(track_value, self.metrics.font);
         self.track_value = track_value;
         self.placements.push(Placement {
             hwnd: track_value,

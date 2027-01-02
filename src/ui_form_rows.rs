@@ -60,7 +60,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(label, self.font);
+        p::set_font(label, self.metrics.font);
         // 枚举行的标签走文案注册表，切语言时原地换字
         self.labels.push((id, label));
         self.placements.push(Placement {
@@ -84,7 +84,7 @@ impl Form {
             ID_COMBO_BASE + index,
             inst,
         );
-        p::set_font(hwnd, self.font);
+        p::set_font(hwnd, self.metrics.font);
         let value = self.store.get_int(id, default);
         combo::fill(hwnd, opts, combo::index_of(opts, value, default));
         self.placements.push(Placement {

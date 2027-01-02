@@ -45,7 +45,7 @@ impl Form {
             ID_LANG_COMBO,
             inst,
         );
-        p::set_font(hwnd, self.font);
+        p::set_font(hwnd, self.metrics.font);
         w32::send(
             hwnd,
             w32::CB_SETDROPPEDWIDTH,

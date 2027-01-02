@@ -5,6 +5,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::draw_util::{FONT_FACE, MONO_FONT_FACE};
 use crate::hotkey::Hotkey;
 use crate::i18n;
 use crate::platform as p;
@@ -130,10 +131,11 @@ impl Form {
     }
 
     pub(super) fn restyle(&mut self) {
-        let old_font = self.font;
-        let old_mono = self.mono;
-        self.font = p::font(crate::draw_util::FONT_FACE, 9.0, self.dpi, false);
-        self.mono = p::font(crate::draw_util::MONO_FONT_FACE, 9.0, self.dpi, false);
+        let old_font = self.metrics.font;
+        let old_mono = self.metrics.mono;
+        let dpi = self.metrics.dpi;
+        self.metrics.font = p::font(FONT_FACE, 9.0, dpi, false);
+        self.metrics.mono = p::font(MONO_FONT_FACE, 9.0, dpi, false);
 
         let mut targets: Vec<(HWND, bool)> = self
             .placements
@@ -152,16 +154,21 @@ impl Form {
             (self.pane.tab, false),
         ]);
         for (hwnd, mono) in targets {
-            p::set_font(hwnd, if mono { self.mono } else { self.font });
+            let font = if mono {
+                self.metrics.mono
+            } else {
+                self.metrics.font
+            };
+            p::set_font(hwnd, font);
         }
 
         for (_, hwnd) in &self.hotkeys {
-            hotkey_state(*hwnd).font = self.font;
+            hotkey_state(*hwnd).font = self.metrics.font;
         }
 
         // 关于页卡片是自绘的，字体与图标要跟着 DPI 重建
         if let Some(card) = self.groups.get(super::about::GROUP) {
-            super::about::restyle(*card, self.dpi);
+            super::about::restyle(*card, self.metrics.dpi);
         }
 
         // SAFETY: 两个旧字体句柄是先前换下、已不挂在任何控件上的 GDI 对象，各释放一次。

@@ -85,8 +85,7 @@ pub fn open() -> bool {
         tip: HWND::default(),
         colors: Vec::new(),
         ints: Vec::new(),
-        dpi,
-        scale: crate::draw_util::dpi_scale(dpi),
+        metrics: super::state::Metrics::new(dpi),
         store,
         // 诊断/截图用：RUST_FANCYZONES_TAB=0..4 可指定初始页（越界回落到常规页）
         pane: {
@@ -116,8 +115,7 @@ pub fn open() -> bool {
         monitors: Vec::new(),
         monitor_list: HWND::default(),
         btn_apply: HWND::default(),
-        font: p::font(crate::draw_util::FONT_FACE, 9.0, dpi, false),
-        mono: p::font(crate::draw_util::MONO_FONT_FACE, 9.0, dpi, false),
+
         btn_save: HWND::default(),
         btn_close: HWND::default(),
         btn_open: HWND::default(),

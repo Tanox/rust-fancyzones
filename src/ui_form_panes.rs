@@ -32,7 +32,7 @@ impl Form {
             ID_LIST,
             inst,
         );
-        p::set_font(list, self.font);
+        p::set_font(list, self.metrics.font);
         w32::send(
             list,
             w32::LVM_SETEXTENDEDLISTVIEWSTYLE,
@@ -89,7 +89,7 @@ impl Form {
             0,
             inst,
         );
-        p::set_font(monitor_label, self.font);
+        p::set_font(monitor_label, self.metrics.font);
         self.labels.push(("label_target_monitor", monitor_label));
         self.placements.push(Placement {
             hwnd: monitor_label,
@@ -112,7 +112,7 @@ impl Form {
             ID_MONITOR,
             inst,
         );
-        p::set_font(monitor_list, self.font);
+        p::set_font(monitor_list, self.metrics.font);
         if self.monitors.is_empty() {
             let text = p::wide(i18n::t("no_monitor"));
             w32::send(monitor_list, w32::CB_ADDSTRING, 0, text.as_ptr() as isize);
@@ -143,7 +143,7 @@ impl Form {
             ID_APPLY_LAYOUT,
             inst,
         );
-        p::set_font(apply_button, self.font);
+        p::set_font(apply_button, self.metrics.font);
         self.labels.push(("btn_apply_layout", apply_button));
         self.btn_apply = apply_button;
         self.placements.push(Placement {
@@ -174,7 +174,7 @@ impl Form {
             ID_EDIT,
             inst,
         );
-        p::set_font(edit, self.mono);
+        p::set_font(edit, self.metrics.mono);
         let apps = self.store.get_string("fancyzones_excluded_apps", "");
         let text = apps
             .split(['\r', '\n'])
