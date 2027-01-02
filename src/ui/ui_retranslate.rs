@@ -117,6 +117,7 @@ impl Form {
                 &column as *const _ as isize,
             );
         }
+        self.retranslate_excluded_column();
         // 空态行由 `refresh_layout_rows` 现取 `no_custom_layout`；有布局时是数据，不动
         if self.collections.layout_list.is_empty() {
             self.refresh_layout_rows();
@@ -132,5 +133,26 @@ impl Form {
                 text.as_ptr() as isize,
             );
         }
+    }
+
+    /// 排除应用列表只有一列：列头跟着语言换，列表内容（进程名）不译。
+    fn retranslate_excluded_column(&mut self) {
+        if self.inputs.excluded.0.is_null() {
+            return;
+        }
+        let mut buf = p::wide(i18n::t("col_app"));
+        let column = LvColumnW {
+            mask: w32::LVCF_TEXT | w32::LVCF_SUBITEM,
+            psz_text: buf.as_mut_ptr(),
+            cch_text_max: buf.len() as i32,
+            i_sub_item: 0,
+            ..Default::default()
+        };
+        w32::send(
+            self.inputs.excluded,
+            w32::LVM_SETCOLUMNW,
+            0,
+            &column as *const _ as isize,
+        );
     }
 }

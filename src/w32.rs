@@ -19,11 +19,10 @@ pub const BS_PUSHBUTTON: u32 = 0x0000_0000;
 pub const BS_OWNERDRAW: u32 = 0x0000_000B;
 pub const CBS_DROPDOWNLIST: u32 = 0x0003;
 pub const BS_GROUPBOX: u32 = 0x0000_0007;
-pub const ES_MULTILINE: u32 = 0x0004;
-pub const ES_AUTOVSCROLL: u32 = 0x0040;
+
 pub const ES_NUMBER: u32 = 0x2000;
 pub const ES_AUTOHSCROLL: u32 = 0x0080;
-pub const ES_WANTRETURN: u32 = 0x1000;
+
 pub const SS_LEFT: u32 = 0x0000_0000;
 pub const LBS_NOTIFY: u32 = 0x0001;
 pub const LVS_REPORT: u32 = 0x0001;
@@ -59,6 +58,9 @@ pub const LVM_INSERTCOLUMNW: u32 = LVM_FIRST + 97;
 pub const LVM_SETITEMTEXTW: u32 = LVM_FIRST + 116;
 pub const LVM_GETNEXTITEM: u32 = LVM_FIRST + 12;
 pub const LVM_DELETEALLITEMS: u32 = LVM_FIRST + 9;
+pub const LVM_GETITEMCOUNT: u32 = LVM_FIRST + 4;
+pub const LVM_DELETEITEM: u32 = LVM_FIRST + 8;
+pub const LVM_GETITEMTEXTW: u32 = LVM_FIRST + 115;
 pub const LVNI_SELECTED: isize = 0x0002;
 
 pub const LB_ADDSTRING: u32 = 0x0180;

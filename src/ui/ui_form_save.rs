@@ -90,15 +90,7 @@ impl Form {
             }
         }
 
-        let joined = window_text(self.inputs.edit)
-            .split('\n')
-            .map(|line| line.trim_end_matches('\r').trim())
-            .filter(|line| !line.is_empty())
-            .collect::<Vec<_>>()
-            .join("\r");
-        self.data
-            .store
-            .set_string("fancyzones_excluded_apps", &joined);
+        self.save_excluded();
 
         match self.data.store.save() {
             Ok(()) => {

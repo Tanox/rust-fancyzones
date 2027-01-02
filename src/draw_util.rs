@@ -16,9 +16,6 @@ pub(crate) use crate::monitor_model::{dpi_scale, scaled};
 pub(crate) const FONT_FACE: &str = "Microsoft YaHei UI";
 /// 分区覆盖层与编辑器预览里的区块编号字体族。
 pub(crate) const ZONE_FONT_FACE: &str = "Segoe UI";
-/// 编辑框里的等宽字体族（十六进制颜色、快捷键文本等）。
-pub(crate) const MONO_FONT_FACE: &str = "Consolas";
-
 type FontCache = OnceLock<Mutex<HashMap<(u32, bool, u32), isize>>>;
 type FaceFontCache = OnceLock<Mutex<HashMap<(&'static str, u32, bool, u32), isize>>>;
 type GdiCache = OnceLock<Mutex<HashMap<(u32, bool), isize>>>;

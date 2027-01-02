@@ -4,7 +4,14 @@
 
 ## 已完成
 
-- **设置面板首次引导（2027-01-02，v2.0.172，T-88f 前半）**
+- **排除应用改列表（2027-01-02，v2.0.173，T-88g 前半）**
+  - **问题**：排除应用要在多行文本框里手打 exe 名，上游是「添加应用」列表，两边操作方式完全不同。
+  - **做法**：`ui_form_excluded.rs` 改成单列 `SysListView32`（400×88）+ 右侧「添加应用…」「删除所选」。添加走 `ui_excluded_pick.rs` 的 `IFileOpenDialog`（只列 `*.exe`），取文件名入列、`eq_ignore_ascii_case` 去重；删除读 `LVM_GETNEXTITEM` 的选中行后 `LVM_DELETEITEM` 并即时回写。
+  - **格式兼容**：存盘仍是 `fancyzones_excluded_apps` 的 `\r` 分隔字符串，`parse_apps` 容错 `\r`/`\n`/混用与空行，`join_apps` 统一回 `\r`；旧配置、`--get` 与本体读取端都不用改。
+  - **顺带清理**：多行编辑框是 `MONO_FONT_FACE` 与 `ES_MULTILINE`/`ES_AUTOVSCROLL`/`ES_WANTRETURN` 的唯一使用者，全部移除；`Metrics` 只剩 `font`，`Inputs` 去掉 `edit`，`ID_EDIT` 与 `EN_CHANGE` 特例删掉。
+  - **布局**：分组高度 152 → 155，高级页内容刚好 637 不再超一屏；按钮竖排在列表右侧，不挤占高度。
+  - **词条**：`col_app`/`btn_add_app`/`btn_remove_app` 补 10 语言（257 → 260），`group_excluded` 文案改为「列表里的进程不参与吸附」。
+  - **验证**：5 个新单测（`\r`、`\n` 与混用、空行、往返、空列表）、`cargo test` 448 passed、G1–G8 ALL PASS、parity 449/449、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.173。- **设置面板首次引导（2027-01-02，v2.0.172，T-88f 前半）**
   - **问题**：第一次打开面板只有一屏控件，没有一句话说明它能做什么；`i18n` 连「欢迎/引导」词条都没有。
   - **做法**：`src\ui\ui_first_run.rs`：`should_show(store)` 读 `fancyzones_firstRunSeen`（缺键按首次），命中就 `notice(first_run_hint)` 弹一次，随后 `set_bool + save()` 写回；`ui_open.rs` 在面板显示后调用。保存失败（配置读坏时 `save` 拒绝覆盖）静默，下次再弹一次也不覆盖用户配置。
   - **边界**：标记是面板自己的状态，不进 `settings_keys` 的 `--set` 白名单、不进设置页控件；`RUST_FANCYZONES_NO_FIRST_RUN` 任意值抑制（README 环境变量表已记）。

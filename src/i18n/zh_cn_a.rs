@@ -73,7 +73,7 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("group_switch", "布局切换"),
     ("group_appearance", "外观"),
     ("group_layout", "布局（双击可打开编辑器）"),
-    ("group_excluded", "排除的应用（每行一个 exe 名）"),
+("group_excluded", "排除的应用（列表里的进程不参与吸附）"),
     ("label_highlight_color", "分区高亮色"),
     ("btn_color", "高亮颜色…"),
     ("label_opacity", "高亮不透明度"),

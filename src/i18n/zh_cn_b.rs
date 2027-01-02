@@ -130,4 +130,7 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("update_remote_older", "远端最新发布 {0} 低于当前版本，尚未发布新版"),
     ("update_remote_newer", "（远端最新稳定版 {0}）"),
     ("first_run_hint", "欢迎使用 rust-fancyzones，一个独立的 FancyZones 实现。\n\n· 「布局」页：套用、新建、编辑分区布局\n· 拖动窗口时按住 Shift 只吸附、不改位置\n· 「外观」页：调高亮色、不透明度与分区编号\n\n改完点「保存」立即生效；这个提示之后不再出现。"),
+    ("col_app", "应用"),
+    ("btn_add_app", "添加应用…"),
+    ("btn_remove_app", "删除所选"),
 ];

@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.173] - 2027-01-02
+
+### 变更
+
+- **排除应用从多行编辑框改成列表（T-88g 前半）**：原来要在多行文本框里手打 exe 名，现在是一条单列列表（`SysListView32`）+ 右侧「添加应用…」「删除所选」两枚按钮。添加走系统文件选择框（只列 `*.exe`），只取文件名入列（上游同样按进程名匹配），重名不再加；删除按当前选中行。
+- **存盘格式不变**：仍写 `fancyzones_excluded_apps` 的 `\r` 分隔字符串，旧配置照旧读得进，`--get` 的 `|` 输出与本体读取端零改动。解析容错 `\r` / `\n` / 混用与空行，序列化统一回 `\r`。
+- **顺手清掉不再需要的东西**：多行编辑框是等宽字体 `MONO_FONT_FACE` 与 `ES_MULTILINE`/`ES_AUTOVSCROLL`/`ES_WANTRETURN` 三个样式位的唯一使用者，随控件一起移除；`Metrics` 只剩一条 `font`，`Inputs` 去掉 `edit`，`ID_EDIT` 常量与 `EN_CHANGE` 分支里的特例一并删掉（整数输入框仍走 `ID_INT_BASE` 区间）。
+- **布局**：分组高度 152 → 155（高级页内容 634 → 637，仍在一屏内）；列表 400×88，两枚按钮在右侧 412 处上下排，避免把高级页顶到滚动。
+- 新词条 `col_app` / `btn_add_app` / `btn_remove_app` 补 10 语言，总量 257 → **260**；`group_excluded` 文案从「每行一个 exe 名」改为「列表里的进程不参与吸附」。
+- 新增 `src\ui\ui_excluded_ops.rs`（添加/删除动作）、`src\ui\ui_excluded_pick.rs`（exe 文件对话框）与 `src\ui\ui_form_excluded_tests.rs`（5 例：`\r` 解析、`\n` 与混用、空行与空白、往返、空列表）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **448 passed / 0 failed / 1 ignored**（新增 5 例）、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 449/449、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.173**。
 ## [2.0.172] - 2027-01-02
 
 ### 新增

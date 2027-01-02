@@ -103,6 +103,10 @@ mod backup_restore;
 mod classes;
 #[path = "ui/ui_combo.rs"]
 mod combo;
+#[path = "ui/ui_excluded_ops.rs"]
+mod excluded_ops;
+#[path = "ui/ui_excluded_pick.rs"]
+mod excluded_pick;
 #[path = "ui/ui_first_run.rs"]
 mod first_run;
 #[path = "ui/ui_form_about.rs"]

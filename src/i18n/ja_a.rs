@@ -73,7 +73,7 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("group_switch", "レイアウト切替"),
     ("group_appearance", "外観"),
     ("group_layout", "レイアウト（ダブルクリックでエディターを開く）"),
-    ("group_excluded", "除外するアプリ（1 行に 1 つの exe 名）"),
+("group_excluded", "除外するアプリ（一覧のプロセスはスナップしません）"),
     ("label_highlight_color", "ゾーンのハイライト色"),
     ("btn_color", "ハイライト色…"),
     ("label_opacity", "ハイライトの不透明度"),

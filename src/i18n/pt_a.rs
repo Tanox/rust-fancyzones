@@ -73,7 +73,7 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("group_switch", "Layout Switching"),
     ("group_appearance", "Appearance"),
     ("group_layout", "Layouts (double-click to open editor)"),
-    ("group_excluded", "Excluded apps (one exe name per line)"),
+("group_excluded", "Aplicativos excluídos (processos da lista não são encaixados)"),
     ("label_highlight_color", "Zone highlight color"),
     ("btn_color", "Highlight color…"),
     ("label_opacity", "Highlight opacity"),

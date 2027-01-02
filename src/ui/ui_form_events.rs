@@ -10,10 +10,10 @@ use crate::store;
 use crate::w32::{self, NmLvCustomDraw};
 
 use super::super::{
-    toggle, Form, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE, ID_COLOR,
-    ID_COLOR_BASE, ID_COMBO_BASE, ID_EDIT, ID_EXPORT_BACKUP, ID_INT_BASE, ID_LANG_COMBO,
-    ID_OPEN_BACKUP_DIR, ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE, ID_RESTORE_BACKUP, ID_SAVE,
-    ID_TOGGLE_BASE,
+    toggle, Form, ID_ADD_EXCLUDED, ID_APPLY_LAYOUT, ID_AUTOSTART_TOGGLE, ID_CHECK_UPDATE, ID_CLOSE,
+    ID_COLOR, ID_COLOR_BASE, ID_COMBO_BASE, ID_DEL_EXCLUDED, ID_EXPORT_BACKUP, ID_INT_BASE,
+    ID_LANG_COMBO, ID_OPEN_BACKUP_DIR, ID_OPEN_CFG, ID_OPEN_HOME, ID_OPEN_LICENSE,
+    ID_RESTORE_BACKUP, ID_SAVE, ID_TOGGLE_BASE,
 };
 
 /// # Safety
@@ -54,6 +54,8 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
                 p::shell_open(&file.to_string_lossy(), None);
             }
         }
+        ID_ADD_EXCLUDED if code == w32::BN_CLICKED => form.add_excluded_app(),
+        ID_DEL_EXCLUDED if code == w32::BN_CLICKED => form.remove_selected_excluded(),
         ID_EXPORT_BACKUP if code == w32::BN_CLICKED => form.export_backup(),
         ID_RESTORE_BACKUP if code == w32::BN_CLICKED => form.restore_backup(),
         ID_OPEN_BACKUP_DIR if code == w32::BN_CLICKED => form.open_backup_dir(),
@@ -68,8 +70,8 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         {
             form.pick_color_at(x - ID_COLOR_BASE);
         }
-        x if (x == ID_EDIT
-            || (x >= ID_INT_BASE && x < ID_INT_BASE + form.collections.ints.len()))
+        x if x >= ID_INT_BASE
+            && x < ID_INT_BASE + form.collections.ints.len()
             && code == w32::EN_CHANGE =>
         {
             form.data.dirty = true;

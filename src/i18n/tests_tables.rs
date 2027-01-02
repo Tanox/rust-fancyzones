@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use super::tables;
 use super::*;
 
-/// 10 语言键集的固定容量（251 旧键 + 3 个语言切换键 + 2 个远端版本提示键 + 1 个首次引导键），防止悄悄删键凑行数。
-const EXPECTED_KEYS: usize = 257;
+/// 10 语言键集的固定容量（251 旧键 + 3 个语言切换键 + 2 个远端版本提示键 + 1 个首次引导键 + 3 个排除应用列表键），防止悄悄删键凑行数。
+const EXPECTED_KEYS: usize = 260;
 
 /// 展开某语言的全部分片为有序键值列表。
 fn entries(lang: Lang) -> Vec<(&'static str, &'static str)> {

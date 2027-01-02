@@ -4,7 +4,7 @@
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::HFONT;
 
-use crate::draw_util::{dpi_scale, FONT_FACE, MONO_FONT_FACE};
+use crate::draw_util::{dpi_scale, FONT_FACE};
 use crate::platform::font;
 
 /// 滚动容器与页签状态：内容高度、可视高度、当前页号与每页的滚动位置。
@@ -33,13 +33,12 @@ impl Pane {
     }
 }
 
-/// 字体与度量：DPI、按 96 基准算出的缩放系数，以及两条控件字体（正文/等宽）。
+/// 字体与度量：DPI、按 96 基准算出的缩放系数，以及控件字体。
 /// 三者在建控件、排版、自绘里总是一起用，单独散放容易被漏同步（改 DPI 却漏换字体）。
 pub(super) struct Metrics {
     pub(super) dpi: u32,
     pub(super) scale: f32,
     pub(super) font: HFONT,
-    pub(super) mono: HFONT,
 }
 
 impl Metrics {
@@ -49,7 +48,6 @@ impl Metrics {
             dpi,
             scale: dpi_scale(dpi),
             font: font(FONT_FACE, 9.0, dpi, false),
-            mono: font(MONO_FONT_FACE, 9.0, dpi, false),
         }
     }
 }
@@ -66,6 +64,8 @@ pub(super) struct Controls {
     pub(super) btn_restore_backup: HWND,
     pub(super) btn_open_backup_dir: HWND,
     pub(super) btn_apply: HWND,
+    pub(super) btn_add_excluded: HWND,
+    pub(super) btn_del_excluded: HWND,
     pub(super) tip: HWND,
 }
 
@@ -82,15 +82,16 @@ impl Controls {
             btn_restore_backup: HWND::default(),
             btn_open_backup_dir: HWND::default(),
             btn_apply: HWND::default(),
+            btn_add_excluded: HWND::default(),
+            btn_del_excluded: HWND::default(),
             tip: HWND::default(),
         }
     }
 }
 
-/// 输入类控件句柄：多行编辑（排除应用）、不透明度滑块与其数值框、颜色预览块、
-/// 布局列表与显示器下拉，以及关于页的备份列表与「界面语言」下拉。
+/// 输入类控件句柄：不透明度滑块与其数值框、颜色预览块、
+/// 布局列表与显示器下拉、排除应用列表，以及关于页的备份列表与「界面语言」下拉。
 pub(super) struct Inputs {
-    pub(super) edit: HWND,
     pub(super) track: HWND,
     pub(super) track_value: HWND,
     pub(super) swatch: HWND,
@@ -98,13 +99,13 @@ pub(super) struct Inputs {
     pub(super) monitor_list: HWND,
     pub(super) lang_combo: HWND,
     pub(super) backup_list: HWND,
+    pub(super) excluded: HWND,
 }
 
 impl Inputs {
     /// 句柄由 `build()` 随后创建并回填，这里只给空占位。
     pub(super) fn empty() -> Self {
         Self {
-            edit: HWND::default(),
             track: HWND::default(),
             track_value: HWND::default(),
             swatch: HWND::default(),
@@ -112,6 +113,7 @@ impl Inputs {
             monitor_list: HWND::default(),
             lang_combo: HWND::default(),
             backup_list: HWND::default(),
+            excluded: HWND::default(),
         }
     }
 }

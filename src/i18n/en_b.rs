@@ -130,4 +130,7 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("update_remote_older", "Latest remote release {0} is older than the current version; no newer release has been published yet."),
     ("update_remote_newer", " (latest stable remote release: {0})"),
     ("first_run_hint", "Welcome to rust-fancyzones, a standalone FancyZones implementation.\n\n· Layouts tab: apply, create, edit zone layouts\n· Hold Shift while dragging to snap without moving the window\n· Appearance tab: highlight colour, opacity, zone numbers\n\nClick Save to apply changes; this hint will not appear again."),
+    ("col_app", "App"),
+    ("btn_add_app", "Add app…"),
+    ("btn_remove_app", "Remove selected"),
 ];

@@ -73,7 +73,7 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("group_switch", "配置切換"),
     ("group_appearance", "外觀"),
     ("group_layout", "配置（按兩下可開啟編輯器）"),
-    ("group_excluded", "排除的應用程式（每行一個 exe 名稱）"),
+("group_excluded", "排除的應用程式（清單中的行程不參與吸附）"),
     ("label_highlight_color", "分區醒目標示色"),
     ("btn_color", "醒目標示色…"),
     ("label_opacity", "醒目標示透明度"),

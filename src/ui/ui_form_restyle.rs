@@ -4,7 +4,7 @@
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::DeleteObject;
 
-use crate::draw_util::{FONT_FACE, MONO_FONT_FACE};
+use crate::draw_util::FONT_FACE;
 use crate::platform as p;
 
 use super::hotkey::hotkey_state;
@@ -12,36 +12,26 @@ use super::Form;
 
 impl Form {
     pub(super) fn restyle(&mut self) {
-        let (old_font, old_mono) = (self.metrics.font, self.metrics.mono);
+        let old_font = self.metrics.font;
         let dpi = self.metrics.dpi;
         self.metrics.font = p::font(FONT_FACE, 9.0, dpi, false);
-        self.metrics.mono = p::font(MONO_FONT_FACE, 9.0, dpi, false);
 
         let placements = &self.rows.placements;
-        let mut targets: Vec<(HWND, bool)> = Vec::with_capacity(placements.len() + 9);
-        targets.extend(
-            placements
-                .iter()
-                .map(|p| (p.hwnd, p.hwnd == self.inputs.edit)),
-        );
-        targets.extend(self.rows.groups.iter().map(|h| (*h, false)));
+        let mut targets: Vec<HWND> = Vec::with_capacity(placements.len() + 9);
+        targets.extend(placements.iter().map(|p| p.hwnd));
+        targets.extend(self.rows.groups.iter().copied());
         targets.extend([
-            (self.controls.btn_save, false),
-            (self.controls.btn_close, false),
-            (self.controls.btn_open, false),
-            (self.controls.btn_update, false),
-            (self.controls.btn_export_backup, false),
-            (self.controls.btn_restore_backup, false),
-            (self.controls.btn_open_backup_dir, false),
-            (self.pane.tab, false),
+            self.controls.btn_save,
+            self.controls.btn_close,
+            self.controls.btn_open,
+            self.controls.btn_update,
+            self.controls.btn_export_backup,
+            self.controls.btn_restore_backup,
+            self.controls.btn_open_backup_dir,
+            self.pane.tab,
         ]);
-        for (hwnd, mono) in targets {
-            let font = if mono {
-                self.metrics.mono
-            } else {
-                self.metrics.font
-            };
-            p::set_font(hwnd, font);
+        for hwnd in targets {
+            p::set_font(hwnd, self.metrics.font);
         }
 
         for (_, hwnd) in &self.collections.hotkeys {
@@ -53,10 +43,9 @@ impl Form {
             super::about::restyle(*card, self.metrics.dpi);
         }
 
-        // SAFETY: 两个旧字体句柄是先前换下、已不挂在任何控件上的 GDI 对象，各释放一次。
+        // SAFETY: 旧字体句柄是先前换下、已不挂在任何控件上的 GDI 对象，释放一次。
         unsafe {
             let _ = DeleteObject(old_font.into());
-            let _ = DeleteObject(old_mono.into());
         }
     }
 }

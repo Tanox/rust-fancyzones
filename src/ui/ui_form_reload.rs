@@ -64,8 +64,7 @@ impl Form {
             hotkey_state(*hwnd).hotkey = self.data.store.get_hotkey(key);
             w32::invalidate(*hwnd);
         }
-        let excluded = self.data.store.get_string("fancyzones_excluded_apps", "");
-        set_text(self.inputs.edit, &excluded.replace('\r', "\r\n"));
+        self.fill_excluded();
         self.refresh_backup_list();
         self.data.dirty = false;
     }

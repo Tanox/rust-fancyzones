@@ -120,7 +120,7 @@ pub(super) unsafe extern "system" fn form_proc(
                 let _ = DestroyWindow(form.controls.tip);
             }
             let _ = DeleteObject(form.metrics.font.into());
-            let _ = DeleteObject(form.metrics.mono.into());
+
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             drop(Box::from_raw(ptr));
             LRESULT(0)
