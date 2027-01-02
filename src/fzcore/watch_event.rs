@@ -55,6 +55,8 @@ fn notify_host(target: Option<HWND>) {
     let Some(hwnd) = target else {
         return;
     };
+    // SAFETY: `hwnd` 是监听线程入口存下的主窗口句柄（`HOST` 快照），`PostMessageW` 不接管所有权；
+    // 窗口已销毁时返回错误，下面只记日志。
     if let Err(err) =
         unsafe { PostMessageW(Some(hwnd), WM_APP_CONFIG_CHANGED, WPARAM(0), LPARAM(0)) }
     {
@@ -76,6 +78,8 @@ pub fn start_events(host: HWND) {
         | FILE_NOTIFY_CHANGE_FILE_NAME
         | FILE_NOTIFY_CHANGE_SIZE
         | FILE_NOTIFY_CHANGE_CREATION;
+    // SAFETY: `dir` 是本栈帧的宽串、`as_ptr()` 活到调用返回；返回的句柄是独立所有权，
+    // 由下面线程体里 `CloseHandle` 收尾。
     let Ok(handle) = (unsafe { FindFirstChangeNotificationW(PCWSTR(dir.as_ptr()), false, filter) })
     else {
         crate::fzcore::app::app_runtime::log("配置目录事件监听启动失败，已退回 400ms 轮询");
@@ -84,6 +88,8 @@ pub fn start_events(host: HWND) {
     STOP.store(false, Ordering::Release);
     HOST.set(host);
     let raw = handle.0 as isize;
+    // SAFETY: `raw` 是刚取得、尚未关闭的变更通知句柄；所有权转给本线程，线程退出前
+    // `CloseHandle` 只关这一次，别的线程不得再用这个数值。
     *slot = Some(std::thread::spawn(move || unsafe {
         let handle = HANDLE(raw as *mut std::ffi::c_void);
         loop {

@@ -131,5 +131,6 @@ impl Drop for Session {
 }
 
 fn now_ms() -> u64 {
+    // SAFETY: 无入参的系统计时器读数，不涉及任何指针。
     unsafe { GetTickCount64() }
 }

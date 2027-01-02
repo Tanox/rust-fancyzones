@@ -93,6 +93,8 @@ pub(crate) fn paint_zones(hdc: HDC, zones: &[RECT], highlighted: &[usize], style
     let font = cached_font_face(ZONE_FONT_FACE, 20.0, true, style.dpi.max(1));
     // 高亮索引先转集合：分区多时每个分区 O(1) 命中
     let active: HashSet<usize> = highlighted.iter().copied().collect();
+    // SAFETY: `hdc` 由覆盖层/编辑器预览的 `WM_PAINT` 传入，本帧内一直有效；三支刷子与
+    // 字体都在同一块里创建并 `DeleteObject`（字体由 `cached_font_face` 缓存、进程内不删）。
     unsafe {
         // 三种颜色各建一次刷子，循环内复用，最后统一释放（原来每个分区每帧建/删 2 个刷子）
         let highlight_brush = CreateSolidBrush(style.highlight_color);

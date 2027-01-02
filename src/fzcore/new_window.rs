@@ -33,6 +33,8 @@ pub(super) fn post_created(raw: isize) {
     let Some(host) = HOST.get_unchecked() else {
         return;
     };
+    // SAFETY: `host` 是主窗口句柄快照（`HOST.get_unchecked()`），`PostMessageW` 不接管所有权、
+    // 不阻塞；投递失败（窗口已销毁）时返回值被丢弃。
     unsafe {
         let _ = PostMessageW(
             Some(host),

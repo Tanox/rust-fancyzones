@@ -2,7 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.151] - 2027-01-02
+## [2.0.152] - 2027-01-02
+
+### 变更
+
+- **第八批 `unsafe` 契约注释（12 处）**：`window_move.rs` 3（`GetWindowRect` 出参在本栈帧、DWM 扩展边框、`WS_SIZEBOX` 读样式位）、`probe_window.rs` 1（探针窗口唯一一次 `DestroyWindow`）、`find_mouse_session.rs` 1（`GetTickCount64` 无指针）、`overlay_render.rs` 1（画刷同块创建/释放、字体由缓存持有）、`watch_event.rs` 3（`PostMessageW` 投递主窗口、`FindFirstChangeNotificationW` 的宽串与句柄所有权、线程体内 `CloseHandle` 只关一次）、`rotation_preview.rs` 2（`SetTimer`/`KillTimer` 只操作本模块定时器 id）、`new_window.rs` 1（WinEvent 回调里 `PostMessageW` 不接管所有权）。
+  - 口径不变：`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe { }` 用行内 `// SAFETY:` 写此刻为何满足前提；不复述代码。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.152**。
+- `fzcore\` 未补 `unsafe` 由 53 降到 **41 处**。
+
 
 ### 变更
 

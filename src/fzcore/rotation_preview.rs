@@ -37,6 +37,8 @@ pub fn is_active() -> bool {
 
 fn kill_timer() {
     if let Some(host) = HOST.get() {
+        // SAFETY: `host` 是主窗口句柄，`KillTimer` 只注销本模块注册的定时器 id；
+        // 窗口已销毁时返回失败，此处忽略。
         unsafe {
             let _ = KillTimer(Some(host), TIMER_ROTATE);
         }
@@ -86,6 +88,8 @@ pub fn request_rotate(settings: &Settings, reverse: bool) {
         PENDING.store(0, Ordering::Release);
         return;
     };
+    // SAFETY: `host` 是主窗口句柄；`None` 回调表示按 `WM_TIMER` 投递给该窗口，
+    // 定时器由 `kill_timer` 或窗口销毁回收。
     unsafe {
         if SetTimer(Some(host), TIMER_ROTATE, COMMIT_MS, None) == 0 {
             PENDING.store(0, Ordering::Release);

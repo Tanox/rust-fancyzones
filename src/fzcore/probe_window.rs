@@ -127,6 +127,8 @@ pub(super) fn check() -> Option<ProbeResult> {
         s.applied = saved.1;
         s.snapped = saved.2;
     });
+    // SAFETY: `hwnd` 由本探针的 `create_test_window` 创建、从未 `DestroyWindow` 过；
+    // 系统状态已在上一句还原，此处销毁是最后一次触碰该窗口。
     unsafe {
         let _ = DestroyWindow(hwnd);
     }

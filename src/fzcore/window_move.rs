@@ -10,6 +10,8 @@ use crate::fzcore::zones::PixelZone;
 
 pub fn window_rect(hwnd: HWND) -> RECT {
     let mut rect = RECT::default();
+    // SAFETY: 出参是本栈帧的 `RECT`；窗口已销毁时调用失败，`rect` 保持全 0，
+    // 调用方按「零矩形」处理。
     unsafe {
         let _ = GetWindowRect(hwnd, &mut rect);
     }
@@ -17,6 +19,8 @@ pub fn window_rect(hwnd: HWND) -> RECT {
 }
 
 fn frame_bounds(hwnd: HWND) -> Option<RECT> {
+    // SAFETY: 出参是本栈帧的 `RECT`，`size` 用 `size_of::<RECT>()`；老系统不支持该属性时
+    // 走 Err 分支返回 `None`，调用方不会读到未初始化内容。
     unsafe {
         let mut rect = RECT::default();
         DwmGetWindowAttribute(
@@ -43,6 +47,8 @@ pub fn adjust_rect_for_window(hwnd: HWND, target: RECT) -> RECT {
         out.right -= frame.right - win.right;
         out.bottom -= frame.bottom - win.bottom;
     }
+    // SAFETY: `GetWindowLongPtrW` 只读样式位，窗口失效返回 0；读到 0 时按「不可调整边框」
+    // 处理，把右边/下边按客户区宽度对齐。
     unsafe {
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
         if style & WS_SIZEBOX.0 == 0 {
