@@ -39,6 +39,8 @@ pub(crate) mod state;
 pub(crate) mod system_theme;
 pub(crate) mod viewport;
 pub(crate) mod watch;
+pub(crate) mod win_event_hook;
+pub(crate) mod win_event_queue;
 pub(crate) mod window;
 pub(crate) mod window_corner;
 pub(crate) mod window_enum;

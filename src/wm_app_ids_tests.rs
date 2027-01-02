@@ -18,6 +18,7 @@ fn groups() -> Vec<Group> {
                 (core::WM_APP_FIND_MOUSE, "WM_APP_FIND_MOUSE"),
                 (core::WM_APP_EDITOR_PARAMS, "WM_APP_EDITOR_PARAMS"),
                 (core::WM_APP_FIND_MOUSE_CURSOR, "WM_APP_FIND_MOUSE_CURSOR"),
+                (core::WM_APP_WIN_EVENT, "WM_APP_WIN_EVENT"),
             ],
         ),
         (
@@ -69,9 +70,9 @@ fn core_group_matches_messages_registry() {
     // 那边新增消息却没登记进本表时，这条断言不会失败，但 `messages.rs` 的互异断言仍生效；
     // 本表漏挂会让下面的号段检查缺项，故直接核 8 个。
     let (_, items) = &groups()[0];
-    assert_eq!(items.len(), 8, "本体主窗口应登记 8 个消息号");
+    assert_eq!(items.len(), 9, "本体主窗口应登记 9 个消息号");
     let mut sorted: Vec<u32> = items.iter().map(|(id, _)| *id).collect();
     sorted.sort_unstable();
     assert_eq!(sorted.first().copied(), Some(WM_APP + 3));
-    assert_eq!(sorted.last().copied(), Some(WM_APP + 10));
+    assert_eq!(sorted.last().copied(), Some(WM_APP + 11));
 }

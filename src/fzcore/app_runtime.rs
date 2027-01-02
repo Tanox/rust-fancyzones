@@ -1,4 +1,4 @@
-//! 本体运行时支撑：日志、WinEvent 钩子分发、隐藏消息窗口与父进程守护。
+//! 本体运行时支撑：日志、隐藏消息窗口与父进程守护（WinEvent 回调见 `win_event_hook`）。
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -34,35 +34,6 @@ pub(super) fn parent_pid(args: &[String]) -> Option<u32> {
 
 pub(super) fn watch_parent(pid: u32) {
     watch_parent::spawn(pid, MAIN_THREAD.load(Ordering::SeqCst));
-}
-
-pub(super) unsafe extern "system" fn win_event_proc(
-    _hook: HWINEVENTHOOK,
-    event: u32,
-    hwnd: HWND,
-    idobject: i32,
-    idchild: i32,
-    _thread: u32,
-    _time: u32,
-) {
-    if hwnd.0.is_null() {
-        return;
-    }
-    let raw = hwnd.0 as isize;
-    match event {
-        EVENT_SYSTEM_MOVESIZESTART => drag::on_movesize_start(raw),
-        EVENT_SYSTEM_MOVESIZEEND => drag::on_movesize_end(raw),
-        // OBJID_WINDOW = 0：只关心窗口本身（忽略光标/子对象等）
-        EVENT_OBJECT_LOCATIONCHANGE if idobject == 0 => drag::on_location_change(raw),
-        EVENT_OBJECT_DESTROY if idobject == 0 => drag::on_destroy(raw),
-        // 前台窗口变化：跟踪活动显示器与上次聚焦的分区
-        EVENT_SYSTEM_FOREGROUND => crate::fzcore::new_window::track_foreground(hwnd),
-        // 顶层窗口创建：视为新窗口，交给主窗口按设置处理
-        EVENT_OBJECT_CREATE if idobject == 0 && idchild == 0 => {
-            crate::fzcore::new_window::post_created(raw);
-        }
-        _ => {}
-    }
 }
 
 /// 扫描配置文件指纹，变化时重载设置与布局并按新分区集合重排已吸附窗口。
@@ -112,6 +83,11 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
                 log("虚拟桌面已切换");
                 monitor::invalidate_cache();
             }
+            LRESULT(0)
+        }
+        // WinEvent 队列唤醒：一次性取走回调期间积压的事件再处理
+        m if m == crate::fzcore::messages::WM_APP_WIN_EVENT => {
+            crate::fzcore::win_event_hook::drain_win_events();
             LRESULT(0)
         }
         // 配置目录文件事件：立即走同一套指纹判定（定时轮询保留为兜底）

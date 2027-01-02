@@ -8,7 +8,7 @@
 //!
 //! | 窗口 | 号段 | 说明 |
 //! |---|---|---|
-//! | 本体主窗口 | +3 … +10 | 见 `fzcore\messages.rs`（键盘 / 拖拽 / 新窗口 / 配置变更 / 编辑器参数 / 寻找指针） |
+//! | 本体主窗口 | +3 … +11 | 见 `fzcore\messages.rs`（键盘 / 拖拽 / 新窗口 / 配置变更 / 编辑器参数 / 寻找指针） |
 //! | 托盘隐藏消息窗口 | +1、+4、+21、+22、+23 | 托盘回调、打开设置、更新检查回执、更新套用回执、提权警告气泡 |
 //! | 设置面板窗口 | +2、+3 | 脏标记、重新翻译 |
 //!
@@ -22,7 +22,7 @@ pub(crate) mod core {
     #[allow(unused_imports)]
     pub(crate) use crate::fzcore::messages::{
         WM_APP_CONFIG_CHANGED, WM_APP_DRAG_MOUSE, WM_APP_EDITOR_PARAMS, WM_APP_FIND_MOUSE,
-        WM_APP_FIND_MOUSE_CURSOR, WM_APP_KB_KEY, WM_APP_KB_UP, WM_APP_NEW_WINDOW,
+        WM_APP_FIND_MOUSE_CURSOR, WM_APP_KB_KEY, WM_APP_KB_UP, WM_APP_NEW_WINDOW, WM_APP_WIN_EVENT,
     };
 }
 

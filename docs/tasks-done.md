@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **WinEvent 回调异步化（2027-01-02，v2.0.142，已完成）**
+  - **现状**：`src\fzcore\app_runtime.rs` 的 `win_event_proc` 在 `WINEVENT_OUTOFCONTEXT` 回调里直接做 `drag::on_movesize_start/on_location_change/on_destroy`、`new_window::track_foreground/post_created`。回调虽投递到装钩子的主线程，但仍在消息循环里同步执行，枚举窗口、建覆盖层、移动窗口这些重活会卡住循环，并与正在分派的消息互相重入。
+  - **改动**：新增 `src\fzcore\win_event_queue.rs`（`EventKind` 六种；`push` 返回「队列是否由空变非空」，只有这个状态才需要唤醒；`LocationChange`/`Foreground` 同窗口同种类覆盖为最新；`MAX_PENDING = 64`，溢出先丢最老 `LocationChange` 再丢队首；`drain` 用 `mem::take`；`clear` 供退出用）与 `src\fzcore\win_event_hook.rs`（`HOST: AtomicHwnd`、`set_host`/`clear_host`、只入队的回调、`drain_win_events` 批量分派）。回调侧投 `WM_APP_WIN_EVENT`（`WM_APP + 11`），`core_wnd_proc` 收到后一次性分派；`app_runtime.rs` 251 → 178 行。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` **442 passed / 0 failed / 1 ignored**（+6：`win_event_queue_tests.rs` 五条 + `messages_tests` 一条）、`check-repo-gates` G1–G8 全 PASS（418 个 `.rs`）、`check-test-parity` 443/443、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 2.0.142（1,084,928 字节）。
 - **寻找鼠标指针呈现优化（2027-01-01，v2.0.141，已完成）**
   - **现状**：`src\fzcore\find_mouse_win.rs::present` 每帧都 `GetDC(None)` / `ReleaseDC(None)` 一次再 `UpdateLayeredWindow`。放大动画期间光标移动消息可达每秒上百条，等于每秒上百次 DC 取还。
   - **改动**：新增 `SCREEN_DC: AtomicIsize` 缓存（`0` = 未取），首次呈现获取并留存、后续帧复用，`hide()` / `destroy()` 时 `ReleaseDC(None, …)` 归还并清零；`present` 不再自己取还 DC。

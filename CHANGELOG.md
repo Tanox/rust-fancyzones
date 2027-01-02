@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.142] - 2027-01-02
+
+### 变更
+
+- **WinEvent 回调改为「只入队 + 投递唤醒」**：`WINEVENT_OUTOFCONTEXT` 的回调虽然投递到装钩子的线程，但仍在消息循环里同步执行；回调内做枚举窗口、建覆盖层、移动窗口这类活会卡住循环，并与正在分派的消息互相重入。新增 `src\fzcore\win_event_queue.rs`：`EventKind`（`MoveSizeStart` / `MoveSizeEnd` / `LocationChange` / `Destroy` / `Foreground` / `Create`）、`push`（返回「队列是否由空变非空」，只有这个状态才需要 `PostMessageW`）、`drain`（`mem::take` 一次取走）、`clear`（退出/重装钩子用）；`LocationChange` 与 `Foreground` 同窗口同种类直接覆盖为最新（拖动/悬停时每帧都会来一条，全部排队毫无意义），`MAX_PENDING = 64`，溢出时先丢最老的 `LocationChange`、仍满再丢队首。
+- **分派搬进本体窗口过程**：`app_runtime::win_event_proc` 只认事件种类并 `push`，队列由空变非空时向 `HOST` 投 `WM_APP_WIN_EVENT`；`core_wnd_proc` 收到该消息后调 `drain_win_events()` 批量分派（`drag::on_*` / `new_window::track_foreground` / `new_window::post_created`）。`HOST` 由 `set_host(hwnd)` 在窗口创建后登记、`clear_host()` 在退出路径连同队列一起清空，热路径的 `get_unchecked` 不额外做 `IsWindow`。
+- `WM_APP` 号段新增 `WM_APP_WIN_EVENT = WM_APP + 11`（`fzcore\messages.rs`），`wm_app_ids` 登记表与两份测试常量表同步到 +11；新增 `win_event_queue_tests.rs` 五条断言（首次入队要求唤醒且同类合并、异类保序、无 `LocationChange` 时丢最老、有 `LocationChange` 时优先丢它、`clear` 清空且下次入队重新要求唤醒）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **442 passed / 0 failed / 1 ignored**（+6）、`check-repo-gates` **G1–G8 全 PASS**（418 个 `.rs`，`app_runtime.rs` 拆出 `win_event_hook.rs` 后均 ≤ 200 行）、`check-test-parity` **443/443**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1 -NoRestart` 产出 **2.0.142**（1,084,928 字节）。
 ## [2.0.141] - 2027-01-01
 
 ### 变更

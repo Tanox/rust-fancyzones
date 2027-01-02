@@ -16,11 +16,13 @@ use super::{diag, keyboard};
 
 #[path = "app_runtime.rs"]
 pub(crate) mod app_runtime;
+use super::win_event_hook;
 use app_runtime::log;
 use app_runtime::{
-    core_wnd_proc, panic_free_hooks, parent_pid, set_main_thread, watch_parent, win_event_proc,
-    WindowData, TIMER_WATCH,
+    core_wnd_proc, panic_free_hooks, parent_pid, set_main_thread, watch_parent, WindowData,
+    TIMER_WATCH,
 };
+use win_event_hook::win_event_proc;
 
 /// 本体入口；返回进程退出码。
 pub fn run(args: &[String]) -> i32 {
@@ -77,6 +79,7 @@ pub fn run(args: &[String]) -> i32 {
         };
 
         set_main_thread();
+        super::win_event_hook::set_host(hwnd);
         super::flash::set_host(hwnd);
         super::rotation_preview::set_host(hwnd);
         super::new_window::set_host(hwnd);
@@ -173,6 +176,7 @@ pub fn run(args: &[String]) -> i32 {
         }
 
         drop(Box::from_raw(raw));
+        super::win_event_hook::clear_host();
         panic_free_hooks(
             move_hook,
             loc_hook,

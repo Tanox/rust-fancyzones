@@ -16,7 +16,6 @@
 
 状态**待排期**；本轮已落地的安全/健壮性、性能、去重、门禁与文档修复见 `docs\tasks-done.md`。
 
-- **WinEvent 回调异步化**：`src/fzcore/app_runtime.rs:39-64` 的 `win_event_proc` 把重活搬进本体窗口过程，需设计消息合并语义，避免钩子回调线程阻塞。
 - **fzcore→外壳依赖倒置**：消息号 / DPI / `Monitor` 模型迁到中性模块 + `pub use` 桥。
 - **`unsafe` 注释补齐**：存量约 350+ 处补 `// Safety` 与边界假设，分批推进。
 - **结构收拢**：`Form` 50 字段拆分、`src` 平铺目录收拢。

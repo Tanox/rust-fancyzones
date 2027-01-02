@@ -101,7 +101,7 @@ Rust 版没有 GUI 框架，全部是 Win32：
 
 `src\fzcore\` 下的模块（按源码顺序列出，括号内为其职责）：
 
-- `app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/WinEvent+键盘钩子/消息循环）
+- `app`（入口/日志/panic 钩子）+ `app_runtime`（互斥量/隐藏窗口/键盘钩子/消息循环）+ `win_event_hook`（WinEvent 回调只入队与唤醒、`drain_win_events` 批量分派）+ `win_event_queue`（合并队列：同类覆盖、上限 64、优先丢 `LocationChange`）
 - `settings`（+ `settings_load`）
 - `default_layouts`（未套用布局时按方向回退 `default-layouts.json`）
 - `monitor`
