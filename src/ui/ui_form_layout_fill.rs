@@ -1,15 +1,14 @@
 //! 设置面板分组排版的「剩余高度均摊」计算（`ui_form_layout` 的辅助）。
 
 use super::metrics::{GAP, GAP_FILL_MAX, PAD_Y};
-use super::tabs::page_rows;
 use super::Form;
 
 impl Form {
     /// 当前页每行分组的最高高度，以及「内容比视口短」时可均摊给上下留白与组间距的额外像素。
     ///
+    /// `rows` 是已按搜索过滤后的分组行（未搜索时就是 `page_rows` 的原样拷贝）；
     /// 上限 `GAP_FILL_MAX`：留白随窗口变高而增长，但不会把分组撑成稀疏列表。
-    pub(super) fn row_fill(&self, view_h: i32) -> (Vec<i32>, i32) {
-        let rows = page_rows(self.pane.tab_index);
+    pub(super) fn row_fill(&self, view_h: i32, rows: &[Vec<usize>]) -> (Vec<i32>, i32) {
         let heights: Vec<i32> = rows
             .iter()
             .map(|row| {

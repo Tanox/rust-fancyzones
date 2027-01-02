@@ -26,5 +26,7 @@ pub(super) const ID_RESTORE_BACKUP: usize = 181;
 pub(super) const ID_OPEN_BACKUP_DIR: usize = 182;
 pub(super) const ID_ADD_EXCLUDED: usize = 183;
 pub(super) const ID_DEL_EXCLUDED: usize = 184;
+/// 底栏的搜索框（按文字过滤分组，T-88f 后半）。
+pub(super) const ID_SEARCH: usize = 185;
 pub(super) const ID_COMBO_BASE: usize = 190;
 pub(super) const ID_TOGGLE_BASE: usize = 200;

@@ -7,7 +7,8 @@ use windows::Win32::Graphics::Gdi::HFONT;
 use crate::draw_util::{dpi_scale, FONT_FACE};
 use crate::platform::font;
 
-/// 滚动容器与页签状态：内容高度、可视高度、当前页号与每页的滚动位置。
+/// 滚动容器与页签状态：内容高度、可视高度、当前页号与每页的滚动位置；
+/// 另含搜索框句柄与已归一化的查询串（搜索时按分组过滤当前页，见 `ui_search`）。
 pub(super) struct Pane {
     pub(super) scroll: HWND,
     pub(super) tab: HWND,
@@ -16,6 +17,8 @@ pub(super) struct Pane {
     pub(super) scroll_y: i32,
     pub(super) content_h: i32,
     pub(super) view_h: i32,
+    pub(super) search: HWND,
+    pub(super) query: Option<String>,
 }
 
 impl Pane {
@@ -29,6 +32,8 @@ impl Pane {
             scroll_y: 0,
             content_h: 0,
             view_h: 0,
+            search: HWND::default(),
+            query: None,
         }
     }
 }

@@ -29,6 +29,7 @@ impl Form {
             self.controls.btn_restore_backup,
             self.controls.btn_open_backup_dir,
             self.pane.tab,
+            self.pane.search,
         ]);
         for hwnd in targets {
             p::set_font(hwnd, self.metrics.font);

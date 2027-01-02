@@ -4,6 +4,16 @@
 
 ## 已完成
 
+- **设置面板搜索框（2027-01-02，v2.0.175，T-88f 后半）**
+  - **问题**：48 个设置项分在 5 个标签页、13 个分组里，想改某一项只能记得它在哪一页。
+  - **做法**：底栏「打开配置文件」与「保存并生效」之间加单行 `EDIT`（id 185，空框显示 `EM_SETCUEBANNER` 灰字「搜索设置…」，宽度取剩余空档、上限 300）。输入即按**分组**过滤：命中的分组留在原页，未命中的连组带控件隐藏，滚动高度按剩余分组重算（`row_fill` 改为接收已过滤的行）。
+  - **跳页**：当前页一条都没命中就自动切到第一个有命中的页；全都不命中则保持原样，不把面板刷成白板。
+  - **可搜字段**：分组标题 + 组内每个控件的窗口文字 + 自绘开关的行内说明（说明不在窗口文字里，按控件 id 走 `toggle::keys::desc_key` 补一份）。
+  - **边界**：只翻可见标记与几何，不重建控件，开关状态/热键/颜色/未保存改动一概不碰；清空搜索框即恢复原版面。
+  - **结构**：纯判定 `ui_search.rs`（`normalize`/`hit`/`keep_groups`/`filter_rows`/`page_has_hit`），滤数据 `ui_search_filter.rs`，底栏定位搬到 `ui_form_layout_bars.rs`（`ui_form_layout.rs` 一度 209 行被 G1 打回）。
+  - **词条**：`search_placeholder` 补 10 语言（260 → 261），切语言用 `EM_SETCUEBANNER` 重设。
+  - **验证**：5 个纯函数单测、`cargo test` 453 passed、G1–G9 ALL PASS、parity 454/454、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.175。
+
 - **CI 跨平台编译修复 + 门禁 G9（2027-01-02，v2.0.174）**
   - **问题**：推送后 Actions 的 `Check (ubuntu-latest)`、`Check (macos-latest)`、`MSRV` 与 macOS 构建全红，日志是 `error[E0433]: cannot find crate 'windows'`。
   - **根因**：`src\lib.rs` 的 `mod monitors;` 漏了 `#[cfg(windows)]`（v2.0.164 拆 `monitor_model` 时留下），Windows 本机永远看不出来。

@@ -22,6 +22,8 @@ pub const BS_GROUPBOX: u32 = 0x0000_0007;
 
 pub const ES_NUMBER: u32 = 0x2000;
 pub const ES_AUTOHSCROLL: u32 = 0x0080;
+/// 单行编辑框的灰色提示文字（`ECM_FIRST + 1`，comctl32 v6 起可用）。
+pub const EM_SETCUEBANNER: u32 = 0x1501;
 
 pub const SS_LEFT: u32 = 0x0000_0000;
 pub const LBS_NOTIFY: u32 = 0x0001;

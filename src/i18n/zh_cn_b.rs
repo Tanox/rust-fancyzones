@@ -3,6 +3,7 @@
 #[rustfmt::skip]
 pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tab_general", "常规"),
+    ("search_placeholder", "搜索设置…"),
     ("enable_warnings_elevated_apps", "提示提权窗口警告"),
     ("tip_elevated_warnings", "本体未以管理员身份运行时，拖拽管理员窗口无法吸附；开启时每会话提示一次并显示「不再提示」按钮，关闭后不再提示。"),
     ("tab_layouts", "布局"),

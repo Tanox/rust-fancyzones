@@ -129,6 +129,8 @@ mod form_fields;
 mod form_hotkey_field;
 #[path = "ui/ui_form_layout.rs"]
 mod form_layout;
+#[path = "ui/ui_form_layout_bars.rs"]
+mod form_layout_bars;
 #[path = "ui/ui_form_layout_fill.rs"]
 mod form_layout_fill;
 #[path = "ui/ui_form_layout_paint.rs"]
@@ -159,6 +161,10 @@ mod open_size;
 mod retranslate;
 #[path = "ui/ui_scroll.rs"]
 mod scroll;
+#[path = "ui/ui_search.rs"]
+mod search;
+#[path = "ui/ui_search_filter.rs"]
+mod search_filter;
 #[path = "ui/ui_swatch.rs"]
 mod swatch;
 #[path = "ui/ui_tabs.rs"]

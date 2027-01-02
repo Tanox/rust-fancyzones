@@ -4,7 +4,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use super::metrics::{BAR_H, GAP, PAD_X, PAD_Y};
-use super::tabs::{clamp_scroll, page_rows, TAB_BAR_H};
+use super::tabs::{clamp_scroll, TAB_BAR_H};
 use super::Form;
 
 impl Form {
@@ -24,70 +24,6 @@ impl Form {
         self.layout_groups(width, view_h);
     }
 
-    /// 顶部标签栏、滚动容器与底部按钮栏的位置。
-    fn layout_bars(&mut self, width: i32, bar: i32, tab_h: i32, view_h: i32) {
-        // 标签栏在顶部，滚动内容在标签栏下方，底部留给按钮栏。
-        // SAFETY: 只定位子控件，句柄由 `Form` 持有；`SetWindowPos` 失败被忽略。
-        unsafe {
-            let _ = SetWindowPos(
-                self.pane.tab,
-                None,
-                0,
-                0,
-                width,
-                tab_h,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-            let _ = SetWindowPos(
-                self.pane.scroll,
-                None,
-                0,
-                tab_h,
-                width,
-                view_h,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-        }
-
-        let pad = self.px(10);
-        let bw = self.px(110);
-        let bw2 = self.px(80);
-        let bh = self.px(30);
-        let by = tab_h + view_h + (bar - bh) / 2;
-        // SAFETY: 同上，底部按钮栏定位。
-        unsafe {
-            let _ = SetWindowPos(
-                self.controls.btn_close,
-                None,
-                width - pad - bw2,
-                by,
-                bw2,
-                bh,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-            let _ = SetWindowPos(
-                self.controls.btn_save,
-                None,
-                width - pad - bw2 - self.px(8) - bw,
-                by,
-                bw,
-                bh,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-            let _ = SetWindowPos(
-                self.controls.btn_open,
-                None,
-                pad,
-                by,
-                bw,
-                bh,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-            //「检查更新」不再放在底栏：它是低频动作，已移到「关于」页卡片内，
-            // 避免和主操作「保存并生效」同排误触（v2.0.128）
-        }
-    }
-
     /// 只排当前标签页的分组并定位控件：同行的分组并排等宽，滚动高度与范围按当前页重算。
     fn layout_groups(&mut self, width: i32, view_h: i32) {
         let padx = self.px(PAD_X);
@@ -96,7 +32,9 @@ impl Form {
         let content_w = (width - padx * 2).max(self.px(220));
 
         // 只排当前标签页的分组：其余分组的框与控件隐藏，滚动高度只按当前页算。
-        let rows = page_rows(self.pane.tab_index);
+        // 搜索框有内容时再按「命中」过一遍（见 `ui_search`），没命中的分组照样隐藏并让出高度。
+        let keep = self.search_keep();
+        let rows = self.search_rows(&keep);
         let mut visible = vec![false; self.rows.group_defs.len()];
         for &group in rows.iter().flat_map(|row| row.iter()) {
             visible[group] = true;
@@ -108,7 +46,7 @@ impl Form {
         let mut group_heights = vec![0i32; self.rows.group_defs.len()];
 
         // 第一遍只量每行高度，并决定「内容不足一屏」时均摊到留白与组间距的额外像素
-        let (row_heights, extra) = self.row_fill(view_h);
+        let (row_heights, extra) = self.row_fill(view_h, &rows);
         let gap = gap + extra;
 
         let mut y = pady + extra;

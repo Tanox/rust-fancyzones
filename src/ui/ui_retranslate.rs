@@ -21,6 +21,8 @@ impl Form {
         self.retranslate_toggles();
         self.retranslate_combos();
         self.sync_language_combo();
+        // 搜索框的灰色提示是 `EM_SETCUEBANNER` 设的，不在 `labels` 注册表里
+        self.sync_search_cue();
         self.retranslate_lists();
         if let Some(card) = self.rows.groups.get(about::GROUP) {
             about::retranslate(*card);

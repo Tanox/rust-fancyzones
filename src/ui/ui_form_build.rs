@@ -126,6 +126,7 @@ impl Form {
         }
 
         self.create_tab_control(inst);
+        self.create_search_box(inst);
         self.sync_track_label();
         self.setup_tooltips();
     }
