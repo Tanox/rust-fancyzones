@@ -148,6 +148,7 @@ fn card(hdc: HDC, state: &CardGridState, item: &CardItem, rc: RECT, index: usize
             bottom: rc.bottom - 2,
         };
         unsafe {
+            // SAFETY: `hdc` 是当前可写的绘制 DC，`inner` 只读借用；只画焦点框。
             let _ = DrawFocusRect(hdc, &inner);
         }
     }
@@ -156,11 +157,12 @@ fn card(hdc: HDC, state: &CardGridState, item: &CardItem, rc: RECT, index: usize
 const DT_RIGHT: u32 = 0x0000_0002;
 
 fn sys(index: SYS_COLOR_INDEX) -> COLORREF {
-    COLORREF(unsafe { GetSysColor(index) })
+    COLORREF(unsafe { GetSysColor(index) }) // SAFETY: 无入参的纯查询，失败返回 0。
 }
 
 fn fill(hdc: HDC, rect: RECT, color: COLORREF) {
     unsafe {
+        // SAFETY: `fill_solid` 内部只建刷-填-删，`hdc` 由调用方保证有效。
         crate::draw_util::fill_solid(hdc, &rect, color);
     }
 }
@@ -178,6 +180,7 @@ fn edge(hdc: HDC, rect: RECT, color: COLORREF, width: i32) {
             break;
         }
         unsafe {
+            // SAFETY: `frame_solid` 内部只建刷-描边-删，`hdc` 与 `rc` 都由本函数保证。
             crate::draw_util::frame_solid(hdc, &rc, color);
         }
     }
@@ -187,6 +190,7 @@ fn text(hdc: HDC, rect: RECT, content: &str, font: HFONT, color: COLORREF, forma
     let mut buf: Vec<u16> = content.encode_utf16().collect();
     let mut rc = rect;
     unsafe {
+        // SAFETY: `font` 是本控件的缓存字体，只选入-选回不释放；结尾把旧对象放回去。
         let old = SelectObject(hdc, font.into());
         let _ = SetBkMode(hdc, TRANSPARENT);
         let _ = SetTextColor(hdc, color);

@@ -59,7 +59,7 @@ impl Tray {
             return;
         }
         unsafe {
-            let nid = self.nid();
+            let nid = self.nid(); // SAFETY: `cbSize`/句柄由 `self` 填好，本调用只读；结果写回 `self.added`。
             self.added = Shell_NotifyIconW(NIM_ADD, &nid).as_bool();
         }
     }
@@ -98,7 +98,7 @@ impl Tray {
             };
             copy_wide(&mut nid.szInfoTitle, title);
             copy_wide(&mut nid.szInfo, text);
-            let _ = Shell_NotifyIconW(NIM_MODIFY, &nid);
+            let _ = Shell_NotifyIconW(NIM_MODIFY, &nid); // SAFETY: `nid` 的 `cbSize` 已填、宽串带结尾 NUL。
         }
     }
 }
@@ -117,6 +117,7 @@ pub fn run(open_settings: bool) {
             Err(_) => return,
         };
 
+        // SAFETY: 传空名取本模块句柄、无指针入参，失败走 `Err` 分支；`class_name` 宽串活到调用返回。
         let class_name = p::wide("rust-fancyzones-host");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,

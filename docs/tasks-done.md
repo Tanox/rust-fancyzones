@@ -4,7 +4,12 @@
 
 ## 已完成
 
-- **第十八批 unsafe 契约注释（2027-01-02，v2.0.161，已完成）**
+- **第十九批 unsafe 契约注释（2027-01-02，v2.0.162，已完成 · T-92 该项收尾）**
+  - **范围**：24 处——`editor_cards_paint` 5、`editor_preview` 5、`ui_tooltip` 5、`tray` 3、`tray_wnd` 3、`ui_form_panes` 1、`update\archive` 1、`tray_warning_paint` 1。
+  - **难点**：这些文件多数已顶到 G1 的 200 行上限，不能再加整行。做法是「块内首语句行尾注」：注释贴在 `unsafe {` 块里第一条语句的行尾，语义上仍属该块、行数零增长；`rustfmt` 只对 `unsafe {` 行本身上挪注释，对块内语句行尾注原样保留。
+  - **顺带修**：`tray_warning_paint.rs` 的 `anchor` 文档重复了两遍 `# Safety` 段，已合并为一段。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.162。
+  - **结论**：`src` 根与 `src\update\` 的 `unsafe` 注释缺口归零；`macos\` 63 处按「本机不编译」暂缓。- **第十八批 unsafe 契约注释（2027-01-02，v2.0.161，已完成）**
   - **范围**：35 处——`editor_canvas_ui` 2、`editor_grid_ui` 2、`ui_form_save` 2、`update_ui` 2、`editor_hotkey` 4、`editor_ui_layout` 8、`ui_form_layout` 7、`ui_open` 8。
   - **口径**：Win32 界面布局一律写「句柄由谁持有、失败被忽略」；裸指针交接写「`Box::into_raw` 只交接一次 + `WM_DESTROY` 回收一次」；文本类调用写「宽串活到返回、只拷贝不接管」；纯查询写「失败返 0/NULL 的下游兜底」。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.161。- **第十七批 unsafe 契约注释（2027-01-02，v2.0.160，已完成）**

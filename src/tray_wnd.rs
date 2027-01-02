@@ -34,6 +34,7 @@ pub use crate::wm_app_ids::tray::{WM_ELEVATION_WARNING, WM_OPEN_SETTINGS};
 /// 向运行中的托盘隐藏窗口投递“打开设置面板”请求；未找到运行实例返回 false。
 pub fn request_open_settings() -> bool {
     unsafe {
+        // SAFETY: 类名宽串是本帧局部量、活到调用返回；只做查找不接管句柄。
         let class = p::wide("rust-fancyzones-host");
         match FindWindowW(PCWSTR(class.as_ptr()), PCWSTR::null()) {
             Ok(hwnd) if !hwnd.0.is_null() => {
@@ -45,6 +46,7 @@ pub fn request_open_settings() -> bool {
 }
 
 /// 托盘消息循环：模态对话框消息优先分派，循环结束后销毁窗口触发 `WM_DESTROY` 清理。
+/// # Safety: 只能在创建托盘宿主窗口的线程调用；消息循环期间 `hwnd` 必须保持有效。
 pub(super) unsafe fn pump_messages(hwnd: HWND) {
     let mut msg = MSG::default();
     loop {
@@ -63,6 +65,7 @@ pub(super) unsafe fn pump_messages(hwnd: HWND) {
     let _ = DestroyWindow(hwnd);
 }
 
+/// # Safety: 由系统按窗口类注册的 `lpfnWndProc` 调用，`hwnd` 为本线程活窗口。
 pub(super) unsafe extern "system" fn tray_proc(
     hwnd: HWND,
     msg: u32,

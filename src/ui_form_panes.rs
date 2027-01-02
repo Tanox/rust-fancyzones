@@ -184,7 +184,7 @@ impl Form {
             .join("\r\n");
         let text_w = p::wide(&text);
         unsafe {
-            let _ = SetWindowTextW(edit, PCWSTR(text_w.as_ptr()));
+            let _ = SetWindowTextW(edit, PCWSTR(text_w.as_ptr())); // SAFETY: `text_w` 活到返回，`edit` 是子控件。
         };
         self.edit = edit;
         self.placements.push(Placement {

@@ -160,8 +160,9 @@ pub(crate) fn paint(
     if let Some(sel) = selection {
         draw_selection(hdc, sel);
     }
-    let border = unsafe { CreateSolidBrush(FRAME_COLOR) };
+    let border = unsafe { CreateSolidBrush(FRAME_COLOR) }; // SAFETY: 纯创建，失败返 NULL 时 `FrameRect` 为空操作。
     unsafe {
+        // SAFETY: `border` 为本帧独占、未选入任何 DC，描边后立即释放一次。
         FrameRect(hdc, &work_rect, border);
         let _ = DeleteObject(border.into());
     }
@@ -170,7 +171,7 @@ pub(crate) fn paint(
 /// 网格选区高亮框：2px 橙色边框（外圈 + 内缩 1px 的内圈），叠在分区之上。
 fn draw_selection(hdc: HDC, rect: RECT) {
     const SELECT_COLOR: COLORREF = COLORREF(0x0050_B0FF);
-    let brush = unsafe { CreateSolidBrush(SELECT_COLOR) };
+    let brush = unsafe { CreateSolidBrush(SELECT_COLOR) }; // SAFETY: 纯创建，失败返 NULL 时后续 `FrameRect` 为空操作。
     let inner = RECT {
         left: rect.left + 1,
         top: rect.top + 1,
@@ -178,6 +179,7 @@ fn draw_selection(hdc: HDC, rect: RECT) {
         bottom: rect.bottom - 1,
     };
     unsafe {
+        // SAFETY: `brush` 为本帧独占、未选入 DC，两圈描边后释放一次；`inner` 是拷贝值。
         FrameRect(hdc, &rect, brush);
         if inner.right > inner.left && inner.bottom > inner.top {
             FrameRect(hdc, &inner, brush);
@@ -188,6 +190,7 @@ fn draw_selection(hdc: HDC, rect: RECT) {
 
 fn fill(hdc: HDC, rect: RECT, color: COLORREF) {
     unsafe {
+        // SAFETY: `fill_solid` 内部只建刷-填-删，`hdc` 由调用方保证有效。
         crate::draw_util::fill_solid(hdc, &rect, color);
     }
 }

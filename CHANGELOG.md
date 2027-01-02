@@ -2,7 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.161] - 2027-01-02
+## [2.0.162] - 2027-01-02
+
+### 变更
+
+- **第十九批 `unsafe` 契约注释（24 处，T-92 该项收尾）**：`editor_cards_paint.rs` 5、`editor_preview.rs` 5、`ui_tooltip.rs` 5、`tray.rs` 3、`tray_wnd.rs` 3、`ui_form_panes.rs` 1、`update\archive.rs` 1、`tray_warning_paint.rs` 1。这一批的文件大多已顶到 G1 的单文件 200 行上限，注释落位因此按文件分别处理：行数还有空余的（`archive`/`tray_warning_paint`/`tray_wnd`）用标准 `// SAFETY:` 前置行或 `# Safety` 段；已经满行的（`editor_cards_paint`/`editor_preview`/`ui_tooltip`/`tray`/`ui_form_panes`）把注释放在 `unsafe {` 块内首语句的行尾，既不增行也不脱离代码。
+- **`tray_warning_paint.rs` 修掉一处重复的 `# Safety` 段**（`anchor` 的文档此前被重复写入两遍），并把「保留 `unsafe` 仅为统一签名」的措辞理顺。
+- **T-92「`unsafe` 契约注释补齐」覆盖完成**：`src` 根与 `src\update\` 的 `unsafe` 全部带注释，逐文件计数 `unsafe` 数 = 注释数；`src\macos\`（63 处）本机不编译，按既定口径暂缓。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（最大文件仍 ≤200 行）、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.162**。
+
 
 ### 变更
 

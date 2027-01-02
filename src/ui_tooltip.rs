@@ -84,6 +84,7 @@ impl Form {
     pub(super) fn rebuild_tooltips(&mut self) {
         if !self.tip.0.is_null() {
             unsafe {
+                // SAFETY: `self.tip` 是本结构独占的提示窗口，销毁后立即清空句柄，不二次使用。
                 let _ = DestroyWindow(self.tip);
             }
             self.tip = HWND::default();
@@ -99,6 +100,7 @@ impl Form {
         let inst = hinst();
         // WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX
         let tip = unsafe {
+            // SAFETY: 宽串与父句柄都活到调用返回；失败返回 NULL 由下面判空跳过。
             CreateWindowExW(
                 WS_EX_TOPMOST,
                 w!("tooltips_class32"),
@@ -120,6 +122,7 @@ impl Form {
         }
         self.tip = tip;
         unsafe {
+            // SAFETY: `tip` 刚从 `CreateWindowExW` 取得并已判非空，尺寸是纯数值。
             let _ = SetWindowPos(
                 tip,
                 Some(HWND_TOPMOST),
@@ -146,7 +149,7 @@ impl Form {
 fn add_tip(tip: HWND, owner: HWND, control: HWND, text: &str) {
     let mut buf: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
     // TOOLINFO.hwnd 是包含该工具的父窗口（开关都挂在滚动容器下）
-    let parent = unsafe { GetParent(control) }.unwrap_or(owner);
+    let parent = unsafe { GetParent(control) }.unwrap_or(owner); // SAFETY: 只读查询；无父时退化为 `owner`。
     let tool = TTTOOLINFOW {
         cbSize: size_of::<TTTOOLINFOW>() as u32,
         uFlags: TTF_IDISHWND | TTF_SUBCLASS,
@@ -156,6 +159,7 @@ fn add_tip(tip: HWND, owner: HWND, control: HWND, text: &str) {
         ..Default::default()
     };
     unsafe {
+        // SAFETY: `tool` 的 `cbSize` 已填好、活到本调用返回；`tip` 是活提示窗口。
         let _ = SendMessageW(
             tip,
             TTM_ADDTOOLW,

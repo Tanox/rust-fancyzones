@@ -15,10 +15,10 @@ use crate::w32;
 use super::{Bubble, BTN_H, BTN_W, ID_NO_MORE, PAD};
 
 /// 定位到任务栏上方右下角；任务栏隐藏或不可用时退回屏幕右下角。
-/// # Safety
 ///
+/// # Safety
 /// 只做系统查询（`FindWindowW` / `GetWindowRect` / `GetSystemMetrics`），不接收外部指针；
-/// 调用方无需额外保证，保留 `unsafe` 仅为与其余绘制函数统一签名。
+/// 调用方无需额外保证，仅为与其余绘制函数保持统一签名。
 pub(super) unsafe fn anchor(w: i32, h: i32) -> (i32, i32) {
     let rect = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null())
         .ok()

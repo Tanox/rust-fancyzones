@@ -14,6 +14,7 @@ fn tar_command() -> std::process::Command {
         use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
         // 只信任系统目录自带的 bsdtar；SystemRoot 可被进程伪造，故改用 GetSystemDirectoryW。
         let mut buf = [0u16; 260];
+        // SAFETY: `buf` 是本帧栈数组，容量即传入长度；失败返回 0 或超长由下面统一处理。
         let len = unsafe { GetSystemDirectoryW(Some(&mut buf)) } as usize;
         if len == 0 || len >= buf.len() {
             return std::process::Command::new("");
