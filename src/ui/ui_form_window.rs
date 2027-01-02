@@ -129,8 +129,17 @@ pub(super) unsafe extern "system" fn form_proc(
             let hdc = HDC(wparam.0 as *mut c_void);
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
-            FillRect(hdc, &rect, GetSysColorBrush(COLOR_BTNFACE));
+            let _ = FillRect(hdc, &rect, super::theme::background_brush());
             LRESULT(1)
+        }
+        // 底栏搜索框直接挂在主窗体上（滚动容器之外的子控件），配色走这里
+        WM_CTLCOLOREDIT => {
+            let hdc = HDC(wparam.0 as *mut c_void);
+            let th = super::theme::palette();
+            let _ = SetBkMode(hdc, OPAQUE);
+            let _ = SetBkColor(hdc, COLORREF(th.field));
+            let _ = SetTextColor(hdc, COLORREF(th.text));
+            LRESULT(super::theme::field_brush().0 as isize)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }

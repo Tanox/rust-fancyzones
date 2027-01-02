@@ -51,7 +51,10 @@ pub(super) unsafe extern "system" fn swatch_proc(
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
             crate::draw_util::fill_solid(hdc, &rect, state.color);
-            crate::draw_util::frame_solid(hdc, &rect, COLORREF(0x00AA_AAAA));
+            // 描边随主题：浅色用原灰、暗色用调色板描边色
+            let th = super::theme::palette();
+            let edge = if th.dark { th.edge } else { 0x00AA_AAAA };
+            crate::draw_util::frame_solid(hdc, &rect, COLORREF(edge));
             let _ = EndPaint(hwnd, &ps);
             LRESULT(0)
         }

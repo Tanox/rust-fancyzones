@@ -1,12 +1,9 @@
-//! 关于页自绘卡片的 GDI 小工具：DrawText 标志组合、文本测量/绘制与圆角矩形。
+//! 面板自绘用到的 GDI 小工具：DrawText 标志组合与文本测量（配色见 `ui_theme`）。
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 
 use crate::w32::{self, DT_END_ELLIPSIS, DT_LEFT, DT_SINGLELINE, DT_VCENTER};
-
-/// 系统颜色下标（配色一律取系统颜色，随主题与高对比度变化）。
-pub(crate) type Tone = SYS_COLOR_INDEX;
 
 // `w32` 未导出的 DrawText 标志
 const DT_CENTER: u32 = 0x0001;
@@ -48,27 +45,4 @@ pub(crate) unsafe fn measure(hdc: HDC, font: HFONT, text: &str, width: i32) -> (
     DrawTextW(hdc, &mut buf, &mut rc, w32::draw_text_format(flags));
     SelectObject(hdc, old);
     (rc.right - rc.left, rc.bottom - rc.top)
-}
-
-/// 用指定字体与系统颜色画文本，`flags` 为 DrawText 标志。
-/// # Safety
-///
-/// 同 `measure`：`hdc` 与 `font` 必须有效且不属于本函数；`rc` 按值传入，
-/// 文本缓冲在调用期间活在本栈帧，`DrawTextW` 只读它。
-pub(crate) unsafe fn text(hdc: HDC, font: HFONT, tone: Tone, s: &str, mut rc: RECT, flags: u32) {
-    let old = SelectObject(hdc, font.into());
-    let _ = SetBkMode(hdc, TRANSPARENT);
-    let _ = SetTextColor(hdc, COLORREF(GetSysColor(tone)));
-    let mut buf: Vec<u16> = s.encode_utf16().collect();
-    DrawTextW(hdc, &mut buf, &mut rc, w32::draw_text_format(flags));
-    SelectObject(hdc, old);
-}
-
-/// 画圆角矩形：填充与 1px 边框都取系统颜色，`d` 为圆角椭圆直径。
-/// # Safety
-///
-/// `hdc` 必须是调用方持有、尚未释放的设备上下文；`rc` 是调用方栈上的矩形引用，
-/// 调用期间不得改写它。
-pub(crate) unsafe fn round_rect(hdc: HDC, rc: &RECT, d: i32, fill: Tone, edge: Tone) {
-    crate::draw_util::round_rect_colors(hdc, rc, d, GetSysColor(fill), GetSysColor(edge));
 }

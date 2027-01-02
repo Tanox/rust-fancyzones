@@ -85,13 +85,19 @@ pub(super) unsafe extern "system" fn scroll_proc(
         WM_CTLCOLORSTATIC => {
             // 用不透明底色：列表表头也是走这个消息，透明模式会把下面一行的文字透出来。
             let hdc = HDC(wparam.0 as *mut c_void);
+            let th = super::theme::palette();
             let _ = SetBkMode(hdc, OPAQUE);
-            LRESULT(GetSysColorBrush(COLOR_BTNFACE).0 as isize)
+            let _ = SetBkColor(hdc, COLORREF(th.group));
+            let _ = SetTextColor(hdc, COLORREF(th.text));
+            LRESULT(super::theme::group_brush().0 as isize)
         }
         WM_CTLCOLOREDIT => {
             let hdc = HDC(wparam.0 as *mut c_void);
+            let th = super::theme::palette();
             let _ = SetBkMode(hdc, OPAQUE);
-            LRESULT(GetSysColorBrush(COLOR_WINDOW).0 as isize)
+            let _ = SetBkColor(hdc, COLORREF(th.field));
+            let _ = SetTextColor(hdc, COLORREF(th.text));
+            LRESULT(super::theme::field_brush().0 as isize)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }

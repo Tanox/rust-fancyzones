@@ -97,14 +97,21 @@ pub(super) unsafe extern "system" fn hotkey_proc(
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
 
-            crate::draw_util::fill_solid(hdc, &rect, COLORREF(0x00FF_FFFF));
+            let th = super::theme::palette();
+            crate::draw_util::fill_solid(hdc, &rect, COLORREF(th.field));
 
             let border_color = if state.capturing {
-                COLORREF(0x00D7_7800)
+                if th.dark {
+                    th.accent
+                } else {
+                    0x00D7_7800
+                }
+            } else if th.dark {
+                th.edge
             } else {
-                COLORREF(0x00AA_AAAA)
+                0x00AA_AAAA
             };
-            crate::draw_util::frame_solid(hdc, &rect, border_color);
+            crate::draw_util::frame_solid(hdc, &rect, COLORREF(border_color));
 
             let text = if state.capturing {
                 i18n::t("hotkey_capturing").to_string()
@@ -118,14 +125,18 @@ pub(super) unsafe extern "system" fn hotkey_proc(
 
             let _ = SetBkMode(hdc, TRANSPARENT);
             let gray = state.hotkey.code == 0 && !state.capturing;
-            let _ = SetTextColor(
-                hdc,
-                if gray {
-                    COLORREF(0x0060_6060)
+            let color = if gray {
+                if th.dark {
+                    th.muted
                 } else {
-                    COLORREF(0)
-                },
-            );
+                    0x0060_6060
+                }
+            } else if th.dark {
+                th.text
+            } else {
+                0
+            };
+            let _ = SetTextColor(hdc, COLORREF(color));
             let old = SelectObject(hdc, state.font.into());
             DrawTextW(
                 hdc,

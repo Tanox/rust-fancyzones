@@ -7,8 +7,11 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 use super::super::metrics::{ABOUT_PAD, ROW_STEP};
 use super::gdi::WRAP_FLAGS;
-use super::gdi::{measure, rect, round_rect, text, CENTER_FLAGS, LINE_FLAGS, VALUE_FLAGS};
+use super::gdi::{measure, rect, CENTER_FLAGS, LINE_FLAGS, VALUE_FLAGS};
+use super::theme;
 use super::{scaled, AboutState, ICON_SIZE};
+
+use crate::draw_util::{fill_solid, round_rect_colors};
 
 // 卡片内布局（逻辑像素 @96dpi，绘制时按 DPI 缩放）：圆角、图标与文本列间距、
 // 标题与描述间距、区块间距、徽标高度/左右内边距/与标题间距、标签列与值列间距
@@ -109,11 +112,12 @@ unsafe fn draw_card(hdc: HDC, state: &AboutState, w: i32, h: i32) {
     let pad = s(ABOUT_PAD);
     let right = w - pad;
     let full = rect(0, 0, w, h);
-    FillRect(hdc, &full, GetSysColorBrush(COLOR_WINDOW));
-    round_rect(hdc, &full, s(CARD_RADIUS) * 2, COLOR_WINDOW, COLOR_3DSHADOW);
+    let th = theme::palette();
+    fill_solid(hdc, &full, COLORREF(th.sheet));
+    round_rect_colors(hdc, &full, s(CARD_RADIUS) * 2, th.sheet, th.edge);
     let divider = draw_hero(hdc, state, pad, right) + s(SECTION_GAP);
     let line = rect(pad, divider, right, divider + 1);
-    FillRect(hdc, &line, GetSysColorBrush(COLOR_3DLIGHT));
+    fill_solid(hdc, &line, COLORREF(th.divider));
     draw_rows(hdc, state, pad, right, divider + s(SECTION_GAP) + 1);
 }
 
@@ -123,6 +127,7 @@ unsafe fn draw_card(hdc: HDC, state: &AboutState, w: i32, h: i32) {
 /// 同 `draw_card`：`hdc` 有效；`state.icon`/字体句柄由 `AboutState` 持有，本函数只借用。
 unsafe fn draw_hero(hdc: HDC, state: &AboutState, pad: i32, right: i32) -> i32 {
     let s = |v: i32| scaled(v, state.dpi);
+    let th = theme::palette();
     let icon = s(ICON_SIZE);
     let text_x = pad + icon + s(ICON_GAP);
     let text_right = right.max(text_x + 1);
@@ -137,7 +142,7 @@ unsafe fn draw_hero(hdc: HDC, state: &AboutState, pad: i32, right: i32) -> i32 {
     let (title_w, title_h) = measure(hdc, tf, &state.title, 0);
     let title_h = title_h.max(s(BADGE_H));
     let cell = rect(text_x, pad, text_right, pad + title_h);
-    text(hdc, tf, COLOR_WINDOWTEXT, &state.title, cell, LINE_FLAGS);
+    theme::text(hdc, tf, th.text, &state.title, cell, LINE_FLAGS);
     // 版本徽标：胶囊底色 + 反色文字，与标题行垂直居中
     let (badge_w, badge_h) = measure(hdc, bf, ver, 0);
     let wide = badge_w + 2 * s(BADGE_PAD_X);
@@ -145,14 +150,14 @@ unsafe fn draw_hero(hdc: HDC, state: &AboutState, pad: i32, right: i32) -> i32 {
     let left = (text_x + title_w + s(BADGE_GAP)).min((text_right - wide).max(text_x));
     let top = pad + ((title_h - tall) / 2).max(0);
     let pill = rect(left, top, left + wide, top + tall);
-    round_rect(hdc, &pill, tall, COLOR_HIGHLIGHT, COLOR_HIGHLIGHT);
-    text(hdc, bf, COLOR_HIGHLIGHTTEXT, ver, pill, CENTER_FLAGS);
+    round_rect_colors(hdc, &pill, tall, th.accent, th.accent);
+    theme::text(hdc, bf, th.on_accent, ver, pill, CENTER_FLAGS);
     // 描述：宽度固定，行数随语言自然换行
     let desc_top = pad + title_h + s(TITLE_GAP);
     let desc_w = (text_right - text_x).max(1);
     let (_, desc_h) = measure(hdc, body, &state.desc, desc_w);
     let desc = rect(text_x, desc_top, text_right, desc_top + desc_h);
-    text(hdc, body, COLOR_GRAYTEXT, &state.desc, desc, WRAP_FLAGS);
+    theme::text(hdc, body, th.muted, &state.desc, desc, WRAP_FLAGS);
     (pad + icon).max(desc_top + desc_h)
 }
 
@@ -162,6 +167,7 @@ unsafe fn draw_hero(hdc: HDC, state: &AboutState, pad: i32, right: i32) -> i32 {
 /// 同 `draw_card`：`hdc` 有效；`state.rows` 只读遍历，字体句柄只借用不释放。
 unsafe fn draw_rows(hdc: HDC, state: &AboutState, pad: i32, right: i32, top: i32) {
     let body = state.body_font;
+    let th = theme::palette();
     let row_h = scaled(ROW_STEP, state.dpi);
     let label_w = state
         .rows
@@ -179,10 +185,10 @@ unsafe fn draw_rows(hdc: HDC, state: &AboutState, pad: i32, right: i32, top: i32
         let mut left = pad;
         if let Some(label) = label {
             let cell = rect(pad, y, pad + column, y + row_h);
-            text(hdc, body, COLOR_GRAYTEXT, label, cell, LINE_FLAGS);
+            theme::text(hdc, body, th.muted, label, cell, LINE_FLAGS);
             left = pad + column;
         }
         let cell = rect(left, y, right.max(left + 1), y + row_h);
-        text(hdc, body, COLOR_WINDOWTEXT, value, cell, VALUE_FLAGS);
+        theme::text(hdc, body, th.text, value, cell, VALUE_FLAGS);
     }
 }

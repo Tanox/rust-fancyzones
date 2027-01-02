@@ -1,10 +1,7 @@
 //! 窗口类注册：设置面板、滚动容器、热键框、色块与关于页卡片五个窗口类。
 
-use std::ffi::c_void;
-
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::platform as p;
@@ -14,6 +11,7 @@ use super::form_window::form_proc;
 use super::hotkey::hotkey_proc;
 use super::scroll::scroll_proc;
 use super::swatch::swatch_proc;
+use super::theme;
 
 pub(super) fn register_classes(inst: HINSTANCE) {
     // SAFETY: 两个 `WNDCLASSEXW` / `WNDCLASSW` 都在本栈帧构造，`lpszClassName` 指向本栈帧宽串，
@@ -29,7 +27,8 @@ pub(super) fn register_classes(inst: HINSTANCE) {
             hInstance: inst,
             hIcon: crate::icon::app_icon(GetSystemMetrics(SM_CXICON)),
             hCursor: cursor,
-            hbrBackground: HBRUSH((COLOR_BTNFACE.0 as isize + 1) as *mut c_void),
+            // 底色用主题画刷（暗色主题下不再是系统 COLOR_BTNFACE）
+            hbrBackground: theme::background_brush(),
             lpszClassName: PCWSTR(class_name.as_ptr()),
             hIconSm: crate::icon::app_icon(GetSystemMetrics(SM_CXSMICON)),
             ..Default::default()
@@ -49,7 +48,8 @@ pub(super) fn register_classes(inst: HINSTANCE) {
                 lpfnWndProc: proc,
                 hInstance: inst,
                 hCursor: cursor,
-                hbrBackground: HBRUSH((COLOR_BTNFACE.0 as isize + 1) as *mut c_void),
+                // 底色用主题画刷（暗色主题下不再是系统 COLOR_BTNFACE）
+                hbrBackground: theme::background_brush(),
                 lpszClassName: PCWSTR(class_name.as_ptr()),
                 ..Default::default()
             };

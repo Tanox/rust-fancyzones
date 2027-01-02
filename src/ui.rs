@@ -175,6 +175,8 @@ mod search_filter;
 mod swatch;
 #[path = "ui/ui_tabs.rs"]
 mod tabs;
+#[path = "ui/ui_theme.rs"]
+mod theme;
 #[path = "ui/ui_toggle.rs"]
 mod toggle;
 #[path = "ui/ui_tooltip.rs"]

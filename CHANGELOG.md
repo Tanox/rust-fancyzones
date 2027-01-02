@@ -2,6 +2,21 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.179] - 2027-01-02
+
+### 新增
+
+- **设置面板跟随系统暗色主题（T-88d 第二刀）**：新增 `src\ui\ui_theme.rs` —— 读 `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` 判定深浅色（读不到按浅色），产出一份统一调色板（面板 / 分组框 / 卡片 / 输入框底色、描边、分隔线、正文、次要文字、强调色、强调色前景、开关滑块）与三支缓存画刷（面板、分组框、输入框）。**浅色下调色板各值直接取 `GetSysColor`，外观与之前逐像素一致**；主题进程内只检测一次，切换系统主题后重新打开面板生效。
+- 自绘部分全部改走调色板：分组框（`ui_group_paint` 的底色/描边/标题/箭头）、自绘开关（轨道、滑块、按下反馈、焦点框、标题与说明）、关于页卡片（底色、描边、分隔线、标题、版本徽标、描述、信息行）、热键框（底色、描边、捕获态强调色、正文与灰字）、颜色块描边。
+- 窗口与原生控件的配色也跟随主题：窗口类 `hbrBackground`、`WM_ERASEBKGND` 走面板画刷；`WM_CTLCOLORSTATIC` 返回分组框底色画刷并设正文色（分组框内静态文本、列表表头不再漏白底）；`WM_CTLCOLOREDIT` 设输入框底色与正文色。
+
+### 变更
+
+- `src\ui\ui_about_gdi.rs` 删掉只服务系统色下标的 `Tone` / `text` / `round_rect`（没有调用点后按 dead code 处理），文本绘制统一收敛到 `ui_theme::text(hdc, font, color, …)`。
+- `ui_toggle::switch_colors` 返回值由系统色下标改为 `COLORREF` 数值，测试随之改判。
+- 新增 `src\ui\ui_theme_tests.rs`（2 例：暗色调色板颜色必须是合法 `COLORREF`、正文明显亮于底色）。
+- **范围**：原生按钮 / 下拉 / 列表 / 页签的外观仍由系统主题绘制（深色化需要 uxtheme 未公开入口），本期只保证自绘面与窗口底色/文本配色一致。
+
 ## [2.0.178] - 2027-01-02
 
 ### 变更

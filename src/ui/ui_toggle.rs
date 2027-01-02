@@ -7,13 +7,14 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::Controls::DRAWITEMSTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::draw_util::{cached_font, scaled};
+use crate::draw_util::{cached_font, fill_solid, frame_solid, round_rect_colors, scaled};
 use crate::i18n;
 use crate::platform as p;
 use crate::w32;
 
-use super::about::gdi::{measure, rect, round_rect, text, Tone, VALUE_FLAGS, WRAP_FLAGS};
+use super::about::gdi::{measure, rect, VALUE_FLAGS, WRAP_FLAGS};
 use super::metrics::TOGGLE_H;
+use super::theme;
 use super::widgets::{child, window_text};
 use super::WS_TABSTOP_BIT;
 
@@ -91,12 +92,13 @@ pub(crate) fn switch_track(rc: RECT, on: bool) -> (RECT, RECT) {
     (track, knob)
 }
 
-/// 开启/关闭时的（轨道填充, 描边）系统色下标：随主题与高对比度变化。
-pub(crate) fn switch_colors(on: bool) -> (Tone, Tone) {
+/// 开启/关闭时的（轨道填充, 描边）配色：取自当前主题调色板。
+pub(crate) fn switch_colors(on: bool) -> (u32, u32) {
+    let th = theme::palette();
     if on {
-        (COLOR_HIGHLIGHT, COLOR_HIGHLIGHT)
+        (th.accent, th.accent)
     } else {
-        (COLOR_WINDOW, COLOR_GRAYTEXT)
+        (th.field, th.muted)
     }
 }
 
@@ -125,34 +127,32 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
     let hdc = draw.hDC;
     let dpi = p::dpi_of(hwnd);
     let s = |v: i32| scaled(dpi, v);
+    let th = theme::palette();
     let bits = draw.itemState.0;
     let disabled = bits & w32::ODS_DISABLED != 0;
-    // 按下时给一点底色反馈（自绘按钮没有系统按下态）
+    // 按下时给一点底色反馈（自绘按钮没有系统按下态）；底色跟随分组框，暗色下才不露底
     let bg = if bits & w32::ODS_SELECTED != 0 {
-        COLOR_3DLIGHT
+        th.divider
     } else {
-        COLOR_BTNFACE
+        th.group
     };
-    FillRect(hdc, &rc, GetSysColorBrush(bg));
+    fill_solid(hdc, &rc, COLORREF(bg));
     let on = get(hwnd);
     let (track, knob) = switch_track(rc, on);
     let (fill, edge) = switch_colors(on);
-    round_rect(hdc, &track, track.bottom - track.top, fill, edge);
-    round_rect(hdc, &knob, knob.bottom - knob.top, COLOR_WINDOW, edge);
+    round_rect_colors(hdc, &track, track.bottom - track.top, fill, edge);
+    let knob_fill = if on { th.on_accent } else { th.handle };
+    round_rect_colors(hdc, &knob, knob.bottom - knob.top, knob_fill, edge);
     if bits & w32::ODS_FOCUS != 0 {
         let mut ring = rc;
         let _ = InflateRect(&mut ring, -1, -1);
-        FrameRect(hdc, &ring, GetSysColorBrush(COLOR_HIGHLIGHT));
+        frame_solid(hdc, &ring, COLORREF(th.accent));
     }
     let title_font = cached_font(9.0, false, dpi);
     let desc_font = cached_font(8.0, false, dpi);
     let left = rc.left + s(TEXT_PAD);
     let right = (track.left - s(TEXT_GAP)).max(left + 1);
-    let title_tone = if disabled {
-        COLOR_GRAYTEXT
-    } else {
-        COLOR_WINDOWTEXT
-    };
+    let title_color = if disabled { th.muted } else { th.text };
     let desc = keys::desc_key(GetDlgCtrlID(hwnd)).map(i18n::t);
     // 说明的画布高度：整行减去标题行，再按实际需要收窄，便于整体垂直居中
     let title_h = s(17);
@@ -168,17 +168,17 @@ unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
     let block = title_h + desc_h;
     let top = rc.top + ((rc.bottom - rc.top - block) / 2).max(s(1));
     let title_rc = rect(left, top, right, top + title_h);
-    text(
+    theme::text(
         hdc,
         title_font,
-        title_tone,
+        title_color,
         &window_text(hwnd),
         title_rc,
         VALUE_FLAGS,
     );
     if let Some(desc) = desc {
         let desc_rc = rect(left, top + title_h, right, top + title_h + desc_h);
-        text(hdc, desc_font, COLOR_GRAYTEXT, desc, desc_rc, WRAP_FLAGS);
+        theme::text(hdc, desc_font, th.muted, desc, desc_rc, WRAP_FLAGS);
     }
 }
 

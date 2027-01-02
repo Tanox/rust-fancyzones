@@ -4,6 +4,13 @@
 
 ## 已完成
 
+- **设置面板跟随系统暗色主题（2027-01-02，v2.0.179，T-88d 第二刀）**
+  - **问题**：面板里能自绘的部分（分组框、开关、关于卡片、热键框、色块）配色全写死成系统浅色值，窗口类 `hbrBackground` 也是 `COLOR_BTNFACE`；系统切到深色主题后整个面板仍是浅灰，与 Windows 11 及上游设置页的观感割裂。v2.0.177 把分组框绘制收进单一出口，正是为这一刀铺路。
+  - **做法**：新增 `src\ui\ui_theme.rs` —— `dark_enabled()` 读 `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme`（读不到按浅色）；`Palette` 给 11 个色位（面板 / 分组框 / 卡片 / 输入框底色、描边、分隔线、正文、次要文字、强调色、强调色前景、开关滑块），浅色分支逐项取 `GetSysColor`、暗色分支取常量（面板 `#202020`、分组框 `#2B2B2B`、卡片 `#262626`、输入框 `#161616`、描边 `#555555`、正文 `#E6E6E6`、次要 `#999999`、强调 `#4C8BF5`）；`palette()` 用 `OnceLock` 进程内只检测一次，另有 `background_brush` / `group_brush` / `field_brush` 三支缓存画刷。`ui_theme::text(hdc, font, color, …)` 取代原 `about::gdi::text` 的系统色下标入参。
+  - **消费点**：`ui_group_paint`（底色 / 圆角描边 / 标题 / 箭头）、`ui_toggle`（轨道用 accent 与 muted、滑块用 on_accent 与 handle、按下态用 divider、焦点框用 accent、标题用 text 或 muted、说明用 muted）、`ui_about_paint`（卡片底色 / 描边 / 分隔线 / 标题 / 版本徽标 / 描述 / 信息行）、`ui_hotkey`（底色 field、描边 edge、捕获态 accent、正文 text、灰字 muted）、`ui_swatch`（描边 edge）；`ui_classes` 的 `hbrBackground` 与 `ui_form_window` 的 `WM_ERASEBKGND` 用面板画刷；`ui_scroll` 的 `WM_CTLCOLORSTATIC` 返回**分组框**画刷并设正文色（静态文本与列表表头都挂在分组框上，用面板色会露一条深底）、`WM_CTLCOLOREDIT` 设输入框底色与正文色。
+  - **顺带清理**：`ui_about_gdi` 的 `Tone` / `text` / `round_rect` 失去全部调用点后删除（否则 `-D warnings` 会报 dead code）；`ui_toggle::switch_colors` 返回 `(u32, u32)`，`ui_toggle_tests` 的断言照旧成立。
+  - **验证**：`ui_theme_tests.rs` 2 例（暗色调色板颜色高字节必须为 0、正文明显亮于底色）；编译与门禁以 GitHub Actions run 为准（本地构建已停用，本轮只跑 `cargo fmt`）。
+  - **已知限制**：原生按钮 / 下拉 / 列表 / 页签仍由系统主题绘制，深色化需要 uxtheme 未公开入口（`AllowDarkModeForWindow` 一类序数导出），是否引入待定；主题只在面板打开时检测一次，系统切换主题后需重新打开面板。
 - **整数输入框失焦即纠正（2027-01-02，v2.0.178，T-88d「校验对齐上游」第一刀）**
   - **问题**：上游设置页用 `NumericUpDown`，空值/非数字/越界都打不进去；本面板的整数框是裸 `EDIT`，只在保存时静默 `unwrap_or(default).clamp(min, max)`——用户看不出自己的输入被换成了别的值，也没有任何提示。
   - **做法**：新增 `src\ui\ui_int_guard.rs`：`interpret(text, min, max, current) -> Fix { value, issue }`，空与非数字保留 `current`（保存时即默认值），越界收到最近边界并记 `Low`/`High`；`ui_form_events.rs` 在 `ID_INT_BASE` 区间的 `EN_CHANGE` 分支前接 `EN_KILLFOCUS`，失焦即纠正写回并置脏；`ui_form_save.rs` 删掉自己那份 `parse + unwrap_or + clamp`，改调同一函数。`src\w32.rs` 补 `EN_KILLFOCUS = 0x0700`。
