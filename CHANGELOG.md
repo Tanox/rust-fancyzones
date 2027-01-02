@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.160] - 2027-01-02
+## [2.0.161] - 2027-01-02
+
+### 变更
+
+- **第十八批 `unsafe` 契约注释（35 处）**：`editor_canvas_ui.rs` 2 与 `editor_grid_ui.rs` 2（拖拽期间的 `SetCapture`/`ReleaseCapture` 由系统在失焦时释放、不接管所有权）、`ui_form_save.rs` 2（`SetWindowTextW` 只拷贝本帧宽串；换下的旧字体句柄各释放一次）、`update_ui.rs` 2（`GetForegroundWindow` 失败按无所有者处理；后台线程只把窗口句柄还原成整数投递）、`editor_hotkey.rs` 4（界面定位不接管句柄、同步热键文本的宽串存活、`GetWindowTextLengthW`/`GetWindowTextW` 的缓冲容量）、`editor_ui_layout.rs` 8（`place` 定位、客户区出参、旧字体释放、`lparam` 指向的 `RECT` 单次拷贝、`SystemParametersInfoW` 出参、两条 `GetSystemMetrics` 纯查询）、`ui_form_layout.rs` 7（客户区出参、标签/按钮/分组/placement 四类定位、两处隐藏不可见控件）、`ui_open.rs` 8（已存在面板的显示与置前、两处 `CreateWindowExW` 宽串、`Form` 裸指针交接与 `WM_DESTROY` 回收、滑块子类化的旧过程搬运、`window_rect` 定位、`IsDialogMessageW` 只读 `MSG`）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.161**。
+
 
 ### 变更
 

@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第十七批 unsafe 契约注释（2027-01-02，v2.0.160，已完成）**
+- **第十八批 unsafe 契约注释（2027-01-02，v2.0.161，已完成）**
+  - **范围**：35 处——`editor_canvas_ui` 2、`editor_grid_ui` 2、`ui_form_save` 2、`update_ui` 2、`editor_hotkey` 4、`editor_ui_layout` 8、`ui_form_layout` 7、`ui_open` 8。
+  - **口径**：Win32 界面布局一律写「句柄由谁持有、失败被忽略」；裸指针交接写「`Box::into_raw` 只交接一次 + `WM_DESTROY` 回收一次」；文本类调用写「宽串活到返回、只拷贝不接管」；纯查询写「失败返 0/NULL 的下游兜底」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.161。- **第十七批 unsafe 契约注释（2027-01-02，v2.0.160，已完成）**
   - **范围**：33 处——`ui_open_size` 2、`editor` 1、`editor_cards_keys` 1、`editor_grid_divider` 2、`tray_menu` 2、`ui_form_window` 1、`ui_tabs` 1、`editor_cards_window` 6、`editor_cards_input` 7、`cli_tests` 2、`editor_backbuffer_tests` 4、`store_io_lock` 4。
   - **口径**：句柄类调用统一写「只借用不接管 / 谁释放几次」；窗口过程写 `# Safety`（只在哪个 `WM_*` 分支调、`GWLP_USERDATA` 的写入与回收配对）；互斥量与热键写「同线程配对、超时分支只关闭不释放」；测试里的 `unsafe` 写「失败由断言暴露」。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.160。- **第十五批 unsafe 契约注释（2027-01-02，v2.0.159，已完成）**

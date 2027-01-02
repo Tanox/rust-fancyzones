@@ -92,6 +92,7 @@ impl Editor {
             anchor: cell,
             current: cell,
         });
+        // SAFETY: `self.hwnd` 是正在处理鼠标消息的编辑器窗口；捕获由系统在 `ReleaseCapture` 或失焦时释放。
         let _ = unsafe { SetCapture(self.hwnd) };
         self.redraw_preview();
     }
@@ -125,6 +126,7 @@ impl Editor {
         let Some(state) = drag().take() else {
             return;
         };
+        // SAFETY: 无入参；只释放本窗口先前取得的鼠标捕获。
         let _ = unsafe { ReleaseCapture() };
         self.redraw_preview();
         let sel = CellRect::between(state.anchor, state.current);

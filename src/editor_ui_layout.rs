@@ -14,6 +14,7 @@ use super::cards_api;
 use super::ui::Editor;
 
 fn place(hwnd: HWND, x: i32, y: i32, w: i32, h: i32) {
+    // SAFETY: 只做定位，句柄全部由调用方持有；`SetWindowPos` 失败被忽略。
     unsafe {
         let _ = SetWindowPos(
             hwnd,
@@ -31,6 +32,7 @@ impl Editor {
     /// 按当前客户区与 `scale` 重排全部子控件（卡片区固定 416 逻辑像素宽）。
     pub(super) fn layout(&mut self) {
         let mut client = RECT::default();
+        // SAFETY: `client` 是本帧栈变量出参，`self.hwnd` 在 `WM_SIZE` 处理期间有效。
         unsafe {
             let _ = GetClientRect(self.hwnd, &mut client);
         }
@@ -131,6 +133,7 @@ impl Editor {
         cards_api::set_font(self.cards, self.font, self.font_bold);
         cards_api::set_scale(self.cards, self.scale);
         self.layout();
+        // SAFETY: 旧字体只在换过字体后才非空，且已不挂在控件上，各释放一次。
         unsafe {
             if !old_font.0.is_null() {
                 let _ = DeleteObject(old_font.into());
@@ -139,8 +142,10 @@ impl Editor {
                 let _ = DeleteObject(old_bold.into());
             }
         }
+        // SAFETY: `lparam` 由系统在本次消息里传入并指向活到回调返回的 `RECT`，这里只做一次拷贝解引用。
         let suggested = unsafe { *(lparam.0 as *const RECT) };
         if suggested.right > suggested.left && suggested.bottom > suggested.top {
+            // SAFETY: `self.hwnd` 有效；`suggested` 是上面拷贝出来的值，不是指针。
             unsafe {
                 let _ = SetWindowPos(
                     self.hwnd,
@@ -161,6 +166,7 @@ impl Editor {
 pub(super) fn initial_rect(dpi: u32) -> (i32, i32, i32, i32) {
     let scale = draw_util::dpi_scale(dpi);
     let mut work = RECT::default();
+    // SAFETY: 出参 `work` 是本帧 `RECT`，`SystemParametersInfoW` 只在本调用内写它。
     let queried = unsafe {
         SystemParametersInfoW(
             SPI_GETWORKAREA,
@@ -174,7 +180,9 @@ pub(super) fn initial_rect(dpi: u32) -> (i32, i32, i32, i32) {
         work = RECT {
             left: 0,
             top: 0,
+            // SAFETY: 无入参的纯查询，失败返回 0 由下面按最小尺寸兜底。
             right: unsafe { GetSystemMetrics(SM_CXSCREEN) },
+            // SAFETY: 同上，纵向系统度量。
             bottom: unsafe { GetSystemMetrics(SM_CYSCREEN) },
         };
     }

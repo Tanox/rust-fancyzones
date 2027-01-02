@@ -17,7 +17,7 @@
 状态**待排期**；本轮已落地的安全/健壮性、性能、去重、门禁与文档修复见 `docs\tasks-done.md`。
 
 - **fzcore→外壳依赖倒置（剩余部分）**：消息号已于 v2.0.143 迁到 `src\wm_app_ids.rs`；仍待迁 DPI（`fzcore\dpi`？`ui_*` 的 DPI 常量与换算）与 `Monitor` 模型到中性模块 + `pub use` 桥。
-- **`unsafe` 注释补齐（分批）**：全仓库 461 处 `unsafe`，`src\platform\` 20 处已于 v2.0.144 补齐 `// SAFETY:`；仍待补：`fzcore\` 41 处（第二至八批已补 113 处：寻找鼠标指针闭环 20、`system_theme` 3、`probe_window_win` 4、`layout_label_win` 4、第四批 17、第五批 17、第六批 16、第七批 17、第八批 12）、`macos\` 63（本机不编译，暂缓）、`update\` 0、`src` 根 59 处（第九至十七批各补 16/16/17/17/17/16/32/33 处；余下 `editor_ui_layout` 8、`ui_open` 8、`ui_form_layout` 7、`editor_preview` 5、`editor_cards_paint` 5、`ui_tooltip` 5 等，其中 `editor_preview`/`ui_tooltip`/`editor_cards_paint`/`tray`/`ui_form_panes` 已无行数余量）；`macos\` 63 处本机不编译，暂缓。每批只写「谁保证有效 / 容量 / 所有权 / 释放路径」，不复述代码。
+- **`unsafe` 注释补齐（分批）**：全仓库 461 处 `unsafe`，`src\platform\` 20 处已于 v2.0.144 补齐 `// SAFETY:`；仍待补：`fzcore\` 41 处（第二至八批已补 113 处：寻找鼠标指针闭环 20、`system_theme` 3、`probe_window_win` 4、`layout_label_win` 4、第四批 17、第五批 17、第六批 16、第七批 17、第八批 12）、`macos\` 63（本机不编译，暂缓）、`update\` 0、`src` 根 24 处（第九至十八批各补 16/16/17/17/17/16/32/33/35 处；余下 `editor_cards_paint` 5、`editor_preview` 5、`ui_tooltip` 5、`tray_wnd` 3、`tray` 3、`tray_warning_paint` 1、`ui_form_panes` 1、`archive` 1 ——这 8 个文件都已顶到 G1 的 200 行上限，只能行尾注或先压缩行数）；`macos\` 63 处本机不编译，暂缓。每批只写「谁保证有效 / 容量 / 所有权 / 释放路径」，不复述代码。
 - **结构收拢**：`Form` 50 字段拆分、`src` 平铺目录收拢。
 - **MSRV 守卫**：`Cargo.toml` `rust-version = "1.88"` 无人守护，加 MSRV CI job 或删声明。
 

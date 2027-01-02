@@ -10,6 +10,7 @@ use super::Form;
 impl Form {
     pub(super) fn layout(&mut self) {
         let mut rect = RECT::default();
+        // SAFETY: `rect` 是本帧栈变量出参，`self.hwnd` 在布局期间有效。
         unsafe {
             let _ = GetClientRect(self.hwnd, &mut rect);
         };
@@ -26,6 +27,7 @@ impl Form {
     /// 顶部标签栏、滚动容器与底部按钮栏的位置。
     fn layout_bars(&mut self, width: i32, bar: i32, tab_h: i32, view_h: i32) {
         // 标签栏在顶部，滚动内容在标签栏下方，底部留给按钮栏。
+        // SAFETY: 只定位子控件，句柄由 `Form` 持有；`SetWindowPos` 失败被忽略。
         unsafe {
             let _ = SetWindowPos(
                 self.tab,
@@ -52,6 +54,7 @@ impl Form {
         let bw2 = self.px(80);
         let bh = self.px(30);
         let by = tab_h + view_h + (bar - bh) / 2;
+        // SAFETY: 同上，底部按钮栏定位。
         unsafe {
             let _ = SetWindowPos(
                 self.btn_close,
@@ -137,12 +140,14 @@ impl Form {
 
         for (index, hwnd) in self.groups.iter().enumerate() {
             if !visible[index] {
+                // SAFETY: 隐藏分组框；句柄来自 `self.groups`，属于本窗口的子控件。
                 unsafe {
                     let _ = ShowWindow(*hwnd, SW_HIDE);
                 }
                 continue;
             }
             let top = group_tops[index] - self.scroll_y;
+            // SAFETY: 分组框滚动定位；`top` 已按滚动偏移算好，`SetWindowPos` 只搬位置。
             unsafe {
                 let _ = SetWindowPos(
                     *hwnd,
@@ -159,6 +164,7 @@ impl Form {
 
         for item in &self.placements {
             if !visible[item.group] {
+                // SAFETY: 隐藏不可见分组里的控件，句柄来自 `self.placements`。
                 unsafe {
                     let _ = ShowWindow(item.hwnd, SW_HIDE);
                 }
@@ -172,6 +178,7 @@ impl Form {
                 self.px(item.w)
             };
             let h = self.px(item.h);
+            // SAFETY: 控件滚入可视区后定位并显示；`SWP_NOZORDER|SWP_NOACTIVATE` 保证不抢焦点。
             unsafe {
                 let _ = SetWindowPos(item.hwnd, None, x, top, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
                 let _ = ShowWindow(item.hwnd, SW_SHOW);

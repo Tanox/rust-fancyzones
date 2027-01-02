@@ -38,6 +38,7 @@ impl Editor {
 
     pub(crate) fn layout_hotkey(&self, left: i32, y1: i32, edit_y: i32, edit_h: i32) {
         let (label, edit) = hotkey_rects(self.scale, left, y1, edit_y, edit_h);
+        // SAFETY: 三/四个句柄都是面板持有的子控件，本函数只定位不改所有权，失败被忽略。
         unsafe {
             let _ = SetWindowPos(
                 self.hotkey_label,
@@ -66,6 +67,7 @@ impl Editor {
         let wide = p::wide(&text);
         self.hotkey_value = key;
         self.hotkey_syncing = true;
+        // SAFETY: `wide` 是本帧局部宽串，活到调用返回；`SetWindowTextW` 只拷贝内容。
         unsafe {
             let _ = SetWindowTextW(self.hotkey_edit, PCWSTR(wide.as_ptr()));
         }
@@ -113,11 +115,13 @@ impl Editor {
 
     /// 读取输入框文本（热键数字或空串）。
     pub(crate) fn read_hotkey(&self) -> String {
+        // SAFETY: 只读查询控件文本长度；句柄是面板持有的活控件，失败返回 0 由下面按空串处理。
         let len = unsafe { GetWindowTextLengthW(self.hotkey_edit) };
         if len <= 0 {
             return String::new();
         }
         let mut buf = vec![0u16; len as usize + 1];
+        // SAFETY: `buf` 按 `len + 1` 分配、容量足够；`GetWindowTextW` 只写入不超过容量的字符，不持有引用。
         let copied = unsafe { GetWindowTextW(self.hotkey_edit, &mut buf) };
         String::from_utf16_lossy(&buf[..copied.max(0) as usize])
     }

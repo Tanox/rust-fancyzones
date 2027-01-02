@@ -62,6 +62,7 @@ pub fn set_host(hwnd: HWND) {
 }
 
 fn owner() -> Option<HWND> {
+    // SAFETY: 无入参的纯查询，返回前台窗口句柄；失败返回 NULL，下面按「没有所有者」处理。
     let fg = unsafe { GetForegroundWindow() };
     if !fg.0.is_null() {
         return Some(fg);
@@ -93,6 +94,7 @@ pub fn request_check(auto: bool) {
         };
         *lock(&CHECK_RESULT) = Some(outcome);
         CHECK_RUNNING.store(false, Ordering::SeqCst);
+        // SAFETY: `host` 是后台线程里保存的窗口句柄值，只作整数转回；`PostMessageW` 投递后即返回，不接管任何指针。
         unsafe {
             let _ = PostMessageW(
                 Some(HWND(host as *mut c_void)),

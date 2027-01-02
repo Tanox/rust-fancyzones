@@ -19,6 +19,7 @@ use super::{Form, SETTINGS_HWND, WS_TABSTOP_BIT};
 
 pub fn open() -> bool {
     if let Some(hwnd) = SETTINGS_HWND.get() {
+        // SAFETY: `hwnd` 取自模块级 `SETTINGS_HWND`，即已存在的面板窗口；两个调用都只改窗口状态。
         unsafe {
             let _ = ShowWindow(hwnd, SW_SHOW);
             let _ = SetForegroundWindow(hwnd);
@@ -31,6 +32,7 @@ pub fn open() -> bool {
 
     let class_name = p::wide("rust-fancyzones-settings-wnd");
     let title = p::wide(i18n::t("app_title"));
+    // SAFETY: 两个宽串 `class_name`/`title` 是本帧局部量、活到调用返回；失败由下面判空处理。
     let hwnd = unsafe {
         match CreateWindowExW(
             WS_EX_CONTROLPARENT,
@@ -54,6 +56,7 @@ pub fn open() -> bool {
     let dpi = p::dpi_of(hwnd);
 
     let scroll_name = p::wide("FZScroll");
+    // SAFETY: 滚动容器同样用本帧宽串 `scroll_name`，父窗口刚创建仍有效；失败返回 NULL 由下面兜住。
     let scroll = unsafe {
         CreateWindowExW(
             WS_EX_CONTROLPARENT,
@@ -131,14 +134,19 @@ pub fn open() -> bool {
         lang_combo: HWND::default(),
     });
 
+    // SAFETY: `Box::into_raw` 交出 `Form` 所有权、此后本函数不再释放；该裸指针只被窗口
+    // 过程借用，`WM_DESTROY` 里 `Box::from_raw` 回收一次。
     unsafe {
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(form) as isize);
     }
+    // SAFETY: 紧随上面的交接，槽位里就是刚写进去的裸指针；`hwnd` 有效且尚未销毁。
     let form = unsafe { &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Form) };
     form.build();
 
     // 子类化滑块拦下滚轮，否则滚动面板时会误改不透明度：
     // 旧窗口过程存进 GWLP_USERDATA，真正的替换写入 GWLP_WNDPROC
+    // SAFETY: `form.track` 是本窗口的活滑块；旧过程存进 `GWLP_USERDATA` 由 `track_proc`
+    // 还原，`SetWindowLongPtrW` 的返回值即旧值，此处只搬运整数。
     unsafe {
         let old = GetWindowLongPtrW(form.track, GWLP_WNDPROC);
         SetWindowLongPtrW(form.track, GWLP_USERDATA, old);
@@ -151,6 +159,7 @@ pub fn open() -> bool {
 
     SETTINGS_HWND.set(hwnd);
 
+    // SAFETY: `window_rect` 只做纯算术；`hwnd` 是刚建好、尚未销毁的面板窗口。
     unsafe {
         let (x, y, width, height) = super::open_size::window_rect(dpi);
         let _ = SetWindowPos(
@@ -180,5 +189,6 @@ pub fn dispatch_dialog_message(msg: &mut MSG) -> bool {
     let Some(hwnd) = SETTINGS_HWND.get() else {
         return false;
     };
+    // SAFETY: `msg` 是消息循环里取到的活 `MSG`，本调用只读它。
     unsafe { IsDialogMessageW(hwnd, msg).as_bool() }
 }

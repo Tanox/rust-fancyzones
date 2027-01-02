@@ -73,6 +73,7 @@ impl Form {
                 .unwrap_or(field.default)
                 .clamp(field.min, field.max);
             self.store.set_int(field.id, value);
+            // SAFETY: `text` 是本帧 `p::wide` 造的宽串，活到下面调用返回；`SetWindowTextW` 只拷贝内容、不接管指针。
             let text = p::wide(&value.to_string());
             unsafe {
                 let _ = SetWindowTextW(field.edit, PCWSTR(text.as_ptr()));
@@ -163,6 +164,7 @@ impl Form {
             super::about::restyle(*card, self.dpi);
         }
 
+        // SAFETY: 两个旧字体句柄是先前换下、已不挂在任何控件上的 GDI 对象，各释放一次。
         unsafe {
             let _ = DeleteObject(old_font.into());
             let _ = DeleteObject(old_mono.into());
