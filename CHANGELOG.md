@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.178] - 2027-01-02
+
+### 变更
+
+- **整数输入框失焦即纠正（T-88d「校验与提示对齐上游设置页」第一刀）**：上游设置页用 `NumericUpDown`，空值/非数字/越界根本打不进去；本面板是裸 `EDIT`，原来只在保存时静默 `unwrap_or(default).clamp(min, max)`，用户看不出值被改过。现在**失焦就把不合规的输入纠正并写回**：空与非数字回到默认值，越界收到最近的边界（`低`/`高` 分别记方向）。
+- **保存与失焦共用一个判定**：新增 `src\ui\ui_int_guard.rs` 的 `interpret(text, min, max, current) -> Fix { value, issue }`，`ui_form_save.rs` 不再自带一份 `parse + unwrap_or + clamp`，两处口径不会再分叉。
+- `src\w32.rs` 补 `EN_KILLFOCUS`（0x0700）；`ui_form_events.rs` 在 `ID_INT_BASE` 区间的 `EN_CHANGE` 分支前加失焦分支，纠正后才置脏。
+- 新增 `src\ui\ui_int_guard_tests.rs`（3 例：区间内原样通过、空/非数字保留原值、越界收到边界并记方向）。
+
+### 构建
+
+- 自本版起**构建只由 GitHub Actions 工作流产出**，本地不再执行 `build.ps1`；本地只做 `cargo fmt` 等不产物的静态整理，编译/测试/打包/发布全部由 CI 完成。
 ## [2.0.177] - 2027-01-02
 
 ### 变更

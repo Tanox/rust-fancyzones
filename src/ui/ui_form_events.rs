@@ -73,6 +73,13 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         }
         x if x >= ID_INT_BASE
             && x < ID_INT_BASE + form.collections.ints.len()
+            && code == w32::EN_KILLFOCUS =>
+        {
+            // 上游用 NumericUpDown，非法值进不去；这里失焦即纠正并写回
+            form.coerce_int_field(x - ID_INT_BASE);
+        }
+        x if x >= ID_INT_BASE
+            && x < ID_INT_BASE + form.collections.ints.len()
             && code == w32::EN_CHANGE =>
         {
             form.data.dirty = true;

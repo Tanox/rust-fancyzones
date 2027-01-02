@@ -66,11 +66,14 @@ impl Form {
             self.data.store.set_string(field.id, &field.color);
         }
         for field in &self.collections.ints {
-            let value = window_text(field.edit)
-                .trim()
-                .parse::<i32>()
-                .unwrap_or(field.default)
-                .clamp(field.min, field.max);
+            // 与失焦纠正共用一套解释规则：空/非数字取默认值，越界收到边界
+            let value = super::int_guard::interpret(
+                &window_text(field.edit),
+                field.min,
+                field.max,
+                field.default,
+            )
+            .value;
             self.data.store.set_int(field.id, value);
             // SAFETY: `text` 是本帧 `p::wide` 造的宽串，活到下面调用返回；`SetWindowTextW` 只拷贝内容、不接管指针。
             let text = p::wide(&value.to_string());

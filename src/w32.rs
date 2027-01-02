@@ -93,6 +93,7 @@ pub const LVCF_TEXT: u32 = 0x0004;
 pub const LVCF_SUBITEM: u32 = 0x0008;
 
 pub const EN_CHANGE: u32 = 0x0300;
+pub const EN_KILLFOCUS: u32 = 0x0700;
 pub const BN_CLICKED: u32 = 0;
 
 // ---- 自绘控件（WM_DRAWITEM）----

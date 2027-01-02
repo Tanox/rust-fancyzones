@@ -153,6 +153,8 @@ mod group;
 mod group_paint;
 #[path = "ui/ui_hotkey.rs"]
 mod hotkey;
+#[path = "ui/ui_int_guard.rs"]
+mod int_guard;
 #[path = "ui/ui_lang.rs"]
 mod lang;
 #[path = "ui/ui_metrics.rs"]

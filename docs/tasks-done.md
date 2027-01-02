@@ -4,6 +4,11 @@
 
 ## 已完成
 
+- **整数输入框失焦即纠正（2027-01-02，v2.0.178，T-88d「校验对齐上游」第一刀）**
+  - **问题**：上游设置页用 `NumericUpDown`，空值/非数字/越界都打不进去；本面板的整数框是裸 `EDIT`，只在保存时静默 `unwrap_or(default).clamp(min, max)`——用户看不出自己的输入被换成了别的值，也没有任何提示。
+  - **做法**：新增 `src\ui\ui_int_guard.rs`：`interpret(text, min, max, current) -> Fix { value, issue }`，空与非数字保留 `current`（保存时即默认值），越界收到最近边界并记 `Low`/`High`；`ui_form_events.rs` 在 `ID_INT_BASE` 区间的 `EN_CHANGE` 分支前接 `EN_KILLFOCUS`，失焦即纠正写回并置脏；`ui_form_save.rs` 删掉自己那份 `parse + unwrap_or + clamp`，改调同一函数。`src\w32.rs` 补 `EN_KILLFOCUS = 0x0700`。
+  - **验证**：`ui_int_guard_tests.rs` 3 例（区间内原样通过、空/非数字保留原值、越界收到边界并记方向）；编译/门禁结果以 GitHub Actions run 为准（本地不再构建）。
+  - **口径**：自 v2.0.178 起构建、打包、发布只由 CI 工作流完成，本地只跑 `cargo fmt` 这类不产物的整理。
 - **分组框自绘与分组折叠（2027-01-02，v2.0.177，T-88d 第一刀）**
   - **问题**：设置面板 12 个分组框是原生 `BS_GROUPBOX`：点不出任何通知，也不能自绘（标题、边框、底色全归系统），「分组折叠」和「暗色主题」两件事因此都做不了；分组多了以后高级页要滚两屏才能看到「其它」。
   - **做法**：把分组框子类化（`SetWindowLongPtrW(GWLP_WNDPROC)`，原过程存 `GWLP_USERDATA` 原样转回），`WM_PAINT` 自绘底色 + 圆角边框（半径 10）+ 粗体 9pt 标题 + ▾/▸ 箭头；`WM_LBUTTONUP` 落在标题条（`TITLE_H = 30` 逻辑像素）切换折叠。折叠状态存分组窗自身的窗口属性 `FZCollapsed`（存在即折叠），不分配内存、不写配置、不发通知。
