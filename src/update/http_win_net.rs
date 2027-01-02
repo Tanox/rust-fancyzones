@@ -73,6 +73,7 @@ pub(super) struct Handle(*mut c_void);
 impl Handle {
     pub(super) fn new(ptr: *mut c_void, what: &str) -> Result<Self, String> {
         if ptr.is_null() {
+            // SAFETY: 无入参；只在刚失败的 WinHTTP 调用之后紧邻读取，错误码才有意义。
             let code = unsafe { GetLastError().0 };
             Err(format!("{what} 失败（WinHTTP 错误 {code}）"))
         } else {
@@ -87,6 +88,8 @@ impl Handle {
 impl Drop for Handle {
     fn drop(&mut self) {
         if !self.0.is_null() {
+            // SAFETY: `self.0` 是本句柄独占的 WinHTTP 句柄（`new` 时非空才构造出本结构体），
+            // `Drop` 里只关一次，之后不再使用。
             unsafe {
                 let _ = WinHttpCloseHandle(self.0);
             }
@@ -97,6 +100,8 @@ impl Drop for Handle {
 pub(super) fn query_u32(request: *mut c_void, info: u32) -> Option<u32> {
     let mut value = 0u32;
     let mut len = std::mem::size_of::<u32>() as u32;
+    // SAFETY: `value` / `len` 都是本栈帧局部量，`len` 初值为 `size_of::<u32>()`；
+    // 系统按该长度写入，长度不足返回失败、按「未取到」处理。
     unsafe {
         WinHttpQueryHeaders(
             request,

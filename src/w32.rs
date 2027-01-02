@@ -121,16 +121,20 @@ pub fn draw_text_format(bits: u32) -> windows::Win32::Graphics::Gdi::DRAW_TEXT_F
 }
 
 pub fn send(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) -> isize {
+    // SAFETY: 同步投递到 `hwnd`（同线程窗口过程），`wparam`/`lparam` 由调用方按消息约定给出；
+    // 句柄失效时返回 0。
     unsafe { SendMessageW(hwnd, msg, Some(WPARAM(wparam)), Some(LPARAM(lparam))).0 }
 }
 
 pub fn post(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) {
+    // SAFETY: 异步投递，不接管句柄所有权；窗口已销毁时返回失败并被忽略。
     unsafe {
         let _ = PostMessageW(Some(hwnd), msg, WPARAM(wparam), LPARAM(lparam));
     }
 }
 
 pub fn invalidate(hwnd: HWND) {
+    // SAFETY: `None` 表示整片客户区失效，只标脏不立刻重画；句柄失效时失败被忽略。
     unsafe {
         let _ = InvalidateRect(Some(hwnd), None, true);
     }

@@ -32,6 +32,8 @@ pub fn available(hotkey: &Hotkey) -> bool {
     if hotkey.code == 0 {
         return true;
     }
+    // SAFETY: 试注册到 `None`（全局热键，不绑窗口），成功则立刻在同一块里注销；
+    // `PROBE_ID` 是本模块私有的试探 id，不与真实热键冲突。
     unsafe {
         if RegisterHotKey(None, PROBE_ID, modifiers(hotkey), hotkey.code as u32).is_err() {
             return false;
@@ -84,6 +86,8 @@ mod tests {
     #[test]
     fn occupied_hotkey_is_reported() {
         let candidate = hk(false, true, true, true, 0x78); // Ctrl+Alt+Shift+F9
+
+        // SAFETY: 测试用全局热键，注册成功即视为「被占用」，用例末尾会注销同一 id。
         let held = unsafe {
             RegisterHotKey(None, 0x7A32, modifiers(&candidate), candidate.code as u32).is_ok()
         };
@@ -97,6 +101,7 @@ mod tests {
         assert!(err.contains("Ctrl + Alt + Shift + F9"));
         assert!(!err.contains('{'));
 
+        // SAFETY: 注销上面同一个测试 id；无论是否注册成功都调一次，失败被忽略。
         unsafe {
             let _ = UnregisterHotKey(None, 0x7A32);
         }

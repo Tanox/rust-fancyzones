@@ -15,6 +15,10 @@ use crate::w32;
 use super::{Bubble, BTN_H, BTN_W, ID_NO_MORE, PAD};
 
 /// 定位到任务栏上方右下角；任务栏隐藏或不可用时退回屏幕右下角。
+/// # Safety
+///
+/// 只做系统查询（`FindWindowW` / `GetWindowRect` / `GetSystemMetrics`），不接收外部指针；
+/// 调用方无需额外保证，保留 `unsafe` 仅为与其余绘制函数统一签名。
 pub(super) unsafe fn anchor(w: i32, h: i32) -> (i32, i32) {
     let rect = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null())
         .ok()
@@ -37,6 +41,10 @@ pub(super) unsafe fn anchor(w: i32, h: i32) -> (i32, i32) {
 }
 
 /// 创建并定位「不再提示」按钮。
+/// # Safety
+///
+/// `hwnd` 必须是气泡窗口本体（父窗口），`bubble` 是该窗口 `GWLP_USERDATA` 指向的
+/// `Bubble`，调用期间独占借用；`bubble.button` 会被写入新按钮句柄。
 pub(super) unsafe fn create_button(hwnd: HWND, bubble: &mut Bubble) {
     let pad = (PAD as f32 * bubble.scale).round() as i32;
     let bw = (BTN_W as f32 * bubble.scale).round() as i32;
@@ -66,6 +74,10 @@ pub(super) unsafe fn create_button(hwnd: HWND, bubble: &mut Bubble) {
 }
 
 /// 信息气泡底色（与系统提示配色一致）。
+/// # Safety
+///
+/// 只在 `WM_ERASEBKGND` 分支调用：`wparam` 必须携带系统给出的 HDC，本函数直接把它
+/// 当 `HDC` 解包并使用，不额外校验。
 pub(super) unsafe fn erase_background(hwnd: HWND, wparam: WPARAM) -> LRESULT {
     let hdc = HDC(wparam.0 as *mut c_void);
     let mut rect = RECT::default();
@@ -79,6 +91,10 @@ pub(super) unsafe fn erase_background(hwnd: HWND, wparam: WPARAM) -> LRESULT {
 }
 
 /// 绘制标题与自动换行的正文。
+/// # Safety
+///
+/// 只在 `WM_PAINT` 分支调用，内部 `BeginPaint`/`EndPaint` 配对；`bubble` 是该窗口
+/// `GWLP_USERDATA` 指向的 `Bubble`，调用期间不得被其它路径释放。
 pub(super) unsafe fn paint(hwnd: HWND, bubble: &Bubble) {
     let mut ps = PAINTSTRUCT::default();
     let hdc = BeginPaint(hwnd, &mut ps);

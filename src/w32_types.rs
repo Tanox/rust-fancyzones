@@ -18,6 +18,7 @@ pub struct ScrollInfo {
 
 impl Default for ScrollInfo {
     fn default() -> Self {
+        // SAFETY: `repr(C)` 全整数字段结构体，全 0 是有效值（Win32 约定「未设置」）。
         unsafe { std::mem::zeroed() }
     }
 }
@@ -40,6 +41,7 @@ pub struct LvColumnW {
 
 impl Default for LvColumnW {
     fn default() -> Self {
+        // SAFETY: `repr(C)` 全整数字段结构体，全 0 是有效值（Win32 约定「未设置」）。
         unsafe { std::mem::zeroed() }
     }
 }
@@ -66,6 +68,7 @@ pub struct LvItemW {
 
 impl Default for LvItemW {
     fn default() -> Self {
+        // SAFETY: `repr(C)` 结构体，全 0 表示空指针 + 0 下标，系统按「未设置」处理。
         unsafe { std::mem::zeroed() }
     }
 }
@@ -114,6 +117,7 @@ pub struct TabItemW {
 
 impl Default for TabItemW {
     fn default() -> Self {
+        // SAFETY: `repr(C)` 结构体，全 0 表示空指针 + 0 下标，系统按「未设置」处理。
         unsafe { std::mem::zeroed() }
     }
 }

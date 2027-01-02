@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.154] - 2027-01-02
+## [2.0.155] - 2027-01-02
+
+### 变更
+
+- **第十一批 `unsafe` 契约注释（17 处）**：`hotkey_probe.rs` 3（试注册/注销的全局热键 id 是本模块私有，测试用例同 id 注销）、`w32_types.rs` 4（四个 `Default` 的 `mem::zeroed`：`repr(C)` 全整数字段全 0 有效）、`w32.rs` 3（`send`/`post`/`invalidate` 三个薄封装：句柄失效返回 0、失败被忽略）、`tray_warning_paint.rs` 4（`anchor`/`create_button`/`erase_background`/`paint` 四个 `unsafe fn` 补 `# Safety`：谁提供 HDC、`Bubble` 借用独占）、`update\http_win_net.rs` 3（`GetLastError` 必须紧邻失败调用、`Drop` 里句柄只关一次、`WinHttpQueryHeaders` 的长度与本栈帧缓冲）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.155**。
+
 
 ### 变更
 

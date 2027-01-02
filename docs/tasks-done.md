@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **第十批 unsafe 契约注释（2027-01-02，v2.0.154，已完成）**
+- **第十一批 unsafe 契约注释（2027-01-02，v2.0.155，已完成）**
+  - **范围**：17 处——`hotkey_probe` 3、`w32_types` 4、`w32` 3、`tray_warning_paint` 4、`update\http_win_net` 3。
+  - **口径**：`null` 参数的系统查询写「谁提供 HDC/句柄、谁负责释放」；薄封装写「句柄失效返回 0、失败被忽略」；`mem::zeroed` 写「`repr(C)` 全整数字段全 0 是有效值」。
+  - **踩坑**：`// SAFETY:` 紧贴带行尾注释的代码行，rustfmt 会把注释续行缩进，`fmt --check` 报 diff；前面留一个空行即可。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.155。- **第十批 unsafe 契约注释（2027-01-02，v2.0.154，已完成）**
   - **范围**：16 处——`editor` 2、`editor_commands` 3、`editor_commands_save` 2、`backup_time` 1、`ui_widgets` 1、`ui_form_reload` 1、`tray_menu_lang` 1、`ui_form_hotkey_field` 1、`editor_default_menu` 1、`ui_backup_dialog` 3。
   - **口径**：COM 侧写清 `CoInitializeEx` 的 `S_OK`（本次初始化，需配对释放）/`S_FALSE`（已初始化，不得释放）与接口 `Release` 归属；窗口状态侧写清「布尔当整数写 `GWLP_USERDATA`」与「`Box::into_raw` 交接、`WM_DESTROY` 回收一次」。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.154。- **第九批 unsafe 契约注释（2027-01-02，v2.0.153，已完成）**
