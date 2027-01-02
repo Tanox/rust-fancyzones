@@ -119,10 +119,12 @@ fn message_and_timer_ids() -> ProbeResult {
 
 /// 纯逻辑与钩子路径不泄漏 GDI 对象（GetGuiResources 前后 delta=0）。
 fn gdi_delta() -> ProbeResult {
+    // SAFETY: `GetCurrentProcess()` 是伪句柄、无需关闭；`GetGuiResources` 只读本进程 GDI 计数。
     let before = unsafe { GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS) };
     let _ = shake_detector();
     let _ = animation_timeline();
     let _ = hook_idempotence();
+    // SAFETY: 同 before，只读计数；两次读取之间没有任何 GDI 句柄泄漏才允许 delta=0。
     let after = unsafe { GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS) };
     result(
         "find_mouse GDI 资源 delta=0",
@@ -140,6 +142,7 @@ fn visual_sendinput() -> ProbeResult {
         cbSize: size_of::<windows::Win32::UI::Input::KeyboardAndMouse::LASTINPUTINFO>() as u32,
         dwTime: 0,
     };
+    // SAFETY: `LASTINPUTINFO::cbSize` 已按真实大小填好，`GetLastInputInfo` 只写本栈帧这块。
     let interactive =
         unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetLastInputInfo(&mut input) }
             .as_bool();

@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.150] - 2027-01-02
+
+### 变更
+
+- **第六批 `unsafe` 契约注释（16 处）**：`window_props.rs` 3（窗口属性的宽串生命周期与「存的是整数图元不是指针」）、`window_state.rs` 3（`write_exstyle` 的 `# Safety` + 分层属性读写两块）、`desktop.rs` 3（`GetTickCount64`、`CreateInstance` 的 COM 类厂、`IsWindowOnCurrentVirtualDesktop`）、`probe_find_mouse.rs` 3（两次 `GetGuiResources` 与 `GetLastInputInfo`）、`drag_mouse.rs` 4（`mouse_proc` 的 `# Safety`、`PostMessageW`、钩子安装与卸载）。
+  - `drag_mouse::mouse_proc` 的 `# Safety` 明确写了 `lparam.0 == 0` 时没有 `MSLLHOOKSTRUCT` 可读，所以先判空再解引用。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.150**（1,084,928 字节）。
 ## [2.0.149] - 2027-01-02
 
 ### 修复

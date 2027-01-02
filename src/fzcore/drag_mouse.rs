@@ -41,6 +41,8 @@ fn post(kind: usize) {
     let Some(target) = TARGET.get_unchecked() else {
         return;
     };
+    // SAFETY: `target` 是本进程主窗口（`TARGET` 只在本进程写）；只投递自定义消息，
+    // 两个参数都是整数，不跨进程传指针。
     unsafe {
         let _ = PostMessageW(Some(target), WM_APP_DRAG_MOUSE, WPARAM(kind), LPARAM(0));
     }
@@ -120,6 +122,10 @@ fn wheel_step(delta: i32) -> bool {
     handled
 }
 
+/// # Safety
+///
+/// 只由 `SetWindowsHookExW(WH_MOUSE_LL)` 按 `extern "system"` 约定回调；`lparam` 由系统给出并
+/// 指向只读的 `MSLLHOOKSTRUCT`。`lparam.0` 为 0 时没有结构体可读，因此先判空再解引用。
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && lparam.0 != 0 {
         match wparam.0 as u32 {
@@ -149,6 +155,8 @@ pub(super) fn enable(active: bool) {
     if *slot != 0 {
         return;
     }
+    // SAFETY: 模块句柄是本进程的；`WH_MOUSE_LL` 是全局低层钩子，`0` 表示作用于所有线程，
+    // 不需要把 DLL 注入别的进程。
     unsafe {
         let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
             return;
@@ -170,6 +178,8 @@ pub(super) fn disable() {
         std::mem::replace(&mut *slot, 0)
     };
     if raw != 0 {
+        // SAFETY: `raw` 是本模块 `enable` 存下的钩子句柄，`swap` 保证只卸载一次；判 0 拦掉
+        // 未安装时拿空句柄去 `UnhookWindowsHookEx`。
         unsafe {
             let _ = UnhookWindowsHookEx(HHOOK(raw as *mut c_void));
         }

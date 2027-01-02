@@ -72,6 +72,10 @@ pub(super) struct LayeredSaved {
 }
 
 /// 写窗口扩展样式并检查返回值：失败记日志，不 panic（对齐上游 `Logger::error`）。
+///
+/// # Safety
+///
+/// `value` 必须是调用方从 `GWL_EXSTYLE` 读回并有意改写的完整样式值（含原有位），`hwnd` 需存活。
 unsafe fn write_exstyle(hwnd: HWND, value: isize, action: &str) {
     SetLastError(NO_ERROR);
     if SetWindowLongPtrW(hwnd, GWL_EXSTYLE, value) == 0 && GetLastError() != NO_ERROR {
@@ -88,6 +92,8 @@ pub fn set_drag_transparency(hwnd: HWND, enable: bool) {
         if map.contains_key(&key) {
             return;
         }
+        // SAFETY: `GetLayeredWindowAttributes` 的三个出参都是本栈帧的可变标量；窗口原本没有
+        // 分层属性时返回失败（`has_attrs=false`）。随后只改扩展样式与透明度，不转移窗口所有权。
         unsafe {
             let exstyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
             let (mut cr_key, mut alpha, mut flags) =
@@ -126,6 +132,8 @@ pub fn set_drag_transparency(hwnd: HWND, enable: bool) {
         let Some(saved) = saved else {
             return;
         };
+        // SAFETY: 快照读自同一窗口的 `enable` 分支；先还原分层属性、再回写扩展样式，
+        // 顺序与上游 `ResetWindowTransparency` 一致，窗口可能已销毁时两步都只返回失败。
         unsafe {
             if saved.has_attrs {
                 let flags = LAYERED_WINDOW_ATTRIBUTES_FLAGS(saved.dw_flags);

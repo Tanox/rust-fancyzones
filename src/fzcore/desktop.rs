@@ -45,6 +45,7 @@ static ROOT_CACHE: OnceLock<Mutex<(u64, String)>> = OnceLock::new();
 /// 当前虚拟桌面 GUID 字符串（读取失败时为 `NULL_GUID`）；`CACHE_TTL_MS` 内复用上次读取结果。
 pub fn current() -> String {
     let cache = ROOT_CACHE.get_or_init(|| Mutex::new((0, String::new())));
+    // SAFETY: 无入参、无指针，只读系统启动以来的毫秒计数。
     let now = unsafe { GetTickCount64() };
     if let Ok(guard) = cache.lock() {
         if !guard.1.is_empty() && now.saturating_sub(guard.0) < CACHE_TTL_MS {
@@ -143,6 +144,8 @@ pub fn is_window_on_current(hwnd: HWND) -> bool {
     MANAGER.with(|cell| {
         let mut slot = cell.borrow_mut();
         if slot.is_none() {
+            // SAFETY: `VirtualDesktopManager` 是系统内置 COM 类，`None` 表示不聚合；产出的接口
+            // 存进本线程的 `MANAGER`，随线程结束释放。
             let created = unsafe {
                 CoCreateInstance::<_, IVirtualDesktopManager>(
                     &VirtualDesktopManager,
@@ -158,6 +161,8 @@ pub fn is_window_on_current(hwnd: HWND) -> bool {
         let Some(manager) = slot.as_ref() else {
             return true;
         };
+        // SAFETY: `manager` 是本线程复用的 COM 接口指针（活到线程结束）；`hwnd` 可能已销毁，
+        // 该查询对任意句柄只返回布尔，失败按「在当前桌面」放行。
         unsafe {
             manager
                 .IsWindowOnCurrentVirtualDesktop(hwnd)

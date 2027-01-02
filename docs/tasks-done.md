@@ -4,6 +4,11 @@
 
 ## 已完成
 
+- **第六批 unsafe 契约注释（2027-01-02，v2.0.150，已完成）**
+  - **范围**：16 处——`window_props` 3、`window_state` 3、`desktop` 3、`probe_find_mouse` 3、`drag_mouse` 4。
+  - **口径**：窗口属性一律写「宽串由 `with_prop_name` 在本栈帧持有、存进去的是整数图元不是指针」；COM 与钩子只写「类厂/回调来源、接口与句柄归谁、何时释放」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.150（1,084,928 字节）。
+  - **环境事故（同日，无关代码）**：本机 cargo 1.99 的缓存回收在 16:04 起把 `~\.cargo\registry\src` 里 904 个包删到 255 个，`cargo test --offline` 报 `failed to download equivalent v1.0.3`。`cargo fetch --locked` 重新拉回后离线构建恢复；已在此记录，避免下次误判为代码问题。
 - **修 `store_io_tests` 偶发 Timeout（2027-01-02，v2.0.149，已完成）**
   - **现象**：全量 `cargo test` 约每 4–8 轮随机挂一次，报 `Timeout`——`concurrent_writes_leave_consistent_content`（锁等待 5 秒超时）、`replace_verified_keeps_public_signature_on_nested_call`（10 秒通道超时）、`write_lock_is_reentrant_within_same_thread`（2 秒通道超时）三个用例轮流出现。
   - **根因（两处叠加）**：①写互斥量名写死 `Local\FancyZonesConfigWrite`，测试进程与本机正在运行的真实托盘/本体抢同一把锁；②持锁区间含 `stage` + `sync_all` + 回读 + `fs::copy` 四段 IO，重载机器上单个持锁线程就能耗掉数秒，而测试里的 2 秒 / 10 秒等待预算比生产超时（5 秒）还短，超时先于结论落地。

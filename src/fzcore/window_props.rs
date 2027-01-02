@@ -55,6 +55,8 @@ fn with_prop_name<T>(name: &str, action: impl FnOnce(PCWSTR) -> T) -> T {
 pub fn stamp_zones(hwnd: HWND, zones: &[usize]) {
     remove_zones(hwnd);
     let (part1, part2) = encode(zones);
+    // SAFETY: `with_prop_name` 把宽串建在本栈帧，`PCWSTR` 只在闭包调用期有效；`SetPropW`
+    // 存的是 64 位位掩码这个整数图元（不是指针），窗口销毁时由系统丢弃属性。
     unsafe {
         if part1 != 0 {
             with_prop_name(ZONES_64, |name| {
@@ -71,6 +73,8 @@ pub fn stamp_zones(hwnd: HWND, zones: &[usize]) {
 
 /// 读取窗口属性里的分区集合（未写入或只写了零掩码时为空）。
 pub fn retrieve_zones(hwnd: HWND) -> Vec<usize> {
+    // SAFETY: 同上，宽串由 `with_prop_name` 在本栈帧持有；`GetPropW` 只读该串并返回图元值，
+    // 转成 `u64` 位掩码后不再解引用。
     unsafe {
         let part1 = with_prop_name(ZONES_64, |name| GetPropW(hwnd, name)).0 as usize as u64;
         let part2 = with_prop_name(ZONES_128, |name| GetPropW(hwnd, name)).0 as usize as u64;
@@ -80,6 +84,7 @@ pub fn retrieve_zones(hwnd: HWND) -> Vec<usize> {
 
 /// 移除窗口上的分区属性。
 pub fn remove_zones(hwnd: HWND) {
+    // SAFETY: `RemovePropW` 只按名删属性、不释放存进去的整数图元；宽串由 `with_prop_name` 持有。
     unsafe {
         with_prop_name(ZONES_64, |name| {
             let _ = RemovePropW(hwnd, name);
