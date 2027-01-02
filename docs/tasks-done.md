@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **`Form` 字段拆分第三刀：动作型控件（2027-01-02，v2.0.167，已完成 · T-92 结构收拢）**
+- **`Form` 字段拆分第四刀：输入类控件（2027-01-02，v2.0.168，已完成 · T-92 结构收拢）**
+  - **问题**：`edit`/`track`/`track_value`/`swatch`/`list`/`monitor_list`/`lang_combo`/`backup_list` 八个输入控件要一起参与「保存时读回值、重译时换字、布局时搬位置」三条循环，新增一个输入控件就得在四处补代码。
+  - **做法**：`src\ui_form_state.rs` 新增 `Inputs` + `Inputs::empty()`，`Form` 30 → 23 字段；`ui_open.rs` 构造点改 `inputs: state::Inputs::empty()`（残留的 `lang_combo` 初始化一并清掉），句柄仍由 `build()` 回填。
+  - **做法改进**：改名只作用于 `ui_*.rs`（跳过 `ui_form_state.rs`/`ui_about.rs`），避免上一版误伤 `Editor` 同名字段。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.168。- **`Form` 字段拆分第三刀：动作型控件（2027-01-02，v2.0.167，已完成 · T-92 结构收拢）**
   - **问题**：`btn_save`/`btn_close`/`btn_open`/`btn_update`/`autostart_box`/`btn_export_backup`/`btn_restore_backup`/`btn_open_backup_dir` 八枚句柄要一起参与 `restyle()`（换字体）、判空与灰显，新增一枚按钮就得回头补三处，字段表里看不出这层绑定。
   - **做法**：`src\ui_form_state.rs` 新增 `Controls` + `Controls::empty()`，`Form` 37 → 30 字段；`ui_open.rs` 构造点改 `controls: state::Controls::empty()`，句柄仍由 `build()` 回填。
   - **坑**：同名句柄在编译器 `Editor` 里也有，机械改名越过界到 `editor_ui_controls`/`editor_ui_layout` 8 处，已回退并用 `cargo check` 收口。

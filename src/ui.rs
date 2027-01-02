@@ -17,7 +17,7 @@ use ids::*;
 
 #[path = "ui_form_state.rs"]
 pub(super) mod state;
-use state::{Controls, Metrics, Pane};
+use state::{Controls, Inputs, Metrics, Pane};
 
 struct Form {
     hwnd: HWND,
@@ -35,26 +35,19 @@ struct Form {
     dirty: bool,
     toggles: Vec<(&'static str, HWND)>,
     combos: Vec<(&'static str, HWND)>,
-    edit: HWND,
-    track: HWND,
-    track_value: HWND,
-    swatch: HWND,
+    /// 输入类控件（`edit`/`track`/`track_value`/`swatch`/`list`/`monitor_list`/`lang_combo`/`backup_list`）。
+    inputs: Inputs,
     hotkeys: Vec<(&'static str, HWND)>,
     color: String,
-    list: HWND,
     gray: Vec<bool>,
     layout_list: Vec<LayoutView>,
     monitors: Vec<Monitor>,
-    monitor_list: HWND,
     btn_apply: HWND,
-    backup_list: HWND,
     /// 底栏与备份区的动作型控件（`btn_save`/`btn_close`/…/`btn_open_backup_dir`）。
     controls: Controls,
     backup_infos: Vec<crate::backup_export::BackupInfo>,
     /// 文案注册表：(词条键, 控件句柄)；`retranslate()` 遍历它原地换字，不重建控件。
     labels: Vec<(&'static str, HWND)>,
-    /// 「界面语言」下拉（`ID_LANG_COMBO`，故意不在 `ID_COMBO_BASE` 区间内）。
-    lang_combo: HWND,
 }
 
 // 开关文案按设置键名走 i18n 词条表，同一份键在四语言里一一对应

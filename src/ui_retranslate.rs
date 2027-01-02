@@ -111,7 +111,7 @@ impl Form {
                 ..Default::default()
             };
             w32::send(
-                self.list,
+                self.inputs.list,
                 w32::LVM_SETCOLUMNW,
                 index,
                 &column as *const _ as isize,
@@ -122,11 +122,11 @@ impl Form {
             self.refresh_layout_rows();
         }
         // 监视器列表非空时是显示器名（不译），只有空态占位项需要换文案
-        if self.monitors.is_empty() && !self.monitor_list.0.is_null() {
-            w32::send(self.monitor_list, w32::CB_RESETCONTENT, 0, 0);
+        if self.monitors.is_empty() && !self.inputs.monitor_list.0.is_null() {
+            w32::send(self.inputs.monitor_list, w32::CB_RESETCONTENT, 0, 0);
             let text = p::wide(i18n::t("no_monitor"));
             w32::send(
-                self.monitor_list,
+                self.inputs.monitor_list,
                 w32::CB_ADDSTRING,
                 0,
                 text.as_ptr() as isize,

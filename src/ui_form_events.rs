@@ -112,7 +112,7 @@ pub(super) unsafe fn handle_notify(form: &mut Form, lparam: LPARAM) -> LRESULT {
         }
         return LRESULT(0);
     }
-    if header.hwndFrom == form.list {
+    if header.hwndFrom == form.inputs.list {
         if header.code == w32::NM_DBLCLK_CODE {
             form.list_double_click();
             return LRESULT(0);

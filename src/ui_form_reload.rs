@@ -22,7 +22,7 @@ impl Form {
         self.color = self
             .store
             .get_string("fancyzones_zoneHighlightColor", "#008CFF");
-        swatch_set(self.swatch, parse_color(&self.color));
+        swatch_set(self.inputs.swatch, parse_color(&self.color));
 
         for (key, hwnd) in &self.toggles {
             set_toggle(*hwnd, self.store.get_bool(key, toggle_default(key)));
@@ -51,7 +51,7 @@ impl Form {
             .store
             .get_int("fancyzones_highlight_opacity", 50)
             .clamp(0, 100);
-        w32::send(self.track, w32::TBM_SETPOS, 1, opacity as isize);
+        w32::send(self.inputs.track, w32::TBM_SETPOS, 1, opacity as isize);
         self.sync_track_label();
 
         for (key, hwnd) in &self.hotkeys {
@@ -59,7 +59,7 @@ impl Form {
             w32::invalidate(*hwnd);
         }
         let excluded = self.store.get_string("fancyzones_excluded_apps", "");
-        set_text(self.edit, &excluded.replace('\r', "\r\n"));
+        set_text(self.inputs.edit, &excluded.replace('\r', "\r\n"));
         self.refresh_backup_list();
         self.dirty = false;
     }

@@ -16,7 +16,7 @@ use super::{backup_dialog, Form};
 impl Form {
     pub(super) fn restore_backup(&mut self) {
         let _guard = crate::reentry::ModalGuard::enter();
-        let selected = w32::send(self.backup_list, w32::LB_GETCURSEL, 0, 0);
+        let selected = w32::send(self.inputs.backup_list, w32::LB_GETCURSEL, 0, 0);
         let path: PathBuf = if selected >= 0 {
             let Some(info) = self.backup_infos.get(selected as usize) else {
                 self.notice(i18n::t("backup_cancel"), MB_OK | MB_ICONINFORMATION);

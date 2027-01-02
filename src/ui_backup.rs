@@ -52,7 +52,7 @@ impl Form {
             inst,
         );
         self.place(list, 14, 42, 590, 84, true);
-        self.backup_list = list;
+        self.inputs.backup_list = list;
         for (label, id, x) in [
             ("btn_export_backup", ID_EXPORT_BACKUP, 14),
             ("btn_restore_backup", ID_RESTORE_BACKUP, 156),
@@ -80,7 +80,7 @@ impl Form {
 
     pub(super) fn refresh_backup_list(&mut self) {
         self.backup_infos = backup_export::list_backups();
-        w32::send(self.backup_list, w32::LB_RESETCONTENT, 0, 0);
+        w32::send(self.inputs.backup_list, w32::LB_RESETCONTENT, 0, 0);
         for info in &self.backup_infos {
             let line = format!(
                 "{}  |  {}  |  {}",
@@ -88,7 +88,7 @@ impl Form {
             );
             let text = p::wide(&line);
             w32::send(
-                self.backup_list,
+                self.inputs.backup_list,
                 w32::LB_ADDSTRING,
                 0,
                 text.as_ptr() as isize,

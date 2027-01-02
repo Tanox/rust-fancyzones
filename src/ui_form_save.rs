@@ -83,7 +83,7 @@ impl Form {
 
         self.save_combos();
 
-        let pos = w32::send(self.track, w32::TBM_GETPOS, 0, 0) as i32;
+        let pos = w32::send(self.inputs.track, w32::TBM_GETPOS, 0, 0) as i32;
         self.store.set_int("fancyzones_highlight_opacity", pos);
 
         for (key, hotkey) in &captured {
@@ -92,7 +92,7 @@ impl Form {
             }
         }
 
-        let joined = window_text(self.edit)
+        let joined = window_text(self.inputs.edit)
             .split('\n')
             .map(|line| line.trim_end_matches('\r').trim())
             .filter(|line| !line.is_empty())
@@ -140,7 +140,7 @@ impl Form {
         let mut targets: Vec<(HWND, bool)> = self
             .placements
             .iter()
-            .map(|p| (p.hwnd, p.hwnd == self.edit))
+            .map(|p| (p.hwnd, p.hwnd == self.inputs.edit))
             .collect();
         targets.extend(self.groups.iter().map(|h| (*h, false)));
         targets.extend([
@@ -179,7 +179,7 @@ impl Form {
     }
 
     pub(super) fn refresh_layout_rows(&mut self) {
-        let list = self.list;
+        let list = self.inputs.list;
         w32::send(list, w32::LVM_DELETEALLITEMS, 0, 0);
         self.gray.clear();
         if self.layout_list.is_empty() {

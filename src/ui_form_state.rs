@@ -82,3 +82,32 @@ impl Controls {
         }
     }
 }
+
+/// 输入类控件句柄：多行编辑（排除应用）、不透明度滑块与其数值框、颜色预览块、
+/// 布局列表与显示器下拉，以及关于页的备份列表与「界面语言」下拉。
+pub(super) struct Inputs {
+    pub(super) edit: HWND,
+    pub(super) track: HWND,
+    pub(super) track_value: HWND,
+    pub(super) swatch: HWND,
+    pub(super) list: HWND,
+    pub(super) monitor_list: HWND,
+    pub(super) lang_combo: HWND,
+    pub(super) backup_list: HWND,
+}
+
+impl Inputs {
+    /// 句柄由 `build()` 随后创建并回填，这里只给空占位。
+    pub(super) fn empty() -> Self {
+        Self {
+            edit: HWND::default(),
+            track: HWND::default(),
+            track_value: HWND::default(),
+            swatch: HWND::default(),
+            list: HWND::default(),
+            monitor_list: HWND::default(),
+            lang_combo: HWND::default(),
+            backup_list: HWND::default(),
+        }
+    }
+}

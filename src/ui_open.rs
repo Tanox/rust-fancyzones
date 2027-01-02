@@ -103,24 +103,18 @@ pub fn open() -> bool {
         dirty: false,
         toggles: Vec::new(),
         combos: Vec::new(),
-        edit: HWND::default(),
-        track: HWND::default(),
-        track_value: HWND::default(),
-        swatch: HWND::default(),
+        inputs: super::state::Inputs::empty(),
         hotkeys: Vec::new(),
         color,
-        list: HWND::default(),
         gray: Vec::new(),
         layout_list: Vec::new(),
         monitors: Vec::new(),
-        monitor_list: HWND::default(),
         btn_apply: HWND::default(),
 
         controls: super::state::Controls::empty(),
-        backup_list: HWND::default(),
+
         backup_infos: Vec::new(),
         labels: Vec::new(),
-        lang_combo: HWND::default(),
     });
 
     // SAFETY: `Box::into_raw` 交出 `Form` 所有权、此后本函数不再释放；该裸指针只被窗口
@@ -134,13 +128,13 @@ pub fn open() -> bool {
 
     // 子类化滑块拦下滚轮，否则滚动面板时会误改不透明度：
     // 旧窗口过程存进 GWLP_USERDATA，真正的替换写入 GWLP_WNDPROC
-    // SAFETY: `form.track` 是本窗口的活滑块；旧过程存进 `GWLP_USERDATA` 由 `track_proc`
+    // SAFETY: `form.inputs.track` 是本窗口的活滑块；旧过程存进 `GWLP_USERDATA` 由 `track_proc`
     // 还原，`SetWindowLongPtrW` 的返回值即旧值，此处只搬运整数。
     unsafe {
-        let old = GetWindowLongPtrW(form.track, GWLP_WNDPROC);
-        SetWindowLongPtrW(form.track, GWLP_USERDATA, old);
+        let old = GetWindowLongPtrW(form.inputs.track, GWLP_WNDPROC);
+        SetWindowLongPtrW(form.inputs.track, GWLP_USERDATA, old);
         SetWindowLongPtrW(
-            form.track,
+            form.inputs.track,
             GWLP_WNDPROC,
             track_proc as *const () as usize as isize,
         );

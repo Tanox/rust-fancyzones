@@ -34,7 +34,7 @@ impl Form {
             }
             // 表头是 ListView 自己的子窗口，只画文字不擦底色：滚动后会被窗体上方残留的像素顶出来，
             // 看到颜色值、热键之类的旧文字混在「布局 / 结构 / 用于显示器」里。单独补一次重画。
-            let header = HWND(w32::send(self.list, w32::LVM_GETHEADER, 0, 0) as *mut _);
+            let header = HWND(w32::send(self.inputs.list, w32::LVM_GETHEADER, 0, 0) as *mut _);
             if !header.0.is_null() {
                 let _ = InvalidateRect(Some(header), None, true);
                 let _ = UpdateWindow(header);

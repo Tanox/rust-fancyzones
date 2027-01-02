@@ -39,7 +39,7 @@ impl Form {
             0,
             w32::LVS_EX_FULLROWSELECT as isize,
         );
-        self.list = list;
+        self.inputs.list = list;
         self.placements.push(Placement {
             hwnd: list,
             group: 4,
@@ -123,7 +123,7 @@ impl Form {
             }
             w32::send(monitor_list, w32::CB_SETCURSEL, 0, 0);
         }
-        self.monitor_list = monitor_list;
+        self.inputs.monitor_list = monitor_list;
         self.placements.push(Placement {
             hwnd: monitor_list,
             group: 4,
@@ -186,7 +186,7 @@ impl Form {
         unsafe {
             let _ = SetWindowTextW(edit, PCWSTR(text_w.as_ptr())); // SAFETY: `text_w` 活到返回，`edit` 是子控件。
         };
-        self.edit = edit;
+        self.inputs.edit = edit;
         self.placements.push(Placement {
             hwnd: edit,
             group: 5,

@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.168] - 2027-01-02
+
+### 变更
+
+- **`Form` 拆分第四刀：输入类控件收进 `Inputs`（T-92 结构收拢）**：`edit`（排除应用多行框）、`track`/`track_value`（不透明度滑块与数值）、`swatch`（颜色预览）、`list`/`monitor_list`/`lang_combo`/`backup_list`（布局列表、目标显示器、界面语言、备份列表）共 8 枚句柄——它们的共性不是「都是控件」，而是都被同一个「保存时从控件读回值 / 重译时改文案 / 布局时按页搬位置」的循环处理，散在字段表里每加一个输入控件就要在四处补一遍。`ui_form_state.rs` 新增 `Inputs` + `Inputs::empty()`，`Form` 字段 30 → 23。
+- **只改 `ui_*.rs` 的收窄策略奏效**：上一版动作型控件同名句柄在 `Editor` 里也有，本版改为只替换 `ui_*.rs`（并跳过 `ui_form_state.rs`/`ui_about.rs`），再靠 `cargo check` 找出构造点残留的 `lang_combo` 初始化并清掉，一次编译通过、没有误伤编辑器。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（`ui.rs` 180 行、`ui_form_state.rs` 113 行）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.168**。
 ## [2.0.167] - 2027-01-02
 
 ### 变更

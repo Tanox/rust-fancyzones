@@ -111,7 +111,7 @@ unsafe fn wheel_child(hwnd: HWND, form: &Form) -> Option<HWND> {
     }
     let mut cur = target;
     for _ in 0..4 {
-        if cur == form.list || cur == form.edit || cur == form.monitor_list {
+        if cur == form.inputs.list || cur == form.inputs.edit || cur == form.inputs.monitor_list {
             return Some(cur);
         }
         let parent = GetParent(cur).unwrap_or_default();

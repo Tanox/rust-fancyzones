@@ -18,7 +18,7 @@
 
 - **fzcore→外壳依赖倒置（v2.0.164 已完成）**：消息号 v2.0.143 迁到 `src\wm_app_ids.rs`；DPI 换算（`dpi_scale`/`scaled`）、`Monitor`、`MonitorGeom` 于 v2.0.164 迁到中性模块 `src\monitor_model.rs`，原路径 `pub use` 桥保留，调用点零改动。
 - **`unsafe` 注释补齐（分批）**：全仓库 461 处 `unsafe`，`src\platform\` 20 处已于 v2.0.144 补齐 `// SAFETY:`；仍待补：`fzcore\` 41 处（第二至八批已补 113 处：寻找鼠标指针闭环 20、`system_theme` 3、`probe_window_win` 4、`layout_label_win` 4、第四批 17、第五批 17、第六批 16、第七批 17、第八批 12）、`macos\` 63（本机不编译，暂缓）、**`src` 根与 `src\update\` 已全部补完（第十九批 24 处，缺口归零）**；第九至十九批各补 16/16/17/17/17/16/32/33/35/24 处，`fzcore\` 113 处、`src\platform\` 20 处更早已完成。仅剩 `macos\` 63 处（本机不编译，暂缓）。每批只写「谁保证有效 / 容量 / 所有权 / 释放路径」，不复述代码。
-- **结构收拢**：`Form` 50 字段拆分 **已做三刀**（都在 `src\ui_form_state.rs`）——「滚动容器 + 页签」7 个状态 → `Pane`（v2.0.165，46 → 40 字段）；字体与度量 `dpi`/`scale`/`font`/`mono` → `Metrics`（v2.0.166，40 → 37 字段）；动作型控件 8 枚句柄 → `Controls`（v2.0.167，37 → 30 字段）。剩余两组待拆：输入控件句柄（`edit`/`track`/`track_value`/`swatch`/`list`/`monitor_list`/`lang_combo`/`backup_list`）、列表与集合（`toggles`/`combos`/`hotkeys`/`colors`/`ints`/`labels`/`gray`/`layouts`/`monitors`/`backup_infos`）。`src` 平铺目录收拢（待做）。
+- **结构收拢**：`Form` 50 字段拆分 **已做四刀**（都在 `src\ui_form_state.rs`）——「滚动容器 + 页签」7 个状态 → `Pane`（v2.0.165，46 → 40）；字体与度量 `dpi`/`scale`/`font`/`mono` → `Metrics`（v2.0.166，40 → 37）；动作型控件 8 枚句柄 → `Controls`（v2.0.167，37 → 30）；输入类控件 8 枚句柄 → `Inputs`（v2.0.168，30 → 23）。剩余一组待拆：集合（`toggles`/`combos`/`hotkeys`/`colors`/`ints`/`labels`/`gray`/`layouts`/`monitors`/`backup_infos`）。`src` 平铺目录收拢（待做）。
 - **MSRV 守卫（v2.0.163 已完成）**：`build.yml` 新增 `msrv` 作业（读 `Cargo.toml` 的 `rust-version` → 该工具链 `cargo check --locked --all-targets`），已进 `release.needs` 与必选作业表。
 
 

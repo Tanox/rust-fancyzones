@@ -44,7 +44,7 @@ impl Form {
         // SAFETY: 刚 `Box::new` 的状态用 `into_raw` 交给色块窗口，`FZSwatch` 的
         // `WM_DESTROY` 里 `Box::from_raw` 回收一次。
         unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
-        self.swatch = swatch;
+        self.inputs.swatch = swatch;
         self.placements.push(Placement {
             hwnd: swatch,
             group: 3,
@@ -113,7 +113,7 @@ impl Form {
             .get_int("fancyzones_highlight_opacity", 50)
             .clamp(0, 100);
         w32::send(track, w32::TBM_SETPOS, 1, opacity as isize);
-        self.track = track;
+        self.inputs.track = track;
         self.placements.push(Placement {
             hwnd: track,
             group: 3,
@@ -126,7 +126,7 @@ impl Form {
 
         let track_value = child(scroll, w!("STATIC"), "50%", w32::SS_LEFT, 0, 0, inst);
         p::set_font(track_value, self.metrics.font);
-        self.track_value = track_value;
+        self.inputs.track_value = track_value;
         self.placements.push(Placement {
             hwnd: track_value,
             group: 3,

@@ -42,7 +42,7 @@ impl Form {
             return;
         };
         self.color = hex;
-        swatch_set(self.swatch, rgb);
+        swatch_set(self.inputs.swatch, rgb);
         self.dirty = true;
     }
 

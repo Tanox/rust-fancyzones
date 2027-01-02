@@ -56,7 +56,7 @@ impl Form {
             let text = p::wide(item_text(index));
             w32::send(hwnd, w32::CB_ADDSTRING, 0, text.as_ptr() as isize);
         }
-        self.lang_combo = hwnd;
+        self.inputs.lang_combo = hwnd;
         self.sync_language_combo();
         self.placements.push(Placement {
             hwnd,
@@ -71,16 +71,16 @@ impl Form {
 
     /// 按 `i18n::choice()` 回写选中项（env 强制覆盖时回到 env 语言项）。
     pub(super) fn sync_language_combo(&mut self) {
-        if self.lang_combo.0.is_null() {
+        if self.inputs.lang_combo.0.is_null() {
             return;
         }
         let index = i18n::choice().combo_index();
-        w32::send(self.lang_combo, w32::CB_SETCURSEL, index, 0);
+        w32::send(self.inputs.lang_combo, w32::CB_SETCURSEL, index, 0);
     }
 
     /// 下拉选中变化：写偏好 + 立即切换运行时语言 + 原地换全部文案（不动 `dirty`）。
     pub(super) fn on_language_changed(&mut self) {
-        let selected = w32::send(self.lang_combo, w32::CB_GETCURSEL, 0, 0);
+        let selected = w32::send(self.inputs.lang_combo, w32::CB_GETCURSEL, 0, 0);
         if selected >= 0 {
             let choice = Choice::from_combo_index(selected as usize);
             let _ = i18n::apply(choice);

@@ -13,7 +13,7 @@ use super::Form;
 impl Form {
     pub(super) fn apply_selected_layout(&mut self) {
         let selected = w32::send(
-            self.list,
+            self.inputs.list,
             w32::LVM_GETNEXTITEM,
             usize::MAX,
             w32::LVNI_SELECTED,
@@ -32,7 +32,7 @@ impl Form {
             Some(layout) => layout.clone(),
             None => return,
         };
-        let picked = w32::send(self.monitor_list, w32::CB_GETCURSEL, 0, 0);
+        let picked = w32::send(self.inputs.monitor_list, w32::CB_GETCURSEL, 0, 0);
         let monitor = if picked >= 0 {
             self.monitors.get(picked as usize).cloned()
         } else {

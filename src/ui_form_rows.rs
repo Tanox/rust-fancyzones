@@ -100,15 +100,15 @@ impl Form {
     }
 
     pub(super) fn sync_track_label(&self) {
-        if self.track.0.is_null() || self.track_value.0.is_null() {
+        if self.inputs.track.0.is_null() || self.inputs.track_value.0.is_null() {
             return;
         }
-        let pos = w32::send(self.track, w32::TBM_GETPOS, 0, 0) as i32;
+        let pos = w32::send(self.inputs.track, w32::TBM_GETPOS, 0, 0) as i32;
         let text = p::wide(&format!("{pos}%"));
-        // SAFETY: `text` 是本栈帧宽串；`self.track_value` 是本窗体持有的子控件句柄，
+        // SAFETY: `text` 是本栈帧宽串；`self.inputs.track_value` 是本窗体持有的子控件句柄，
         // 拷贝内容、不持有指针。
         unsafe {
-            let _ = SetWindowTextW(self.track_value, PCWSTR(text.as_ptr()));
+            let _ = SetWindowTextW(self.inputs.track_value, PCWSTR(text.as_ptr()));
         };
     }
 }
