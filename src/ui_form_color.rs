@@ -23,6 +23,8 @@ impl Form {
         let answer = {
             // 颜色对话框是模态循环：进入前标记重入保护，退出后立即释放
             let _guard = crate::reentry::ModalGuard::enter();
+            // SAFETY: `dialog` 是本栈帧构造完整（含 `cbSize`）的 `CHOOSECOLORW`，
+            // 模态循环期间该局部量一直存活。
             unsafe { ChooseColorW(&mut dialog) }
         };
         if !answer.as_bool() {

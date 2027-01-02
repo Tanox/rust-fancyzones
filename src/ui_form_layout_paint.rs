@@ -13,6 +13,8 @@ impl Form {
     pub(super) fn sync_scroll(&mut self, visible: &[bool]) {
         // 控件是整块搬过去的：原位置留下的像素没人擦，会把旧文字留在面板上。
         // 容器（不裁剪子窗口）先把自己整片补一遍底色，再让分组框和控件各自重画。
+        // SAFETY: 所有句柄都是本 `Form` 持有的子窗口；`InvalidateRect(None)` 表示整片失效，
+        // 只标脏重画，不改控件状态。
         unsafe {
             let _ = InvalidateRect(Some(self.scroll), None, true);
             let _ = UpdateWindow(self.scroll);
@@ -48,6 +50,8 @@ impl Form {
             n_pos: self.scroll_y,
             n_track_pos: 0,
         };
+        // SAFETY: `info` 是本栈帧的滚动信息副本，`&info as *const _` 在调用期间有效；
+        // `SCROLLINFO::cbSize` 已按结构体大小填好。
         unsafe {
             SetScrollInfo(
                 self.scroll,

@@ -16,6 +16,8 @@ pub(super) fn swatch_set(hwnd: HWND, color: COLORREF) {
     if hwnd.0.is_null() {
         return;
     }
+    // SAFETY: 该指针由本模块创建时 `Box::into_raw` 存入、随窗口存活；这里先判空再写
+    // `color`，不越出 `SwatchState` 的范围。
     unsafe {
         let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut SwatchState;
         if ptr.is_null() {
@@ -26,6 +28,10 @@ pub(super) fn swatch_set(hwnd: HWND, color: COLORREF) {
     w32::invalidate(hwnd);
 }
 
+/// # Safety
+///
+/// 窗口过程：只由系统在 `FZSwatch` 类窗口的消息循环里调用。`GWLP_USERDATA` 里的
+/// `*mut SwatchState` 由创建方 `Box::into_raw` 放进来，`WM_DESTROY` 时在本过程里回收。
 pub(super) unsafe extern "system" fn swatch_proc(
     hwnd: HWND,
     msg: u32,

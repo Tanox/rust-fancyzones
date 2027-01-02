@@ -33,6 +33,10 @@ pub(crate) fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
 }
 
 /// 量文本尺寸：`width` 为 0 时按单行量，否则按该宽度自动换行量多行。
+/// # Safety
+///
+/// `hdc` 必须是调用方持有、尚未释放的设备上下文；`font` 须是有效字体句柄
+/// （本函数借用、不删除，换回旧对象的责任在本函数内完成）。
 pub(crate) unsafe fn measure(hdc: HDC, font: HFONT, text: &str, width: i32) -> (i32, i32) {
     let mut flags = CALC_ONE;
     if width > 0 {
@@ -47,6 +51,10 @@ pub(crate) unsafe fn measure(hdc: HDC, font: HFONT, text: &str, width: i32) -> (
 }
 
 /// 用指定字体与系统颜色画文本，`flags` 为 DrawText 标志。
+/// # Safety
+///
+/// 同 `measure`：`hdc` 与 `font` 必须有效且不属于本函数；`rc` 按值传入，
+/// 文本缓冲在调用期间活在本栈帧，`DrawTextW` 只读它。
 pub(crate) unsafe fn text(hdc: HDC, font: HFONT, tone: Tone, s: &str, mut rc: RECT, flags: u32) {
     let old = SelectObject(hdc, font.into());
     let _ = SetBkMode(hdc, TRANSPARENT);
@@ -57,6 +65,10 @@ pub(crate) unsafe fn text(hdc: HDC, font: HFONT, tone: Tone, s: &str, mut rc: RE
 }
 
 /// 画圆角矩形：填充与 1px 边框都取系统颜色，`d` 为圆角椭圆直径。
+/// # Safety
+///
+/// `hdc` 必须是调用方持有、尚未释放的设备上下文；`rc` 是调用方栈上的矩形引用，
+/// 调用期间不得改写它。
 pub(crate) unsafe fn round_rect(hdc: HDC, rc: &RECT, d: i32, fill: Tone, edge: Tone) {
     crate::draw_util::round_rect_colors(hdc, rc, d, GetSysColor(fill), GetSysColor(edge));
 }

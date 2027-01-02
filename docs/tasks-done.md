@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第八批 unsafe 契约注释（2027-01-02，v2.0.152，已完成）**
+- **第九批 unsafe 契约注释（2027-01-02，v2.0.153，已完成）**
+  - **范围**：16 处——`update\install_win_wait` 1、`ui_open_size` 3、`ui_classes` 1、`ui_swatch` 2、`ui_form_color` 1、`ui_about_gdi` 3、`editor_cards_keys` 3、`ui_form_layout_paint` 2。
+  - **口径**：UI 侧统一写「句柄是本 `Form`/本类窗口持有」「宽串与结构体活到注册调用返回」「`GWLP_USERDATA` 指针由创建方 `Box::into_raw` 放入、`WM_DESTROY` 回收」；`unsafe fn` 一律补 `# Safety` 讲 DC/字体句柄归属。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.153。- **第八批 unsafe 契约注释（2027-01-02，v2.0.152，已完成）**
   - **范围**：12 处——`window_move` 3、`probe_window` 1、`find_mouse_session` 1、`overlay_render` 1、`watch_event` 3、`rotation_preview` 2、`new_window` 1。
   - **口径**：GDI/FILE 句柄一律写清「谁创建、谁释放、只释放一次」；定时器写「只注销本模块注册的 id」；跨线程 `PostMessageW` 写「句柄快照、不接管所有权、失败只记日志」。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.152。`fzcore\` 余 41 处。

@@ -8,6 +8,8 @@ pub(super) fn wait_pid_exit(pid: u32, timeout: Duration) {
         OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
     };
     let timeout_ms = timeout.as_millis().min(u32::MAX as u128) as u32;
+    // SAFETY: 只申请 `PROCESS_SYNCHRONIZE` 权限等待退出；句柄在同一个块里 `CloseHandle`，
+    // 进程不存在（已退出或 pid 复用且权限不足）时 `OpenProcess` 返回 Err 走下面的兜底。
     unsafe {
         // 用真实进程句柄等待退出，避免按进程名快照误判（快照失败/PID 复用）
         if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {

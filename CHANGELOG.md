@@ -2,7 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.152] - 2027-01-02
+## [2.0.153] - 2027-01-02
+
+### 变更
+
+- **第九批 `unsafe` 契约注释（16 处，转向 `src` 根与 `update\`）**：`update\install_win_wait.rs` 1（`PROCESS_SYNCHRONIZE` 等待退出，句柄同块关闭）、`ui_open_size.rs` 3（`GetSystemMetrics` 与 `SystemParametersInfoW` 的 `RECT` 出参）、`ui_classes.rs` 1（`WNDCLASSEXW`/`WNDCLASSW` 全在栈上、类名宽串活到注册返回）、`ui_swatch.rs` 2（`GWLP_USERDATA` 指针由创建方 `Box::into_raw` 放入 + `swatch_proc` 的 `# Safety`）、`ui_form_color.rs` 1（`CHOOSECOLORW` 在本栈帧）、`ui_about_gdi.rs` 3（`measure`/`text`/`round_rect` 三个 `unsafe fn` 补 `# Safety`：DC 与字体句柄归调用方）、`editor_cards_keys.rs` 3（父窗口 / 下一个 Tab 项 / `SetFocus`）、`ui_form_layout_paint.rs` 2（只标脏重画、`SCROLLINFO` 副本）。
+  - 口径不变：`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe { }` 用行内 `// SAFETY:` 写此刻为何满足前提；不复述代码。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.153**。
+- `fzcore\` 余 41 处不再变动；本轮起转补 `src` 根与 `update\`（余量足，单批可塞十几处而不触 200 行上限）。
+
 
 ### 变更
 

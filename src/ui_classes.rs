@@ -16,6 +16,8 @@ use super::scroll::scroll_proc;
 use super::swatch::swatch_proc;
 
 pub(super) fn register_classes(inst: HINSTANCE) {
+    // SAFETY: 两个 `WNDCLASSEXW` / `WNDCLASSW` 都在本栈帧构造，`lpszClassName` 指向本栈帧宽串，
+    // 静态共享的 `IDC_ARROW` 光标由系统持有；`RegisterClass*` 只读结构体、不接管所有权。
     unsafe {
         let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
         // 设置面板挂 exe 内嵌图标（标题栏 / Alt+Tab / 任务栏）
