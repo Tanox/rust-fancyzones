@@ -2,6 +2,22 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.172] - 2027-01-02
+
+### 新增
+
+- **首次打开设置面板的一句话引导（T-88f 前半）**：以前第一次打开面板只有一屏控件，没有任何说明。现在首次打开会弹一次提示，讲清三条主路径——「布局」页套用/新建/编辑分区、拖窗口时按住 Shift 只吸附不改位置、「外观」页调高亮色与不透明度，并提醒改完点「保存」生效。看完把标记写进 `settings.json` 的 `fancyzones_firstRunSeen`，之后不再打扰；写回失败（配置本身读坏时 `save` 会拒绝覆盖）就下次再弹一次，绝不覆盖用户配置。
+- **标记不是上游设置项**：`fancyzones_firstRunSeen` 只是面板自己的状态，不进 `settings_keys` 的 `--set` 白名单，也不出现在设置页控件里，避免与上游 48 键对账时多出一项。
+- **`RUST_FANCYZONES_NO_FIRST_RUN`**：设为任意值时打开面板不弹引导，截图与自动化脚本用（README 环境变量表已记）。
+
+### 变更
+
+- 新词条 `first_run_hint` 补齐 **10 语言**（简中/繁中/英/日/韩/德/法/西/俄/葡），词条总量 256 → **257**；`tests_tables` 的固定容量与「新键在全部语言存在」断言同步更新。
+- 新增 `src\ui\ui_first_run.rs`（判定 + 弹窗 + 写回，38 行）与 `src\ui\ui_first_run_tests.rs`（5 个用例：缺键视为首次、`true` 后不弹、字符串 `"true"` 也认、非法值回落首次、写标记不碰其它键）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **443 passed / 0 failed / 1 ignored**（新增 5 例）、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 444/444、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.172**。
 ## [2.0.171] - 2027-01-02
 
 ### 变更

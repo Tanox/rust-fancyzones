@@ -4,7 +4,7 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明功能对应关系。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2027-01-02 · **当前版本**：2.0.171
+**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2027-01-02 · **当前版本**：2.0.172
 
 ## 项目简介与目标
 
@@ -16,7 +16,7 @@
 - **可脚本化**：命令行与自动化探针可直接读写设置、套用布局、检查更新与诊断。
 - **跨平台分层**：Windows 功能完整；macOS 已完成原生界面与吸附后端代码（待真机验收）；Linux 仅共享配置核心与命令行。
 
-当前版本 **2.0.171**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
+当前版本 **2.0.172**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
 
 ## 功能特性
 
@@ -100,6 +100,7 @@
 | `RUST_FANCYZONES_LANG` | 强制界面语言：`zh-CN` / `zh-TW` / `en-US` / `ja-JP`（默认按系统 UI 语言） |
 | `RUST_FANCYZONES_UPDATE_URL` | 覆盖更新源（默认 `https://api.github.com/repos/sutchan/rust-fancyzones/releases/latest`）；发布构建仅允许 HTTPS |
 | `RUST_FANCYZONES_UPDATE_ALLOW_INSECURE` | 仅调试构建生效：设为 `1` 时对回环地址放行 `http://` 更新源并跳过验签（本地演练用） |
+| `RUST_FANCYZONES_NO_FIRST_RUN` | 设为任意值时打开面板不弹首次引导（截图/自动化用） |
 
 ### 从源码构建
 

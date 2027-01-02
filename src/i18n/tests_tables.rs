@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use super::tables;
 use super::*;
 
-/// 10 语言键集的固定容量（251 旧键 + 3 个语言切换键 + 2 个远端版本提示键），防止悄悄删键凑行数。
-const EXPECTED_KEYS: usize = 256;
+/// 10 语言键集的固定容量（251 旧键 + 3 个语言切换键 + 2 个远端版本提示键 + 1 个首次引导键），防止悄悄删键凑行数。
+const EXPECTED_KEYS: usize = 257;
 
 /// 展开某语言的全部分片为有序键值列表。
 fn entries(lang: Lang) -> Vec<(&'static str, &'static str)> {
@@ -38,7 +38,12 @@ fn all_languages_have_identical_complete_keys() {
 #[test]
 fn new_language_keys_present_in_all_languages() {
     for lang in Lang::ALL {
-        for key in ["tray_menu_language", "group_language", "lang_system"] {
+        for key in [
+            "tray_menu_language",
+            "group_language",
+            "lang_system",
+            "first_run_hint",
+        ] {
             let value = lookup(lang, key);
             assert!(!value.is_empty(), "{lang:?} 缺少 {key}");
             assert_ne!(value, key, "{lang:?} 缺少 {key}");

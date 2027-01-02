@@ -129,4 +129,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tip_find_my_mouse_glow", "Draws a soft two-layer glow behind the magnified pointer so it stays visible on both dark and light backgrounds. Turn it off if the glow feels distracting."),
     ("update_remote_older", "Latest remote release {0} is older than the current version; no newer release has been published yet."),
     ("update_remote_newer", " (latest stable remote release: {0})"),
+    ("first_run_hint", "Добро пожаловать в rust-fancyzones — самостоятельную реализацию FancyZones.\n\n· Вкладка «Раскладки»: применить, создать, изменить раскладку зон\n· Удерживайте Shift при перетаскивании, чтобы привязать окно без перемещения\n· Вкладка «Оформление»: цвет подсветки, прозрачность, номера зон\n\nНажмите «Сохранить», чтобы применить; больше это подсказка не появится."),
 ];

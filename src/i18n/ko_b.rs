@@ -129,4 +129,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tip_find_my_mouse_glow", "Draws a soft two-layer glow behind the magnified pointer so it stays visible on both dark and light backgrounds. Turn it off if the glow feels distracting."),
     ("update_remote_older", "Latest remote release {0} is older than the current version; no newer release has been published yet."),
     ("update_remote_newer", " (latest stable remote release: {0})"),
+    ("first_run_hint", "rust-fancyzones에 오신 것을 환영합니다. 독립 구현 FancyZones입니다.\n\n· 「레이아웃」탭: 영역 레이아웃 적용·생성·편집\n· 창을 끌 때 Shift를 누르면 위치를 옮기지 않고 붙습니다\n· 「모양」탭: 강조 색, 불투명도, 영역 번호\n\n변경 후 「저장」을 누르면 적용됩니다. 이 안내는 다시 표시되지 않습니다."),
 ];

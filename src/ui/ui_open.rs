@@ -147,6 +147,8 @@ pub fn open() -> bool {
         form.layout();
     }
 
+    form.maybe_show_first_run();
+
     true
 }
 

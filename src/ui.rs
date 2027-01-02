@@ -103,6 +103,8 @@ mod backup_restore;
 mod classes;
 #[path = "ui/ui_combo.rs"]
 mod combo;
+#[path = "ui/ui_first_run.rs"]
+mod first_run;
 #[path = "ui/ui_form_about.rs"]
 mod form_about;
 #[path = "ui/ui_form_appearance.rs"]

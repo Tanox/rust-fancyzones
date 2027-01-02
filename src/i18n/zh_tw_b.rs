@@ -129,4 +129,5 @@ pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tip_find_my_mouse_glow", "在放大指標背後鋪深淺兩層柔光，深色與淺色背景上都看得清楚；覺得光暈搶眼可關閉。"),
     ("update_remote_older", "遠端最新發布 {0} 低於目前版本，尚未發布新版"),
     ("update_remote_newer", "（遠端最新穩定版 {0}）"),
+    ("first_run_hint", "歡迎使用 rust-fancyzones，一個獨立的 FancyZones 實作。\n\n· 「版面」頁：套用、新增、編輯分割版面\n· 拖曳視窗時按住 Shift 只吸附、不改位置\n· 「外觀」頁：調整高亮色、不透明度與分割編號\n\n改完按「儲存」立即生效；這個提示之後不再出現。"),
 ];

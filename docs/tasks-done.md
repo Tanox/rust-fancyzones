@@ -4,7 +4,12 @@
 
 ## 已完成
 
-- **`src` 平铺目录收拢（2027-01-02，v2.0.171，已完成 · T-92 结构收拢）**
+- **设置面板首次引导（2027-01-02，v2.0.172，T-88f 前半）**
+  - **问题**：第一次打开面板只有一屏控件，没有一句话说明它能做什么；`i18n` 连「欢迎/引导」词条都没有。
+  - **做法**：`src\ui\ui_first_run.rs`：`should_show(store)` 读 `fancyzones_firstRunSeen`（缺键按首次），命中就 `notice(first_run_hint)` 弹一次，随后 `set_bool + save()` 写回；`ui_open.rs` 在面板显示后调用。保存失败（配置读坏时 `save` 拒绝覆盖）静默，下次再弹一次也不覆盖用户配置。
+  - **边界**：标记是面板自己的状态，不进 `settings_keys` 的 `--set` 白名单、不进设置页控件；`RUST_FANCYZONES_NO_FIRST_RUN` 任意值抑制（README 环境变量表已记）。
+  - **词条**：`first_run_hint` 补 10 语言，总量 256 → 257，`tests_tables` 容量与「新键全语言存在」断言同步。
+  - **验证**：5 个新单测（缺键/`true`/字符串 `"true"`/非法值回落/不碰其它键）、`cargo test` 443 passed、G1–G8 ALL PASS、parity 444/444、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.172。- **`src` 平铺目录收拢（2027-01-02，v2.0.171，已完成 · T-92 结构收拢）**
   - **问题**：`src\` 根平铺 180 个 `.rs`，63 个 `editor_*.rs`、45 个 `ui_*.rs` 与核心/托盘/平台层混在一起，`#[path]` 满天飞时看不出边界。
   - **做法**：`git mv` 到 `src\editor\` 与 `src\ui\`（历史按重命名追踪），根目录剩 72 个 `.rs`；模块根 `src\editor.rs`/`src\ui.rs` 留在根，107 处 `#[path]` 改成 `editor/editor_x.rs` / `ui/ui_x.rs`；`lib.rs` 的 `mod editor_templates` 原本靠「模块名=文件名」自动发现，移动后补显式 `#[path = "editor/editor_templates.rs"]`。
   - **子目录内引用不动**：同目录互引的 `#[path]` 相对声明文件所在目录，移动后仍成立；G4 复跑 266 处全部存在。
