@@ -48,6 +48,8 @@ impl Form {
         let swatch_state = Box::new(SwatchState {
             color: parse_color(&color),
         });
+        // SAFETY: 刚 `Box::new` 的状态用 `into_raw` 交给色块窗口，`FZSwatch` 的
+        // `WM_DESTROY` 里 `Box::from_raw` 回收一次。
         unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
         self.placements.push(Placement {
             hwnd: swatch,
@@ -139,6 +141,7 @@ impl Form {
         p::set_font(edit, self.font);
         let value = self.store.get_int(id, default).clamp(min, max);
         let text = p::wide(&value.to_string());
+        // SAFETY: `text` 是本栈帧宽串，活到调用返回；`SetWindowTextW` 拷贝内容、不持有指针。
         unsafe {
             let _ = SetWindowTextW(edit, PCWSTR(text.as_ptr()));
         }

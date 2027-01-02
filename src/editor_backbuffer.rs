@@ -51,6 +51,8 @@ impl BackBuffer {
 
     /// 按参考 DC 建内存 DC 与兼容位图，并把位图选进内存 DC。
     fn create(&mut self, ref_dc: HDC, w: i32, h: i32) -> bool {
+        // SAFETY: 以调用方的 `ref_dc` 为参考建内存 DC 与兼容位图，两个句柄都记进本结构体；
+        // 任一步失败返回 false，已建的句柄由 `release` 兜底。
         unsafe {
             let mem = CreateCompatibleDC(Some(ref_dc));
             if mem.0.is_null() {
@@ -73,6 +75,8 @@ impl BackBuffer {
 
     /// 释放位图与内存 DC：先把原位图选回内存 DC 才能删掉自建位图，否则 GDI 拒绝删除造成泄漏。
     pub(crate) fn release(&mut self) {
+        // SAFETY: 先把原位图选回内存 DC，再删自建位图与 DC，顺序错了 GDI 会拒绝删造成泄漏；
+        // 每个句柄只删一次，删完置空以便重复调用安全。
         unsafe {
             if !self.mem.0.is_null() {
                 if !self.bmp.0.is_null() {

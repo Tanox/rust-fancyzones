@@ -62,6 +62,10 @@ pub(crate) struct Editor {
     pub(super) buffer: BackBuffer,
 }
 
+/// # Safety
+///
+/// 窗口过程：只由系统在编辑器窗口类的消息循环里调用；`GWLP_USERDATA` 里的
+/// `Box<Editor>` 由创建方放入、`WM_DESTROY` 回收。
 unsafe extern "system" fn editor_proc(
     hwnd: HWND,
     msg: u32,

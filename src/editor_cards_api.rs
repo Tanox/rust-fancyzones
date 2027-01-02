@@ -88,6 +88,7 @@ pub(crate) fn scroll_to_top(hwnd: HWND) {
 
 pub(crate) fn focus(hwnd: HWND) {
     if !hwnd.0.is_null() {
+        // SAFETY: 句柄已判非空；`SetFocus` 只改焦点，窗口失效时失败被忽略。
         unsafe {
             let _ = SetFocus(Some(hwnd));
         }

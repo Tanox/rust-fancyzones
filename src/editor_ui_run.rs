@@ -17,6 +17,8 @@ use super::{controls, Editor, MAIN_STYLE};
 /// 创建编辑器窗口并运行消息循环，直到窗口关闭。
 /// `IsDialogMessageW` 让 Tab/Shift+Tab 在子控件间移动焦点；卡片控件用 `DLGC_WANTALLKEYS` 自己处理方向键。
 pub(super) fn run() -> i32 {
+    // SAFETY: 取本进程 exe 模块句柄（系统持有）；窗口类名/标题宽串都在本栈帧，
+    // `CreateWindowExW` 只读不接管，消息循环在本线程内跑。
     unsafe {
         let Ok(module) = GetModuleHandleW(PCWSTR::null()) else {
             return 1;

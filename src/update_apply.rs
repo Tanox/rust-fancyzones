@@ -63,6 +63,8 @@ pub(super) fn start_apply(info: UpdateInfo) {
 fn fail_start(host: HWND, reason: &str) {
     *lock(&APPLY_OUTCOME) = Some(ApplyOutcome::Failed(reason.into()));
     APPLY_RUNNING.store(false, Ordering::SeqCst);
+    // SAFETY: `host` 是托盘主窗口句柄，异步投递不接管所有权；窗口已销毁时失败被忽略
+    // （此时也没有界面需要刷新）。
     unsafe {
         let _ = PostMessageW(Some(host), WM_UPDATE_APPLIED, WPARAM(0), LPARAM(0));
     }

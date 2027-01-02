@@ -54,6 +54,10 @@ impl Monitor {
     }
 }
 
+/// # Safety
+///
+/// `EnumDisplayMonitors` 回调：只由系统在枚举过程中调用；`data` 是调用方传入的
+/// `&mut Vec<HMONITOR>` 指针，本函数只 push、不接管所有权。
 unsafe extern "system" fn collect_monitor(
     hmon: HMONITOR,
     _hdc: HDC,
@@ -67,6 +71,8 @@ unsafe extern "system" fn collect_monitor(
 
 pub fn monitors() -> Vec<Monitor> {
     let mut handles: Vec<HMONITOR> = Vec::new();
+    // SAFETY: 回调 `collect_monitor` 通过 `&mut handles` 的裸指针写回，枚举期间该 Vec
+    // 一直活在本栈帧、不被移动。
     unsafe {
         let _ = EnumDisplayMonitors(
             None,
@@ -78,6 +84,8 @@ pub fn monitors() -> Vec<Monitor> {
 
     let mut result = Vec::new();
     for hmon in handles {
+        // SAFETY: `info` 是本栈帧的 `MONITORINFOEXW`，`cbSize` 已填；`hmon` 来自上面
+        // 同一次枚举，失效时调用返回 false 走 `continue`。
         unsafe {
             let mut info = MONITORINFOEXW::default();
             info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;

@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.157] - 2027-01-02
+## [2.0.158] - 2027-01-02
+
+### 变更
+
+- **第十四批 `unsafe` 契约注释（16 处）**：`monitors.rs` 3（`EnumDisplayMonitors` 回调 `# Safety` 与 `&mut handles` 裸指针、`MONITORINFOEXW` 的 `cbSize`）、`editor_backbuffer.rs` 2（建内存 DC/位图的失败兜底、释放必须先选回原位图再删）、`editor_cards_api.rs` 1（`SetFocus` 判空后调）、`editor_ui.rs` 1（`editor_proc` 的 `# Safety`）、`editor_ui_controls.rs` 1（窗口类结构体与类名宽串）、`editor_ui_run.rs` 1（模块句柄与消息循环同线程）、`entry.rs` 1（单实例互斥量：宽串活动区间 + `GetLastError` 必须紧邻）、`update_apply.rs` 1（失败回执异步投递不接管所有权）、`ui_form_appearance.rs` 1 与 `ui_form_fields.rs` 2（色块 `Box::into_raw` 交接、`SetWindowTextW` 只拷贝）、`ui_form_build.rs` 1（分组框压 Z 序）、`ui_form_rows.rs` 1（滑杆数值文本）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.158**。
+
 
 ### 变更
 

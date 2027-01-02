@@ -19,6 +19,8 @@ use super::{Editor, ID_CLOSE, ID_DEFAULTS, ID_DELETE, ID_NAME, ID_NEW, ID_SAVE, 
 /// 不带 `CS_HREDRAW | CS_VREDRAW`：尺寸变化时整窗重绘改由 `WM_SIZE` 里同步做一次（双缓冲整帧），
 /// 避免系统在拖动边框过程中反复整窗失效导致的闪烁。
 pub(super) fn register(inst: HINSTANCE) -> bool {
+    // SAFETY: `WNDCLASSEXW` 在本栈帧构造，类名宽串活到 `RegisterClassExW` 返回；
+    // 实例句柄由调用方给出，注册只读结构体。
     unsafe {
         let class_name = p::wide(crate::role::EDITOR_WINDOW_CLASS);
         let wc = WNDCLASSEXW {

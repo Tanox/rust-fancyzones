@@ -41,6 +41,8 @@ impl Form {
         let swatch_state = Box::new(SwatchState {
             color: parse_color(&self.color),
         });
+        // SAFETY: 刚 `Box::new` 的状态用 `into_raw` 交给色块窗口，`FZSwatch` 的
+        // `WM_DESTROY` 里 `Box::from_raw` 回收一次。
         unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
         self.swatch = swatch;
         self.placements.push(Placement {

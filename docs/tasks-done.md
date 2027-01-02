@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第十三批 unsafe 契约注释（2027-01-02，v2.0.157，已完成）**
+- **第十四批 unsafe 契约注释（2027-01-02，v2.0.158，已完成）**
+  - **范围**：16 处——`monitors` 3、`editor_backbuffer` 2、`editor_cards_api` 1、`editor_ui` 1、`editor_ui_controls` 1、`editor_ui_run` 1、`entry` 1、`update_apply` 1、`ui_form_appearance` 1、`ui_form_fields` 2、`ui_form_build` 1、`ui_form_rows` 1。
+  - **口径**：枚举回调写「`data` 是调用方传入的 `&mut Vec` 裸指针、枚举期间不被移动」；GDI 双缓冲写「先选回原位图再删，否则 GDI 拒绝删除」；单实例互斥量写「宽串活动区间 + `GetLastError` 紧跟读取」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.158。- **第十三批 unsafe 契约注释（2027-01-02，v2.0.157，已完成）**
   - **范围**：17 处——`tray_warning` 2、`ui_about` 4、`ui_form_events` 2、`ui_toggle` 5、`update_progress` 2、`update\signature` 2。
   - **口径**：消息处理入口的 `unsafe fn` 写「只在哪个 `WM_*` 分支调用、参数由系统给出」；资源句柄写「谁创建、按什么顺序释放、空句柄删除无副作用」。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.157。- **第十二批 unsafe 契约注释（2027-01-02，v2.0.156，已完成）**

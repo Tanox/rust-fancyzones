@@ -78,6 +78,8 @@ fn windows_entry(args: &[String]) {
         }
     }
 
+    // SAFETY: 互斥量名宽串是本栈帧局部量、活到调用返回；`GetLastError` 紧跟 `CreateMutexW`
+    // 读取才有效（同一线程、无其它系统调用插入），句柄有意不关（进程内活到退出）。
     unsafe {
         let name = platform::wide("Local\\rust-fancyzones_SingleInstance");
         match CreateMutexW(None, true, PCWSTR(name.as_ptr())) {
