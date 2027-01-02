@@ -4,6 +4,7 @@
 pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tab_general", "一般"),
     ("search_placeholder", "搜尋設定…"),
+    ("tab_backup", "備份"),
     ("enable_warnings_elevated_apps", "提示提權視窗警告"),
     ("tip_elevated_warnings", "本體未以系統管理員身分執行時，拖曳系統管理員視窗無法吸附；開啟時每個工作階段提示一次並顯示「不再提示」按鈕，關閉後不再提示。"),
     ("tab_layouts", "版面配置"),

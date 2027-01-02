@@ -4,6 +4,7 @@
 pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tab_general", "一般"),
     ("search_placeholder", "設定を検索…"),
+    ("tab_backup", "バックアップ"),
     ("enable_warnings_elevated_apps", "管理者権限ウィンドウの警告を表示"),
     ("tip_elevated_warnings", "本体が管理者権限でない場合、管理者権限のウィンドウはスナップできません。有効時はセッションごとに一度「今後表示しない」ボタン付きで警告し、無効時は警告を表示しません。"),
     ("tab_layouts", "レイアウト"),

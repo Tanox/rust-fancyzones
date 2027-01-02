@@ -4,6 +4,7 @@
 pub(super) const PAIRS: &[(&str, &str)] = &[
     ("tab_general", "General"),
     ("search_placeholder", "Einstellungen durchsuchen…"),
+    ("tab_backup", "Sicherung"),
     ("enable_warnings_elevated_apps", "Warn about elevated windows"),
     ("tip_elevated_warnings", "When the core is not elevated, dragging an administrator window cannot snap. When enabled, warns once per session with a \"Don't show again\" button; when disabled, no warning is shown."),
     ("tab_layouts", "Layouts"),
