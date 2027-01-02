@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **网格解析合并（2027-01-01，v2.0.140，已完成）**
+- **寻找鼠标指针呈现优化（2027-01-01，v2.0.141，已完成）**
+  - **现状**：`src\fzcore\find_mouse_win.rs::present` 每帧都 `GetDC(None)` / `ReleaseDC(None)` 一次再 `UpdateLayeredWindow`。放大动画期间光标移动消息可达每秒上百条，等于每秒上百次 DC 取还。
+  - **改动**：新增 `SCREEN_DC: AtomicIsize` 缓存（`0` = 未取），首次呈现获取并留存、后续帧复用，`hide()` / `destroy()` 时 `ReleaseDC(None, …)` 归还并清零；`present` 不再自己取还 DC。
+  - **取舍**：没有加时间节流。`find_mouse_session_present::present_at` 已按 `(frame, slot)` 去重，内容没变时只改窗口位置；逐帧成本只剩一次 `UpdateLayeredWindow`（位图即放大后的光标，尺寸很小），再加节流会让 0.12s 的放大与 0.26s 的缩回明显丢帧。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` **436 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G8 全 PASS、`probe-t33` 22/22（含「寻找鼠标指针时间轴」）、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 2.0.141。- **网格解析合并（2027-01-01，v2.0.140，已完成）**
   - **问题**：同一份 `custom-layouts.json` 的 grid `info` 节点被两处解析——本体套用 `src\zone_geometry\parse_grid.rs` 与布局编辑器 `src\editor_grid_parse.rs`，各自实现行列钳 256、整数列表解析、`cell-child-map` 形状容错，靠注释「与 `editor_grid_parse::parse` 一致」互相对齐；口径一旦漂移就是「编辑器里看到的网格」与「实际吸附的分区」不一致。
   - **改动**：新增 `src\zone_geometry\grid_spec.rs`（`pub(crate)`），收拢 `MAX_DIM` / `dims` / `int_list` / `cell_map` / `equal_edges` / `edges`；`parse_grid.rs` 保留 `grid_zones` / `grid_from_map` / `cells_to_rects` 并从 `grid_spec` 转出 `edges`、`equal_edges`（`zone_geometry::parse` 与 `defaults` / `priority` 的调用点零改动），`editor_grid_parse.rs` 只留「百分比补成 10000 基数 + 归一」。副作用修正：`equal_edges(0)` 由 `[1.0]` 改为 `[0.0]`。
   - **验证**：新增 `grid_spec_tests.rs`（行列钳制与非正数拒绝、`cell-child-map` 形状不符回退行优先、百分比总和归一与退化均分）；fmt 0、clippy `-D warnings` 0、`cargo test` **436 passed / 0 failed / 1 ignored**（+3）、`check-repo-gates` G1–G8 全 PASS（414 个 `.rs`、260 处 `#[path]`）、`probe-t39` 16/16（编辑器网格增删合并探针全过）、`probe-t33` 22/22、`build.ps1 -NoRestart` 产出 2.0.140。- **消息号登记表全窗口化（2027-01-01，v2.0.139，已完成）**

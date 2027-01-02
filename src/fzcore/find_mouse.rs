@@ -40,6 +40,8 @@ mod paint;
 pub(super) mod params;
 #[path = "find_mouse_scale.rs"]
 mod scale;
+#[path = "find_mouse_screen_dc.rs"]
+mod screen_dc;
 #[path = "find_mouse_session.rs"]
 mod session;
 #[path = "find_mouse_timer.rs"]

@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.141] - 2027-01-01
+
+### 变更
+
+- **寻找鼠标指针的屏幕 DC 改为缓存复用**：放大动画期间每一帧都要调一次 `UpdateLayeredWindow`，旧实现每帧 `GetDC(None)` + `ReleaseDC(None)`，等于每秒上百次系统调用加桌面 DC 池的取还。新增 `find_mouse_screen_dc.rs` 承接缓存：`SCREEN_DC`（`AtomicIsize`，`0` 表示未取）、`screen_dc()` 首次呈现时获取、后续帧复用，`release()` 在 `hide()` 与 `destroy()` 归还，不留长期占用的 DC；`find_mouse_win.rs` 因此回到 165 行（拆出前 210 行会破 200 行上限）。
+- 复审确认呈现侧不需要额外节流：`find_mouse_session_present::present_at` 已按 `(frame, slot)` 去重，只有帧参数或形状槽位真的变了才重新合成，而同显示器内移动只是改窗口坐标；逐帧成本因此只剩一次 `UpdateLayeredWindow`（放大后的光标位图本身很小），再加时间节流只会让动画丢帧。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **436 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（415 个 `.rs`）、测试对账 **437/437**、两探针（22/22 与 16/16，含「寻找鼠标指针时间轴」）、`build.ps1` 产出 2.0.141（1,083,904 字节）。
 ## [2.0.140] - 2027-01-01
 
 ### 变更

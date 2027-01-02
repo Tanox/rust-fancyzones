@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC, AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION};
+use windows::Win32::Graphics::Gdi::{AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -16,6 +16,7 @@ use crate::platform;
 
 use super::canvas::Canvas;
 use super::geom::Geometry;
+use super::screen_dc::{release, screen_dc};
 
 const CLASS_NAME: &str = "rust-fancyzones-find-mouse";
 
@@ -105,12 +106,14 @@ pub(super) fn hide() {
             let _ = ShowWindow(hwnd, SW_HIDE);
         }
     }
+    release();
 }
 
 /// 销毁覆盖层窗口（进程退出时调用，彻底释放窗口资源）。
 pub(super) fn destroy() {
     let hwnd = WINDOW.raw();
     WINDOW.clear();
+    release();
     if hwnd.0.is_null() {
         return;
     }
@@ -128,10 +131,9 @@ pub(super) fn present(hwnd: HWND, geo: &Geometry, canvas: &Canvas) {
         if !IsWindowVisible(hwnd).as_bool() {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
-        let screen = GetDC(None);
-        if screen.is_invalid() {
+        let Some(screen) = screen_dc() else {
             return;
-        }
+        };
         let dst = POINT { x: geo.x, y: geo.y };
         let size = SIZE {
             cx: geo.width,
@@ -155,7 +157,6 @@ pub(super) fn present(hwnd: HWND, geo: &Geometry, canvas: &Canvas) {
             Some(&blend),
             ULW_ALPHA,
         );
-        ReleaseDC(None, screen);
     }
 }
 
