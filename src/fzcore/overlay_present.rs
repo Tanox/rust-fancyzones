@@ -62,6 +62,8 @@ pub(super) fn show(hwnd: HWND, monitor: &MonitorGeom, settings: &Settings, conte
         .unwrap_or_else(|e| e.into_inner())
         .get(&raw)
         .copied();
+    // SAFETY: `hwnd` 是本模块创建的覆盖层窗口，也可能刚被销毁；这里只读可见性与几何，
+    // 需要改的 `SetWindowPos` / `SetLayeredWindowAttributes` 都在同一块内按状态判断后调用。
     unsafe {
         let visible = IsWindowVisible(hwnd).as_bool();
         let alpha_changed = needs_alpha(state.as_ref(), alpha);

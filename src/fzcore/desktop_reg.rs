@@ -20,6 +20,8 @@ fn size_within_limit(size: u32) -> bool {
 
 /// 注册表 `REG_BINARY` 值原始字节（键或值不存在时返回 `None`）。
 pub(super) fn read_binary(key_path: &str, name: &str) -> Option<Vec<u8>> {
+    // SAFETY: 键路径与值名两段宽串都是本栈帧的局部量，活到 `RegOpenKeyExW` / `RegQueryValueExW`
+    // 返回；打开的键句柄在同一块里 `RegCloseKey` 收尾，输出缓冲按查询到的长度重新分配。
     unsafe {
         let (path, value) = (platform::wide(key_path), platform::wide(name));
         let mut key = Default::default();

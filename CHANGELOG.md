@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.151] - 2027-01-02
+
+### 变更
+
+- **第七批 `unsafe` 契约注释（17 处）**：`commands_cycle.rs` 3（顶层窗口枚举后的存活查询、`GetForegroundWindow`、`SetForegroundWindow`）、`find_mouse_icon.rs` 1（系统光标句柄只借用不接管）、`app_history_remove.rs` 1（`IsWindowVisible` 对任意句柄只返回布尔）、`drag_tabs.rs` 2（样式位与属主句柄查询）、`desktop_reg.rs` 1（注册表宽串活到调用返回、键句柄同块 `RegCloseKey`、输出缓冲按查询长度重分配）、`overlay_present.rs` 1（覆盖层只读可见性与几何）、`window_corner.rs` 2（DWM 圆角偏好读出参在本栈帧）、`layout_label.rs` 1（静态 `Mutex` 存纯数据，解锁后使用）、`keyboard_match.rs` 1、`overlay_preview.rs` 3（`paint_preview` 的 DC 来源 + `paint_outlines` / `paint_badge` 两个 `unsafe fn` 补 `# Safety`）、`probe_window_win.rs` 1（`probe_proc` 内 `DefWindowProcW` 交回默认过程）。
+  - 口径不变：`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe { }` 用行内 `// SAFETY:` 写此刻为何满足前提；不复述代码。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.151**。
+- `fzcore\` 未补 `unsafe` 由 74 降到 **53 处**。
+
 ## [2.0.150] - 2027-01-02
 
 ### 变更

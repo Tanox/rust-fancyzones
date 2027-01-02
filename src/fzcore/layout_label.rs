@@ -71,6 +71,8 @@ pub fn show(text: &str, monitor: &MonitorGeom, settings: &Settings) {
         cell.padding = settings.layout_name_label_padding;
         cell.dpi = dpi;
     }
+    // SAFETY: `label_cell()` 返回的静态 `Mutex` 里存的是纯数据（字符串 + 颜色 + DPI），
+    // 解锁后再用；随后的 `SetWindowLongPtrW` 只改窗口扩展样式，不涉及指针所有权。
     unsafe {
         let label = label_cell()
             .lock()

@@ -61,6 +61,8 @@ fn another_window_has_zones(hwnd: HWND, app: &str, zones: &[usize]) -> bool {
     let list = crate::fzcore::window_enum::top_level_windows();
     list.into_iter().any(|other| {
         other != hwnd
+            // SAFETY: `other` 来自同一次顶层窗口枚举，可能已被销毁；`IsWindowVisible`
+            // 对任意句柄只返回布尔。
             && unsafe { IsWindowVisible(other).as_bool() }
             && crate::fzcore::window_props::retrieve_zones(other) == zones
             && process_path_with_aumid(other).eq_ignore_ascii_case(app)

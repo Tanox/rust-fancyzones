@@ -16,6 +16,8 @@ fn candidates(fg: HWND, assignment: &crate::fzcore::state::Assignment) -> Vec<HW
     let list = crate::fzcore::window_enum::top_level_windows();
     let mut found: Vec<(usize, HWND)> = Vec::new();
     for hwnd in list {
+        // SAFETY: `hwnd` 来自本函数刚枚举的顶层窗口，可能已被销毁；三个查询都只返回布尔，
+        // 不接管句柄、不解引用窗口内部结构。
         let usable = unsafe {
             IsWindow(Some(hwnd)).as_bool()
                 && IsWindowVisible(hwnd).as_bool()
@@ -42,6 +44,7 @@ fn candidates(fg: HWND, assignment: &crate::fzcore::state::Assignment) -> Vec<HW
 
 /// 同一分区内切换窗口（`nextTab` / `prevTab` 热键）。
 pub fn cycle_windows(reverse: bool) -> bool {
+    // SAFETY: 无入参，只读当前前台窗口句柄；返回值为 0 时下面直接返回 false。
     let fg = unsafe { GetForegroundWindow() };
     if fg.0.is_null() {
         return false;
@@ -57,6 +60,8 @@ pub fn cycle_windows(reverse: bool) -> bool {
     let Some(next) = cycle_index(0, ordered.len(), reverse) else {
         return false;
     };
+    // SAFETY: `ordered[next]` 由本函数筛过（存活且可见）；`SetForegroundWindow` 只请求切前台，
+    // 失败（被前台锁定策略拒绝）时返回 0，这里忽略返回值按已切换处理。
     unsafe {
         let _ = SetForegroundWindow(ordered[next]);
     }

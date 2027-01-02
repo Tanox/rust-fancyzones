@@ -60,6 +60,8 @@ impl Sources {
 /// 预加载全部 16 种系统光标：须在隐藏系统光标之前调用。
 /// 箭头槽取图失败视为整体失败（没有兜底源图）；个别其它槽位失败时用箭头图占位，槽位下标不缩位。
 pub(crate) fn preload() -> Option<Sources> {
+    // SAFETY: `load` 只按系统光标 id 取当前 HCURSOR（共享句柄，不归本模块所有）；
+    // `metrics_or_default` 对取不到图的情况给默认尺寸，全程不解引用任何外部指针。
     unsafe {
         let handles: Vec<isize> = CURSOR_IDS.iter().map(|id| load(*id)).collect();
         let metrics: Vec<(i32, i32, i32, i32)> =

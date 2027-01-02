@@ -25,6 +25,8 @@ fn saved() -> &'static Mutex<HashMap<isize, i32>> {
 fn current(hwnd: HWND) -> Option<i32> {
     let mut value = 0i32;
     let size = size_of::<i32>() as u32;
+    // SAFETY: 出参缓冲是本栈帧的 `i32`，`size` 按 `size_of::<i32>()` 给出；老系统不支持该属性时
+    // 返回失败，`value` 保持初值 0。
     unsafe {
         DwmGetWindowAttribute(
             hwnd,
@@ -41,6 +43,7 @@ fn current(hwnd: HWND) -> Option<i32> {
 fn write(hwnd: HWND, value: i32) {
     let ptr = &value as *const i32 as *const c_void;
     let size = size_of::<i32>() as u32;
+    // SAFETY: `ptr` 指向本栈帧的 `value`，`size` 与它一致；DWM 调用期间该局部量一直存活。
     unsafe {
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ptr, size);
     }

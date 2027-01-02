@@ -24,6 +24,8 @@ unsafe extern "system" fn probe_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    // SAFETY: 回调由系统在本类窗口的消息循环里调用，`hwnd`/参数都是系统给的；
+    // 交回默认过程处理即可，不额外存取任何指针。
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 

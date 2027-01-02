@@ -27,6 +27,8 @@ pub(super) fn is_standard_style(style: u32, exstyle: u32) -> bool {
 }
 
 fn is_standard_window(hwnd: HWND) -> bool {
+    // SAFETY: `GetWindowLongPtrW` 只读窗口样式位；窗口已销毁时返回 0，下面的
+    // `is_standard_style` 对 0 判为「不是标准窗」。
     unsafe {
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
         let exstyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
@@ -36,6 +38,7 @@ fn is_standard_window(hwnd: HWND) -> bool {
 
 /// 是否有可见属主窗（对齐上游 `HasVisibleOwner`：属主可见且矩形非零）。
 fn has_visible_owner(hwnd: HWND) -> bool {
+    // SAFETY: `GetWindow` 只查属主句柄、不接管所有权；取不到或为 0 时按「没有可见属主」处理。
     unsafe {
         let Ok(owner) = GetWindow(hwnd, GW_OWNER) else {
             return false;

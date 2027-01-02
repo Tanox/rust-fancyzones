@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **第七批 unsafe 契约注释（2027-01-02，v2.0.151，已完成）**
+  - **范围**：17 处——`commands_cycle` 3、`find_mouse_icon` 1、`app_history_remove` 1、`drag_tabs` 2、`desktop_reg` 1、`overlay_present` 1、`window_corner` 2、`layout_label` 1、`keyboard_match` 1、`overlay_preview` 3、`probe_window_win` 1。
+  - **口径**：`unsafe fn` 用 `/// # Safety` 写调用方义务（`paint_outlines`/`paint_badge` 的 DC 必须来自 `paint_preview`），`unsafe { }` 用 `// SAFETY:` 写「宽串活到调用返回、句柄只借用不接管、失败返回 0 时下游已按不可用处理」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.151。`fzcore\` 余 53 处。
 - **第六批 unsafe 契约注释（2027-01-02，v2.0.150，已完成）**
   - **范围**：16 处——`window_props` 3、`window_state` 3、`desktop` 3、`probe_find_mouse` 3、`drag_mouse` 4。
   - **口径**：窗口属性一律写「宽串由 `with_prop_name` 在本栈帧持有、存进去的是整数图元不是指针」；COM 与钩子只写「类厂/回调来源、接口与句柄归谁、何时释放」。

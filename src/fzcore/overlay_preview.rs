@@ -54,6 +54,8 @@ pub(crate) fn show_preview(
 
 /// 画旋转预览：底幕、窗口轮廓与编号徽标（由覆盖层窗口的 WM_PAINT 调用）。
 pub(super) fn paint_preview(hdc: HDC, client: &RECT, preview: &Preview, dpi: u32) {
+    // SAFETY: `hdc` 由覆盖层窗口的 `WM_PAINT` 传入（见 `overlay_paint::paint`），
+    // `client` 是同一窗口的客户区；本函数只往里画，不释放 DC。
     unsafe {
         // 暗色底幕（对齐上游 0.88 alpha 黑幕，整体透明度由分层窗口控制）
         crate::draw_util::fill_solid(hdc, client, rgb((16, 16, 20)));
@@ -63,6 +65,9 @@ pub(super) fn paint_preview(hdc: HDC, client: &RECT, preview: &Preview, dpi: u32
 }
 
 /// 窗口轮廓：深色填充 + 浅色边框。
+/// # Safety
+///
+/// `hdc` 必须是 `paint_preview` 里那块仍在使用的窗口/内存 DC。
 unsafe fn paint_outlines(hdc: HDC, outlines: &[RECT]) {
     for rect in outlines {
         crate::draw_util::fill_solid(hdc, rect, rgb((32, 40, 52)));
@@ -71,6 +76,10 @@ unsafe fn paint_outlines(hdc: HDC, outlines: &[RECT]) {
 }
 
 /// 居中的编号徽标：强调色外圈 + 深色内圆 + 白色粗体数字。
+/// # Safety
+///
+/// 同 `paint_outlines`：`hdc` 必须是 `paint_preview` 里那块仍在使用的 DC，
+/// `client` 是同一窗口的客户区。
 unsafe fn paint_badge(hdc: HDC, client: &RECT, number: usize, dpi: u32) {
     let width = client.right - client.left;
     let height = client.bottom - client.top;

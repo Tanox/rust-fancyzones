@@ -13,6 +13,7 @@ use super::{MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN};
 /// 前景窗口是否可被手动吸附（对齐上游 `ShouldProcessSnapHotkey` 的 `IsProcessableManually`）。
 /// 不可处理（桌面/任务栏/被排除应用等）时不吞 `Win+方向键`，交还系统原生吸附。
 pub(super) fn foreground_ready(settings: &Settings) -> bool {
+    // SAFETY: 无入参，只读当前前台窗口句柄；返回 0 时按「不可处理」处理。
     let hwnd = unsafe { GetForegroundWindow() };
     !hwnd.0.is_null() && window::is_processable(hwnd, settings)
 }
