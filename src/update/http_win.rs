@@ -29,6 +29,8 @@ fn fetch(
     } else {
         WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
     };
+    // SAFETY: 三个字符串入参要么为空指针、要么指向活到调用返回的宽串（`agent` 是本帧局部量）；
+    // 失败返回 NULL，下面交给 `Handle::new` 转成错误，不接管所有权。
     let mut session_ptr = unsafe {
         WinHttpOpen(
             PCWSTR(agent.as_ptr()),
@@ -39,6 +41,7 @@ fn fetch(
         )
     };
     if session_ptr.is_null() && access_type != WINHTTP_ACCESS_TYPE_NO_PROXY {
+        // SAFETY: 同上；代理类型的降级重试，句柄仍取自同一活着的 `agent` 宽串。
         session_ptr = unsafe {
             WinHttpOpen(
                 PCWSTR(agent.as_ptr()),
@@ -50,6 +53,8 @@ fn fetch(
         };
     }
     let session = Handle::new(session_ptr, "WinHttpOpen")?;
+    // SAFETY: `session` 由 `Handle::new` 持有且非空，运行期唯一所有权；两处设置失败都不致命
+    // （`policy` 是栈上 `[u8; 4]`，`WinHttpSetOption` 只在本调用内读取）。
     unsafe {
         let _ = WinHttpSetTimeouts(session.raw(), 15_000, 15_000, 60_000, 60_000);
         // GitHub Release 资产会 302 到对象存储，必须显式允许跟随重定向
@@ -63,6 +68,8 @@ fn fetch(
 
     let host_w = wide(&parsed.host);
     let connect = Handle::new(
+        // SAFETY: `session` 活着且由 `Handle` 独占；`host_w` 活到本调用返回，失败返回 NULL
+        // 由 `Handle::new` 报错。
         unsafe { WinHttpConnect(session.raw(), PCWSTR(host_w.as_ptr()), parsed.port, 0) },
         "WinHttpConnect",
     )?;
@@ -74,6 +81,8 @@ fn fetch(
         WINHTTP_OPEN_REQUEST_FLAGS(0)
     };
     let request = Handle::new(
+        // SAFETY: 三个宽串（`verb_w`/`path_w`）都是本帧局部量，活到调用返回；可接受类型传空指针；
+        // `connect` 由 `Handle` 持有。失败返回 NULL 交由 `Handle::new` 报错。
         unsafe {
             WinHttpOpenRequest(
                 connect.raw(),
@@ -97,6 +106,8 @@ fn fetch(
     )
     .encode_utf16()
     .collect();
+    // SAFETY: `headers` 是按 UTF-16 单元拼的 `Vec<u16>`，不含结尾 NUL、长度即切片长度；
+    // WinHTTP 只在本调用内读取，失败仅意味着头未加上，不影响后续请求。
     unsafe {
         let _ = WinHttpAddRequestHeaders(
             request.raw(),
@@ -104,6 +115,8 @@ fn fetch(
             WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE,
         );
     }
+    // SAFETY: `request` 由 `Handle` 持有；请求体长度为 0 故传空指针与 NULL 缓冲；
+    // 两个调用都用 `?` 直接转错误，不留下半开状态。
     unsafe {
         WinHttpSendRequest(request.raw(), None, None, 0, 0, 0)
             .map_err(|e| format!("发送请求失败（WinHTTP 错误 0x{:08X}）", e.code().0))?;
@@ -134,6 +147,7 @@ fn fetch(
     let mut done = 0u64;
     loop {
         let mut available = 0u32;
+        // SAFETY: `request` 已收到响应；`available` 是本帧的栈变量，出参生命周期覆盖本调用。
         unsafe {
             WinHttpQueryDataAvailable(request.raw(), &mut available)
                 .map_err(|e| format!("读取响应失败（WinHTTP 错误 0x{:08X}）", e.code().0))?;
@@ -144,6 +158,8 @@ fn fetch(
         let want = available.min(64 * 1024);
         let mut buf = vec![0u8; want as usize];
         let mut read = 0u32;
+        // SAFETY: `buf` 按 `want` 字节新分配、容量足够；`want` 已钳到单次 64 KiB，
+        // 也不会超过 `available`；`read` 是栈变量出参。
         unsafe {
             WinHttpReadData(
                 request.raw(),

@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.158] - 2027-01-02
+## [2.0.159] - 2027-01-02
+
+### 变更
+
+- **第十五批 `unsafe` 契约注释（32 处）**：`draw_util.rs` 6（`CreatePen`/`CreateSolidBrush` 失败返 NULL 由调用方跳过、进程级 GDI 缓存只借用不释放、`round_rect_colors`/`fill_solid`/`frame_solid`/`solid` 四个 `unsafe fn` 补 `# Safety` 写明 DC 有效性与「选进 DC 的刷必须先选回再删」）、`editor_cards.rs` 4（`SetScrollInfo` 的 `cb_size` 与只读借用、`GWLP_USERDATA` 只由 `WM_CREATE` 写入 `WM_DESTROY` 回收一次、`RegisterClassExW` 的宽串存活区间与 `extern "system"` 签名）、`update\http_win.rs` 9（WinHTTP 全链：三个宽串活到调用返回、失败 NULL 交给 `Handle` 报错、`AddRequestHeaders` 按切片长度不带 NUL、读数据缓冲容量与 `available` 的关系）、`editor_paint.rs` 7（`GetClientRect` 出参、离屏 `BitBlt` 只在本次调用内读矩形、系统色刷不得删除、自建刷未选入 DC 故可立即释放）、`ui_about_paint.rs` 6（`about_proc` 的 `# Safety` 与 `GWLP_USERDATA` 契约、`BeginPaint`/`EndPaint` 必须同属一个 `WM_PAINT`、`SetWindowRgn` 交出区域所有权）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.159**。
+
 
 ### 变更
 

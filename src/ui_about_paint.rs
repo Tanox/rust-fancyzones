@@ -21,6 +21,9 @@ const BADGE_PAD_X: i32 = 8;
 const BADGE_GAP: i32 = 10;
 const LABEL_GAP: i32 = 16;
 
+/// # Safety
+/// 由系统按窗口类注册的 `lpfnWndProc` 调用：`hwnd` 是创建它的活窗口，
+/// `GWLP_USERDATA` 要么为 0、要么是 `WM_CREATE` 里 `Box::into_raw` 交接的 `AboutState`。
 pub(crate) unsafe extern "system" fn about_proc(
     hwnd: HWND,
     msg: u32,
@@ -51,6 +54,9 @@ pub(crate) unsafe extern "system" fn about_proc(
 }
 
 /// 按客户区设圆角窗口区域；区域交给系统后不能再删。
+///
+/// # Safety
+/// `hwnd` 必须是本线程的活窗口，且只能在 `WM_SIZE` 里调（系统会立刻接管区域所有权）。
 unsafe fn set_round_region(hwnd: HWND, dpi: u32) {
     let mut rc = RECT::default();
     let _ = GetClientRect(hwnd, &mut rc);
@@ -64,6 +70,10 @@ unsafe fn set_round_region(hwnd: HWND, dpi: u32) {
 }
 
 /// 双缓冲绘制整张卡片：先画进内存位图，再一次性拷回窗口 DC。
+///
+/// # Safety
+/// 只能在 `WM_PAINT` 里调（`BeginPaint`/`EndPaint` 必须成对且同属一个 `WM_PAINT`）；
+/// `hwnd` 有效，`state` 由 `about_proc` 解引用后借出，生命周期覆盖本调用。
 unsafe fn paint_window(hwnd: HWND, state: &AboutState) {
     let mut ps = PAINTSTRUCT::default();
     let hdc = BeginPaint(hwnd, &mut ps);
@@ -91,6 +101,9 @@ unsafe fn paint_window(hwnd: HWND, state: &AboutState) {
 }
 
 /// 卡片本体：底色与圆角描边、Hero 区、分隔线、信息行（两个按钮由原生控件自画）。
+///
+/// # Safety
+/// `hdc` 必须是可写的有效 DC；`w`/`h` 由调用方保证为正。
 unsafe fn draw_card(hdc: HDC, state: &AboutState, w: i32, h: i32) {
     let s = |v: i32| scaled(v, state.dpi);
     let pad = s(ABOUT_PAD);
@@ -105,6 +118,9 @@ unsafe fn draw_card(hdc: HDC, state: &AboutState, w: i32, h: i32) {
 }
 
 /// Hero 区：应用图标 + 标题 + 版本徽标 + 描述，返回 Hero 区底部 y。
+///
+/// # Safety
+/// 同 `draw_card`：`hdc` 有效；`state.icon`/字体句柄由 `AboutState` 持有，本函数只借用。
 unsafe fn draw_hero(hdc: HDC, state: &AboutState, pad: i32, right: i32) -> i32 {
     let s = |v: i32| scaled(v, state.dpi);
     let icon = s(ICON_SIZE);
@@ -141,6 +157,9 @@ unsafe fn draw_hero(hdc: HDC, state: &AboutState, pad: i32, right: i32) -> i32 {
 }
 
 /// 信息区：左列标签（灰）右列值（正文色），值列单行省略。
+///
+/// # Safety
+/// 同 `draw_card`：`hdc` 有效；`state.rows` 只读遍历，字体句柄只借用不释放。
 unsafe fn draw_rows(hdc: HDC, state: &AboutState, pad: i32, right: i32, top: i32) {
     let body = state.body_font;
     let row_h = scaled(ROW_STEP, state.dpi);

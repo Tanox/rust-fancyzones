@@ -75,6 +75,8 @@ fn cached_gdi(color: u32, pen: bool) -> HGDIOBJ {
             return HGDIOBJ(handle as *mut c_void);
         }
     }
+    // SAFETY: 纯创建调用，无指针入参；失败返回 NULL 交由调用方按「不可用」跳过，
+    // 成功句柄登记进进程级 CACHE，此后只在缓存命中处借用、不予释放。
     let obj: HGDIOBJ = unsafe {
         if pen {
             CreatePen(PS_SOLID, 1, COLORREF(color)).into()
@@ -89,6 +91,10 @@ fn cached_gdi(color: u32, pen: bool) -> HGDIOBJ {
 }
 
 /// 画圆角矩形：复用缓存的笔与刷，颜色为 `GetSysColor` 返回值。
+///
+/// # Safety
+/// `hdc` 必须是本线程有效且未被删除的 DC，且调用期间没有别的代码对它
+/// `SelectObject`/删除；`rc` 只读借用。笔与刷画完立即选回原对象。
 pub(crate) unsafe fn round_rect_colors(hdc: HDC, rc: &RECT, d: i32, fill: u32, edge: u32) {
     let pen = cached_gdi(edge, true);
     let brush = cached_gdi(fill, false);
@@ -101,6 +107,9 @@ pub(crate) unsafe fn round_rect_colors(hdc: HDC, rc: &RECT, d: i32, fill: u32, e
 
 /// 实心填充：建刷 → 填充 → 立即释放。GDI 创建失败时整笔跳过，
 /// 不把 NULL 句柄交给 `FillRect`，也不会对 NULL 调 `DeleteObject`。
+///
+/// # Safety
+/// `hdc` 必须是本线程有效且未被删除的 DC；`rc` 只读借用。
 pub(crate) unsafe fn fill_solid(hdc: HDC, rc: &RECT, color: COLORREF) {
     solid(color, |brush| {
         let _ = FillRect(hdc, rc, brush);
@@ -108,6 +117,9 @@ pub(crate) unsafe fn fill_solid(hdc: HDC, rc: &RECT, color: COLORREF) {
 }
 
 /// 实心描边（1px 框）：同样是「建-用-删」一次完成。
+///
+/// # Safety
+/// `hdc` 必须是本线程有效且未被删除的 DC；`rc` 只读借用。
 pub(crate) unsafe fn frame_solid(hdc: HDC, rc: &RECT, color: COLORREF) {
     solid(color, |brush| {
         let _ = FrameRect(hdc, rc, brush);
@@ -116,6 +128,10 @@ pub(crate) unsafe fn frame_solid(hdc: HDC, rc: &RECT, color: COLORREF) {
 
 /// 实心画刷的统一生命周期出口：创建成功才回调，回调结束立刻释放。
 /// 需要 `SelectObject` 的场景（同时选笔/选字）仍由调用方自行管理顺序。
+///
+/// # Safety
+/// 回调 `draw` 里若把 `brush` 选进 DC，必须在它返回前选回原对象，
+/// 否则本函数返回时的 `DeleteObject` 会失败（GDI 拒绝删除已选中的对象）。
 pub(crate) unsafe fn solid<F>(color: COLORREF, draw: F)
 where
     F: FnOnce(HBRUSH),
@@ -144,6 +160,7 @@ mod tests {
     fn solid_brush_runs_callback_and_releases() {
         let mut called = false;
         let mut raw = 0isize;
+        // SAFETY: 测试内不选刷入任何 DC，回调只读句柄，`solid` 返回前即释放。
         unsafe {
             solid(COLORREF(0x00FF_0000), |brush| {
                 called = true;

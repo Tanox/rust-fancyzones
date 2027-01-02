@@ -100,6 +100,8 @@ impl CardGridState {
             n_pos: self.scroll,
             n_track_pos: 0,
         };
+        // SAFETY: `info` 只读借用，`cb_size` 已按结构体大小填好；`hwnd` 为当前
+        // 控件的窗口句柄，消息处理期间必然有效。
         unsafe {
             SetScrollInfo(
                 hwnd,
@@ -116,7 +118,10 @@ pub(crate) fn state_of(hwnd: HWND) -> Option<&'static mut CardGridState> {
     if hwnd.0.is_null() {
         return None;
     }
+    // SAFETY: 无指针入参，只读窗口的 GWLP_USERDATA 槽位；`hwnd` 由调用方保证有效。
     let ptr = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut CardGridState;
+    // SAFETY: 该槽位只由卡片控件在 WM_CREATE 里 `Box::into_raw` 写入、WM_DESTROY
+    // 里回收一次，句柄存活期间指向有效 `CardGridState`；上面已判空。
     (!ptr.is_null()).then(|| unsafe { &mut *ptr })
 }
 
@@ -132,5 +137,7 @@ pub(crate) fn register(inst: HINSTANCE) -> bool {
         lpszClassName: PCWSTR(class.as_ptr()),
         ..Default::default()
     };
+    // SAFETY: `wc` 里唯一的指针指向本函数栈上的宽串 `class`，调用返回前一直有效；
+    // 窗口过程 `cards_proc` 为 `extern "system"`，签名与 WNDCLASSEXW 要求一致。
     unsafe { RegisterClassExW(&wc) != 0 }
 }
