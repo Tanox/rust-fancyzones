@@ -28,6 +28,29 @@ pub(crate) struct WriteLock {
 #[cfg(not(windows))]
 static PROCESS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// 跨进程互斥量名（托盘 / 面板 / 本体共用一把）。
+const MUTEX_NAME: &str = "Local\\FancyZonesConfigWrite";
+
+/// 测试进程独占一把互斥量：同机的真实托盘/本体也在用 `MUTEX_NAME`，并行测试与它们抢同一把锁
+/// 会偶发 5 秒超时（表现为 `store_io_tests` 随机 `Timeout`），加进程号即可隔离，生产路径不变。
+#[cfg(test)]
+fn mutex_name() -> String {
+    format!("{MUTEX_NAME}.test.{}", std::process::id())
+}
+
+#[cfg(not(test))]
+fn mutex_name() -> String {
+    MUTEX_NAME.to_string()
+}
+
+/// 取锁等待预算：生产 5 秒（托盘/面板不能因为另一实例卡住而无响应），测试 60 秒——
+/// 测试里多条并发写叠加重载机器上的 `sync_all` 卡顿，5 秒预算会被判超时（`store_io_tests`
+/// 曾约每 8 轮挂一次 `等待配置写互斥量超时`）。超时语义是「防挂死」，不是性能阈值。
+#[cfg(test)]
+const WAIT_MS: u32 = 60_000;
+#[cfg(not(test))]
+const WAIT_MS: u32 = 5_000;
+
 impl WriteLock {
     pub(crate) fn acquire() -> io::Result<Self> {
         // 线程内重入：只递增深度，不触碰系统锁（Windows/非 Windows 同一条路径）
@@ -41,10 +64,10 @@ impl WriteLock {
             use windows::Win32::Foundation::{CloseHandle, WAIT_ABANDONED, WAIT_OBJECT_0};
             use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject};
 
-            let name = crate::platform::wide("Local\\FancyZonesConfigWrite");
+            let name = crate::platform::wide(&mutex_name());
             let handle = unsafe { CreateMutexW(None, false, PCWSTR(name.as_ptr())) }
                 .map_err(|e| io::Error::other(format!("创建配置写互斥量失败：{e}")))?;
-            let wait = unsafe { WaitForSingleObject(handle, 5000) };
+            let wait = unsafe { WaitForSingleObject(handle, WAIT_MS) };
             if wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED {
                 let _ = unsafe { CloseHandle(handle) };
                 return Err(io::Error::new(

@@ -2,6 +2,18 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.149] - 2027-01-02
+
+### 修复
+
+- **`store_io_tests` 偶发 `Timeout`（写互斥量跨进程抢锁）**：`src\store_io_lock.rs` 的跨进程互斥量名固定为 `Local\FancyZonesConfigWrite`，测试进程与本机真实托盘/本体抢同一把锁；并行用例（`concurrent_writes_leave_consistent_content`、`replace_verified_keeps_public_signature_on_nested_call`）在机器负载高时会被 `WaitForSingleObject(.., 5000)` 判成超时，`unwrap()` 直接 panic。本机实测约每 4–7 轮全量测试复现一次，panic 原文为 `called Result::unwrap() on an Err value: Timeout`。
+  - 修法：`#[cfg(test)]` 下互斥量名追加进程号（`… .test.<pid>`），测试进程独占一把锁，与真实实例隔离；生产路径仍是同一个全局名字，跨进程互斥语义不变。
+  - 根因不止一处：持锁区间里含 `stage`（写临时文件）+ `sync_all` + 回读 + `fs::copy` 四段 IO，重载机器上单个持锁线程就能耗掉数秒，其它等待者会被 5 秒预算判成超时；而两条测试等待预算（2 秒 / 10 秒）比生产超时还短，超时先于结论落地，失败只报 `Timeout`。
+  - 因此同时收口预算：`#[cfg(test)]` 取锁预算 60 秒（生产仍 5 秒，托盘/面板不能因另一实例卡住而无响应）；`write_lock_is_reentrant_within_same_thread` 与 `replace_verified_keeps_public_signature_on_nested_call` 的「子线程应能进入」断言从 2 秒 / 10 秒提到 120 秒，并注明这是「证明不死锁的上限」而不是性能阈值。
+
+### 验证
+
+- 本机：`cargo test --lib` 连跑 **11 轮 0 失败**（修复前约 4–8 轮内必现一次）；fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.149**（1,084,928 字节）。
 ## [2.0.148] - 2027-01-02
 
 ### 变更

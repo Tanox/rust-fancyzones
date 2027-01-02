@@ -4,6 +4,11 @@
 
 ## 已完成
 
+- **修 `store_io_tests` 偶发 Timeout（2027-01-02，v2.0.149，已完成）**
+  - **现象**：全量 `cargo test` 约每 4–8 轮随机挂一次，报 `Timeout`——`concurrent_writes_leave_consistent_content`（锁等待 5 秒超时）、`replace_verified_keeps_public_signature_on_nested_call`（10 秒通道超时）、`write_lock_is_reentrant_within_same_thread`（2 秒通道超时）三个用例轮流出现。
+  - **根因（两处叠加）**：①写互斥量名写死 `Local\FancyZonesConfigWrite`，测试进程与本机正在运行的真实托盘/本体抢同一把锁；②持锁区间含 `stage` + `sync_all` + 回读 + `fs::copy` 四段 IO，重载机器上单个持锁线程就能耗掉数秒，而测试里的 2 秒 / 10 秒等待预算比生产超时（5 秒）还短，超时先于结论落地。
+  - **修法**：`#[cfg(test)]` 互斥量名加进程号后缀；`#[cfg(test)]` 取锁预算 5s → 60s（生产不变）；两条「子线程应能进入」断言 2s / 10s → 120s，注明这是「证明不死锁的上限」而非性能阈值。
+  - **验证**：`cargo test --lib` 连跑 11 轮 0 失败（修复前约 4–8 轮必现）；全套门禁与两探针全绿。
 - **第五批 unsafe 契约注释（2027-01-02，v2.0.148，已完成）**
   - **范围**：17 处——`elevation` 5（提权令牌/进程句柄）、`monitor` 5（显示器枚举与 DPI 查询）、`overlay_paint` 7（覆盖层窗口类、内存位图缓存与双缓冲绘制）。
   - **顺带**：`overlay_paint` 的 5 个 `unsafe fn` 全部补上 `# Safety`，写清「谁调用 / HDC 归 `SURFACES` 缓存 / 调用方是否已持锁」。

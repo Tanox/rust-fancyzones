@@ -88,7 +88,11 @@ fn write_lock_is_reentrant_within_same_thread() {
             .is_err());
     })
     .unwrap();
-    assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).unwrap());
+    // 释放后子线程必须能进入。预算是「证明不死锁」的上限，不是性能阈值：持锁期间有
+    // stage + sync_all + copy + 回读四段 IO，重载机器上单个持锁线程就能耗掉几秒。
+    assert!(rx
+        .recv_timeout(std::time::Duration::from_secs(120))
+        .expect("锁释放后子线程仍未进入：写互斥量被长时间霸占"));
     child.unwrap().join().unwrap();
     assert_eq!(fs::read_to_string(&file).unwrap(), "{\"v\":2}");
     let _ = fs::remove_dir_all(dir);
@@ -146,8 +150,9 @@ fn replace_verified_keeps_public_signature_on_nested_call() {
             let _ = tx.send(());
         }));
     }
+    // 同上：多线程抢同一把锁 + 每轮四段 IO，给足预算，只用来证明嵌套深度会归零（不死锁）
     for _ in 0..2 {
-        rx.recv_timeout(std::time::Duration::from_secs(10))
+        rx.recv_timeout(std::time::Duration::from_secs(120))
             .expect("嵌套写后另一线程应能取得写锁");
     }
     for handle in handles {
