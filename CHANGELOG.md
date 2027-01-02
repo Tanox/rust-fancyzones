@@ -2,7 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.162] - 2027-01-02
+## [2.0.163] - 2027-01-02
+
+### 变更
+
+- **MSRV 守卫落地（T-92）**：`Cargo.toml` 的 `rust-version = "1.88"` 此前无人验证。`.github/workflows/build.yml` 新增 `msrv` 作业：从 `Cargo.toml` 读出 `rust-version` → 用该工具链装 Rust → `cargo check --locked --all-targets`。工具链版本从清单里取，升级 MSRV 时不用再改 workflow。
+- **`msrv` 进必选作业**：`release` 的 `needs` 加入 `msrv`（与 `audit` 同级），MSRV 破线会直接拦住发布；`docs\ci-loop.md` 的必选作业表与 `scripts\ci-loop-poll.mjs` 的 `REQUIRED_JOBS` 同步加入 `MSRV (rust-version from Cargo.toml)`。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.163**。
+- 工作流 YAML 用 `yaml.safe_load` 解析通过：作业序列 `version, check, audit, msrv, check-macos, build, build-macos, release, attach-macos`，`release.needs = [version, check, build, audit, msrv]`。
+- 真实执行结果在推送后的 GitHub Actions 运行上核验（本机无 1.88 工具链）。
+
 
 ### 变更
 

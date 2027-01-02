@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **第十九批 unsafe 契约注释（2027-01-02，v2.0.162，已完成 · T-92 该项收尾）**
+- **MSRV 守卫（2027-01-02，v2.0.163，已完成）**
+  - **问题**：`Cargo.toml` 声明 `rust-version = "1.88"`，但没有任何作业用该工具链验证，声明等于空文。
+  - **做法**：`build.yml` 新增 `msrv` 作业——`sed` 从 `Cargo.toml` 取 `rust-version` 写进 `$GITHUB_OUTPUT`，`dtolnay/rust-toolchain` 用它装工具链，再跑 `cargo check --locked --all-targets`。版本来自清单，改 MSRV 无需改 workflow；`release.needs` 加入 `msrv`，破线即拦发布。
+  - **同步**：`docs\ci-loop.md` 必选作业表、`scripts\ci-loop-poll.mjs` 的 `REQUIRED_JOBS` 都加了 `MSRV (rust-version from Cargo.toml)`。
+  - **验证**：YAML `yaml.safe_load` 解析通过；本机 fmt/clippy/test/门禁/parity/两探针/build 全绿；CI 实跑结果在推送后核验。- **第十九批 unsafe 契约注释（2027-01-02，v2.0.162，已完成 · T-92 该项收尾）**
   - **范围**：24 处——`editor_cards_paint` 5、`editor_preview` 5、`ui_tooltip` 5、`tray` 3、`tray_wnd` 3、`ui_form_panes` 1、`update\archive` 1、`tray_warning_paint` 1。
   - **难点**：这些文件多数已顶到 G1 的 200 行上限，不能再加整行。做法是「块内首语句行尾注」：注释贴在 `unsafe {` 块里第一条语句的行尾，语义上仍属该块、行数零增长；`rustfmt` 只对 `unsafe {` 行本身上挪注释，对块内语句行尾注原样保留。
   - **顺带修**：`tray_warning_paint.rs` 的 `anchor` 文档重复了两遍 `# Safety` 段，已合并为一段。
