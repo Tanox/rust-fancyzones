@@ -89,6 +89,8 @@ impl Tray {
 
     /// 更新助手已接管替换：移除托盘图标并退出宿主，由助手拉起新版本。
     pub(super) fn quit_for_update(&mut self) {
+        // SAFETY: 删除的图标是本结构体 `nid` 里登记的同一个（`added` 为真才登记过），
+        // 删完立刻把 `added` 清掉，避免重复删除。
         unsafe {
             if self.added {
                 let nid = self.nid();
@@ -101,6 +103,8 @@ impl Tray {
 
     /// 销毁窗口时移除通知区图标并释放图标句柄（`Box<Tray>` 由调用方回收）。
     pub(super) fn cleanup(&mut self) {
+        // SAFETY: 销毁前移除通知区图标并 `DestroyIcon` 释放本模块创建的图标句柄；
+        // 只释放自己创建的一次性句柄，`Box<Tray>` 由调用方回收。
         unsafe {
             if self.added {
                 let nid = self.nid();
@@ -132,6 +136,8 @@ impl Tray {
             self.stop_fz();
         }
 
+        // SAFETY: 与 `quit_for_update` 相同的语义——删登记过的同一个图标，然后清 `added`；
+        // 退出前保住托盘区不留残影。
         unsafe {
             if self.added {
                 let nid = self.nid();

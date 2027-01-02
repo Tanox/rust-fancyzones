@@ -20,6 +20,8 @@ pub(super) struct HotkeyState {
 }
 
 pub(super) fn hotkey_state(hwnd: HWND) -> &'static mut HotkeyState {
+    // SAFETY: 指针由 `ui_form_hotkey_field` 创建热键控件时 `Box::into_raw` 存入、
+    // `FZHotkey` 的 `WM_DESTROY` 回收；生命周期与窗口一致，故标 `'static` 只在该窗口内使用。
     unsafe { &mut *(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut HotkeyState) }
 }
 
@@ -31,9 +33,15 @@ pub(super) fn hotkey_get(hwnd: HWND) -> Hotkey {
 }
 
 fn modifier_down(vk: i32) -> bool {
+    // SAFETY: 无指针入参，只读按键高位（0x8000 = 当前按下）；Win 键不在键盘消息修饰位里，
+    // 只能这样查。
     unsafe { GetAsyncKeyState(vk) as u16 & 0x8000 != 0 }
 }
 
+/// # Safety
+///
+/// 窗口过程：只由系统在 `FZHotkey` 类窗口的消息循环里调用；`GWLP_USERDATA` 里的
+/// `*mut HotkeyState` 由创建方放入、`WM_DESTROY` 回收。
 pub(super) unsafe extern "system" fn hotkey_proc(
     hwnd: HWND,
     msg: u32,

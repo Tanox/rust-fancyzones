@@ -42,12 +42,16 @@ pub fn remove_legacy() -> bool {
 
 /// 主线程初始化一次；托盘进程活多久 COM 就用多久。
 pub fn init_com() {
+    // SAFETY: 托盘主线程只调一次 STA 初始化，进程活多久 COM 就用多久，不配对释放；
+    // 已初始化（`S_FALSE`）也当成功。
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }
 }
 
 fn with_link<T>(f: impl FnOnce(&IShellLinkW, &IPersistFile) -> Option<T>) -> Option<T> {
+    // SAFETY: COM 对象由本函数创建、接口句柄由智能指针在本栈帧末尾 `Release`；
+    // `cast` 得到的是同一对象的另一接口。
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;
         let file: IPersistFile = link.cast().ok()?;
@@ -60,6 +64,8 @@ pub fn read_target(path: &str) -> Option<String> {
         return None;
     }
     let path_w = wide(path);
+    // SAFETY: `path_w` 是本栈帧宽串；输出缓冲 `buf` 固定 1024 个 UTF-16 单元，
+    // `GetPath` 长度上限由该缓冲决定，取不到时 `ok()?` 直接返回 None。
     with_link(|link, file| unsafe {
         file.Load(PCWSTR(path_w.as_ptr()), STGM_READ).ok()?;
         let mut buf = [0u16; 1024];
@@ -79,6 +85,8 @@ pub fn create(exe: &str, working_dir: &str) -> bool {
     let icon_w = wide(&format!("{exe},0"));
     let desc_w = wide("rust-fancyzones");
 
+    // SAFETY: 四个宽串（exe / 工作目录 / 图标 / 描述）都是本栈帧局部量，活到 `Save` 返回；
+    // 恒等接口 `file` 由 `with_link` 持有。
     with_link(|link, file| unsafe {
         if link.SetPath(PCWSTR(exe_w.as_ptr())).is_err() {
             return Some(false);

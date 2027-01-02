@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第十一批 unsafe 契约注释（2027-01-02，v2.0.155，已完成）**
+- **第十二批 unsafe 契约注释（2027-01-02，v2.0.156，已完成）**
+  - **范围**：17 处——`icon` 4、`shortcut` 4、`tray_actions` 3、`ui_hotkey` 3、`ui_scroll` 3。
+  - **口径**：资源类写「`MAKEINTRESOURCEW` 低地址整数当指针、系统不解引用」；COM 写「接口由智能指针在本栈帧 `Release`」；窗口状态写「`GWLP_USERDATA` 指针生命周期与窗口一致，`WM_DESTROY` 回收一次」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.156。- **第十一批 unsafe 契约注释（2027-01-02，v2.0.155，已完成）**
   - **范围**：17 处——`hotkey_probe` 3、`w32_types` 4、`w32` 3、`tray_warning_paint` 4、`update\http_win_net` 3。
   - **口径**：`null` 参数的系统查询写「谁提供 HDC/句柄、谁负责释放」；薄封装写「句柄失效返回 0、失败被忽略」；`mem::zeroed` 写「`repr(C)` 全整数字段全 0 是有效值」。
   - **踩坑**：`// SAFETY:` 紧贴带行尾注释的代码行，rustfmt 会把注释续行缩进，`fmt --check` 报 diff；前面留一个空行即可。

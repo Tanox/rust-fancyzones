@@ -13,10 +13,13 @@ const FG: [u8; 3] = [0, 120, 215];
 /// 从 exe 内嵌图标资源（图标组 ID 1，由 build.rs 从 assets/app.ico 生成）加载指定尺寸。
 pub fn app_icon(size: i32) -> HICON {
     let size = size.max(16);
+    // SAFETY: 取本进程 exe 模块句柄（`null` 宽指针即当前进程），由系统持有、不需释放。
     let module = unsafe { GetModuleHandleW(PCWSTR::null()) };
     let Ok(module) = module else {
         return HICON::default();
     };
+    // SAFETY: 资源名用的是 `MAKEINTRESOURCEW(1)` 约定（低地址整数当指针，系统不解引用）；
+    // 实例句柄来自上一句 `GetModuleHandleW`。返回的 HICON 由调用方按系统图标语义持有。
     unsafe {
         match LoadImageW(
             Some(HINSTANCE(module.0)),
@@ -79,6 +82,8 @@ pub fn tray_icon(size: i32) -> HICON {
         }
     }
 
+    // SAFETY: `pixels` 是上面刚按 `size × size` 生成的 RGBA 缓冲，长度与尺寸一致；
+    // 生成出的 HICON 归调用方（失败返回空句柄）。
     unsafe { build_hicon(size, &pixels) }
 }
 
@@ -106,6 +111,10 @@ fn in_round_rect(x: f32, y: f32) -> bool {
     dx * dx + dy * dy <= RADIUS * RADIUS
 }
 
+/// # Safety
+///
+/// `pixels` 必须恰好是 `size × size` 个像素（本文件只有 `render` 一处调用方，
+/// 由它保证长度）；返回的 `HICON` 由调用方负责 `DestroyIcon`。
 unsafe fn build_hicon(size: i32, pixels: &[u32]) -> windows::Win32::UI::WindowsAndMessaging::HICON {
     let mut bmi = BITMAPINFO::default();
     bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;

@@ -12,6 +12,10 @@ use super::{Form, WM_DIRTY};
 
 // ------------------------------------------------------------ 滚动容器
 
+/// # Safety
+///
+/// 窗口过程：只由系统在 `FZScroll` 类窗口的消息循环里调用；`GWLP_USERDATA` 里的
+/// `Box<Form>` 由主窗体持有，本过程只借用。
 pub(super) unsafe extern "system" fn scroll_proc(
     hwnd: HWND,
     msg: u32,
@@ -94,6 +98,10 @@ pub(super) unsafe extern "system" fn scroll_proc(
 }
 
 /// 光标下的可滚动子控件（列表 / 多行编辑 / 显示器下拉），不在其上时返回 None。
+/// # Safety
+///
+/// 只做系统查询（`GetCursorPos` / `WindowFromPoint` / `GetParent`），`form` 只被读；
+/// 调用方须保证 `form` 与本函数所在窗口同属一个线程。
 unsafe fn wheel_child(hwnd: HWND, form: &Form) -> Option<HWND> {
     let mut pt = POINT::default();
     let _ = GetCursorPos(&mut pt);
@@ -115,6 +123,10 @@ unsafe fn wheel_child(hwnd: HWND, form: &Form) -> Option<HWND> {
     None
 }
 
+/// # Safety
+///
+/// 窗口过程：只由系统在滚动条跟踪窗口的消息循环里调用；`GWLP_USERDATA` 里的
+/// 窗体指针由主窗体持有，本过程只借用。
 pub(super) unsafe extern "system" fn track_proc(
     hwnd: HWND,
     msg: u32,

@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.155] - 2027-01-02
+## [2.0.156] - 2027-01-02
+
+### 变更
+
+- **第十二批 `unsafe` 契约注释（17 处）**：`icon.rs` 4（本进程 exe 模块句柄、`MAKEINTRESOURCEW(1)` 低地址整数当指针、`pixels` 长度与 `size×size` 一致、`build_hicon` 的 `# Safety` 与 `HICON` 归属）、`shortcut.rs` 4（托盘主线程一次性 STA 初始化不配对释放、`with_link` 的 COM 接口 `Release` 归属、两处闭包里的宽串生命周期与 1024 缓冲上限）、`tray_actions.rs` 3（三处 `Shell_NotifyIconW` 删除同一 `nid` 并立刻清 `added`、销毁时 `DestroyIcon` 只释放自建句柄）、`ui_hotkey.rs` 3（`GWLP_USERDATA` 指针生命周期与窗口一致、`GetAsyncKeyState` 高位读法、`hotkey_proc` 的 `# Safety`）、`ui_scroll.rs` 3（`scroll_proc` / `wheel_child` / `track_proc` 三个 `# Safety`：谁持有 `Form`、只做系统查询）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.156**。
+
 
 ### 变更
 
