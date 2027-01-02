@@ -28,6 +28,10 @@ pub struct MonitorGeom {
     pub dpi: u32,
 }
 
+/// # Safety
+///
+/// 只由 `EnumDisplayMonitors` 按 `extern "system"` 约定回调；`data` 是本栈帧里 `handles` 的地址，
+/// 回调期间该 `Vec` 一直存活、且回调不会重入。
 unsafe extern "system" fn collect(
     hmon: HMONITOR,
     _hdc: HDC,
@@ -40,6 +44,9 @@ unsafe extern "system" fn collect(
 }
 
 fn describe(hmon: HMONITOR) -> Option<MonitorGeom> {
+    // SAFETY: 三个结构体都在本栈帧——`MONITORINFOEXW::cbSize` 按真实大小填好，`DEVMODEW` 先
+    // `zeroed` 再填 `dmSize`，`GetDpiForMonitor` 只写两个 `u32`；设备名宽串 `device_w` 活到
+    // 枚举结束，`hmon` 由调用方给出的有效显示器句柄。
     unsafe {
         let mut info = MONITORINFOEXW::default();
         info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
@@ -145,6 +152,8 @@ pub fn invalidate_cache() {
 
 pub fn all() -> Vec<MonitorGeom> {
     let mut handles: Vec<HMONITOR> = Vec::new();
+    // SAFETY: 只把 `&mut handles` 的地址交给 `collect`，回调在 `EnumDisplayMonitors` 返回前
+    // 同步执行完，`handles` 全程有效。
     unsafe {
         let _ = EnumDisplayMonitors(
             None,
@@ -158,11 +167,14 @@ pub fn all() -> Vec<MonitorGeom> {
 
 /// 窗口所在显示器（`MONITOR_DEFAULTTONEAREST`）。
 pub fn of_window(hwnd: HWND) -> Option<MonitorGeom> {
+    // SAFETY: `MONITOR_DEFAULTTONEAREST` 保证必然返回一个显示器；`hwnd` 失效时落到最近的
+    // 那块，返回的 `HMONITOR` 只当缓存键使用、不释放。
     unsafe { cached(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) }
 }
 
 /// 屏幕坐标点所在显示器。
 pub fn of_point(pt: POINT) -> Option<MonitorGeom> {
+    // SAFETY: 同 `of_window`：`MONITOR_DEFAULTTONEAREST` 不会返回空句柄，结果只作缓存键。
     unsafe { cached(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST)) }
 }
 

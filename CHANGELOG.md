@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.148] - 2027-01-02
+
+### 变更
+
+- **第五批 `unsafe` 契约注释（17 处）**：`elevation.rs` 5（`# Safety` 1 + 令牌/进程句柄 4 块）、`monitor.rs` 5（`collect` 回调的 `# Safety`、`describe` 的三个结构体与 `GetDpiForMonitor`、`EnumDisplayMonitors` 的 `&mut handles`、`of_window` / `of_point` 的 `MONITOR_DEFAULTTONEAREST`）、`overlay_paint.rs` 7（窗口类注册、`overlay_proc`、`paint` / `compose_and_blit` / `surface_for` / `free_surface` / `free_surface_locked` 的内存位图与缓存锁契约）。
+  - `overlay_paint` 的 5 个 `unsafe fn` 全部补 `# Safety`：谁调用（`WM_PAINT` 分支 / 注册窗口过程）、HDC 归谁所有（`SURFACES` 缓存）、锁是否已持有（`free_surface_locked`）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.148**（1,084,928 字节）。
 ## [2.0.147] - 2027-01-02
 
 ### 变更

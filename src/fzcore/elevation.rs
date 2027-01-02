@@ -46,6 +46,8 @@ fn should_warn(warnings_enabled: bool, warned: &AtomicBool) -> bool {
 fn token_elevated(token: HANDLE) -> bool {
     let mut elevation = TOKEN_ELEVATION::default();
     let mut len = 0u32;
+    // SAFETY: 缓冲区是本栈帧的 `TOKEN_ELEVATION`，`len` 初值 0 且容量按结构体真实大小给出，
+    // `GetTokenInformation` 只写这一块；`token` 由调用方持有并在用完后 `CloseHandle`。
     let ok = unsafe {
         GetTokenInformation(
             token,
@@ -61,6 +63,8 @@ fn token_elevated(token: HANDLE) -> bool {
 
 /// 当前（本体）进程是否以提权（管理员）身份运行；查询失败视为未提权。
 pub(super) fn is_current_process_elevated() -> bool {
+    // SAFETY: `GetCurrentProcess()` 返回的伪句柄不需要关闭；`OpenProcessToken` 得到的真句柄
+    // 在本栈帧内 `CloseHandle` 收尾，查询失败时直接返回未提权。
     unsafe {
         let mut token = HANDLE::default();
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).is_err() {
@@ -74,6 +78,8 @@ pub(super) fn is_current_process_elevated() -> bool {
 
 /// 窗口所属进程是否已提权；窗口已销毁或打不开进程时视为未提权（对齐上游注释）。
 pub(super) fn is_window_elevated(hwnd: HWND) -> bool {
+    // SAFETY: `hwnd` 可能已销毁，`GetWindowThreadProcessId` 只写本栈帧的 `pid`；进程句柄与
+    // 令牌句柄都在本函数内按「打开成功才关」的路径释放，失败分支不留句柄。
     unsafe {
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
@@ -100,6 +106,10 @@ pub(super) fn should_block_drag(hwnd: HWND) -> bool {
 }
 
 /// 请托盘隐藏窗口显示提权窗口警告气泡（托盘未运行时静默忽略）。
+///
+/// # Safety
+///
+/// 只查一个已知类名的窗口并投递自定义消息；不接管任何句柄，宽串由 `p::wide` 在本栈帧持有。
 unsafe fn request_tray_balloon() {
     let class = p::wide("rust-fancyzones-host");
     if let Ok(hwnd) = FindWindowW(PCWSTR(class.as_ptr()), PCWSTR::null()) {
@@ -116,6 +126,7 @@ pub(super) fn warn_once() {
     if !should_warn(enabled, &WARNED) {
         return;
     }
+    // SAFETY: 见 `request_tray_balloon` 的 `# Safety`——只查窗口 + 投递消息，无句柄所有权转移。
     unsafe { request_tray_balloon() }
 }
 

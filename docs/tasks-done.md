@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **第五批 unsafe 契约注释（2027-01-02，v2.0.148，已完成）**
+  - **范围**：17 处——`elevation` 5（提权令牌/进程句柄）、`monitor` 5（显示器枚举与 DPI 查询）、`overlay_paint` 7（覆盖层窗口类、内存位图缓存与双缓冲绘制）。
+  - **顺带**：`overlay_paint` 的 5 个 `unsafe fn` 全部补上 `# Safety`，写清「谁调用 / HDC 归 `SURFACES` 缓存 / 调用方是否已持锁」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、`check-test-parity` 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.148（1,084,928 字节）。
 - **第四批 unsafe 契约注释（2027-01-02，v2.0.147，已完成）**
   - **范围**：17 处，全在小体积模块（`app_watch_parent`、`com`、`app_id`、`app_reapply`、`find_mouse_timer`、`find_mouse_screen_dc`、`find_mouse_cursor_icon`、`rotation_outlines`、`flash`、`window_tabs`、`layout_label_paint`、`win_event_hook`、`window_place`）。
   - **口径**：`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe {}` 用行内 `// SAFETY:` 写「此刻为何满足前提」；优先挑行数余量足的文件，避免为补注释先拆文件。

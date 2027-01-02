@@ -38,6 +38,8 @@ pub(super) fn ensure_class() -> bool {
     if CLASS_READY.load(Ordering::Acquire) {
         return true;
     }
+    // SAFETY: 只注册窗口类——`lpszClassName` 指向本栈帧的 `name`，活到 `RegisterClassW` 返回；
+    // `hInstance` 是本进程模块句柄，`overlay_proc` 与本函数同属本模块。
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;
@@ -59,6 +61,10 @@ pub(super) fn ensure_class() -> bool {
     }
 }
 
+/// # Safety
+///
+/// 只由 `RegisterClassW` 注册的窗口类按 `extern "system"` 约定调用；`hwnd` 是本模块创建的
+/// 覆盖层窗口，消息参数由 USER32 给出，不需要额外校验。
 pub(super) unsafe extern "system" fn overlay_proc(
     hwnd: HWND,
     msg: u32,
@@ -81,6 +87,9 @@ pub(super) unsafe extern "system" fn overlay_proc(
     }
 }
 
+/// # Safety
+///
+/// `hwnd` 是覆盖层窗口，且只在 `overlay_proc` 的 `WM_PAINT` 分支调用（`BeginPaint`/`EndPaint` 成对）。
 unsafe fn paint(hwnd: HWND) {
     let mut ps = PAINTSTRUCT::default();
     let hdc = BeginPaint(hwnd, &mut ps);
@@ -92,6 +101,10 @@ unsafe fn paint(hwnd: HWND) {
 
 /// 整幅内容先在内存位图上画好，再一次性 `BitBlt` 到窗口。
 /// 色键分层窗口逐笔绘制时每一笔都可能被合成一帧，半透明蓝块会「一帧消失一帧出现」。
+///
+/// # Safety
+///
+/// `hdc` 必须是 `paint` 里 `BeginPaint` 得到的窗口 DC，`rect` 是同一窗口的客户区。
 unsafe fn compose_and_blit(hwnd: HWND, hdc: HDC, rect: &RECT) {
     let width = (rect.right - rect.left).max(1);
     let height = (rect.bottom - rect.top).max(1);
@@ -116,6 +129,9 @@ unsafe fn compose_and_blit(hwnd: HWND, hdc: HDC, rect: &RECT) {
 }
 
 /// 取（必要时重建）窗口的内存 DC；尺寸变化时按新尺寸重建位图。
+/// # Safety
+///
+/// `hwnd` 是本模块创建的覆盖层窗口；返回的 HDC 归 `SURFACES` 缓存所有，调用方不得释放。
 unsafe fn surface_for(hwnd: HWND, width: i32, height: i32) -> Option<HDC> {
     let raw = hwnd.0 as isize;
     let mut map = surfaces().lock().unwrap_or_else(|e| e.into_inner());
@@ -155,12 +171,18 @@ unsafe fn surface_for(hwnd: HWND, width: i32, height: i32) -> Option<HDC> {
     Some(dc)
 }
 
+/// # Safety
+///
+/// `hwnd` 是正在销毁的覆盖层窗口；调用方不得已持有 `SURFACES` 锁（本函数内部自己加锁）。
 unsafe fn free_surface(hwnd: HWND) {
     let mut map = surfaces().lock().unwrap_or_else(|e| e.into_inner());
     free_surface_locked(&mut map, hwnd.0 as isize);
 }
 
 /// 释放某个窗口的内存位图（调用方已持有 `SURFACES` 锁）。
+/// # Safety
+///
+/// 调用方必须已持有 `SURFACES` 锁；`raw` 是该窗口的缓存键，释放后对应 DC 与位图不得再用。
 unsafe fn free_surface_locked(map: &mut HashMap<isize, Surface>, raw: isize) {
     if let Some(surface) = map.remove(&raw) {
         let _ = DeleteDC(HDC(surface.dc as *mut c_void));
