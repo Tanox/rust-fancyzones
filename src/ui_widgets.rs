@@ -32,6 +32,8 @@ pub struct IntField {
 }
 
 pub(super) fn hinst() -> HINSTANCE {
+    // SAFETY: 取本进程 exe 模块句柄（`PCWSTR::null()` 表示当前进程），由系统持有、不需释放；
+    // 取不到时退化为空实例句柄。
     unsafe { HINSTANCE(GetModuleHandleW(PCWSTR::null()).unwrap_or_default().0) }
 }
 

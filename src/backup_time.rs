@@ -36,6 +36,7 @@ pub fn local_stamp() -> String {
 
 #[cfg(windows)]
 fn local_parts(_utc_secs: i64) -> (i64, u32, u32, u32, u32, u32) {
+    // SAFETY: 无入参，返回值按值拷贝（`SYSTEMTIME` 结构体），不涉及指针或所有权。
     let st = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
     (
         i64::from(st.wYear),

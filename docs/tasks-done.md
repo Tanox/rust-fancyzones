@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第九批 unsafe 契约注释（2027-01-02，v2.0.153，已完成）**
+- **第十批 unsafe 契约注释（2027-01-02，v2.0.154，已完成）**
+  - **范围**：16 处——`editor` 2、`editor_commands` 3、`editor_commands_save` 2、`backup_time` 1、`ui_widgets` 1、`ui_form_reload` 1、`tray_menu_lang` 1、`ui_form_hotkey_field` 1、`editor_default_menu` 1、`ui_backup_dialog` 3。
+  - **口径**：COM 侧写清 `CoInitializeEx` 的 `S_OK`（本次初始化，需配对释放）/`S_FALSE`（已初始化，不得释放）与接口 `Release` 归属；窗口状态侧写清「布尔当整数写 `GWLP_USERDATA`」与「`Box::into_raw` 交接、`WM_DESTROY` 回收一次」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.154。- **第九批 unsafe 契约注释（2027-01-02，v2.0.153，已完成）**
   - **范围**：16 处——`update\install_win_wait` 1、`ui_open_size` 3、`ui_classes` 1、`ui_swatch` 2、`ui_form_color` 1、`ui_about_gdi` 3、`editor_cards_keys` 3、`ui_form_layout_paint` 2。
   - **口径**：UI 侧统一写「句柄是本 `Form`/本类窗口持有」「宽串与结构体活到注册调用返回」「`GWLP_USERDATA` 指针由创建方 `Box::into_raw` 放入、`WM_DESTROY` 回收」；`unsafe fn` 一律补 `# Safety` 讲 DC/字体句柄归属。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.153。- **第八批 unsafe 契约注释（2027-01-02，v2.0.152，已完成）**

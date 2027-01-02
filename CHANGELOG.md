@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.153] - 2027-01-02
+## [2.0.154] - 2027-01-02
+
+### 变更
+
+- **第十批 `unsafe` 契约注释（16 处）**：`editor.rs` 2（编辑器单实例互斥量：宽串活动区间 + `GetLastError` 必须紧邻读）、`editor_commands.rs` 3（同步 `WM_CLOSE`、两处 `EnableWindow` 只切可用状态）、`editor_commands_save.rs` 2（`GetWindowTextLengthW` 先量长度、`GetWindowTextW` 的缓冲容量与 `max(0)` 切片）、`backup_time.rs` 1（`GetLocalTime` 按值返回）、`ui_widgets.rs` 1（本进程 exe 模块句柄由系统持有）、`ui_form_reload.rs` 1（布尔当整数写 `GWLP_USERDATA`，与 `ui_toggle` 同一约定）、`tray_menu_lang.rs` 1（子菜单所有权交给父菜单）、`ui_form_hotkey_field.rs` 1（`Box::into_raw` 交接，`WM_DESTROY` 回收一次）、`editor_default_menu.rs` 1（弹出菜单在 `TrackPopupMenu` 收尾销毁）、`ui_backup_dialog.rs` 3（`CoInitializeEx` 的 `S_OK`/`S_FALSE` 配对语义、`CoUninitialize` 只在 `S_OK` 时调、`SHCreateItemFromParsingName` 的路径宽串与 COM 接口归属）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.154**。
+
 
 ### 变更
 

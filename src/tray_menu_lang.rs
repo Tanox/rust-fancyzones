@@ -34,6 +34,8 @@ pub(super) fn append_language_menu(menu: HMENU) {
             MF_STRING
         }
     };
+    // SAFETY: 子菜单句柄由本函数创建、随即将 `append_to` 交给父菜单（由父菜单析构回收）；
+    // 菜单项文本宽串都是本栈帧局部量，`AppendMenuW` 只拷贝不持有。
     unsafe {
         let Ok(sub) = CreatePopupMenu() else { return };
         for (slot, lang) in Lang::ALL.iter().enumerate() {

@@ -9,11 +9,14 @@ use super::data;
 use super::ui::Editor;
 
 fn read_text(hwnd: HWND) -> String {
+    // SAFETY: `hwnd` 是本编辑器里的编辑框；只读长度，返回 0 表示空文本。
     let len = unsafe { GetWindowTextLengthW(hwnd) };
     if len <= 0 {
         return String::new();
     }
     let mut buf = vec![0u16; len as usize + 1];
+    // SAFETY: `buf` 按上面量到的长度 +1 分配（含结尾 0），容量足够；返回的复制字符数
+    // 已按 `max(0)` 钳到缓冲范围内再切片。
     let copied = unsafe { GetWindowTextW(hwnd, &mut buf) };
     String::from_utf16_lossy(&buf[..copied.max(0) as usize])
 }

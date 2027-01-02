@@ -70,6 +70,8 @@ fn set_toggle(hwnd: HWND, on: bool) {
     if hwnd.0.is_null() {
         return;
     }
+    // SAFETY: 只把布尔当整数写进 `GWLP_USERDATA`（与 `ui_toggle::click` 同一约定），
+    // 不存指针，后续解引用方也只按整数读。
     unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, isize::from(on)) };
     w32::invalidate(hwnd);
 }

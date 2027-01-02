@@ -25,10 +25,13 @@ pub(super) fn pick_path(save: bool, owner: HWND) -> Option<PathBuf> {
     let dir = backup_export::backup_dir();
     let _ = fs::create_dir_all(&dir);
     // 仅 S_OK 表示本调用初始化了 apartment；S_FALSE 表示线程已初始化，不得配对释放
+    // SAFETY: 单线程 STA 初始化，无指针参数；返回值区分 `S_OK`（本次初始化，需配对
+    // `CoUninitialize`）与 `S_FALSE`（线程已初始化，不得再释放）。
     let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let owns_apartment = hr == S_OK;
     let picked = pick_path_inner(save, owner, &dir);
     if owns_apartment {
+        // SAFETY: 只在上面拿到 `S_OK`（本次调用初始化了 apartment）时配对释放。
         unsafe { CoUninitialize() };
     }
     picked
@@ -41,6 +44,8 @@ fn pick_path_inner(save: bool, owner: HWND, dir: &Path) -> Option<PathBuf> {
         pszName: w!("JSON (*.json)"),
         pszSpec: w!("*.json"),
     }];
+    // SAFETY: 路径宽串 `path_w` 是本栈帧局部量、活到 `SHCreateItemFromParsingName` 返回；
+    // 取到的 COM 接口都由本栈帧的智能句柄持有，随作用域结束 `Release`。
     unsafe {
         let folder: Option<IShellItem> =
             SHCreateItemFromParsingName(PCWSTR(path_w.as_ptr()), None).ok();

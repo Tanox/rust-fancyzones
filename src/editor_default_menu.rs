@@ -33,6 +33,8 @@ fn action_for(cmd: usize) -> Option<Action> {
 
 /// 在锚点按钮处弹出默认布局菜单；取消返回 `None`。
 pub(crate) fn choose(owner: HWND, anchor: HWND) -> Option<Action> {
+    // SAFETY: 弹出菜单句柄由本函数创建、循环填项后在 `TrackPopupMenu` 收尾处销毁；
+    // 菜单项文本都是 `w!` 宏的静态宽串，`AppendMenuW` 只拷贝。
     unsafe {
         let menu = CreatePopupMenu().ok()?;
         for (cmd, key) in ITEMS {

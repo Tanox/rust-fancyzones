@@ -61,6 +61,8 @@ impl Form {
                 capturing: false,
                 font: self.font,
             });
+            // SAFETY: `hotkey_state` 刚 `Box::new`，`Box::into_raw` 把所有权交给窗口；
+            // 回收由 `FZHotkey` 类的 `WM_DESTROY` 分支 `Box::from_raw` 完成，只回收一次。
             unsafe {
                 SetWindowLongPtrW(hotkey, GWLP_USERDATA, Box::into_raw(hotkey_state) as isize)
             };

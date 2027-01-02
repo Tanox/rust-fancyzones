@@ -37,6 +37,7 @@ impl Editor {
         } else if id == ID_HOTKEY && code == EN_CHANGE {
             self.on_hotkey_change();
         } else if id == ID_CLOSE && code == w32::BN_CLICKED {
+            // SAFETY: `hwnd` 是本编辑器窗口；同步 `WM_CLOSE` 只触发本窗口的关闭流程，不跨线程。
             let _ = unsafe { SendMessageW(hwnd, WM_CLOSE, Some(WPARAM(0)), Some(LPARAM(0))) };
         }
         LRESULT(0)
@@ -48,6 +49,8 @@ impl Editor {
         p::set_text(self.spacing_edit, "");
         self.show_hotkey(None);
         cards_api::set_selected(self.cards, None);
+        // SAFETY: 三个句柄都是本 `Editor` 持有的子控件；`EnableWindow` 只改可用状态，
+        // 空句柄返回失败、被忽略。
         unsafe {
             let _ = EnableWindow(self.spacing_edit, false);
             let _ = EnableWindow(self.btn_delete, false);
@@ -67,6 +70,7 @@ impl Editor {
             .get(&layout.uuid.to_ascii_lowercase())
             .copied();
         self.show_hotkey(key);
+        // SAFETY: 同上，句柄来自本 `Editor` 的控件字段；只切可用状态，不销毁控件。
         unsafe {
             let _ = EnableWindow(self.spacing_edit, layout.kind == "grid");
             let _ = EnableWindow(self.btn_delete, true);
