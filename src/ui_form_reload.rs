@@ -18,23 +18,28 @@ use super::Form;
 impl Form {
     /// 重新加载磁盘配置并同步所有开关、热键、颜色、整数、下拉、滑块、排除列表与备份历史。
     pub(super) fn reload_from_store(&mut self) {
-        self.store = Store::load();
-        self.color = self
+        self.data.store = Store::load();
+        self.data.color = self
+            .data
             .store
             .get_string("fancyzones_zoneHighlightColor", "#008CFF");
-        swatch_set(self.inputs.swatch, parse_color(&self.color));
+        swatch_set(self.inputs.swatch, parse_color(&self.data.color));
 
         for (key, hwnd) in &self.collections.toggles {
-            set_toggle(*hwnd, self.store.get_bool(key, toggle_default(key)));
+            set_toggle(*hwnd, self.data.store.get_bool(key, toggle_default(key)));
         }
         set_toggle(self.controls.autostart_box, shortcut::exists());
 
         for field in &mut self.collections.colors {
-            field.color = self.store.get_string(field.id, color_default(field.id));
+            field.color = self
+                .data
+                .store
+                .get_string(field.id, color_default(field.id));
             swatch_set(field.swatch, parse_color(&field.color));
         }
         for field in &self.collections.ints {
             let value = self
+                .data
                 .store
                 .get_int(field.id, field.default)
                 .clamp(field.min, field.max);
@@ -43,11 +48,12 @@ impl Form {
         for (key, hwnd) in &self.collections.combos {
             let opts = combo::options_for(key).unwrap_or(&[]);
             let default = combo::default_for(key).unwrap_or(0);
-            let value = self.store.get_int(key, default);
+            let value = self.data.store.get_int(key, default);
             combo::fill(*hwnd, opts, combo::index_of(opts, value, default));
         }
 
         let opacity = self
+            .data
             .store
             .get_int("fancyzones_highlight_opacity", 50)
             .clamp(0, 100);
@@ -55,13 +61,13 @@ impl Form {
         self.sync_track_label();
 
         for (key, hwnd) in &self.collections.hotkeys {
-            hotkey_state(*hwnd).hotkey = self.store.get_hotkey(key);
+            hotkey_state(*hwnd).hotkey = self.data.store.get_hotkey(key);
             w32::invalidate(*hwnd);
         }
-        let excluded = self.store.get_string("fancyzones_excluded_apps", "");
+        let excluded = self.data.store.get_string("fancyzones_excluded_apps", "");
         set_text(self.inputs.edit, &excluded.replace('\r', "\r\n"));
         self.refresh_backup_list();
-        self.dirty = false;
+        self.data.dirty = false;
     }
 }
 

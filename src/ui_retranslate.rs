@@ -22,7 +22,7 @@ impl Form {
         self.retranslate_combos();
         self.sync_language_combo();
         self.retranslate_lists();
-        if let Some(card) = self.groups.get(about::GROUP) {
+        if let Some(card) = self.rows.groups.get(about::GROUP) {
             about::retranslate(*card);
         }
         self.rebuild_tooltips();
@@ -30,11 +30,11 @@ impl Form {
 
     /// 分组框标题：关于页那格是自绘卡片（由 `about::retranslate` 处理），跳过。
     fn retranslate_groups(&mut self) {
-        for (index, hwnd) in self.groups.iter().enumerate() {
+        for (index, hwnd) in self.rows.groups.iter().enumerate() {
             if index == about::GROUP {
                 continue;
             }
-            if let Some((key, _)) = self.group_defs.get(index) {
+            if let Some((key, _)) = self.rows.group_defs.get(index) {
                 set_text(*hwnd, i18n::t(key));
             }
         }

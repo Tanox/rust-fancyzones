@@ -3,7 +3,6 @@
 use windows::Win32::Foundation::HWND;
 
 use crate::atomic_hwnd::AtomicHwnd;
-use crate::store::Store;
 
 static SETTINGS_HWND: AtomicHwnd = AtomicHwnd::new();
 
@@ -15,26 +14,22 @@ use ids::*;
 
 #[path = "ui_form_state.rs"]
 pub(super) mod state;
-use state::{Collections, Controls, Inputs, Metrics, Pane};
+use state::{Collections, Controls, Data, Inputs, Metrics, Pane, Rows};
 
 struct Form {
     hwnd: HWND,
-    tip: HWND,
     /// 字体与度量（`dpi`/`scale`/`font`/`mono`）。
     metrics: Metrics,
-    store: Store,
+    /// 配置内存态与脏标记（`store`/`dirty`/`color`）。
+    data: Data,
     /// 滚动容器与页签状态（`content_h`/`view_h`/`scroll_y` 也在里面）。
     pane: Pane,
-    groups: Vec<HWND>,
-    group_defs: Vec<(&'static str, i32)>,
-    placements: Vec<Placement>,
-    dirty: bool,
+    /// 分组框、分组定义与子控件摆放表。
+    rows: Rows,
     /// 控件集合与数据集合（开关/下拉/热键/颜色/整数行、文案登记表、布局与显示器与备份）。
     collections: Collections,
     /// 输入类控件（`edit`/`track`/`track_value`/`swatch`/`list`/`monitor_list`/`lang_combo`/`backup_list`）。
     inputs: Inputs,
-    color: String,
-    btn_apply: HWND,
     /// 底栏与备份区的动作型控件（`btn_save`/`btn_close`/…/`btn_open_backup_dir`）。
     controls: Controls,
 }
@@ -136,6 +131,8 @@ mod form_layout_paint;
 mod form_panes;
 #[path = "ui_form_reload.rs"]
 mod form_reload;
+#[path = "ui_form_restyle.rs"]
+mod form_restyle;
 #[path = "ui_form_rows.rs"]
 mod form_rows;
 #[path = "ui_form_save.rs"]

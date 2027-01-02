@@ -58,7 +58,7 @@ impl Form {
         }
         self.inputs.lang_combo = hwnd;
         self.sync_language_combo();
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd,
             group,
             x: 14,

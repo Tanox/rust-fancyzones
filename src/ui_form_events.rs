@@ -72,13 +72,13 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
             || (x >= ID_INT_BASE && x < ID_INT_BASE + form.collections.ints.len()))
             && code == w32::EN_CHANGE =>
         {
-            form.dirty = true;
+            form.data.dirty = true;
         }
         x if x >= ID_COMBO_BASE
             && x < ID_COMBO_BASE + form.collections.combos.len()
             && code == w32::CBN_SELCHANGE =>
         {
-            form.dirty = true;
+            form.data.dirty = true;
         }
         x if (x == ID_AUTOSTART_TOGGLE
             || (x >= ID_TOGGLE_BASE && x < ID_TOGGLE_BASE + form.collections.toggles.len()))
@@ -91,7 +91,7 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
                 form.collections.toggles[x - ID_TOGGLE_BASE].1
             };
             toggle::click(control);
-            form.dirty = true;
+            form.data.dirty = true;
         }
         _ => {}
     }

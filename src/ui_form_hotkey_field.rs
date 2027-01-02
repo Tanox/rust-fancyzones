@@ -37,7 +37,7 @@ impl Form {
             );
             p::set_font(label, self.metrics.font);
             self.collections.labels.push((*label_key, label));
-            self.placements.push(Placement {
+            self.rows.placements.push(Placement {
                 hwnd: label,
                 group: 8,
                 x: 14,
@@ -57,7 +57,7 @@ impl Form {
                 inst,
             );
             let hotkey_state = Box::new(HotkeyState {
-                hotkey: self.store.get_hotkey(key),
+                hotkey: self.data.store.get_hotkey(key),
                 capturing: false,
                 font: self.metrics.font,
             });
@@ -67,7 +67,7 @@ impl Form {
                 SetWindowLongPtrW(hotkey, GWLP_USERDATA, Box::into_raw(hotkey_state) as isize)
             };
             self.collections.hotkeys.push((key, hotkey));
-            self.placements.push(Placement {
+            self.rows.placements.push(Placement {
                 hwnd: hotkey,
                 group: 8,
                 x: 108,
@@ -89,7 +89,7 @@ impl Form {
         );
         p::set_font(hint, self.metrics.font);
         self.collections.labels.push(("hint_hotkey", hint));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: hint,
             group: 8,
             x: 318,

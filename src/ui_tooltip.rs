@@ -24,12 +24,12 @@ use tips::TIPS;
 impl Form {
     /// 语言切换后重建全部提示：销毁旧提示控件再按当前语言重挂（词条在创建时取）。
     pub(super) fn rebuild_tooltips(&mut self) {
-        if !self.tip.0.is_null() {
+        if !self.controls.tip.0.is_null() {
             unsafe {
-                // SAFETY: `self.tip` 是本结构独占的提示窗口，销毁后立即清空句柄，不二次使用。
-                let _ = DestroyWindow(self.tip);
+                // SAFETY: `self.controls.tip` 是本结构独占的提示窗口，销毁后立即清空句柄，不二次使用。
+                let _ = DestroyWindow(self.controls.tip);
             }
-            self.tip = HWND::default();
+            self.controls.tip = HWND::default();
         }
         self.setup_tooltips();
     }
@@ -62,7 +62,7 @@ impl Form {
         if tip.0.is_null() {
             return;
         }
-        self.tip = tip;
+        self.controls.tip = tip;
         unsafe {
             // SAFETY: `tip` 刚从 `CreateWindowExW` 取得并已判非空，尺寸是纯数值。
             let _ = SetWindowPos(

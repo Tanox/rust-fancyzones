@@ -18,7 +18,7 @@ use super::{Form, ID_EXPORT_BACKUP, ID_OPEN_BACKUP_DIR, ID_RESTORE_BACKUP, WS_TA
 impl Form {
     fn place(&mut self, hwnd: HWND, x: i32, y: i32, w: i32, h: i32, stretch: bool) {
         p::set_font(hwnd, self.metrics.font);
-        self.placements.push(super::Placement {
+        self.rows.placements.push(super::Placement {
             hwnd,
             group: 11,
             x,

@@ -32,11 +32,11 @@ impl Form {
             self.pane.scroll,
             ID_TOGGLE_BASE + index,
             i18n::t(id),
-            self.store.get_bool(id, default),
+            self.data.store.get_bool(id, default),
             hinst(),
         );
         self.collections.toggles.push((id, hwnd));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd,
             group,
             x: 14,
@@ -63,7 +63,7 @@ impl Form {
         p::set_font(label, self.metrics.font);
         // 枚举行的标签走文案注册表，切语言时原地换字
         self.collections.labels.push((id, label));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: label,
             group,
             x: 14,
@@ -85,9 +85,9 @@ impl Form {
             inst,
         );
         p::set_font(hwnd, self.metrics.font);
-        let value = self.store.get_int(id, default);
+        let value = self.data.store.get_int(id, default);
         combo::fill(hwnd, opts, combo::index_of(opts, value, default));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd,
             group,
             x: 196,

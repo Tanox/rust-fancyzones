@@ -65,6 +65,8 @@ pub(super) struct Controls {
     pub(super) btn_export_backup: HWND,
     pub(super) btn_restore_backup: HWND,
     pub(super) btn_open_backup_dir: HWND,
+    pub(super) btn_apply: HWND,
+    pub(super) tip: HWND,
 }
 
 impl Controls {
@@ -79,6 +81,8 @@ impl Controls {
             btn_export_backup: HWND::default(),
             btn_restore_backup: HWND::default(),
             btn_open_backup_dir: HWND::default(),
+            btn_apply: HWND::default(),
+            tip: HWND::default(),
         }
     }
 }
@@ -148,5 +152,41 @@ impl Collections {
     /// 登记一条「词条键 + 控件句柄」，重译时按登记表原地换字。
     pub(super) fn push_label(&mut self, key: &'static str, hwnd: HWND) {
         self.labels.push((key, hwnd));
+    }
+}
+
+/// 分组与摆放：分组框句柄、分组定义（标题键 + 行数），以及每个子控件的默认位置。
+/// 布局、滚动与重译三条路径都按这张表走，三者必须一一对应，所以放一起。
+pub(super) struct Rows {
+    pub(super) groups: Vec<HWND>,
+    pub(super) group_defs: Vec<(&'static str, i32)>,
+    pub(super) placements: Vec<crate::ui::widgets::Placement>,
+}
+
+impl Rows {
+    pub(super) fn empty() -> Self {
+        Self {
+            groups: Vec::new(),
+            group_defs: Vec::new(),
+            placements: Vec::new(),
+        }
+    }
+}
+
+/// 配置与脏标记：`Store` 持有内存态配置，`dirty` 记录是否有未保存改动，
+/// `color` 是「区域高亮颜色」的当前值（`colors` 表里还有按行拆的副本）。
+pub(super) struct Data {
+    pub(super) store: crate::store::Store,
+    pub(super) dirty: bool,
+    pub(super) color: String,
+}
+
+impl Data {
+    pub(super) fn new(store: crate::store::Store, color: String) -> Self {
+        Self {
+            store,
+            dirty: false,
+            color,
+        }
     }
 }

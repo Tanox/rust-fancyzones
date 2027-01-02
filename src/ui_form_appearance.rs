@@ -28,7 +28,7 @@ impl Form {
         p::set_font(color_label, self.metrics.font);
         self.collections
             .push_label("label_highlight_color", color_label);
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: color_label,
             group: 3,
             x: 14,
@@ -40,13 +40,13 @@ impl Form {
 
         let swatch = child(scroll, w!("FZSwatch"), "", 0, 0, ID_SWATCH, inst);
         let swatch_state = Box::new(SwatchState {
-            color: parse_color(&self.color),
+            color: parse_color(&self.data.color),
         });
         // SAFETY: 刚 `Box::new` 的状态用 `into_raw` 交给色块窗口，`FZSwatch` 的
         // `WM_DESTROY` 里 `Box::from_raw` 回收一次。
         unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
         self.inputs.swatch = swatch;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: swatch,
             group: 3,
             x: 190,
@@ -67,7 +67,7 @@ impl Form {
         );
         p::set_font(color_button, self.metrics.font);
         self.collections.labels.push(("btn_color", color_button));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: color_button,
             group: 3,
             x: 226,
@@ -88,7 +88,7 @@ impl Form {
         );
         p::set_font(opacity_label, self.metrics.font);
         self.collections.push_label("label_opacity", opacity_label);
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: opacity_label,
             group: 3,
             x: 14,
@@ -110,12 +110,13 @@ impl Form {
         w32::send(track, w32::TBM_SETRANGE, 1, (100i32 << 16) as isize);
         w32::send(track, w32::TBM_SETTICFREQ, 10, 0);
         let opacity = self
+            .data
             .store
             .get_int("fancyzones_highlight_opacity", 50)
             .clamp(0, 100);
         w32::send(track, w32::TBM_SETPOS, 1, opacity as isize);
         self.inputs.track = track;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: track,
             group: 3,
             x: 190,
@@ -128,7 +129,7 @@ impl Form {
         let track_value = child(scroll, w!("STATIC"), "50%", w32::SS_LEFT, 0, 0, inst);
         p::set_font(track_value, self.metrics.font);
         self.inputs.track_value = track_value;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: track_value,
             group: 3,
             x: 450,

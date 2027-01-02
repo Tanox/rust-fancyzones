@@ -66,7 +66,7 @@ pub(super) unsafe extern "system" fn form_proc(
             LRESULT(0)
         }
         WM_DIRTY => {
-            form.dirty = true;
+            form.data.dirty = true;
             LRESULT(0)
         }
         WM_RETRANSLATE => {
@@ -88,12 +88,12 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_HSCROLL => {
             form.sync_track_label();
-            form.dirty = true;
+            form.data.dirty = true;
             LRESULT(0)
         }
         WM_CLOSE => {
             // 模态询问期间释放 &mut Form：重入消息不得再解引用同一指针
-            let answer = if form.dirty {
+            let answer = if form.data.dirty {
                 let _guard = crate::reentry::ModalGuard::enter();
                 p::msg(
                     Some(hwnd),
@@ -116,8 +116,8 @@ pub(super) unsafe extern "system" fn form_proc(
         }
         WM_DESTROY => {
             SETTINGS_HWND.clear();
-            if !form.tip.0.is_null() {
-                let _ = DestroyWindow(form.tip);
+            if !form.controls.tip.0.is_null() {
+                let _ = DestroyWindow(form.controls.tip);
             }
             let _ = DeleteObject(form.metrics.font.into());
             let _ = DeleteObject(form.metrics.mono.into());

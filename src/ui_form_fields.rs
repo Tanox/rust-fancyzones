@@ -34,7 +34,7 @@ impl Form {
         );
         p::set_font(label, self.metrics.font);
         self.collections.labels.push((id, label));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: label,
             group,
             x: 14,
@@ -43,7 +43,7 @@ impl Form {
             h: 20,
             stretch: false,
         });
-        let color = self.store.get_string(id, default_hex);
+        let color = self.data.store.get_string(id, default_hex);
         let swatch = child(self.pane.scroll, w!("FZSwatch"), "", 0, 0, ID_SWATCH, inst);
         let swatch_state = Box::new(SwatchState {
             color: parse_color(&color),
@@ -51,7 +51,7 @@ impl Form {
         // SAFETY: 刚 `Box::new` 的状态用 `into_raw` 交给色块窗口，`FZSwatch` 的
         // `WM_DESTROY` 里 `Box::from_raw` 回收一次。
         unsafe { SetWindowLongPtrW(swatch, GWLP_USERDATA, Box::into_raw(swatch_state) as isize) };
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: swatch,
             group,
             x: 190,
@@ -72,7 +72,7 @@ impl Form {
         );
         p::set_font(button, self.metrics.font);
         self.collections.labels.push(("btn_pick_color", button));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: button,
             group,
             x: 226,
@@ -121,7 +121,7 @@ impl Form {
         );
         p::set_font(label, self.metrics.font);
         self.collections.labels.push((id, label));
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: label,
             group,
             x,
@@ -141,13 +141,13 @@ impl Form {
             inst,
         );
         p::set_font(edit, self.metrics.font);
-        let value = self.store.get_int(id, default).clamp(min, max);
+        let value = self.data.store.get_int(id, default).clamp(min, max);
         let text = p::wide(&value.to_string());
         // SAFETY: `text` 是本栈帧宽串，活到调用返回；`SetWindowTextW` 拷贝内容、不持有指针。
         unsafe {
             let _ = SetWindowTextW(edit, PCWSTR(text.as_ptr()));
         }
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: edit,
             group,
             x: x + 176,

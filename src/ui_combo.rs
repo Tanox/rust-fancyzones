@@ -88,7 +88,7 @@ impl Form {
             let opts = options_for(id).unwrap_or(&[]);
             let default = default_for(id).unwrap_or(OVERLAP_DEFAULT);
             let value = get(*combo, opts, default);
-            self.store.set_int(id, value);
+            self.data.store.set_int(id, value);
             let index = index_of(opts, value, default);
             w32::send(*combo, w32::CB_SETCURSEL, index, 0);
         }

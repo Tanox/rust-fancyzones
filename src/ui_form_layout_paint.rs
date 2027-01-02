@@ -18,14 +18,14 @@ impl Form {
         unsafe {
             let _ = InvalidateRect(Some(self.pane.scroll), None, true);
             let _ = UpdateWindow(self.pane.scroll);
-            for (index, hwnd) in self.groups.iter().enumerate() {
+            for (index, hwnd) in self.rows.groups.iter().enumerate() {
                 if !visible[index] {
                     continue;
                 }
                 let _ = InvalidateRect(Some(*hwnd), None, true);
                 let _ = UpdateWindow(*hwnd);
             }
-            for item in &self.placements {
+            for item in &self.rows.placements {
                 if !visible[item.group] {
                     continue;
                 }

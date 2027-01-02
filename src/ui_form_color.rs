@@ -38,12 +38,12 @@ impl Form {
     }
 
     pub(super) fn pick_color(&mut self) {
-        let Some((hex, rgb)) = self.choose_color(&self.color.clone()) else {
+        let Some((hex, rgb)) = self.choose_color(&self.data.color.clone()) else {
             return;
         };
-        self.color = hex;
+        self.data.color = hex;
         swatch_set(self.inputs.swatch, rgb);
-        self.dirty = true;
+        self.data.dirty = true;
     }
 
     pub(super) fn pick_color_at(&mut self, index: usize) {
@@ -56,7 +56,7 @@ impl Form {
         if let Some(field) = self.collections.colors.get_mut(index) {
             field.color = hex;
             swatch_set(field.swatch, rgb);
-            self.dirty = true;
+            self.data.dirty = true;
         }
     }
 }

@@ -97,15 +97,15 @@ impl Form {
 
         // 只排当前标签页的分组：其余分组的框与控件隐藏，滚动高度只按当前页算。
         let rows = page_rows(self.pane.tab_index);
-        let mut visible = vec![false; self.group_defs.len()];
+        let mut visible = vec![false; self.rows.group_defs.len()];
         for &group in rows.iter().flat_map(|row| row.iter()) {
             visible[group] = true;
         }
 
-        let mut group_tops = vec![0i32; self.group_defs.len()];
-        let mut group_lefts = vec![0i32; self.group_defs.len()];
-        let mut group_widths = vec![0i32; self.group_defs.len()];
-        let mut group_heights = vec![0i32; self.group_defs.len()];
+        let mut group_tops = vec![0i32; self.rows.group_defs.len()];
+        let mut group_lefts = vec![0i32; self.rows.group_defs.len()];
+        let mut group_widths = vec![0i32; self.rows.group_defs.len()];
+        let mut group_heights = vec![0i32; self.rows.group_defs.len()];
 
         // 第一遍只量每行高度，并决定「内容不足一屏」时均摊到留白与组间距的额外像素
         let (row_heights, extra) = self.row_fill(view_h);
@@ -117,7 +117,7 @@ impl Form {
             let col_w = (content_w - gap * (cols - 1)) / cols;
             for (col, &group) in row.iter().enumerate() {
                 let col = col as i32;
-                let (_, height) = self.group_defs[group];
+                let (_, height) = self.rows.group_defs[group];
                 group_heights[group] = self.px(height);
                 group_tops[group] = y;
                 group_lefts[group] = padx + col * (col_w + gap);
@@ -138,9 +138,9 @@ impl Form {
             *slot = self.pane.scroll_y;
         }
 
-        for (index, hwnd) in self.groups.iter().enumerate() {
+        for (index, hwnd) in self.rows.groups.iter().enumerate() {
             if !visible[index] {
-                // SAFETY: 隐藏分组框；句柄来自 `self.groups`，属于本窗口的子控件。
+                // SAFETY: 隐藏分组框；句柄来自 `self.rows.groups`，属于本窗口的子控件。
                 unsafe {
                     let _ = ShowWindow(*hwnd, SW_HIDE);
                 }
@@ -162,9 +162,9 @@ impl Form {
             }
         }
 
-        for item in &self.placements {
+        for item in &self.rows.placements {
             if !visible[item.group] {
-                // SAFETY: 隐藏不可见分组里的控件，句柄来自 `self.placements`。
+                // SAFETY: 隐藏不可见分组里的控件，句柄来自 `self.rows.placements`。
                 unsafe {
                     let _ = ShowWindow(item.hwnd, SW_HIDE);
                 }

@@ -15,7 +15,7 @@ impl Form {
             .map(|row| {
                 row.iter()
                     .map(|&group| {
-                        let (_, height) = self.group_defs[group];
+                        let (_, height) = self.rows.group_defs[group];
                         self.px(height)
                     })
                     .max()

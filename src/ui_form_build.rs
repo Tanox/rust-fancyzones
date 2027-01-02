@@ -52,7 +52,7 @@ impl Form {
         for (index, (title, _)) in defs.iter().enumerate() {
             if index == super::about::GROUP {
                 let card = super::about::create(scroll, self.metrics.dpi);
-                self.groups.push(card);
+                self.rows.groups.push(card);
                 continue;
             }
             let hwnd = child(
@@ -65,9 +65,9 @@ impl Form {
                 inst,
             );
             p::set_font(hwnd, self.metrics.font);
-            self.groups.push(hwnd);
+            self.rows.groups.push(hwnd);
         }
-        self.group_defs = defs;
+        self.rows.group_defs = defs;
 
         // 创建顺序与 `ui_toggle_keys::toggle_entries` 共用同一张表，避免行内说明映射漂移
         let entries = super::toggle::keys::toggle_entries();
@@ -109,7 +109,7 @@ impl Form {
 
         // Win32 新建子窗口会压在同级下层，分组框必须先建也仍要显式压到底，
         // 否则会把后来创建的复选框盖住（面板看起来一片空白）。
-        for group in &self.groups {
+        for group in &self.rows.groups {
             // SAFETY: 句柄都是本窗体刚创建的分组框；只调 Z 序（`SWP_NOMOVE|SWP_NOSIZE`），
             // 不改位置尺寸，失败被忽略。
             unsafe {

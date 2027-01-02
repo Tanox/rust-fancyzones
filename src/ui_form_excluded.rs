@@ -29,7 +29,7 @@ impl Form {
             inst,
         );
         p::set_font(edit, self.metrics.mono);
-        let apps = self.store.get_string("fancyzones_excluded_apps", "");
+        let apps = self.data.store.get_string("fancyzones_excluded_apps", "");
         let text = apps
             .split(['\r', '\n'])
             .map(|line| line.trim())
@@ -41,7 +41,7 @@ impl Form {
             let _ = SetWindowTextW(edit, PCWSTR(text_w.as_ptr())); // SAFETY: `text_w` 活到返回，`edit` 是子控件。
         };
         self.inputs.edit = edit;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: edit,
             group: 5,
             x: 10,

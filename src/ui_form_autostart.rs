@@ -19,7 +19,7 @@ impl Form {
             hinst(),
         );
         self.controls.autostart_box = hwnd;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd,
             group,
             x: 14,

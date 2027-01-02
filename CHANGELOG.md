@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.170] - 2027-01-02
+
+### 变更
+
+- **`Form` 拆分收尾：`Form` 从 46 字段降到 8 字段（T-92 结构收拢完成）**。本版再把两组抽出去：`Rows`（`groups`/`group_defs`/`placements`——布局、滚动、重译三条路径都按这张表走，三者必须一一对应）与 `Data`（`store`/`dirty`/`color`——配置内存态与脏标记），并把 `btn_apply`、`tip` 归入既有的 `Controls`。最终 `Form` 只剩 8 个字段：`hwnd`、`metrics`、`data`、`pane`、`rows`、`collections`、`inputs`、`controls`，`src\ui_form_state.rs` 192 行。
+- **`ui_form_save.rs` 拆出 `restyle()`**：字段改名后该文件 204 行（G1 上限 200），把「字体随 DPI 重建」（含旧句柄释放）搬到新文件 `src\ui_form_restyle.rs`（62 行），`ui_form_save.rs` 降到 152 行；两处各自裁剪不再使用的导入（`Foundation::*`、`Graphics::Gdi::*`、`HOTKEY` 的 `hotkey_state`、`ui_open` 的 `Foundation::*`）。
+- **链式访问的收尾**：机械改名漏掉「`self` 换行后接 `.字段`」这类 method-chain 写法（`ui_form_appearance`/`ui_form_reload`/`ui_form_save` 共 4 处），用「`self` + 换行 + `.字段`」单独一条正则补齐；`ui_open` 的构造点残留 `color,` 与多余空行一并清掉。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（`ui.rs` 168 行、`ui_form_state.rs` 192 行、`ui_form_save.rs` 152 行、`ui_form_restyle.rs` 62 行）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.170**。
 ## [2.0.169] - 2027-01-02
 
 ### 变更

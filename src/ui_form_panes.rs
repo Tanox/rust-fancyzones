@@ -39,7 +39,7 @@ impl Form {
             w32::LVS_EX_FULLROWSELECT as isize,
         );
         self.inputs.list = list;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: list,
             group: 4,
             x: 10,
@@ -91,7 +91,7 @@ impl Form {
         p::set_font(monitor_label, self.metrics.font);
         self.collections
             .push_label("label_target_monitor", monitor_label);
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: monitor_label,
             group: 4,
             x: 10,
@@ -124,7 +124,7 @@ impl Form {
             w32::send(monitor_list, w32::CB_SETCURSEL, 0, 0);
         }
         self.inputs.monitor_list = monitor_list;
-        self.placements.push(Placement {
+        self.rows.placements.push(Placement {
             hwnd: monitor_list,
             group: 4,
             x: 92,
@@ -146,8 +146,8 @@ impl Form {
         p::set_font(apply_button, self.metrics.font);
         self.collections
             .push_label("btn_apply_layout", apply_button);
-        self.btn_apply = apply_button;
-        self.placements.push(Placement {
+        self.controls.btn_apply = apply_button;
+        self.rows.placements.push(Placement {
             hwnd: apply_button,
             group: 4,
             x: 404,

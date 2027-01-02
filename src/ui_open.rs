@@ -3,7 +3,6 @@
 use std::ffi::c_void;
 
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -82,10 +81,9 @@ pub fn open() -> bool {
 
     let form = Box::new(Form {
         hwnd,
-        tip: HWND::default(),
-
         metrics: super::state::Metrics::new(dpi),
-        store,
+        data: super::state::Data::new(store, color),
+        rows: super::state::Rows::empty(),
         // 诊断/截图用：RUST_FANCYZONES_TAB=0..4 可指定初始页（越界回落到常规页）
         pane: {
             let mut pane = super::state::Pane::new(scroll, super::tabs::PAGES.len());
@@ -96,14 +94,8 @@ pub fn open() -> bool {
                 .unwrap_or(0);
             pane
         },
-        groups: Vec::new(),
-        group_defs: Vec::new(),
-        placements: Vec::new(),
-        dirty: false,
         collections: super::state::Collections::empty(),
         inputs: super::state::Inputs::empty(),
-        color,
-        btn_apply: HWND::default(),
 
         controls: super::state::Controls::empty(),
     });

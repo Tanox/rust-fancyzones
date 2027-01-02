@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **`Form` 字段拆分第五刀：控件集合与数据集合（2027-01-02，v2.0.169，已完成 · T-92 结构收拢）**
+- **`Form` 字段拆分收官：Rows + Data + restyle 拆文件（2027-01-02，v2.0.170，已完成 · T-92 结构收拢）**
+  - **问题**：`groups`/`group_defs`/`placements` 三张表必须一一对应（布局按下标取标题与行数、滚动按 placements 搬位置、重译按 groups 换字），散放时错一位就串行；`store`/`dirty`/`color` 也是同一份配置状态的三个面。
+  - **做法**：新增 `Rows`（`empty()`）与 `Data`（`new(store, color)`），`btn_apply`、`tip` 归入 `Controls`；`Form` 46 → **8 字段**。`ui_form_state.rs` 192 行。
+  - **顺带**：`ui_form_save.rs` 改名后 204 行，`restyle()`（字体随 DPI 重建 + 旧句柄释放）拆到 `src\ui_form_restyle.rs`（62 行），save 152 行；补齐「`self` 换行 + `.字段`」4 处漏改，清掉 `ui_open` 残留 `color,` 与多余导入。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.170。- **`Form` 字段拆分第五刀：控件集合与数据集合（2027-01-02，v2.0.169，已完成 · T-92 结构收拢）**
   - **问题**：10 个 `Vec` 字段（开关/下拉/热键/颜色/整数行、文案登记表、灰显标记、布局/显示器/备份数据）都要「建控件时 push、保存或重译时整体遍历」，散着放就得在 5 处各自记得同步。
   - **做法**：`src\ui_form_state.rs` 新增 `Collections` + `empty()`，`Form` 23 → 14 字段；新增 `push_label(key, hwnd)` 助手，把 7 处三行链式 push 收成一行（`ui_form_panes`/`ui_form_appearance`/`ui_form_build`）。
   - **顺带拆文件**：`ui_form_panes.rs` 被改名撑到 204 行，「排除应用」输入区搬到 `src\ui_form_excluded.rs`（54 行），panes 161 行；`ui_form_save.rs` 用 `let hotkeys = &self.collections.hotkeys;` 压回 200 行内。
