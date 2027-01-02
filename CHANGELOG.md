@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.156] - 2027-01-02
+## [2.0.157] - 2027-01-02
+
+### 变更
+
+- **第十三批 `unsafe` 契约注释（17 处）**：`tray_warning.rs` 2（气泡创建时的实例句柄与宽串、`bubble_proc` 的 `# Safety`）、`ui_about.rs` 4（`release` 只删自建字体/图标且可重复调用、`create` 的 `Box::into_raw` 交接、`restyle`/`retranslate` 判空后只读写字段）、`ui_form_events.rs` 2（`handle_command` 的 `wparam` 位域约定、`handle_notify` 的 `lparam` 必须是 `NMHDR` 指针）、`ui_toggle.rs` 5（四处整数状态位读写、`paint` 的 `# Safety` 与 `DRAWITEMSTRUCT` 来源）、`update_progress.rs` 2（进度窗口过程 `# Safety`、`open` 的实例句柄与宽串）、`update\signature.rs` 2（CryptoAPI 句柄按「哈希 → 密钥 → 上下文」销毁、验签缓冲区由调用方持有）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.157**。
+
 
 ### 变更
 

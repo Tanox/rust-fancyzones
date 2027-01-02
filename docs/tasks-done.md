@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第十二批 unsafe 契约注释（2027-01-02，v2.0.156，已完成）**
+- **第十三批 unsafe 契约注释（2027-01-02，v2.0.157，已完成）**
+  - **范围**：17 处——`tray_warning` 2、`ui_about` 4、`ui_form_events` 2、`ui_toggle` 5、`update_progress` 2、`update\signature` 2。
+  - **口径**：消息处理入口的 `unsafe fn` 写「只在哪个 `WM_*` 分支调用、参数由系统给出」；资源句柄写「谁创建、按什么顺序释放、空句柄删除无副作用」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.157。- **第十二批 unsafe 契约注释（2027-01-02，v2.0.156，已完成）**
   - **范围**：17 处——`icon` 4、`shortcut` 4、`tray_actions` 3、`ui_hotkey` 3、`ui_scroll` 3。
   - **口径**：资源类写「`MAKEINTRESOURCEW` 低地址整数当指针、系统不解引用」；COM 写「接口由智能指针在本栈帧 `Release`」；窗口状态写「`GWLP_USERDATA` 指针生命周期与窗口一致，`WM_DESTROY` 回收一次」。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.156。- **第十一批 unsafe 契约注释（2027-01-02，v2.0.155，已完成）**

@@ -39,6 +39,8 @@ pub(super) struct Bubble {
 
 /// 显示警告气泡（同一时刻只保留一个实例；重复请求会替换旧气泡）。
 pub(super) fn show(owner: HWND, title: &str, body: &str) {
+    // SAFETY: 取本进程 exe 模块句柄（系统持有）；随后的窗口类与标题/正文宽串都在本栈帧
+    // 或已由调用方持有，`CreateWindowExW` 只读不接管。
     unsafe {
         let instance = match GetModuleHandleW(PCWSTR::null()) {
             Ok(h) => HINSTANCE(h.0),
@@ -112,6 +114,10 @@ fn dismiss_warnings() -> bool {
     }
 }
 
+/// # Safety
+///
+/// 窗口过程：只由系统在气泡窗口的消息循环里调用；`GWLP_USERDATA` 里的 `Box<Bubble>`
+/// 由创建方放入，`WM_NCDESTROY` 前在本过程里回收。
 unsafe extern "system" fn bubble_proc(
     hwnd: HWND,
     msg: u32,

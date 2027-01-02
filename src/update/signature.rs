@@ -41,6 +41,8 @@ impl Drop for CryptoHandles {
         use windows::Win32::Security::Cryptography::{
             CryptDestroyHash, CryptDestroyKey, CryptReleaseContext,
         };
+        // SAFETY: 三个句柄都是本结构体自己从 CryptoAPI 取得、0 表示未取得；`Drop` 里
+        // 各销毁一次，顺序为哈希 → 密钥 → 上下文（子句柄先于提供者）。
         unsafe {
             if self.hash != 0 {
                 let _ = CryptDestroyHash(self.hash);
@@ -77,6 +79,8 @@ fn verify_signature_with_key(
         CRYPT_VERIFYCONTEXT, PROV_RSA_AES, X509_ASN_ENCODING, X509_PUBLIC_KEY_INFO,
     };
 
+    // SAFETY: 所有缓冲区（`hash` / `sig` / `keyinfo` 字节切片）都由调用方持有并活到本函数
+    // 返回；取得的 CryptoAPI 句柄在 `CryptoHandles` 的 `Drop` 里按序释放。
     unsafe {
         let mut handles = CryptoHandles {
             prov: 0,

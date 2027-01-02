@@ -36,6 +36,10 @@ struct ProgressWnd {
 mod progress_ui;
 use progress_ui::{child, refresh, request_cancel};
 
+/// # Safety
+///
+/// 窗口过程：只由系统在进度窗口的消息循环里调用；共享状态由 `Arc<ApplyShared>`
+/// 持有，`GWLP_USERDATA` 里只放窗口自己的状态。
 unsafe extern "system" fn progress_proc(
     hwnd: HWND,
     msg: u32,
@@ -89,6 +93,8 @@ unsafe extern "system" fn progress_proc(
 }
 
 pub fn open(host: HWND, shared: Arc<ApplyShared>) -> bool {
+    // SAFETY: 取本进程 exe 模块句柄（系统持有）；窗口类名与标题宽串都在本栈帧，
+    // `CreateWindowExW` 只读不接管。
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;

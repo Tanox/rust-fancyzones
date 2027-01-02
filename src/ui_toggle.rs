@@ -39,6 +39,7 @@ pub(crate) fn create(parent: HWND, id: usize, title: &str, on: bool, inst: HINST
         inst,
     );
     if !hwnd.0.is_null() {
+        // SAFETY: 布尔当整数写 `GWLP_USERDATA`，不存指针；`get`/`click` 只按整数读。
         unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, isize::from(on)) };
     }
     hwnd
@@ -49,6 +50,7 @@ pub(crate) fn get(hwnd: HWND) -> bool {
     if hwnd.0.is_null() {
         return false;
     }
+    // SAFETY: 读自己写进去的整数状态位（0/1），不解引用任何指针。
     unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) != 0 }
 }
 
@@ -58,6 +60,7 @@ pub(crate) fn click(hwnd: HWND) {
         return;
     }
     let next = isize::from(!get(hwnd));
+    // SAFETY: 同 `create`——整数状态位覆盖写，无指针语义。
     unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, next) };
     w32::invalidate(hwnd);
 }
@@ -106,11 +109,17 @@ pub(crate) fn draw(draw: &DRAWITEMSTRUCT) {
     if rc.right <= rc.left || rc.bottom <= rc.top {
         return;
     }
+    // SAFETY: `draw` 由系统在 `WM_DRAWITEM` 里给出（含有效 HDC 与控件句柄），
+    // `rc` 已判非退化；`paint` 只往里画、不释放 DC。
     unsafe { paint(draw, rc) };
 }
 
 /// 画底色、胶囊、标题与说明：标题与说明作为一个整体在行内垂直居中，
 /// 说明按可用宽度折行（单列排版下行宽足够放两行，v2.0.128 起不再出现省略号）。
+/// # Safety
+///
+/// `draw` 必须是系统在 `WM_DRAWITEM` 里给出的 `DRAWITEMSTRUCT`（`hDC` 与 `hwndItem`
+/// 有效），`rc` 是其 `rcItem` 或已判非退化的子矩形。
 unsafe fn paint(draw: &DRAWITEMSTRUCT, rc: RECT) {
     let hwnd = draw.hwndItem;
     let hdc = draw.hDC;

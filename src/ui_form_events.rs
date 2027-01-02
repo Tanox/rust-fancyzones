@@ -16,6 +16,10 @@ use super::super::{
     ID_TOGGLE_BASE,
 };
 
+/// # Safety
+///
+/// 只在主窗体的 `WM_COMMAND` 分支调用：`form` 是该窗口 `GWLP_USERDATA` 指向的窗体
+/// （独占借用），`wparam` 必须是系统给出的命令消息字（低 16 位 id、高 16 位通知码）。
 pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM) -> LRESULT {
     let id = wparam.0 & 0xFFFF;
     let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
@@ -93,6 +97,10 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
     LRESULT(0)
 }
 
+/// # Safety
+///
+/// 只在主窗体的 `WM_NOTIFY` 分支调用：`lparam` 必须是系统给出的 `NMHDR` 指针
+/// （本函数立刻解引用首字段判来源），`form` 独占借用。
 pub(super) unsafe fn handle_notify(form: &mut Form, lparam: LPARAM) -> LRESULT {
     let header = &*(lparam.0 as *const NMHDR);
     if header.hwndFrom == form.tab {

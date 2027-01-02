@@ -78,6 +78,8 @@ impl AboutState {
 
     /// 释放字体与图标句柄，可重复调用（空句柄上删除只是返回失败，没有副作用）。
     fn release(&mut self) {
+        // SAFETY: 三个字体与图标句柄都是 `AboutState` 自己创建的，这里只删一次；
+        // 空句柄上删除返回失败、无副作用，故可随 `restyle` 重复调用。
         unsafe {
             for font in [self.title_font, self.badge_font, self.body_font] {
                 let _ = DeleteObject(font.into());
@@ -109,6 +111,8 @@ pub(super) fn create(parent: HWND, dpi: u32) -> HWND {
         return hwnd;
     }
     let state = Box::new(AboutState::new(dpi));
+    // SAFETY: 刚 `Box::new` 的状态用 `into_raw` 交接给窗口，回收在 `FZAbout` 的
+    // `WM_DESTROY`（`release` + `Box::from_raw`），只回收一次。
     unsafe {
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(state) as isize);
     }
@@ -120,6 +124,7 @@ pub(super) fn restyle(hwnd: HWND, dpi: u32) {
     if hwnd.0.is_null() {
         return;
     }
+    // SAFETY: 指针由 `create` 存入、随窗口存活；先判空再只读 `dpi`，不越界。
     unsafe {
         let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut AboutState;
         if ptr.is_null() || (*ptr).dpi == dpi {
@@ -135,6 +140,7 @@ pub(super) fn retranslate(hwnd: HWND) {
     if hwnd.0.is_null() {
         return;
     }
+    // SAFETY: 同 `restyle`：指针归窗口所有，先判空后只做字段读写与重绘。
     unsafe {
         let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut AboutState;
         if ptr.is_null() {
