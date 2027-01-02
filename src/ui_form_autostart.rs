@@ -12,7 +12,7 @@ use super::{toggle, Form, Placement, ID_AUTOSTART_TOGGLE};
 impl Form {
     pub(super) fn build_autostart_row(&mut self, group: usize, row: usize) {
         let hwnd = toggle::create(
-            self.scroll,
+            self.pane.scroll,
             ID_AUTOSTART_TOGGLE,
             i18n::t("tray_menu_autostart"),
             shortcut::exists(),

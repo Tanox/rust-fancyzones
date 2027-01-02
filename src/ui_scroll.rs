@@ -37,7 +37,7 @@ pub(super) unsafe extern "system" fn scroll_proc(
             }
             let code = (wparam.0 & 0xFFFF) as i32;
             let line = form.px(28);
-            let page = form.view_h;
+            let page = form.pane.view_h;
             if code == SB_LINEUP.0 {
                 form.scroll_by(-line);
             } else if code == SB_LINEDOWN.0 {
@@ -58,11 +58,11 @@ pub(super) unsafe extern "system" fn scroll_proc(
                     &mut info as *mut ScrollInfo as *mut SCROLLINFO,
                 );
                 let target = info.n_track_pos;
-                form.scroll_by(target - form.scroll_y);
+                form.scroll_by(target - form.pane.scroll_y);
             } else if code == SB_TOP.0 {
-                form.scroll_by(-form.content_h);
+                form.scroll_by(-form.pane.content_h);
             } else if code == SB_BOTTOM.0 {
-                form.scroll_by(form.content_h);
+                form.scroll_by(form.pane.content_h);
             }
             LRESULT(0)
         }
@@ -149,10 +149,10 @@ pub(super) unsafe extern "system" fn track_proc(
 
 impl Form {
     pub(super) fn scroll_by(&mut self, delta: i32) {
-        let max = (self.content_h - self.view_h).max(0);
-        let next = (self.scroll_y + delta).clamp(0, max);
-        if next != self.scroll_y {
-            self.scroll_y = next;
+        let max = (self.pane.content_h - self.pane.view_h).max(0);
+        let next = (self.pane.scroll_y + delta).clamp(0, max);
+        if next != self.pane.scroll_y {
+            self.pane.scroll_y = next;
             self.layout();
         }
     }

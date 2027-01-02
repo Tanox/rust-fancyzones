@@ -19,7 +19,7 @@ impl Form {
         let bar = self.px(BAR_H);
         let tab_h = self.px(TAB_BAR_H);
         let view_h = (height - bar - tab_h).max(0);
-        self.view_h = view_h;
+        self.pane.view_h = view_h;
         self.layout_bars(width, bar, tab_h, view_h);
         self.layout_groups(width, view_h);
     }
@@ -30,7 +30,7 @@ impl Form {
         // SAFETY: 只定位子控件，句柄由 `Form` 持有；`SetWindowPos` 失败被忽略。
         unsafe {
             let _ = SetWindowPos(
-                self.tab,
+                self.pane.tab,
                 None,
                 0,
                 0,
@@ -39,7 +39,7 @@ impl Form {
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
             let _ = SetWindowPos(
-                self.scroll,
+                self.pane.scroll,
                 None,
                 0,
                 tab_h,
@@ -96,7 +96,7 @@ impl Form {
         let content_w = (width - padx * 2).max(self.px(220));
 
         // 只排当前标签页的分组：其余分组的框与控件隐藏，滚动高度只按当前页算。
-        let rows = page_rows(self.tab_index);
+        let rows = page_rows(self.pane.tab_index);
         let mut visible = vec![false; self.group_defs.len()];
         for &group in rows.iter().flat_map(|row| row.iter()) {
             visible[group] = true;
@@ -130,12 +130,12 @@ impl Form {
             }
             y += row_h + gap;
         }
-        self.content_h = if rows.is_empty() { 0 } else { y - gap + pady };
+        self.pane.content_h = if rows.is_empty() { 0 } else { y - gap + pady };
 
         // 切页 / 改尺寸 / DPI 缩放后内容高度会变，滚动位置必须按当前页可用范围钳制
-        self.scroll_y = clamp_scroll(self.scroll_y, self.content_h, view_h);
-        if let Some(slot) = self.tab_scroll.get_mut(self.tab_index) {
-            *slot = self.scroll_y;
+        self.pane.scroll_y = clamp_scroll(self.pane.scroll_y, self.pane.content_h, view_h);
+        if let Some(slot) = self.pane.tab_scroll.get_mut(self.pane.tab_index) {
+            *slot = self.pane.scroll_y;
         }
 
         for (index, hwnd) in self.groups.iter().enumerate() {
@@ -146,7 +146,7 @@ impl Form {
                 }
                 continue;
             }
-            let top = group_tops[index] - self.scroll_y;
+            let top = group_tops[index] - self.pane.scroll_y;
             // SAFETY: 分组框滚动定位；`top` 已按滚动偏移算好，`SetWindowPos` 只搬位置。
             unsafe {
                 let _ = SetWindowPos(
@@ -170,7 +170,7 @@ impl Form {
                 }
                 continue;
             }
-            let top = group_tops[item.group] - self.scroll_y + self.px(item.y);
+            let top = group_tops[item.group] - self.pane.scroll_y + self.px(item.y);
             let x = group_lefts[item.group] + self.px(item.x);
             let w = if item.stretch {
                 (group_widths[item.group] - self.px(item.x) * 2).max(0)

@@ -24,7 +24,7 @@ impl Form {
     ) {
         let inst = hinst();
         let label = child(
-            self.scroll,
+            self.pane.scroll,
             w!("STATIC"),
             i18n::t(id),
             w32::SS_LEFT,
@@ -44,7 +44,7 @@ impl Form {
             stretch: false,
         });
         let color = self.store.get_string(id, default_hex);
-        let swatch = child(self.scroll, w!("FZSwatch"), "", 0, 0, ID_SWATCH, inst);
+        let swatch = child(self.pane.scroll, w!("FZSwatch"), "", 0, 0, ID_SWATCH, inst);
         let swatch_state = Box::new(SwatchState {
             color: parse_color(&color),
         });
@@ -62,7 +62,7 @@ impl Form {
         });
         let index = self.colors.len();
         let button = child(
-            self.scroll,
+            self.pane.scroll,
             w!("BUTTON"),
             i18n::t("btn_pick_color"),
             w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,
@@ -109,7 +109,7 @@ impl Form {
         let (min, max) = bounds;
         let inst = hinst();
         let label = child(
-            self.scroll,
+            self.pane.scroll,
             w!("STATIC"),
             i18n::t(id),
             w32::SS_LEFT,
@@ -130,7 +130,7 @@ impl Form {
         });
         let index = self.ints.len();
         let edit = child(
-            self.scroll,
+            self.pane.scroll,
             w!("EDIT"),
             "",
             w32::ES_NUMBER | w32::ES_AUTOHSCROLL | WS_TABSTOP_BIT,

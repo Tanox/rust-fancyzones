@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.165] - 2027-01-02
+
+### 变更
+
+- **`Form` 50 字段拆分第一刀（T-92 结构收拢）**：设置面板的 `Form` 字段间彼此无约束，46 个平坦字段里「滚动容器 + 页签」这一组 7 个状态一直是同一坨（内容高、可视高、当前页、每页滚动位置），任一处漏改就会让滚动条与页签脱节。新增 `src\ui_form_state.rs`（`Pane`：`scroll`/`tab`/`tab_index`/`tab_scroll`/`scroll_y`/`content_h`/`view_h`，配 `Pane::new(scroll, pages)`），`Form` 字段 46 → 40，取值路径改为 `self.pane.*`。
+- **构造点与改名一次做完**：`ui_open.rs` 唯一的 `Form { … }` 字面量改用 `pane:` 块（`RUST_FANCYZONES_TAB` 初始页覆盖仍在 `Pane::new` 之后设置）；19 个 `ui_*.rs` 里 64 处 `self.<字段>` / `form.<字段>` 收拢成 `self.pane.<字段>` / `form.pane.<字段>`，方法归属不变（仍各自 `impl Form`），`ui_form_state.rs` 24 行。
+- 剩下四组（字体/度量、控件句柄、列表与集合、备份与恢复）留待后续版本按同一口径继续拆。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（`ui_form_state.rs` 24 行）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.165**。
 ## [2.0.164] - 2027-01-02
 
 ### 变更

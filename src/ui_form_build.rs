@@ -30,7 +30,7 @@ impl Form {
 
     pub(super) fn build(&mut self) {
         let inst = hinst();
-        let scroll = self.scroll;
+        let scroll = self.pane.scroll;
 
         let defs: Vec<(&'static str, i32)> = vec![
             (i18n::t("group_drag"), metrics::GROUP_HEIGHTS[0]),

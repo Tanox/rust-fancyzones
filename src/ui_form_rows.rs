@@ -29,7 +29,7 @@ impl Form {
         index: usize,
     ) -> HWND {
         let hwnd = toggle::create(
-            self.scroll,
+            self.pane.scroll,
             ID_TOGGLE_BASE + index,
             i18n::t(id),
             self.store.get_bool(id, default),
@@ -52,7 +52,7 @@ impl Form {
     pub(super) fn add_combo_row(&mut self, group: usize, y: i32, id: &'static str) {
         let inst = hinst();
         let label = child(
-            self.scroll,
+            self.pane.scroll,
             w!("STATIC"),
             i18n::t(id),
             w32::SS_LEFT,
@@ -76,7 +76,7 @@ impl Form {
         let default = combo::default_for(id).unwrap_or(0);
         let index = self.combos.len();
         let hwnd = child(
-            self.scroll,
+            self.pane.scroll,
             w!("COMBOBOX"),
             "",
             w32::CBS_DROPDOWNLIST | WS_VSCROLL_BIT | WS_TABSTOP_BIT,

@@ -16,6 +16,10 @@ use crate::wm_app_ids::panel::{WM_DIRTY, WM_RETRANSLATE};
 mod ids;
 use ids::*;
 
+#[path = "ui_form_state.rs"]
+pub(super) mod state;
+use state::Pane;
+
 struct Form {
     hwnd: HWND,
     tip: HWND,
@@ -24,16 +28,11 @@ struct Form {
     dpi: u32,
     scale: f32,
     store: Store,
-    scroll: HWND,
-    tab: HWND,
-    tab_index: usize,
-    tab_scroll: Vec<i32>,
+    /// 滚动容器与页签状态（`content_h`/`view_h`/`scroll_y` 也在里面）。
+    pane: Pane,
     groups: Vec<HWND>,
     group_defs: Vec<(&'static str, i32)>,
     placements: Vec<Placement>,
-    scroll_y: i32,
-    content_h: i32,
-    view_h: i32,
     dirty: bool,
     toggles: Vec<(&'static str, HWND)>,
     combos: Vec<(&'static str, HWND)>,

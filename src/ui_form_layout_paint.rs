@@ -16,8 +16,8 @@ impl Form {
         // SAFETY: 所有句柄都是本 `Form` 持有的子窗口；`InvalidateRect(None)` 表示整片失效，
         // 只标脏重画，不改控件状态。
         unsafe {
-            let _ = InvalidateRect(Some(self.scroll), None, true);
-            let _ = UpdateWindow(self.scroll);
+            let _ = InvalidateRect(Some(self.pane.scroll), None, true);
+            let _ = UpdateWindow(self.pane.scroll);
             for (index, hwnd) in self.groups.iter().enumerate() {
                 if !visible[index] {
                     continue;
@@ -45,23 +45,23 @@ impl Form {
             cb_size: std::mem::size_of::<ScrollInfo>() as u32,
             f_mask: w32::SIF_RANGE | w32::SIF_PAGE | w32::SIF_POS,
             n_min: 0,
-            n_max: self.content_h.max(0),
-            n_page: self.view_h.max(0) as u32,
-            n_pos: self.scroll_y,
+            n_max: self.pane.content_h.max(0),
+            n_page: self.pane.view_h.max(0) as u32,
+            n_pos: self.pane.scroll_y,
             n_track_pos: 0,
         };
         // SAFETY: `info` 是本栈帧的滚动信息副本，`&info as *const _` 在调用期间有效；
         // `SCROLLINFO::cbSize` 已按结构体大小填好。
         unsafe {
             SetScrollInfo(
-                self.scroll,
+                self.pane.scroll,
                 SB_VERT,
                 &info as *const ScrollInfo as *const SCROLLINFO,
                 true,
             );
             // 子控件是搬过去的，不是重绘出来的；不强制整片重画就会看到滚动前的残影
             let _ = RedrawWindow(
-                Some(self.scroll),
+                Some(self.pane.scroll),
                 None,
                 None,
                 RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE | RDW_UPDATENOW,

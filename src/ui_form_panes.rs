@@ -20,7 +20,7 @@ const COMBO_DROP_H: i32 = 200;
 
 impl Form {
     pub(super) fn build_layout_pane(&mut self, inst: HINSTANCE) {
-        let scroll = self.scroll;
+        let scroll = self.pane.scroll;
 
         // 布局列表
         let list = child(
@@ -158,7 +158,7 @@ impl Form {
     }
 
     pub(super) fn build_excluded(&mut self, inst: HINSTANCE) {
-        let scroll = self.scroll;
+        let scroll = self.pane.scroll;
 
         // 排除应用（多行 TextBox 只认 \r\n）
         let edit = child(

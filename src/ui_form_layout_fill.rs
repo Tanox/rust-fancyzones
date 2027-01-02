@@ -9,7 +9,7 @@ impl Form {
     ///
     /// 上限 `GAP_FILL_MAX`：留白随窗口变高而增长，但不会把分组撑成稀疏列表。
     pub(super) fn row_fill(&self, view_h: i32) -> (Vec<i32>, i32) {
-        let rows = page_rows(self.tab_index);
+        let rows = page_rows(self.pane.tab_index);
         let heights: Vec<i32> = rows
             .iter()
             .map(|row| {

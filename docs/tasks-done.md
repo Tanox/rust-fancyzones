@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **显示器 / DPI 模型迁中性模块（2027-01-02，v2.0.164，已完成 · T-92 依赖倒置）**
+- **`Form` 字段拆分第一刀（2027-01-02，v2.0.165，已完成 · T-92 结构收拢）**
+  - **问题**：设置面板的 `Form` 有 46 个平坦字段，其中「滚动容器 + 页签」7 个状态（`scroll`/`tab`/`tab_index`/`tab_scroll`/`scroll_y`/`content_h`/`view_h`）必须一起改一起读，分散在字段表里无法约束，漏改一处就会出现「页签切了但滚动条还在旧页位置」这类脱节。
+  - **做法**：新增 `src\ui_form_state.rs`（24 行）装 `Pane` 与 `Pane::new(scroll, pages)`；`Form` 改为持有 `pane: Pane`，字段 46 → 40；`ui_open.rs` 唯一构造点用 `pane:` 块（先 `Pane::new` 再覆盖 `tab_index`，`RUST_FANCYZONES_TAB` 诊断入口不变）；19 个 `ui_*.rs` 共 64 处取值改 `self.pane.*` / `form.pane.*`，方法仍各自 `impl Form`。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.165。- **显示器 / DPI 模型迁中性模块（2027-01-02，v2.0.164，已完成 · T-92 依赖倒置）**
   - **问题**：本体的 `fzcore\` 直接 import 外壳模块（`crate::monitors::Monitor`、`crate::draw_util::{dpi_scale, scaled}`），方向是反的。
   - **做法**：新增 `src\monitor_model.rs`（94 行）：`Monitor`（身份/标签）、`MonitorGeom`（`HMONITOR`+工作区+DPI）、`dpi_scale`/`scaled` 纯换算 + 2 个单测。`monitors.rs` 只留 Win32 枚举、`fzcore\monitor.rs` 只留几何查询与缓存、`draw_util.rs` 只留绘制缓存与字体族；三处各留一行 `pub use` 桥，所有调用点不用改。
   - **顺带修**：v2.0.163 的提交白名单漏了 `.github\workflows\build.yml`、`docs\ci-loop.md`、`scripts\ci-loop-poll.mjs`，MSRV 作业当时没进远端；本版补推，并把这三个路径加进 `push2.ps1` 白名单。

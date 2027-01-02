@@ -39,7 +39,7 @@ impl Form {
         inst: HINSTANCE,
     ) -> HWND {
         let button = child(
-            self.scroll,
+            self.pane.scroll,
             w!("BUTTON"),
             i18n::t(key),
             w32::BS_PUSHBUTTON | WS_TABSTOP_BIT,

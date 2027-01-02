@@ -51,7 +51,7 @@ impl Form {
                 ..Default::default()
             };
             w32::send(
-                self.tab,
+                self.pane.tab,
                 w32::TCM_SETITEMW,
                 index,
                 &item as *const _ as isize,

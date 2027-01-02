@@ -101,29 +101,29 @@ impl Form {
             };
             w32::send(tab, w32::TCM_INSERTITEM, index, &item as *const _ as isize);
         }
-        self.tab = tab;
+        self.pane.tab = tab;
     }
 
     /// 切换到指定标签页：记住旧页滚动位置，按新页内容重排（`layout` 内会按新页高度钳制）。
     pub(super) fn select_tab(&mut self, index: usize) {
-        if index >= PAGES.len() || index == self.tab_index {
+        if index >= PAGES.len() || index == self.pane.tab_index {
             return;
         }
-        self.tab_scroll[self.tab_index] = self.scroll_y;
-        self.tab_index = index;
-        self.scroll_y = self.tab_scroll[index];
+        self.pane.tab_scroll[self.pane.tab_index] = self.pane.scroll_y;
+        self.pane.tab_index = index;
+        self.pane.scroll_y = self.pane.tab_scroll[index];
         self.layout();
-        // SAFETY: `self.tab` 是面板里的页签控件句柄，活着但不一定可见；
+        // SAFETY: `self.pane.tab` 是面板里的页签控件句柄，活着但不一定可见；
         // `SetFocus` 只改焦点，句柄失效时返回空句柄并被忽略。
         unsafe {
-            let _ = SetFocus(Some(self.tab));
+            let _ = SetFocus(Some(self.pane.tab));
         }
     }
 
     /// DPI 变化时按比例换算滚动位置（`layout` 随后会再钳制一次）。
     pub(super) fn rescale_scroll(&mut self, old_dpi: u32, new_dpi: u32) {
-        self.scroll_y = scale_scroll(self.scroll_y, old_dpi, new_dpi);
-        for slot in &mut self.tab_scroll {
+        self.pane.scroll_y = scale_scroll(self.pane.scroll_y, old_dpi, new_dpi);
+        for slot in &mut self.pane.tab_scroll {
             *slot = scale_scroll(*slot, old_dpi, new_dpi);
         }
     }

@@ -103,9 +103,9 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
 /// （本函数立刻解引用首字段判来源），`form` 独占借用。
 pub(super) unsafe fn handle_notify(form: &mut Form, lparam: LPARAM) -> LRESULT {
     let header = &*(lparam.0 as *const NMHDR);
-    if header.hwndFrom == form.tab {
+    if header.hwndFrom == form.pane.tab {
         if header.code == w32::TCN_SELCHANGE {
-            let index = w32::send(form.tab, w32::TCM_GETCURSEL, 0, 0);
+            let index = w32::send(form.pane.tab, w32::TCM_GETCURSEL, 0, 0);
             if index >= 0 {
                 form.select_tab(index as usize);
             }

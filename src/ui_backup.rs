@@ -30,7 +30,7 @@ impl Form {
     }
 
     pub(super) fn build_backup_group(&mut self, inst: HINSTANCE) {
-        let scroll = self.scroll;
+        let scroll = self.pane.scroll;
         let hint = child(
             scroll,
             w!("STATIC"),

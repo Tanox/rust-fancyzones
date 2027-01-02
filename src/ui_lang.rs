@@ -37,7 +37,7 @@ impl Form {
     pub(super) fn build_language_row(&mut self, group: usize, y: i32) {
         let inst = hinst();
         let hwnd = child(
-            self.scroll,
+            self.pane.scroll,
             w!("COMBOBOX"),
             "",
             w32::CBS_DROPDOWNLIST | WS_VSCROLL_BIT | WS_TABSTOP_BIT,

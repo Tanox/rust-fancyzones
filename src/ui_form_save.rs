@@ -149,7 +149,7 @@ impl Form {
             (self.btn_export_backup, false),
             (self.btn_restore_backup, false),
             (self.btn_open_backup_dir, false),
-            (self.tab, false),
+            (self.pane.tab, false),
         ]);
         for (hwnd, mono) in targets {
             p::set_font(hwnd, if mono { self.mono } else { self.font });

@@ -14,7 +14,7 @@ use super::{Form, Placement, ID_COLOR, ID_SWATCH, ID_TRACK, WS_TABSTOP_BIT};
 
 impl Form {
     pub(super) fn build_appearance(&mut self, inst: HINSTANCE) {
-        let scroll = self.scroll;
+        let scroll = self.pane.scroll;
 
         let color_label = child(
             scroll,

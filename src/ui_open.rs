@@ -88,21 +88,19 @@ pub fn open() -> bool {
         dpi,
         scale: crate::draw_util::dpi_scale(dpi),
         store,
-        scroll,
-        tab: HWND::default(),
         // 诊断/截图用：RUST_FANCYZONES_TAB=0..4 可指定初始页（越界回落到常规页）
-        tab_index: std::env::var("RUST_FANCYZONES_TAB")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .filter(|i: &usize| *i < super::tabs::PAGES.len())
-            .unwrap_or(0),
-        tab_scroll: vec![0; super::tabs::PAGES.len()],
+        pane: {
+            let mut pane = super::state::Pane::new(scroll, super::tabs::PAGES.len());
+            pane.tab_index = std::env::var("RUST_FANCYZONES_TAB")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .filter(|i: &usize| *i < super::tabs::PAGES.len())
+                .unwrap_or(0);
+            pane
+        },
         groups: Vec::new(),
         group_defs: Vec::new(),
         placements: Vec::new(),
-        scroll_y: 0,
-        content_h: 0,
-        view_h: 0,
         dirty: false,
         toggles: Vec::new(),
         combos: Vec::new(),
@@ -173,11 +171,11 @@ pub fn open() -> bool {
         );
 
         form.layout();
-        form.scroll_y = 0;
+        form.pane.scroll_y = 0;
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
         // 焦点交给滚动容器，避免第一个复选框抢焦点把页面拽下去
-        let _ = SetFocus(Some(form.scroll));
+        let _ = SetFocus(Some(form.pane.scroll));
         form.layout();
     }
 

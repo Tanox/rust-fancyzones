@@ -23,7 +23,7 @@ const HOTKEY_FIELDS: [(&str, &str); 4] = [
 
 impl Form {
     pub(super) fn build_hotkey_field(&mut self, inst: HINSTANCE) {
-        let scroll = self.scroll;
+        let scroll = self.pane.scroll;
         for (index, (key, label_key)) in HOTKEY_FIELDS.iter().enumerate() {
             let row_y = 16 + index as i32 * ROW_STEP;
             let label = child(
