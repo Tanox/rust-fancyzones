@@ -80,6 +80,7 @@ node scripts\ci-loop.mjs --help
 | `Check (windows-latest)` | 所有运行 |
 | `Check (ubuntu-latest)` | 所有运行 |
 | `Audit dependencies` | 所有运行 |
+| `MSRV (rust-version from Cargo.toml)` | 所有运行 |
 | `Build (x86_64-pc-windows-msvc)` | 所有运行 |
 | `Build (aarch64-pc-windows-msvc)` | 所有运行 |
 | `Build (x86_64-unknown-linux-gnu)` | 所有运行 |

@@ -4,7 +4,11 @@
 
 ## 已完成
 
-- **MSRV 守卫（2027-01-02，v2.0.163，已完成）**
+- **显示器 / DPI 模型迁中性模块（2027-01-02，v2.0.164，已完成 · T-92 依赖倒置）**
+  - **问题**：本体的 `fzcore\` 直接 import 外壳模块（`crate::monitors::Monitor`、`crate::draw_util::{dpi_scale, scaled}`），方向是反的。
+  - **做法**：新增 `src\monitor_model.rs`（94 行）：`Monitor`（身份/标签）、`MonitorGeom`（`HMONITOR`+工作区+DPI）、`dpi_scale`/`scaled` 纯换算 + 2 个单测。`monitors.rs` 只留 Win32 枚举、`fzcore\monitor.rs` 只留几何查询与缓存、`draw_util.rs` 只留绘制缓存与字体族；三处各留一行 `pub use` 桥，所有调用点不用改。
+  - **顺带修**：v2.0.163 的提交白名单漏了 `.github\workflows\build.yml`、`docs\ci-loop.md`、`scripts\ci-loop-poll.mjs`，MSRV 作业当时没进远端；本版补推，并把这三个路径加进 `push2.ps1` 白名单。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.164。- **MSRV 守卫（2027-01-02，v2.0.163，已完成）**
   - **问题**：`Cargo.toml` 声明 `rust-version = "1.88"`，但没有任何作业用该工具链验证，声明等于空文。
   - **做法**：`build.yml` 新增 `msrv` 作业——`sed` 从 `Cargo.toml` 取 `rust-version` 写进 `$GITHUB_OUTPUT`，`dtolnay/rust-toolchain` 用它装工具链，再跑 `cargo check --locked --all-targets`。版本来自清单，改 MSRV 无需改 workflow；`release.needs` 加入 `msrv`，破线即拦发布。
   - **同步**：`docs\ci-loop.md` 必选作业表、`scripts\ci-loop-poll.mjs` 的 `REQUIRED_JOBS` 都加了 `MSRV (rust-version from Cargo.toml)`。

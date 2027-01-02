@@ -17,16 +17,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EDD_GET_DEVICE_INTERFACE_NAME, MONITORINFOF_PRIMARY,
 };
 
-use crate::monitors::Monitor;
+use crate::monitor_model::Monitor;
 use crate::platform::{from_wide, wide};
 
-#[derive(Clone, Debug)]
-pub struct MonitorGeom {
-    pub handle: isize,
-    pub monitor: Monitor,
-    pub work: RECT,
-    pub dpi: u32,
-}
+/// `MonitorGeom` 定义在 `crate::monitor_model`，这里保留同名桥以免改所有调用点。
+pub use crate::monitor_model::MonitorGeom;
 
 /// # Safety
 ///

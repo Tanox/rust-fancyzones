@@ -2,7 +2,19 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.163] - 2027-01-02
+## [2.0.164] - 2027-01-02
+
+### 变更
+
+- **显示器与 DPI 模型迁到中性模块（T-92 依赖倒置剩余部分）**：新增 `src\monitor_model.rs`，只放数据与纯换算——`Monitor`（身份/标签）、`MonitorGeom`（`HMONITOR` + 工作区 + DPI）、`dpi_scale`/`scaled`。本体（`fzcore\`）与外壳（面板、卡片编辑器、命令行）现在都依赖它，不再「本体反过来 import 外壳 UI 模块」。
+- **原路径全部保留 `pub use` 桥**：`crate::monitors::Monitor`、`crate::fzcore::monitor::MonitorGeom`、`crate::draw_util::{dpi_scale, scaled}` 照旧可用，调用点一处未改；`monitors.rs` 只留 Win32 枚举（`EnumDisplayMonitors`/`EnumDisplayDevices`）、`fzcore\monitor.rs` 只留几何查询与缓存。
+- **补推 v2.0.163 漏掉的三个文件**：`v2.0.163` 的提交白名单没包含 `.github\workflows\build.yml`、`docs\ci-loop.md`、`scripts\ci-loop-poll.mjs`，导致 MSRV 作业当时没真正进到远端；本版把这三个文件一并提交，并把它们加进 `push2.ps1` 的白名单，避免再漏。
+- 新增 2 个单测（`monitor_model::tests`：DPI 基准换算、`identity`/`label` 规则）。`draw_util` 里同名的 DPI 用例已删，避免两处重复。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（`monitor_model.rs` 94 行）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.164**。
+
 
 ### 变更
 

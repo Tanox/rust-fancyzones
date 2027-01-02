@@ -8,6 +8,7 @@ export const REQUIRED_JOBS = [
   'Check (windows-latest)',
   'Check (ubuntu-latest)',
   'Audit dependencies',
+  'MSRV (rust-version from Cargo.toml)',
   'Build (x86_64-pc-windows-msvc)',
   'Build (aarch64-pc-windows-msvc)',
   'Build (x86_64-unknown-linux-gnu)',

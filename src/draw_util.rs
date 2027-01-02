@@ -9,22 +9,15 @@ use windows::Win32::Graphics::Gdi::*;
 
 use crate::platform as p;
 
+/// DPI 换算已迁到 `crate::monitor_model`，这里保留同名桥给全部绘制代码用。
+pub(crate) use crate::monitor_model::{dpi_scale, scaled};
+
 /// 面板与卡片统一字体族（消除散落的字面量）。
 pub(crate) const FONT_FACE: &str = "Microsoft YaHei UI";
 /// 分区覆盖层与编辑器预览里的区块编号字体族。
 pub(crate) const ZONE_FONT_FACE: &str = "Segoe UI";
 /// 编辑框里的等宽字体族（十六进制颜色、快捷键文本等）。
 pub(crate) const MONO_FONT_FACE: &str = "Consolas";
-
-/// 逻辑 DPI 与 96 DPI 基准的换算比例。
-pub(crate) fn dpi_scale(dpi: u32) -> f32 {
-    dpi as f32 / 96.0
-}
-
-/// 按 DPI 缩放逻辑像素并四舍五入。
-pub(crate) fn scaled(dpi: u32, value: i32) -> i32 {
-    (value as f32 * dpi_scale(dpi)).round() as i32
-}
 
 type FontCache = OnceLock<Mutex<HashMap<(u32, bool, u32), isize>>>;
 type FaceFontCache = OnceLock<Mutex<HashMap<(&'static str, u32, bool, u32), isize>>>;
@@ -147,13 +140,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn dpi_scale_uses_96_baseline() {
-        assert_eq!(dpi_scale(96), 1.0);
-        assert_eq!(scaled(96, 20), 20);
-        assert_eq!(scaled(192, 20), 40);
-    }
 
     /// 实心画刷的统一出口：创建成功才回调，句柄非 NULL，用完即释放（`solid` 不 panic）。
     #[test]

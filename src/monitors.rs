@@ -19,40 +19,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::platform::{from_wide, wide};
 
-#[derive(Clone, Debug)]
-pub struct Monitor {
-    pub monitor: String,
-    pub instance: String,
-    pub number: i32,
-    pub serial: String,
-    pub virtual_desktop: String,
-    pub device_name: String,
-    pub width: i32,
-    pub height: i32,
-    pub primary: bool,
-}
-
-impl Monitor {
-    /// 界面与命令行展示用：`XMI27A1 #1 3840×2160`。
-    pub fn label(&self) -> String {
-        let mut text = format!(
-            "{} #{}  {}×{}",
-            self.monitor, self.number, self.width, self.height
-        );
-        if self.primary {
-            text.push_str("（主）");
-        }
-        text
-    }
-
-    pub fn identity(&self) -> String {
-        if self.instance.is_empty() {
-            self.monitor.clone()
-        } else {
-            format!("{}#{}", self.monitor, self.instance)
-        }
-    }
-}
+/// `Monitor` 与 DPI 换算都已迁到中性模块 `crate::monitor_model`，这里保留同名桥。
+pub use crate::monitor_model::Monitor;
 
 /// # Safety
 ///
