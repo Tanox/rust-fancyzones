@@ -65,14 +65,17 @@ fn ids_stay_inside_app_range() {
 }
 
 #[test]
-fn core_group_matches_messages_registry() {
-    // 本体主窗口的号段由 `fzcore\messages.rs` 定义，这里只做「两边数目一致」的哨兵：
-    // 那边新增消息却没登记进本表时，这条断言不会失败，但 `messages.rs` 的互异断言仍生效；
-    // 本表漏挂会让下面的号段检查缺项，故直接核 8 个。
+fn core_group_covers_contiguous_range() {
+    // 本体主窗口的号段由 `core` 分组定义，这里核「条目数、起止号、无空洞」：
+    // 新增消息时若忘了改这条断言，号段连续性会先把漏登记暴露出来。
     let (_, items) = &groups()[0];
     assert_eq!(items.len(), 9, "本体主窗口应登记 9 个消息号");
     let mut sorted: Vec<u32> = items.iter().map(|(id, _)| *id).collect();
     sorted.sort_unstable();
     assert_eq!(sorted.first().copied(), Some(WM_APP + 3));
     assert_eq!(sorted.last().copied(), Some(WM_APP + 11));
+    // 无空洞：每个号都在 WM_APP + 3 … WM_APP + 11 上各出现一次
+    let expected: Vec<u32> = (3..=11).map(|n| WM_APP + n).collect();
+    assert_eq!(sorted, expected, "本体主窗口的号段出现空洞或跳号");
+    assert_eq!(core::NEXT_FREE, WM_APP + 12, "下一可用号已漂移");
 }

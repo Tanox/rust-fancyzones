@@ -27,7 +27,7 @@ use keyboard_match::{
 };
 
 // 按键按键/释放消息号统一登记在 `messages.rs`
-pub(crate) use super::messages::{WM_APP_KB_KEY, WM_APP_KB_UP};
+pub(crate) use crate::wm_app_ids::core::{WM_APP_KB_KEY, WM_APP_KB_UP};
 
 /// 当前旋转和弦是否成立（用钩子跟踪的按键按下状态）。
 pub(super) fn rotation_chord_active(settings: &crate::fzcore::settings::Settings) -> bool {

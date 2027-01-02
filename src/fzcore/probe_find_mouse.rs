@@ -8,7 +8,8 @@ use crate::fzcore::find_mouse::{
     anim, detect, hook, TIMER_FIND_MOUSE, WM_APP_FIND_MOUSE, WM_APP_FIND_MOUSE_CURSOR,
 };
 use crate::fzcore::probe::ProbeResult;
-use crate::fzcore::{drag, flash, keyboard, messages, new_window, rotation_preview, watch};
+use crate::fzcore::{drag, flash, keyboard, new_window, rotation_preview, watch};
+use crate::wm_app_ids::core::WM_APP_EDITOR_PARAMS;
 
 fn result(name: &'static str, ok: bool, detail: String) -> ProbeResult {
     ProbeResult { name, ok, detail }
@@ -90,7 +91,7 @@ fn message_and_timer_ids() -> ProbeResult {
         drag::WM_APP_DRAG_MOUSE,
         new_window::WM_APP_NEW_WINDOW,
         watch::WM_APP_CONFIG_CHANGED,
-        messages::WM_APP_EDITOR_PARAMS,
+        WM_APP_EDITOR_PARAMS,
         crate::update_ui::WM_UPDATE_CHECKED,
         crate::update_ui::WM_UPDATE_APPLIED,
     ];

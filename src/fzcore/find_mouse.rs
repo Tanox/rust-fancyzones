@@ -14,7 +14,7 @@ use windows::Win32::Foundation::HWND;
 
 use crate::atomic_hwnd::AtomicHwnd;
 
-pub(crate) use super::messages::{WM_APP_FIND_MOUSE, WM_APP_FIND_MOUSE_CURSOR};
+pub(crate) use crate::wm_app_ids::core::{WM_APP_FIND_MOUSE, WM_APP_FIND_MOUSE_CURSOR};
 
 #[path = "find_mouse_anim.rs"]
 pub(super) mod anim;

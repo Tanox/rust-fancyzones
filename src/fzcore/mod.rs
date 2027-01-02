@@ -22,7 +22,6 @@ pub(crate) mod find_mouse;
 pub(crate) mod flash;
 pub(crate) mod keyboard;
 pub(crate) mod layout_label;
-pub(crate) mod messages;
 pub(crate) mod monitor;
 pub(crate) mod new_window;
 pub(crate) mod overlay;

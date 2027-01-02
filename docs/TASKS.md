@@ -16,7 +16,7 @@
 
 状态**待排期**；本轮已落地的安全/健壮性、性能、去重、门禁与文档修复见 `docs\tasks-done.md`。
 
-- **fzcore→外壳依赖倒置**：消息号 / DPI / `Monitor` 模型迁到中性模块 + `pub use` 桥。
+- **fzcore→外壳依赖倒置（剩余部分）**：消息号已于 v2.0.143 迁到 `src\wm_app_ids.rs`；仍待迁 DPI（`fzcore\dpi`？`ui_*` 的 DPI 常量与换算）与 `Monitor` 模型到中性模块 + `pub use` 桥。
 - **`unsafe` 注释补齐**：存量约 350+ 处补 `// Safety` 与边界假设，分批推进。
 - **结构收拢**：`Form` 50 字段拆分、`src` 平铺目录收拢。
 - **MSRV 守卫**：`Cargo.toml` `rust-version = "1.88"` 无人守护，加 MSRV CI job 或删声明。

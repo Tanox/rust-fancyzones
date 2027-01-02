@@ -59,7 +59,7 @@ fn request_params_to(class: &str, timeout_ms: u32) -> bool {
     let sent = unsafe {
         SendMessageTimeoutW(
             hwnd,
-            super::messages::WM_APP_EDITOR_PARAMS,
+            crate::wm_app_ids::core::WM_APP_EDITOR_PARAMS,
             WPARAM(0),
             LPARAM(0),
             SMTO_ABORTIFHUNG | SMTO_BLOCK,

@@ -8,7 +8,7 @@ use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use crate::atomic_hwnd::AtomicHwnd;
 
-pub(crate) use super::messages::WM_APP_NEW_WINDOW;
+pub(crate) use crate::wm_app_ids::core::WM_APP_NEW_WINDOW;
 
 use super::monitor::MonitorGeom;
 use super::rect::RectExt;

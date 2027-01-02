@@ -14,7 +14,7 @@ fn message_and_timer_ids_do_not_collide() {
     assert_ne!(WM_APP_FIND_MOUSE_CURSOR, WM_APP_FIND_MOUSE);
     assert_ne!(
         WM_APP_FIND_MOUSE_CURSOR,
-        super::super::messages::WM_APP_EDITOR_PARAMS
+        crate::wm_app_ids::core::WM_APP_EDITOR_PARAMS
     );
     assert_ne!(TIMER_FIND_MOUSE, super::super::flash::TIMER_FLASH);
     assert_ne!(TIMER_FIND_MOUSE, 1usize);

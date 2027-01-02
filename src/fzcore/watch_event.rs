@@ -21,7 +21,7 @@ use crate::atomic_hwnd::AtomicHwnd;
 use crate::platform;
 use crate::store;
 
-pub(crate) use crate::fzcore::messages::WM_APP_CONFIG_CHANGED;
+pub(crate) use crate::wm_app_ids::core::WM_APP_CONFIG_CHANGED;
 
 /// 分段等待时长（毫秒）：让停止信号在半秒内生效，避免后台线程/句柄随本体退出而泄漏。
 const WAIT_SLICE_MS: u32 = 500;

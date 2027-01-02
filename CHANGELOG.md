@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.143] - 2027-01-02
+
+### 变更
+
+- **本体消息号定义搬进中性登记表**（T-92「fzcore→外壳依赖倒置」的第一刀）：9 个 `WM_APP` 常量原本定义在 `fzcore\messages.rs`，外壳侧想引用任何一个都得反向依赖本体模块。改为在 `src\wm_app_ids.rs` 的 `core` 分组里**定义**（不再只是转发），`fzcore\messages.rs` 与 `messages_tests.rs` 一并删除，本体 10 处消费点改走 `crate::wm_app_ids::core::…`（`app_runtime` / `win_event_hook` / `drag_mouse` / `new_window` / `watch_event` / `keyboard` / `find_mouse` / `editor` / `probe_find_mouse` / `find_mouse_tests`），常量名与调用点语义不变。
+- 号段守卫从两份测试合成一份：`wm_app_ids_tests` 的本体分组断言由「9 个、首尾 +3…+11」加强为**连续无空洞**（逐个核 `WM_APP + 3 … + 11` 各出现一次），并新增 `core::NEXT_FREE = WM_APP + 12`（`#[cfg(test)]`，只用于这条断言）——漏登记或跳号会直接失败。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**（-5：`messages_tests.rs` 随模块删除，断言并入 `wm_app_ids_tests`）、`check-repo-gates` **G1–G8 全 PASS**（416 个 `.rs`、261 处 `#[path]`）、`check-test-parity` **438/438**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1 -NoRestart` 产出 **2.0.143**（1,084,928 字节）。
 ## [2.0.142] - 2027-01-02
 
 ### 变更

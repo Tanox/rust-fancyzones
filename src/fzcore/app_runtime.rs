@@ -86,7 +86,7 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             LRESULT(0)
         }
         // WinEvent 队列唤醒：一次性取走回调期间积压的事件再处理
-        m if m == crate::fzcore::messages::WM_APP_WIN_EVENT => {
+        m if m == crate::wm_app_ids::core::WM_APP_WIN_EVENT => {
             crate::fzcore::win_event_hook::drain_win_events();
             LRESULT(0)
         }
@@ -101,7 +101,7 @@ pub(super) unsafe extern "system" fn core_wnd_proc(
             LRESULT(0)
         }
         // 托盘/面板请求写编辑器参数：同步回执（1 成功 / 0 失败）
-        m if m == crate::fzcore::messages::WM_APP_EDITOR_PARAMS => {
+        m if m == crate::wm_app_ids::core::WM_APP_EDITOR_PARAMS => {
             crate::fzcore::editor::on_params_request()
         }
         // 新窗口出现：按设置移到活动显示器或回到上次分区

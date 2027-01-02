@@ -9,9 +9,9 @@ use windows::Win32::UI::Accessibility::HWINEVENTHOOK;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 use crate::atomic_hwnd::AtomicHwnd;
-use crate::fzcore::messages::WM_APP_WIN_EVENT;
 use crate::fzcore::win_event_queue::{self, EventKind};
 use crate::fzcore::{drag, new_window};
+use crate::wm_app_ids::core::WM_APP_WIN_EVENT;
 
 /// 本体主窗口句柄：回调里只用它投递唤醒消息。
 static HOST: AtomicHwnd = AtomicHwnd::new();

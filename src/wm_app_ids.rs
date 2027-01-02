@@ -8,7 +8,7 @@
 //!
 //! | 窗口 | 号段 | 说明 |
 //! |---|---|---|
-//! | 本体主窗口 | +3 … +11 | 见 `fzcore\messages.rs`（键盘 / 拖拽 / 新窗口 / 配置变更 / 编辑器参数 / 寻找指针） |
+//! | 本体主窗口 | +3 … +11 | 见下方 `core` 分组（键盘 / 拖拽 / 新窗口 / 配置变更 / 编辑器参数 / 寻找指针 / WinEvent） |
 //! | 托盘隐藏消息窗口 | +1、+4、+21、+22、+23 | 托盘回调、打开设置、更新检查回执、更新套用回执、提权警告气泡 |
 //! | 设置面板窗口 | +2、+3 | 脏标记、重新翻译 |
 //!
@@ -17,13 +17,37 @@
 
 use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 
-/// 本体主窗口（`rust-fancyzones-core`）的消息号，实体定义在 `fzcore\messages.rs`。
+/// 本体主窗口（`rust-fancyzones --core` 的隐藏消息窗口）的消息号。
+///
+/// 定义放在这个中性模块（不属于 `fzcore`），外壳侧引用消息号时不必依赖本体模块；
+/// 本体各消费点用 `crate::wm_app_ids::core::…` 取用，调用点语义不变。
 pub(crate) mod core {
-    #[allow(unused_imports)]
-    pub(crate) use crate::fzcore::messages::{
-        WM_APP_CONFIG_CHANGED, WM_APP_DRAG_MOUSE, WM_APP_EDITOR_PARAMS, WM_APP_FIND_MOUSE,
-        WM_APP_FIND_MOUSE_CURSOR, WM_APP_KB_KEY, WM_APP_KB_UP, WM_APP_NEW_WINDOW, WM_APP_WIN_EVENT,
-    };
+    use super::WM_APP;
+
+    /// 键盘钩子按键消息（`wParam` = 虚拟键码，`lParam` = 修饰键位掩码）。
+    pub(crate) const WM_APP_KB_KEY: u32 = WM_APP + 3;
+    /// 拖拽鼠标钩子事件（`wParam` = 事件种类）。
+    pub(crate) const WM_APP_DRAG_MOUSE: u32 = WM_APP + 4;
+    /// 新窗口出现（`wParam` = 新窗口句柄原始值）。
+    pub(crate) const WM_APP_NEW_WINDOW: u32 = WM_APP + 5;
+    /// 配置目录有文件变化（`wParam` / `lParam` 不使用）。
+    pub(crate) const WM_APP_CONFIG_CHANGED: u32 = WM_APP + 6;
+    /// 按键释放（仅旋转预览激活时投递；`wParam` = 虚拟键码，`lParam` = 释放后的修饰键位掩码）。
+    pub(crate) const WM_APP_KB_UP: u32 = WM_APP + 7;
+    /// 晃动鼠标触发指针放大动画。
+    pub(crate) const WM_APP_FIND_MOUSE: u32 = WM_APP + 8;
+    /// 写编辑器参数请求（同步回执：`LRESULT` 1 成功 / 0 失败）。
+    pub(crate) const WM_APP_EDITOR_PARAMS: u32 = WM_APP + 9;
+    /// 放大指针动画期间光标移动（仅动画激活时投递；坐标另存原子量，`wParam`/`lParam` 不使用）。
+    pub(crate) const WM_APP_FIND_MOUSE_CURSOR: u32 = WM_APP + 10;
+    /// WinEvent 队列唤醒：`win_event_proc` 只把事件记进 `win_event_queue`，由主窗口过程取走处理
+    /// （`wParam` / `lParam` 不使用，队列自带内容）。
+    pub(crate) const WM_APP_WIN_EVENT: u32 = WM_APP + 11;
+
+    /// 下一个可用的本体消息号：新增消息时取它，否则号段会出现空洞。
+    /// 只在单测里核「号段连续」，release 构建不带它。
+    #[cfg(test)]
+    pub(crate) const NEXT_FREE: u32 = WM_APP + 12;
 }
 
 /// 托盘隐藏消息窗口（`rust-fancyzones-tray`）的消息号。
