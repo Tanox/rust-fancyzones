@@ -14,6 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProces
 /// 返回指定窗口类当前顶层窗口句柄（未运行或窗口属于其它映像时为 `None`）。
 pub fn hwnd_by_class(class: &str) -> Option<HWND> {
     let class_w = super::wide(class);
+    // SAFETY: class_w 是本栈帧持有的 NUL 结尾宽串；FindWindowW 只读它，返回句柄随后再做映像校验。
     unsafe {
         let hwnd = FindWindowW(PCWSTR(class_w.as_ptr()), PCWSTR::null()).ok()?;
         if hwnd.0.is_null() || !owned_by_self(hwnd) {
@@ -27,6 +28,7 @@ pub fn hwnd_by_class(class: &str) -> Option<HWND> {
 /// 免得在提权/降权组合下把真实存在的本体误判成缺席而再起一个实例。
 fn owned_by_self(hwnd: HWND) -> bool {
     let mut pid = 0u32;
+    // SAFETY: 只写本栈帧的 pid 变量；hwnd 无效时 API 不写它，pid 保持 0 按「是自己」处理。
     unsafe {
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
     }
@@ -56,6 +58,7 @@ pub fn pids_by_class(class: &str) -> Vec<u32> {
     let Some(hwnd) = hwnd_by_class(class) else {
         return pids;
     };
+    // SAFETY: 同 owned_by_self：只写本栈帧的 pid 变量，hwnd 来自 hwnd_by_class 且已校验非空。
     unsafe {
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));

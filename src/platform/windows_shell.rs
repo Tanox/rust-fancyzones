@@ -18,6 +18,7 @@ use super::from_wide;
 
 pub fn pids_by_name(name: &str) -> Vec<u32> {
     let mut pids = Vec::new();
+    // SAFETY: 快照句柄用完即关；PROCESSENTRY32W 的 dwSize 已填好，枚举 API 只写该缓冲区。
     unsafe {
         let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
             return pids;
@@ -58,6 +59,7 @@ pub fn kill_pid_in_dir(pid: u32, target: &std::path::Path) {
     if !same_path(&canonical_clean(parent), target) {
         return;
     }
+    // SAFETY: pid 已确认映像在目标目录内；句柄用完即 CloseHandle，失败分支无需额外清理。
     unsafe {
         let access = PROCESS_ACCESS_RIGHTS(PROCESS_TERMINATE.0 | SYNCHRONIZE.0);
         if let Ok(handle) = OpenProcess(access, false, pid) {
@@ -69,6 +71,7 @@ pub fn kill_pid_in_dir(pid: u32, target: &std::path::Path) {
 }
 
 pub(crate) fn process_image_path(pid: u32) -> Option<std::path::PathBuf> {
+    // SAFETY: buf 为 1024 个 u16 栈缓冲、len 初值为容量，API 只在 len 内写；句柄两路都关闭。
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut buf = [0u16; 1024];
@@ -124,6 +127,7 @@ fn shell_exec(file: &str, args: Option<&str>, work_dir: Option<&str>) -> bool {
     let file_w = super::wide(file);
     let args_w = args.map(super::wide);
     let dir_w = work_dir.map(super::wide);
+    // SAFETY: 三个宽串都在本栈帧持有且以 NUL 结尾；缺省参数传 PCWSTR::null()，API 允许。
     unsafe {
         let result = ShellExecuteW(
             None,
@@ -144,6 +148,7 @@ fn shell_exec(file: &str, args: Option<&str>, work_dir: Option<&str>) -> bool {
 }
 
 pub fn startup_dir() -> String {
+    // SAFETY: 成功时返回 COM 分配的 PWSTR，立刻转 String 并由 take_pwstr_string 释放。
     unsafe {
         match SHGetKnownFolderPath(&FOLDERID_Startup, KF_FLAG_DEFAULT, None) {
             Ok(ptr) => take_pwstr_string(ptr),
@@ -155,6 +160,7 @@ pub fn startup_dir() -> String {
 /// 读取由 COM（`CoTaskMemAlloc`）分配的 `PWSTR` 并立即释放，避免每次 Shell 调用泄漏。
 pub fn take_pwstr_string(ptr: PWSTR) -> String {
     let text = pwstr_to_string(ptr);
+    // SAFETY: 这里的指针只可能来自 COM 分配（SHGetKnownFolderPath 一类的 API），且只释放这一次，不留副本。
     unsafe { CoTaskMemFree(Some(ptr.0 as *const c_void)) };
     text
 }
@@ -164,6 +170,7 @@ pub fn pwstr_to_string(ptr: PWSTR) -> String {
         return String::new();
     }
     let mut len = 0usize;
+    // SAFETY: 调用方保证 ptr 是 NUL 结尾宽串；只读到第一个 0 之前，切片不越界。
     unsafe {
         while *ptr.0.add(len) != 0 {
             len += 1;
@@ -175,6 +182,7 @@ pub fn pwstr_to_string(ptr: PWSTR) -> String {
 /// 程序自己所在目录（不依赖当前工作目录）。
 pub fn exe_dir() -> String {
     let mut buf = [0u16; 1024];
+    // SAFETY: buf 为 1024 个 u16 栈缓冲，API 只写缓冲内并返回实际长度，按该长度切片不越界。
     unsafe {
         let len = GetModuleFileNameW(None, &mut buf) as usize;
         if len == 0 {

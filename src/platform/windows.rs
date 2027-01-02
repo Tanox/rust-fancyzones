@@ -26,6 +26,7 @@ pub fn child_window(
     inst: HINSTANCE,
 ) -> HWND {
     let text_w = wide(text);
+    // SAFETY: class 由调用方传入的 NUL 结尾宽串，text_w 在本栈帧持有；父窗口与实例句柄由调用方保证有效。
     unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(ex),
@@ -77,6 +78,8 @@ static OUT_HANDLE: AtomicIsize = AtomicIsize::new(0);
 /// GUI 子系统进程没有控制台。输出被重定向（管道、`>`）时绝不能 AttachConsole——
 /// 那会绕开管道直接写控制台，调用方拿到空字符串。只有既没控制台也没重定向时才挂到父控制台。
 pub fn setup_console() {
+    // SAFETY: 全是查询型调用（GetStdHandle / GetFileType / GetConsoleWindow），不持有需要释放的资源；
+    // 只有确实没有控制台时才 AttachConsole，并把得到的 CONOUT$ 句柄存进 OUT_HANDLE 由进程生命周期持有。
     unsafe {
         let std_out = GetStdHandle(STD_OUTPUT_HANDLE).unwrap_or_default();
         if !std_out.is_invalid() {
@@ -112,6 +115,8 @@ pub fn out(text: &str) {
         return;
     }
     let mut written = 0u32;
+    // SAFETY: handle 来自 OUT_HANDLE（setup_console 存下的标准输出/控制台句柄，进程生命周期有效）；
+    // 缓冲区是 text 的字节切片，只在本次调用期间借用。
     unsafe {
         let _ = WriteFile(
             HANDLE(handle as *mut c_void),
@@ -130,6 +135,7 @@ pub fn msg(
 ) -> MESSAGEBOX_RESULT {
     let text_w = wide(text);
     let title_w = wide(title);
+    // SAFETY: 两个宽串都在本栈帧持有且以 NUL 结尾；owner 为调用方传入的窗口或 None（允许）。
     unsafe {
         MessageBoxW(
             owner,
@@ -151,10 +157,12 @@ pub fn font(face: &str, point_size: f32, dpi: u32, bold: bool) -> HFONT {
     };
     let name: Vec<u16> = face.encode_utf16().take(31).collect();
     lf.lfFaceName[..name.len()].copy_from_slice(&name);
+    // SAFETY: lf 是栈上的 LOGFONTW，字段（含 NUL 结尾的 lfFaceName）都已在本函数里填好，只在调用期间借用。
     unsafe { CreateFontIndirectW(&lf) }
 }
 
 pub fn set_font(hwnd: HWND, font: HFONT) {
+    // SAFETY: hwnd 由调用方持有；WM_SETFONT 只读字体句柄，句柄释放仍由创建方负责，这里不接管所有权。
     unsafe {
         SendMessageW(
             hwnd,
@@ -166,6 +174,7 @@ pub fn set_font(hwnd: HWND, font: HFONT) {
 }
 
 pub fn dpi_of(hwnd: HWND) -> u32 {
+    // SAFETY: 只查询型调用；句柄无效或窗口未创建时 API 返回 0，下面回退到 96。
     unsafe {
         let dpi = GetDpiForWindow(hwnd);
         if dpi == 0 {

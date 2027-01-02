@@ -4,7 +4,7 @@
 
 > **非官方项目。** 与 Microsoft 无关联，也未获其认可或背书。PowerToys、FancyZones 是 Microsoft Corporation 的商标，此处仅用于说明功能对应关系。许可见 [`LICENSE`](LICENSE) 与 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
-**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2027-01-02 · **当前版本**：2.0.143
+**维护者**：Sut（[@sutchan](https://github.com/sutchan)） · **更新日期**：2027-01-02 · **当前版本**：2.0.144
 
 ## 项目简介与目标
 
@@ -16,7 +16,7 @@
 - **可脚本化**：命令行与自动化探针可直接读写设置、套用布局、检查更新与诊断。
 - **跨平台分层**：Windows 功能完整；macOS 已完成原生界面与吸附后端代码（待真机验收）；Linux 仅共享配置核心与命令行。
 
-当前版本 **2.0.143**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
+当前版本 **2.0.144**（版本单一来源：`Cargo.toml` 的 `version`）。本仓库包含全部源码，`app\`、`dist\` 是构建产物，不进入版本库。
 
 ## 功能特性
 

@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.144] - 2027-01-02
+
+### 变更
+
+- **`platform\` 目录的 `unsafe` 全部补上 `// SAFETY:` 契约注释**（T-92「unsafe 注释补齐」的第一批）：此前全仓库 461 处 `unsafe` 只有 3 处带 SAFETY 说明，`src\platform\` 这 20 处（`windows_shell.rs` 8、`windows.rs` 7、`win_role_process.rs` 3、`windows_text.rs` 2）逐条写清「谁保证指针/句柄有效、缓冲区容量从哪来、所有权归谁、哪条路径负责释放」，而不是复述代码。
+- 注释只讲不变量，不写「这里调用了 XX API」式废话：快照句柄与 COM 指针的释放路径、`buf` 容量与 API 写入上限的对应关系、`PCWSTR` 的生命周期由哪个栈帧持有、`WM_SETFONT` 不接管字体句柄所有权等，都落在对应调用点上方。
+- 行数守住 200：`windows_shell.rs` 补完后一度到 204 行，把 7 条两行注释压成一行后回到 197 行（其它三个文件 198 / 99 / 39）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（416 个 `.rs`）、`check-test-parity` **438/438**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1 -NoRestart` 产出 **2.0.144**（1,084,928 字节）。
 ## [2.0.143] - 2027-01-02
 
 ### 变更

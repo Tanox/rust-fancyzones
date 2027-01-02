@@ -4,6 +4,11 @@
 
 ## 已完成
 
+- **platform 目录 unsafe 契约注释补齐（2027-01-02，v2.0.144，已完成）**
+  - **现状**：全仓库 461 处 `unsafe` 只有 3 处带 SAFETY 说明，`src\platform\` 20 处（`windows_shell.rs` 8、`windows.rs` 7、`win_role_process.rs` 3、`windows_text.rs` 2）全是裸 `unsafe {`。
+  - **改动**：逐条补 `// SAFETY:`，只写不变量：快照/COM 指针由谁释放、`buf` 容量与 API 写入上限的对应、`PCWSTR` 由哪个栈帧持有、`WM_SETFONT` 不接管字体句柄所有权。
+  - **行数**：`windows_shell.rs` 补到 204 行后把 7 条两行注释压成一行，回到 197 行（G1 上限 200）；其余 198 / 99 / 39。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G8 全 PASS（416 个 `.rs`）、`check-test-parity` 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.144（1,084,928 字节）。
 - **本体消息号定义迁出 fzcore（2027-01-02，v2.0.143，已完成）**
   - **现状**：9 个 `WM_APP` 常量定义在 `src\fzcore\messages.rs`，外壳侧引用任何一个都要反向依赖本体模块（`fzcore→外壳` 依赖倒置清单里的第一项）。
   - **改动**：常量定义搬进 `src\wm_app_ids.rs::core`（中性登记表，不再只是转发），删除 `fzcore\messages.rs` 与 `messages_tests.rs`；10 处消费点改走 `crate::wm_app_ids::core::…`（`app_runtime` / `win_event_hook` / `drag_mouse` / `new_window` / `watch_event` / `keyboard` / `find_mouse` / `editor` / `probe_find_mouse` / `find_mouse_tests`）。

@@ -13,6 +13,7 @@ pub fn window_text(hwnd: HWND) -> String {
     if hwnd.0.is_null() {
         return String::new();
     }
+    // SAFETY: 先取长度再按 len+1 建缓冲，GetWindowTextW 最多写入 len 个字符并补 NUL；hwnd 由调用方持有。
     unsafe {
         let len = GetWindowTextLengthW(hwnd);
         if len <= 0 {
@@ -31,6 +32,7 @@ pub fn set_text(hwnd: HWND, text: &str) {
         return;
     }
     let text_w = wide(text);
+    // SAFETY: text_w 是本栈帧持有的 NUL 结尾宽串，SetWindowTextW 只读它，不接管所有权。
     unsafe {
         let _ = SetWindowTextW(hwnd, PCWSTR(text_w.as_ptr()));
     }
