@@ -32,6 +32,7 @@ fn read_dword(key: &str, value: &str) -> Option<u32> {
     let value = platform::wide(value);
     let mut data = 0u32;
     let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: key/value 是本栈帧宽串（NUL 结尾）；data/size 是栈上变量，size 已按 u32 大小填好。
     let status = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
@@ -97,6 +98,7 @@ pub(super) fn high_contrast_colors() -> Option<ContrastColors> {
         cbSize: std::mem::size_of::<HIGHCONTRASTW>() as u32,
         ..Default::default()
     };
+    // SAFETY: hc 是栈上 HIGHCONTRASTW 且 cbSize 已按自身大小填好，API 只写这个结构。
     let ok = unsafe {
         SystemParametersInfoW(
             SPI_GETHIGHCONTRAST,
@@ -109,9 +111,14 @@ pub(super) fn high_contrast_colors() -> Option<ContrastColors> {
     if !ok || !high_contrast_enabled(hc.dwFlags.0) {
         return None;
     }
-    let fill = colorref_rgb(unsafe { GetSysColor(COLOR_WINDOW) });
-    let highlight = colorref_rgb(unsafe { GetSysColor(COLOR_HIGHLIGHT) });
-    let number = colorref_rgb(unsafe { GetSysColor(COLOR_HIGHLIGHTTEXT) });
+    // SAFETY: GetSysColor 只查询系统配色、不接收指针，也无需释放任何资源。
+    let (fill, highlight, number) = unsafe {
+        (
+            colorref_rgb(GetSysColor(COLOR_WINDOW)),
+            colorref_rgb(GetSysColor(COLOR_HIGHLIGHT)),
+            colorref_rgb(GetSysColor(COLOR_HIGHLIGHTTEXT)),
+        )
+    };
     Some(ContrastColors {
         fill,
         border: highlight,

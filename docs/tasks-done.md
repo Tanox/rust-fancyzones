@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **第三批 unsafe 契约注释（2027-01-02，v2.0.146，已完成）**
+  - **改动**：`system_theme.rs` 3（注册表读 DWORD 的宽串与 `size` 初值、`HIGHCONTRASTW.cbSize`、三个 `GetSysColor` 合块共用一条 SAFETY）、`probe_window_win.rs` 4、`layout_label_win.rs` 4（各含一条 `unsafe extern "system" fn` 的 `# Safety`）。
+  - **顺带**：`high_contrast_colors` 三次 `unsafe { GetSysColor(..) }` 合成一次取三元组——同构的「只查询、无指针」调用不必各背一条注释。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G8 全 PASS、`check-test-parity` 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.146（1,084,928 字节）。
 - **寻找鼠标指针 GDI 侧 unsafe 契约补齐（2027-01-02，v2.0.145，已完成）**
   - **现状**：`fzcore` 仍有 158 处 `unsafe` 无说明，其中「寻找鼠标指针」那条链路（光标替换、图标读取、DIB 画布）句柄所有权最容易出错。
   - **改动**：四个文件共 20 处补契约：`find_mouse_cursor.rs` 6、`find_mouse_icon_capture.rs` 5、`find_mouse_canvas.rs` 5、`probe_canvas.rs` 4。`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe { }` 用 `// SAFETY:` 写当前为何满足前提（所有权交接、DIB 可读长度、`Drop` 释放顺序、`unsafe impl Send` 只为静态 `Mutex`）。

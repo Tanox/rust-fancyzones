@@ -16,6 +16,8 @@ pub(super) const PROBE_SIZE: (i32, i32) = (160, 100);
 
 static CLASS_READY: AtomicBool = AtomicBool::new(false);
 
+/// # Safety
+/// 由 Windows 在该类窗口的消息循环里调用；`hwnd` 是本类窗口，参数由系统给出。
 unsafe extern "system" fn probe_proc(
     hwnd: HWND,
     msg: u32,
@@ -30,6 +32,7 @@ fn ensure_class() -> bool {
     if CLASS_READY.load(Ordering::Acquire) {
         return true;
     }
+    // SAFETY: WNDCLASSW 全在栈上填好，lpszClassName 指向本栈帧宽串；RegisterClassW 只读不持有。
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;
@@ -55,6 +58,7 @@ pub(super) fn create_test_window() -> Option<HWND> {
     if !ensure_class() {
         return None;
     }
+    // SAFETY: class/title 是本栈帧宽串，实例句柄取自 GetModuleHandleW；失败由 .ok() 转成 None。
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return None;
@@ -81,6 +85,7 @@ pub(super) fn create_test_window() -> Option<HWND> {
 
 /// 把窗口直接摆到指定屏幕矩形（不激活、不改 Z 序）。
 pub(super) fn place(hwnd: HWND, rect: RECT) {
+    // SAFETY: hwnd 来自 create_test_window；SWP_NOZORDER|SWP_NOACTIVATE 只挪位置，不改 Z 序也不改所有权。
     unsafe {
         let _ = SetWindowPos(
             hwnd,

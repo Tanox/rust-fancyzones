@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.146] - 2027-01-02
+
+### 变更
+
+- **第三批 `unsafe` 契约注释（14 处）**：`system_theme.rs` 3（注册表读 DWORD 的宽串与 `size` 初值、`HIGHCONTRASTW.cbSize`、三个 `GetSysColor` 合并为一个 `unsafe` 块共用一条 SAFETY）、`probe_window_win.rs` 4（`unsafe extern "system" fn probe_proc` 补 `# Safety` + 类注册/建窗/`SetWindowPos` 三块）、`layout_label_win.rs` 4（同上，布局名标签窗口）。
+- 顺手合并重复的 `unsafe`：`system_theme::high_contrast_colors` 里原先三次 `unsafe { GetSysColor(...) }` 变成一次取三元组，三条同构注释压成一条——这类「只查询、无指针、无需释放」的调用不需要各自背一条注释。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` **438/438**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1 -NoRestart` 产出 **2.0.146**（1,084,928 字节）。
 ## [2.0.145] - 2027-01-02
 
 ### 变更

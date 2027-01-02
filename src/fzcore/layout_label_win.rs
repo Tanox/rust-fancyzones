@@ -20,6 +20,7 @@ fn ensure_class() -> bool {
     if CLASS_READY.load(Ordering::Acquire) {
         return true;
     }
+    // SAFETY: WNDCLASSW 与类名宽串都在本栈帧，RegisterClassW 只读取。
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return false;
@@ -49,6 +50,7 @@ pub(super) fn window() -> Option<HWND> {
     if let Some(existing) = WINDOW.get() {
         return Some(existing);
     }
+    // SAFETY: class/title 是本栈帧宽串，实例句柄取自 GetModuleHandleW；失败返回 None。
     unsafe {
         let Ok(instance) = GetModuleHandleW(PCWSTR::null()) else {
             return None;
@@ -82,12 +84,15 @@ pub fn hide() {
     let Some(hwnd) = WINDOW.get() else {
         return;
     };
+    // SAFETY: hwnd 来自 WINDOW（本类窗口句柄），两个调用都只作用于它，不涉及外部指针。
     unsafe {
         let _ = KillTimer(Some(hwnd), TIMER_LABEL);
         let _ = ShowWindow(hwnd, SW_HIDE);
     }
 }
 
+/// # Safety
+/// 由 Windows 在该类窗口的消息循环里调用；`hwnd` 是本类窗口，参数由系统给出。
 unsafe extern "system" fn label_proc(
     hwnd: HWND,
     msg: u32,
