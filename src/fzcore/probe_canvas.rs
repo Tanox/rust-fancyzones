@@ -25,6 +25,7 @@ impl Canvas {
         if width <= 0 || height <= 0 {
             return None;
         }
+        // SAFETY: BITMAPINFO 在栈上填好，CreateDIBSection 只写像素指针；失败分支逐个释放已建资源，成功交给 Drop。
         unsafe {
             // 高度取负表示自上而下的 DIB，坐标与屏幕一致，便于按分区矩形采样
             let mut info = BITMAPINFO {
@@ -79,6 +80,7 @@ impl Canvas {
 
     /// 用色键色铺满背景（与真实覆盖层的抠透明底色一致）。
     pub(crate) fn fill_key_color(&self) {
+        // SAFETY: rect 是栈上的 RECT（0..width/height），fill_solid 只用它和本画布 DC。
         unsafe {
             let rect = RECT {
                 left: 0,
@@ -100,6 +102,7 @@ impl Canvas {
         if x < 0 || y < 0 || x >= self.width || y >= self.height {
             return None;
         }
+        // SAFETY: 下标已按 width/height 校验，bits 指向本画布 DIB 起点，偏移落在 width*height*4 内。
         unsafe {
             let stride = self.width as usize * 4;
             let offset = y as usize * stride + x as usize * 4;
@@ -114,6 +117,7 @@ impl Canvas {
 
 impl Drop for Canvas {
     fn drop(&mut self) {
+        // SAFETY: 句柄都由 new() 创建、只在这里释放一次；先还原旧对象再删位图与 DC。
         unsafe {
             let _ = SelectObject(self.dc, self.previous);
             let _ = DeleteObject(self.bitmap.into());

@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **寻找鼠标指针 GDI 侧 unsafe 契约补齐（2027-01-02，v2.0.145，已完成）**
+  - **现状**：`fzcore` 仍有 158 处 `unsafe` 无说明，其中「寻找鼠标指针」那条链路（光标替换、图标读取、DIB 画布）句柄所有权最容易出错。
+  - **改动**：四个文件共 20 处补契约：`find_mouse_cursor.rs` 6、`find_mouse_icon_capture.rs` 5、`find_mouse_canvas.rs` 5、`probe_canvas.rs` 4。`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe { }` 用 `// SAFETY:` 写当前为何满足前提（所有权交接、DIB 可读长度、`Drop` 释放顺序、`unsafe impl Send` 只为静态 `Mutex`）。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` G1–G8 全 PASS、`check-test-parity` 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.145（1,084,928 字节）；四文件 164/147/125/127 行。
 - **platform 目录 unsafe 契约注释补齐（2027-01-02，v2.0.144，已完成）**
   - **现状**：全仓库 461 处 `unsafe` 只有 3 处带 SAFETY 说明，`src\platform\` 20 处（`windows_shell.rs` 8、`windows.rs` 7、`win_role_process.rs` 3、`windows_text.rs` 2）全是裸 `unsafe {`。
   - **改动**：逐条补 `// SAFETY:`，只写不变量：快照/COM 指针由谁释放、`buf` 容量与 API 写入上限的对应、`PCWSTR` 由哪个栈帧持有、`WM_SETFONT` 不接管字体句柄所有权。

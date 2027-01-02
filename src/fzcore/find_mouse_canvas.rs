@@ -17,6 +17,7 @@ pub(crate) struct Canvas {
 }
 
 // 画布只在消息循环（主线程）里使用；放进静态 `Mutex<Option<Session>>` 需要 `Send`。
+// SAFETY: 画布持有 GDI 句柄与 DIB 指针，只在创建它的消息循环线程上使用；这里只为满足静态 Mutex 的 Send 约束，不产生跨线程访问。
 unsafe impl Send for Canvas {}
 
 impl Canvas {
@@ -25,6 +26,7 @@ impl Canvas {
         if width <= 0 || height <= 0 {
             return None;
         }
+        // SAFETY: BITMAPINFO 在栈上填好，CreateDIBSection 只写像素指针；每个失败分支逐个释放已建资源，成功则交给 Drop。
         unsafe {
             // 高度取负 = 自上而下的 DIB，行序与屏幕一致，便于按窗口坐标直写像素
             let info = BITMAPINFO {
@@ -93,11 +95,13 @@ impl Canvas {
 
     /// 只读像素（长度 = 宽 × 高 × 4）。
     pub(crate) fn pixels(&self) -> &[u8] {
+        // SAFETY: bits 指向本画布 DIB 起点，CreateDIBSection 保证 width*height*4 字节可读，位图活得比 &self 久。
         unsafe { std::slice::from_raw_parts(self.bits, (self.width * self.height * 4) as usize) }
     }
 
     /// 可写像素（长度 = 宽 × 高 × 4）。
     pub(crate) fn pixels_mut(&mut self) -> &mut [u8] {
+        // SAFETY: 同上；&mut self 保证同一时刻没有别的借用者，返回切片不会与 pixels() 并存。
         unsafe {
             std::slice::from_raw_parts_mut(self.bits, (self.width * self.height * 4) as usize)
         }
@@ -111,6 +115,7 @@ impl Canvas {
 
 impl Drop for Canvas {
     fn drop(&mut self) {
+        // SAFETY: 三个句柄都由 new() 创建且只在这里释放一次；先还原旧对象再删位图与 DC，符合 GDI 顺序要求。
         unsafe {
             let _ = SelectObject(self.dc, self.previous);
             let _ = DeleteObject(self.bitmap.into());

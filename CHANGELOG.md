@@ -2,6 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.145] - 2027-01-02
+
+### 变更
+
+- **寻找鼠标指针的 GDI 侧 20 处 `unsafe` 补 `.SAFETY` / `# Safety` 契约**（T-92「unsafe 注释补齐」第二批）：`find_mouse_cursor.rs` 6（系统光标替换的句柄所有权交接、`GetIconInfo` 位图释放、`CURSORINFO` 的 `cbSize`）、`find_mouse_icon_capture.rs` 5（三个 `unsafe fn` 补 `# Safety` 调用约定 + 内联 `metrics_of` 调用点）、`find_mouse_canvas.rs` 5（`unsafe impl Send` 只满足静态 `Mutex` 约束、DIB 指针的可读长度与生命周期、`Drop` 里「先还原旧对象再删位图与 DC」）、`probe_canvas.rs` 4（同上，采样下标已做边界校验）。
+- 两类写法分开：`unsafe fn` 用 `/// # Safety` 写调用方义务（谁保证句柄有效、所有权归谁），`unsafe { }` 用行内 `// SAFETY:` 写「为什么此刻满足前提」。四个文件补完后 164 / 147 / 125 / 127 行，均未破 200 行铁律。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` **438/438**、`probe-t33` **22/22**、`probe-t39` **16/16**、`build.ps1 -NoRestart` 产出 **2.0.145**（1,084,928 字节）。
 ## [2.0.144] - 2027-01-02
 
 ### 变更

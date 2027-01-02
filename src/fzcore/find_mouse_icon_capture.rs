@@ -19,10 +19,17 @@ pub(super) fn metrics_or_default(raw: isize) -> (i32, i32, i32, i32) {
     if raw == 0 {
         return FALLBACK;
     }
+    // SAFETY: raw 非 0（上面已排除），是一枚图标句柄，metrics_of 只读它。
     unsafe { metrics_of(raw) }.unwrap_or(FALLBACK)
 }
 
 /// 加载系统标准光标（共享句柄）；失败返回 0。
+///
+/// # Safety
+/// `id` 必须是系统标准光标 ID（`OCR_*`），会被当作 `MAKEINTRESOURCE` 的字符串指针直接传下去。
+///
+/// # Safety
+/// id 必须是系统标准光标 ID（OCR_*），会被当作 MAKEINTRESOURCE 的字符串指针直接传下去。
 pub(super) unsafe fn load(id: u32) -> isize {
     match LoadCursorW(None, PCWSTR(id as usize as *const u16)) {
         Ok(cursor) => cursor.0 as isize,
@@ -31,6 +38,9 @@ pub(super) unsafe fn load(id: u32) -> isize {
 }
 
 /// 把一种光标 1:1 绘进临时画布并拷成紧凑像素；句柄无效、尺寸过大或绘制失败返回 `None`。
+///
+/// # Safety
+/// `raw` 必须是有效 `HICON` 原始值（0 会被拒绝）；`scratch` 由调用方独占借用，绘制只写它自己的 DC。
 pub(super) unsafe fn capture(
     raw: isize,
     metrics: (i32, i32, i32, i32),
@@ -101,6 +111,8 @@ pub(super) fn fixup_alpha(b: u8, g: u8, r: u8, a: u8) -> [u8; 4] {
 }
 
 /// 读图标的像素尺寸与热点；`GetIconInfo` 返回的两张位图用完立即释放，避免 GDI 句柄泄漏。
+/// # Safety
+/// `raw` 必须是有效 `HICON` 原始值（0 由调用方过滤）；不接管句柄所有权。
 unsafe fn metrics_of(raw: isize) -> Option<(i32, i32, i32, i32)> {
     let mut info = ICONINFO::default();
     if GetIconInfo(HICON(raw as *mut c_void), &mut info).is_err() {
@@ -125,6 +137,8 @@ unsafe fn metrics_of(raw: isize) -> Option<(i32, i32, i32, i32)> {
     Some((w, h, info.xHotspot as i32, info.yHotspot as i32))
 }
 
+/// # Safety
+/// `bitmap` 必须是 `GetIconInfo` 给出、尚未删除的位图句柄（只读查询，不释放）。
 unsafe fn bitmap_size(bitmap: HBITMAP) -> Option<(i32, i32)> {
     let mut bm = BITMAP::default();
     let out = &mut bm as *mut BITMAP as *mut c_void;

@@ -47,11 +47,13 @@ impl Hidden {
             let Some(icon) = transparent_icon(slot) else {
                 continue;
             };
+            // SAFETY: icon 由 transparent_icon 新建；成功即把所有权交给系统（还原时由系统销毁），失败则下面自行销毁。
             if unsafe { SetSystemCursor(icon, SYSTEM_CURSOR_ID(*id)) }.is_ok() {
                 // 成功时系统接管句柄并在还原时销毁
                 installed += 1;
             } else {
                 // 失败（如部分系统不接受 OCR_SIZE）：句柄未交给系统，自行销毁
+                // SAFETY: 与成功路径互斥——句柄没有交给系统，只能在这里销毁，且只销毁一次。
                 unsafe {
                     let _ = DestroyIcon(HICON(icon.0));
                 }
@@ -73,6 +75,7 @@ impl Drop for Hidden {
 
 /// 还原用户光标方案（含 .ani 动画方案）：系统按注册表里的光标设置重新加载。
 pub(super) fn restore() {
+    // SAFETY: 只让系统按注册表里的光标设置重载方案，不传缓冲区，失败也无需清理。
     unsafe {
         let _ = SystemParametersInfoW(SPI_SETCURSORS, 0, None, SPIF_SENDCHANGE);
     }
@@ -97,6 +100,7 @@ fn cursor_state() -> Option<CursorState> {
         cbSize: size_of::<CURSORINFO>() as u32,
         ..Default::default()
     };
+    // SAFETY: info 是栈上结构且 cbSize 已按自身大小填好，API 只写这一个结构。
     unsafe {
         GetCursorInfo(&mut info).ok()?;
     }
@@ -124,6 +128,8 @@ pub(super) fn active_slot(sources: &Sources) -> Option<usize> {
 
 /// 读句柄当前的热点（`GetIconInfo` 返回的两张位图用完立即释放，避免 GDI 句柄泄漏）。
 fn hotspot_of(raw: isize) -> Option<(u32, u32)> {
+    // SAFETY: raw 是 GetCursorInfo 读到的活动光标句柄（调用方已确认可见、非 0）；
+    // GetIconInfo 给出的两张位图在返回前 DeleteObject，不留 GDI 泄漏。
     unsafe {
         let mut info = ICONINFO::default();
         GetIconInfo(HICON(raw as *mut c_void), &mut info).ok()?;
@@ -140,6 +146,7 @@ fn hotspot_of(raw: isize) -> Option<(u32, u32)> {
 /// 读取光标屏幕坐标（虚拟屏坐标，副显示器上可能为负）。
 pub(super) fn cursor_pos() -> Option<POINT> {
     let mut pt = POINT::default();
+    // SAFETY: pt 是栈上 POINT，API 只写坐标。
     unsafe { GetCursorPos(&mut pt).is_ok().then_some(pt) }
 }
 
