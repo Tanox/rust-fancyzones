@@ -53,3 +53,32 @@ impl Metrics {
         }
     }
 }
+
+/// 底栏与页内「动作型」控件句柄：保存/关闭/打开配置/检查更新、开机自启复选框、
+/// 备份导出/恢复/打开目录三枚按钮。它们的共同点是由窗体统一放置、统一改字体、统一灰显。
+pub(super) struct Controls {
+    pub(super) btn_save: HWND,
+    pub(super) btn_close: HWND,
+    pub(super) btn_open: HWND,
+    pub(super) btn_update: HWND,
+    pub(super) autostart_box: HWND,
+    pub(super) btn_export_backup: HWND,
+    pub(super) btn_restore_backup: HWND,
+    pub(super) btn_open_backup_dir: HWND,
+}
+
+impl Controls {
+    /// 句柄都由 `build()` 随后创建并回填，这里只给出空句柄占位。
+    pub(super) fn empty() -> Self {
+        Self {
+            btn_save: HWND::default(),
+            btn_close: HWND::default(),
+            btn_open: HWND::default(),
+            btn_update: HWND::default(),
+            autostart_box: HWND::default(),
+            btn_export_backup: HWND::default(),
+            btn_restore_backup: HWND::default(),
+            btn_open_backup_dir: HWND::default(),
+        }
+    }
+}

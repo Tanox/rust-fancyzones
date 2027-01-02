@@ -4,7 +4,12 @@
 
 ## 已完成
 
-- **`Form` 字段拆分第二刀：字体与度量（2027-01-02，v2.0.166，已完成 · T-92 结构收拢）**
+- **`Form` 字段拆分第三刀：动作型控件（2027-01-02，v2.0.167，已完成 · T-92 结构收拢）**
+  - **问题**：`btn_save`/`btn_close`/`btn_open`/`btn_update`/`autostart_box`/`btn_export_backup`/`btn_restore_backup`/`btn_open_backup_dir` 八枚句柄要一起参与 `restyle()`（换字体）、判空与灰显，新增一枚按钮就得回头补三处，字段表里看不出这层绑定。
+  - **做法**：`src\ui_form_state.rs` 新增 `Controls` + `Controls::empty()`，`Form` 37 → 30 字段；`ui_open.rs` 构造点改 `controls: state::Controls::empty()`，句柄仍由 `build()` 回填。
+  - **坑**：同名句柄在编译器 `Editor` 里也有，机械改名越过界到 `editor_ui_controls`/`editor_ui_layout` 8 处，已回退并用 `cargo check` 收口。
+  - **顺带**：字段改名让 `ui_tooltip.rs` 被 rustfmt 展开到 205 行（G1 上限），把 29 条设置键→词条键对照表与 `tip_key()` 拆到 `src\ui_tooltip_tips.rs`（65 行），`ui_tooltip.rs` 145 行；`tip_key` 走 `pub(crate)` 转出，`ui_toggle_keys` 调用点零改动。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.167。- **`Form` 字段拆分第二刀：字体与度量（2027-01-02，v2.0.166，已完成 · T-92 结构收拢）**
   - **问题**：`dpi`、`scale`、`font`、`mono` 四个字段必须一起改；漏了就是「控件按新 DPI 建、排版用旧字体」或反过来，字段表里看不出这层约束。
   - **做法**：`src\ui_form_state.rs` 新增 `Metrics` 与 `Metrics::new(dpi)`（`dpi_scale` 算缩放、按 9pt 建正文/等宽字体），`Form` 40 → 37 字段；`ui_open.rs` 构造点改 `metrics: state::Metrics::new(dpi)`；12 个 `ui_*.rs` 改 `self.metrics.*` / `form.metrics.*`；`ui_about.rs`（`impl AboutState` 自带 `dpi`）整体跳过；`ui.rs` 不再需要 `HFONT` 导入。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 438 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 439/439、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.166。- **`Form` 字段拆分第一刀（2027-01-02，v2.0.165，已完成 · T-92 结构收拢）**

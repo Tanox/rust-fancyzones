@@ -70,9 +70,9 @@ impl Form {
             self.place(btn, x, 130, 134, 26, false);
             self.labels.push((label, btn));
             match id {
-                ID_EXPORT_BACKUP => self.btn_export_backup = btn,
-                ID_RESTORE_BACKUP => self.btn_restore_backup = btn,
-                _ => self.btn_open_backup_dir = btn,
+                ID_EXPORT_BACKUP => self.controls.btn_export_backup = btn,
+                ID_RESTORE_BACKUP => self.controls.btn_restore_backup = btn,
+                _ => self.controls.btn_open_backup_dir = btn,
             }
         }
         self.refresh_backup_list();

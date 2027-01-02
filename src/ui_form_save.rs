@@ -144,13 +144,13 @@ impl Form {
             .collect();
         targets.extend(self.groups.iter().map(|h| (*h, false)));
         targets.extend([
-            (self.btn_save, false),
-            (self.btn_close, false),
-            (self.btn_open, false),
-            (self.btn_update, false),
-            (self.btn_export_backup, false),
-            (self.btn_restore_backup, false),
-            (self.btn_open_backup_dir, false),
+            (self.controls.btn_save, false),
+            (self.controls.btn_close, false),
+            (self.controls.btn_open, false),
+            (self.controls.btn_update, false),
+            (self.controls.btn_export_backup, false),
+            (self.controls.btn_restore_backup, false),
+            (self.controls.btn_open_backup_dir, false),
             (self.pane.tab, false),
         ]);
         for (hwnd, mono) in targets {

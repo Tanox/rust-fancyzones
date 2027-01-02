@@ -57,7 +57,7 @@ impl Form {
         // SAFETY: 同上，底部按钮栏定位。
         unsafe {
             let _ = SetWindowPos(
-                self.btn_close,
+                self.controls.btn_close,
                 None,
                 width - pad - bw2,
                 by,
@@ -66,7 +66,7 @@ impl Form {
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
             let _ = SetWindowPos(
-                self.btn_save,
+                self.controls.btn_save,
                 None,
                 width - pad - bw2 - self.px(8) - bw,
                 by,
@@ -75,7 +75,7 @@ impl Form {
                 SWP_NOZORDER | SWP_NOACTIVATE,
             );
             let _ = SetWindowPos(
-                self.btn_open,
+                self.controls.btn_open,
                 None,
                 pad,
                 by,

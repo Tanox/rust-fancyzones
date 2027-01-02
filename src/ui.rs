@@ -17,7 +17,7 @@ use ids::*;
 
 #[path = "ui_form_state.rs"]
 pub(super) mod state;
-use state::{Metrics, Pane};
+use state::{Controls, Metrics, Pane};
 
 struct Form {
     hwnd: HWND,
@@ -47,15 +47,9 @@ struct Form {
     monitors: Vec<Monitor>,
     monitor_list: HWND,
     btn_apply: HWND,
-    btn_save: HWND,
-    btn_close: HWND,
-    btn_open: HWND,
-    btn_update: HWND,
-    autostart_box: HWND,
     backup_list: HWND,
-    btn_export_backup: HWND,
-    btn_restore_backup: HWND,
-    btn_open_backup_dir: HWND,
+    /// 底栏与备份区的动作型控件（`btn_save`/`btn_close`/…/`btn_open_backup_dir`）。
+    controls: Controls,
     backup_infos: Vec<crate::backup_export::BackupInfo>,
     /// 文案注册表：(词条键, 控件句柄)；`retranslate()` 遍历它原地换字，不重建控件。
     labels: Vec<(&'static str, HWND)>,

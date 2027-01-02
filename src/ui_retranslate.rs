@@ -73,9 +73,9 @@ impl Form {
             set_text(*hwnd, i18n::t(key));
             w32::invalidate(*hwnd);
         }
-        if !self.autostart_box.0.is_null() {
-            set_text(self.autostart_box, i18n::t("tray_menu_autostart"));
-            w32::invalidate(self.autostart_box);
+        if !self.controls.autostart_box.0.is_null() {
+            set_text(self.controls.autostart_box, i18n::t("tray_menu_autostart"));
+            w32::invalidate(self.controls.autostart_box);
         }
     }
 

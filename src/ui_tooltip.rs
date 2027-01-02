@@ -15,69 +15,11 @@ use crate::w32;
 use super::widgets::hinst;
 use super::Form;
 
-/// 设置键 → tooltip 词条键（与 `Form::toggles` 一一对应）。
-const TIPS: [(&str, &str); 29] = [
-    ("fancyzones_shiftDrag", "tip_shift_drag"),
-    ("fancyzones_mouseSwitch", "tip_mouse_switch"),
-    (
-        "fancyzones_mouseMiddleClickSpanningMultipleZones",
-        "tip_mouse_middle_click",
-    ),
-    (
-        "fancyzones_overrideSnapHotkeys",
-        "tip_override_snap_hotkeys",
-    ),
-    (
-        "fancyzones_makeDraggedWindowTransparent",
-        "tip_drag_transparent",
-    ),
-    ("fancyzones_allowChildWindowSnap", "tip_child_window_snap"),
-    ("fancyzones_allowPopupWindowSnap", "tip_popup_window_snap"),
-    (
-        "fancyzones_disableRoundCornersOnSnap",
-        "tip_disable_round_corners",
-    ),
-    ("fancyzones_zoneSetChange_moveWindows", "tip_zone_set_move"),
-    (
-        "fancyzones_displayOrWorkAreaChange_moveWindows",
-        "tip_display_change_move",
-    ),
-    ("fancyzones_appLastZone_moveWindows", "tip_app_last_zone"),
-    (
-        "fancyzones_openWindowOnActiveMonitor",
-        "tip_open_on_active_monitor",
-    ),
-    ("fancyzones_restoreSize", "tip_restore_size"),
-    (
-        "fancyzones_moveWindowAcrossMonitors",
-        "tip_move_across_monitors",
-    ),
-    ("fancyzones_span_zones_across_monitors", "tip_span_zones"),
-    ("fancyzones_show_on_all_monitors", "tip_show_all_monitors"),
-    ("fancyzones_quickLayoutSwitch", "tip_quick_layout_switch"),
-    ("fancyzones_flashZonesOnQuickSwitch", "tip_flash_zones"),
-    (
-        "fancyzones_mouseWheelLayoutSwitch",
-        "tip_wheel_layout_switch",
-    ),
-    ("fancyzones_windowSwitching", "tip_window_switching"),
-    ("fancyzones_showZoneNumber", "tip_show_zone_number"),
-    ("fancyzones_systemTheme", "tip_system_theme"),
-    (
-        "fancyzones_moveWindowsBasedOnPosition",
-        "tip_move_based_on_position",
-    ),
-    ("fancyzones_monitorRotation", "tip_monitor_rotation"),
-    ("use_cursorpos_editor_startupscreen", "tip_cursorpos_editor"),
-    ("fancyzones_layoutNameLabelEnabled", "tip_layout_name_label"),
-    ("enable_warnings_elevated_apps", "tip_elevated_warnings"),
-    ("find_my_mouse", "tip_find_my_mouse"),
-    ("find_my_mouse_glow", "tip_find_my_mouse_glow"),
-];
-
-pub(super) fn tip_key(id: &str) -> Option<&'static str> {
-    TIPS.iter().find(|(key, _)| *key == id).map(|(_, tip)| *tip)
-}
+#[path = "ui_tooltip_tips.rs"]
+mod tips;
+pub(crate) use tips::tip_key;
+#[cfg(test)]
+use tips::TIPS;
 
 impl Form {
     /// 语言切换后重建全部提示：销毁旧提示控件再按当前语言重挂（词条在创建时取）。
@@ -140,16 +82,20 @@ impl Form {
                 add_tip(tip, self.hwnd, *control, i18n::t(key));
             }
         }
-        if !self.autostart_box.0.is_null() {
-            add_tip(tip, self.hwnd, self.autostart_box, i18n::t("tip_autostart"));
+        if !self.controls.autostart_box.0.is_null() {
+            add_tip(
+                tip,
+                self.hwnd,
+                self.controls.autostart_box,
+                i18n::t("tip_autostart"),
+            );
         }
     }
 }
 
 fn add_tip(tip: HWND, owner: HWND, control: HWND, text: &str) {
     let mut buf: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-    // TOOLINFO.hwnd 是包含该工具的父窗口（开关都挂在滚动容器下）
-    let parent = unsafe { GetParent(control) }.unwrap_or(owner); // SAFETY: 只读查询；无父时退化为 `owner`。
+    let parent = unsafe { GetParent(control) }.unwrap_or(owner); // SAFETY: `TOOLINFO.hwnd` 要的是父窗口（开关挂在滚动容器下），只读查询，无父时退化为 `owner`。
     let tool = TTTOOLINFOW {
         cbSize: size_of::<TTTOOLINFOW>() as u32,
         uFlags: TTF_IDISHWND | TTF_SUBCLASS,
@@ -178,12 +124,11 @@ mod tests {
     #[test]
     fn every_toggle_has_a_translated_tip() {
         let mut ids: Vec<&str> = Vec::new();
-        for (id, _) in DRAG
+        let all = DRAG
             .iter()
             .chain(WINDOW_BEHAVIOR.iter())
-            .chain(SWITCH.iter())
-            .chain(APPEARANCE.iter())
-        {
+            .chain(SWITCH.iter());
+        for (id, _) in all.chain(APPEARANCE.iter()) {
             ids.push(id);
         }
         ids.push(LABEL_TOGGLE.0);

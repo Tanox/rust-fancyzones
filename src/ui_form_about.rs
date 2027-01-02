@@ -27,7 +27,7 @@ impl Form {
         // 第三枚：「检查更新」从底栏搬到这里（v2.0.128），与版本号同页更符合预期
         let x = x + ABOUT_BTN_W + BTN_GAP;
         let button = self.add_about_button(x, y, "btn_check_update", ID_CHECK_UPDATE, inst);
-        self.btn_update = button;
+        self.controls.btn_update = button;
     }
 
     fn add_about_button(

@@ -18,7 +18,7 @@ impl Form {
             shortcut::exists(),
             hinst(),
         );
-        self.autostart_box = hwnd;
+        self.controls.autostart_box = hwnd;
         self.placements.push(Placement {
             hwnd,
             group,
@@ -31,7 +31,7 @@ impl Form {
     }
 
     fn autostart_wanted(&self) -> bool {
-        toggle::get(self.autostart_box)
+        toggle::get(self.controls.autostart_box)
     }
 
     /// 把开关状态落到快捷方式；失败返回 false（调用方提示但保留已保存的设置）。

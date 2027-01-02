@@ -85,7 +85,7 @@ pub(super) unsafe fn handle_command(form: &mut Form, hwnd: HWND, wparam: WPARAM)
         {
             // 自绘开关自己翻转状态（系统不认识 BS_OWNERDRAW 的选中态）
             let control = if x == ID_AUTOSTART_TOGGLE {
-                form.autostart_box
+                form.controls.autostart_box
             } else {
                 form.toggles[x - ID_TOGGLE_BASE].1
             };

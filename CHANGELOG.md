@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.167] - 2027-01-02
+
+### 变更
+
+- **`Form` 拆分第三刀：动作型控件收进 `Controls`（T-92 结构收拢）**：`btn_save`、`btn_close`、`btn_open`、`btn_update`、`autostart_box`、`btn_export_backup`、`btn_restore_backup`、`btn_open_backup_dir` 八枚句柄的共同点被 `restyle()` 用到了——统一换字体、统一判空、拖拽时统一灰显，散在字段表里每加一枚按钮就要回来补一遍。`ui_form_state.rs` 新增 `Controls` + `Controls::empty()`（句柄由 `build()` 回填），`Form` 字段 37 → 30。
+- **改名范围收窄踩坑**：同一批字段名在编译器 `Editor` 里也有（`editor_ui_controls`/`editor_ui_layout` 的 `self.btn_close` 等 8 处），机械替换一次过界，改为按 `editor*.rs` 回退并复跑 `cargo check` 收口。
+- **`ui_tooltip.rs` 拆到 200 行以内**：本版字段改名让若干行变长，`ui_tooltip.rs` 被 rustfmt 展开到 205 行（G1 上限 200）。把 29 条「设置键 → tooltip 词条键」对照表连同 `tip_key()` 抽到新文件 `src\ui_tooltip_tips.rs`（65 行），`ui_tooltip.rs` 降到 145 行；`tip_key` 改 `pub(crate)` 再 `pub(crate) use` 转出，`ui_toggle_keys.rs` 的 `tooltip::tip_key(...)` 调用点不变，测试用 `#[cfg(test)] use tips::TIPS`。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **438 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**（`ui_form_state.rs` 96 行、`ui_tooltip.rs` 145 行、`ui_tooltip_tips.rs` 65 行）、`check-test-parity` 439/439、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.167**。
 ## [2.0.166] - 2027-01-02
 
 ### 变更

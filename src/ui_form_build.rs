@@ -132,7 +132,7 @@ impl Form {
 
     pub(super) fn build_buttons(&mut self, inst: HINSTANCE) {
         // 底部按钮
-        self.btn_save = child(
+        self.controls.btn_save = child(
             self.hwnd,
             w!("BUTTON"),
             i18n::t("btn_save"),
@@ -141,7 +141,7 @@ impl Form {
             ID_SAVE,
             inst,
         );
-        self.btn_close = child(
+        self.controls.btn_close = child(
             self.hwnd,
             w!("BUTTON"),
             i18n::t("btn_close"),
@@ -150,7 +150,7 @@ impl Form {
             ID_CLOSE,
             inst,
         );
-        self.btn_open = child(
+        self.controls.btn_open = child(
             self.hwnd,
             w!("BUTTON"),
             i18n::t("btn_open_cfg"),
@@ -159,12 +159,16 @@ impl Form {
             ID_OPEN_CFG,
             inst,
         );
-        for button in [self.btn_save, self.btn_close, self.btn_open] {
+        for button in [
+            self.controls.btn_save,
+            self.controls.btn_close,
+            self.controls.btn_open,
+        ] {
             p::set_font(button, self.metrics.font);
         }
         // 底栏 3 个按钮进文案注册表，切语言时原地换字（「检查更新」在关于页卡片内，见 `build_about`）
-        self.labels.push(("btn_save", self.btn_save));
-        self.labels.push(("btn_close", self.btn_close));
-        self.labels.push(("btn_open_cfg", self.btn_open));
+        self.labels.push(("btn_save", self.controls.btn_save));
+        self.labels.push(("btn_close", self.controls.btn_close));
+        self.labels.push(("btn_open_cfg", self.controls.btn_open));
     }
 }

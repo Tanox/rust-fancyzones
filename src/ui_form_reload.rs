@@ -27,7 +27,7 @@ impl Form {
         for (key, hwnd) in &self.toggles {
             set_toggle(*hwnd, self.store.get_bool(key, toggle_default(key)));
         }
-        set_toggle(self.autostart_box, shortcut::exists());
+        set_toggle(self.controls.autostart_box, shortcut::exists());
 
         for field in &mut self.colors {
             field.color = self.store.get_string(field.id, color_default(field.id));
