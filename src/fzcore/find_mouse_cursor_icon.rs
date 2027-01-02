@@ -22,6 +22,9 @@ const MASK_BYTES: usize = (CURSOR_SIZE * CURSOR_SIZE / 8) as usize;
 /// 造一枚全透明光标的独立 HCURSOR：`CreateIconIndirect` 会复制位图，局部位图随即释放。
 /// 返回的句柄交给 `SetSystemCursor`（成功即由系统销毁）或调用方 `DestroyIcon`。
 pub(super) fn transparent_icon(slot: usize) -> Option<HCURSOR> {
+    // SAFETY: 位图与图标句柄都在本函数内创建并即时释放——`bits` 缓冲只按 `CURSOR_SIZE² × 4`
+    // 写入清零，`CreateIconIndirect` 会复制两张位图，随后两张位图各自 `DeleteObject`；
+    // 返回的 `HCURSOR` 所有权交给调用方（`SetSystemCursor` 或 `DestroyIcon`）。
     unsafe {
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {

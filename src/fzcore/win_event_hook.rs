@@ -28,6 +28,11 @@ pub(crate) fn clear_host() {
 }
 
 /// WinEvent 回调：只把事件记进合并队列，队列由空变非空时投递一次唤醒消息。
+///
+/// # Safety
+///
+/// 只由 `SetWinEventHook` 按 `extern "system"` 约定调用。`hook` / `thread` / `time` 三个
+/// 参数本函数不用；`hwnd` 可能是已失效窗口，因此先判空、不取窗口内部结构。
 pub(super) unsafe extern "system" fn win_event_proc(
     _hook: HWINEVENTHOOK,
     event: u32,

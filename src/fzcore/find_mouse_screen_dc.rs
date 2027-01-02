@@ -15,6 +15,8 @@ pub(super) fn screen_dc() -> Option<HDC> {
     if cached != 0 {
         return Some(HDC(cached as *mut _));
     }
+    // SAFETY: `None` 表示取整个屏幕的 DC，不涉及窗口句柄；得到的 HDC 存进 `SCREEN_DC`，
+    // 由 `release()` 的 `swap(0)` 保证只归还一次。
     unsafe {
         let dc = GetDC(None::<HWND>);
         if dc.is_invalid() {
@@ -29,6 +31,8 @@ pub(super) fn screen_dc() -> Option<HDC> {
 pub(super) fn release() {
     let cached = SCREEN_DC.swap(0, Ordering::AcqRel);
     if cached != 0 {
+        // SAFETY: `cached` 是刚被 `swap(0)` 换下来的、由本模块 `GetDC(None)` 取得的屏幕 DC，
+        // 同一 HDC 只会走到这里一次，`None` 与取得时一致。
         unsafe {
             ReleaseDC(None::<HWND>, HDC(cached as *mut _));
         }

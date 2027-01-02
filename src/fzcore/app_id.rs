@@ -33,6 +33,9 @@ pub fn process_path_with_aumid(hwnd: HWND) -> String {
 
 fn window_aumid(hwnd: HWND) -> Option<String> {
     super::com::ensure();
+    // SAFETY: `hwnd` 由调用方传入且已确认存活；`SHGetPropertyStoreForWindow` 返回的
+    // `IPropertyStore` 是 COM 接口，`GetValue` 产出的 `PROPVARIANT` 由 `PropVariantClear`
+    // 释放，`PropVariantToString` 只写进本栈帧的 256 个 u16 缓冲区。
     unsafe {
         let store: IPropertyStore = SHGetPropertyStoreForWindow(hwnd).ok()?;
         let mut value = store.GetValue(&PKEY_APP_USER_MODEL_ID).ok()?;

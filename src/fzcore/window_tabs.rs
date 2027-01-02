@@ -20,12 +20,16 @@ fn with_prop_name<T>(action: impl FnOnce(PCWSTR) -> T) -> T {
 
 /// 读取窗口在分区内的排序键（未写入或值为 0 时返回 `None`）。
 pub fn get(hwnd: HWND) -> Option<usize> {
+    // SAFETY: `with_prop_name` 把宽串建在本栈帧，`PCWSTR` 只在闭包调用期有效；`GetPropW`
+    // 只读该串，返回的是图元值，不解引用。
     let raw = unsafe { with_prop_name(|name| GetPropW(hwnd, name)) }.0 as usize;
     (raw != 0).then_some(raw - 1)
 }
 
 /// 写入排序键（`None` 移除属性）。
 pub fn set(hwnd: HWND, key: Option<usize>) {
+    // SAFETY: 同上，宽串由 `with_prop_name` 在本栈帧持有；`SetPropW` 存的是 `key + 1`
+    // 这个整数图元（不是指针），`RemovePropW` 只按名删属性、不释放它。
     unsafe {
         with_prop_name(|name| match key {
             Some(key) => {

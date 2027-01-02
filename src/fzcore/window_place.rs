@@ -28,6 +28,9 @@ pub fn plan_placement(show_cmd: u32, visible: bool, snap: bool) -> PlacementPlan
 
 /// 按放置语义把窗口挪到目标矩形（不激活、不改 Z 序）。
 pub(super) fn place_window(hwnd: HWND, target: RECT, snap: bool) {
+    // SAFETY: `wp.length` 按结构体真实大小写好，`GetWindowPlacement` 只往里写；后续
+    // `SetWindowPlacement` / `SetWindowPos` 都用「不抢焦点、不改 Z 序」的标志位，
+    // `hwnd` 由调用方保证存活（调用前已按设置筛过窗口）。
     unsafe {
         let mut wp = WINDOWPLACEMENT {
             length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,

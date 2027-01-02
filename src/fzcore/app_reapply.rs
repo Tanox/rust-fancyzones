@@ -33,6 +33,8 @@ pub fn reapply_snapped(reason: ReapplyReason) {
     let list: Vec<isize> = state::with(|s| s.snapped.keys().copied().collect());
     for raw in list {
         let hwnd = H(raw as *mut c_void);
+        // SAFETY: `hwnd` 可能已被销毁，`IsWindow` / `IsWindowVisible` 对任意句柄都只读返回
+        // 布尔，不接管所有权、不解引用窗口内部结构。
         let alive = unsafe { IsWindow(Some(hwnd)).as_bool() && IsWindowVisible(hwnd).as_bool() };
         if !alive {
             state::with(|s| s.snapped.remove(&raw));

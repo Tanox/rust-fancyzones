@@ -2,6 +2,20 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.147] - 2027-01-02
+
+### 变更
+
+- **第四批 `unsafe` 契约注释（17 处）**：挑体积小、行数余量足的模块先补，避免为了塞注释去拆文件。
+  - 回调与钩子：`win_event_hook.rs` 1（`win_event_proc` 的 `# Safety`，指针是 `SetWinEventHook` 唯一调用方给的）；
+  - GDI：`find_mouse_cursor_icon.rs` 1（两张位图即时释放、`CreateIconIndirect` 复制、`HCURSOR` 所有权归调用方）、`layout_label_paint.rs` 2（`measure` / `paint` 的 `# Safety`，都要求 `hwnd` 在绘制期内存活）；
+  - 句柄与计时器：`find_mouse_screen_dc.rs` 2（`GetDC(None)` 与 `release` 的 `swap(0)` 只归还一次）、`find_mouse_timer.rs` 2、`flash.rs` 2（三个计时器都是「本进程主窗口 + 回调 `None`」）；
+  - 窗口属性与查询：`window_tabs.rs` 2（`PCWSTR` 在本栈帧、存的是整数图元）、`app_id.rs` 1（COM 接口 + `PROPVARIANT` 释放 + 256 u16 缓冲）、`app_reapply.rs` 1、`rotation_outlines.rs` 1（`HMONITOR` 只当标识）、`window_place.rs` 1（`length` 已填、放置标志不抢焦点）；
+  - 其他：`app_watch_parent.rs` 1（父进程句柄同线程关闭）、`com.rs` 1（`CoInitializeEx(None, …)` 无指针入参）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.147**（1,084,928 字节）。
 ## [2.0.146] - 2027-01-02
 
 ### 变更

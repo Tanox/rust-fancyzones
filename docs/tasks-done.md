@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- **第四批 unsafe 契约注释（2027-01-02，v2.0.147，已完成）**
+  - **范围**：17 处，全在小体积模块（`app_watch_parent`、`com`、`app_id`、`app_reapply`、`find_mouse_timer`、`find_mouse_screen_dc`、`find_mouse_cursor_icon`、`rotation_outlines`、`flash`、`window_tabs`、`layout_label_paint`、`win_event_hook`、`window_place`）。
+  - **口径**：`unsafe fn` 用 `/// # Safety` 写调用方义务，`unsafe {}` 用行内 `// SAFETY:` 写「此刻为何满足前提」；优先挑行数余量足的文件，避免为补注释先拆文件。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、`check-test-parity` 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.147（1,084,928 字节）。
 - **第三批 unsafe 契约注释（2027-01-02，v2.0.146，已完成）**
   - **改动**：`system_theme.rs` 3（注册表读 DWORD 的宽串与 `size` 初值、`HIGHCONTRASTW.cbSize`、三个 `GetSysColor` 合块共用一条 SAFETY）、`probe_window_win.rs` 4、`layout_label_win.rs` 4（各含一条 `unsafe extern "system" fn` 的 `# Safety`）。
   - **顺带**：`high_contrast_colors` 三次 `unsafe { GetSysColor(..) }` 合成一次取三元组——同构的「只查询、无指针」调用不必各背一条注释。

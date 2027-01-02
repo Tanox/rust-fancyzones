@@ -41,6 +41,8 @@ pub fn show_zones(settings: &Settings) {
     let Some(host) = HOST.get() else {
         return;
     };
+    // SAFETY: `host` 为本进程本体主窗口（`set_host` 只在启动时写一次）；回调为 `None`，
+    // 到点只投递 `WM_TIMER`，不跨进程。
     unsafe {
         let _ = SetTimer(Some(host), TIMER_FLASH, FLASH_MS, None);
     }
@@ -52,6 +54,7 @@ pub(super) fn on_timer() {
     let Some(host) = HOST.get() else {
         return;
     };
+    // SAFETY: 同上，按固定 id 撤销本窗口计时器；窗口已销毁时只返回失败。
     unsafe {
         let _ = KillTimer(Some(host), TIMER_FLASH);
     }

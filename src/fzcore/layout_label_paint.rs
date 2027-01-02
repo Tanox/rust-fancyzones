@@ -9,6 +9,11 @@ use crate::platform;
 use super::{label_cell, Label};
 
 /// 量出文字尺寸（像素）。
+///
+/// # Safety
+///
+/// `hwnd` 必须是本进程仍存活的标签窗口，`font` 必须是有效的 `HFONT`；两者在调用期间
+/// 都不能被销毁（本模块只由窗口过程在 `WM_PAINT` / `WM_SIZE` 内调用）。
 pub(super) unsafe fn measure(hwnd: HWND, font: HFONT, text: &str) -> (i32, i32) {
     let hdc = GetDC(Some(hwnd));
     let old = SelectObject(hdc, font.into());
@@ -31,6 +36,11 @@ pub(super) unsafe fn measure(hwnd: HWND, font: HFONT, text: &str) -> (i32, i32) 
 }
 
 /// 绘制标签背景与文字。
+///
+/// # Safety
+///
+/// `hwnd` 必须处于 `WM_PAINT` 处理中（`BeginPaint` / `EndPaint` 未配对）且窗口存活，
+/// 否则 `BeginPaint` 拿到的 HDC 与 `PAINTSTRUCT` 都不成立。
 pub(super) unsafe fn paint(hwnd: HWND) {
     let mut ps = PAINTSTRUCT::default();
     let hdc = BeginPaint(hwnd, &mut ps);

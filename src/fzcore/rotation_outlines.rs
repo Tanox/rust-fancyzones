@@ -25,6 +25,8 @@ pub(super) fn collect_snapshots(settings: &Settings) -> Vec<Snapshot> {
         if rect.right <= rect.left || rect.bottom <= rect.top {
             continue;
         }
+        // SAFETY: `hwnd` 刚由本函数枚举并筛过；`MONITOR_DEFAULTTONULL` 让失效窗口返回空句柄
+        // 而非默认显示器，返回的 `HMONITOR` 只当标识比较、不释放。
         let hmon = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL) };
         if hmon.0.is_null() {
             continue;

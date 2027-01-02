@@ -12,6 +12,8 @@ pub fn ensure() {
     INITIALIZED.with(|done| {
         if !done.get() {
             done.set(true);
+            // SAFETY: 首参 `None` 表示「按当前线程初始化」，不传任何指针；返回值当场丢弃，
+            // 失败（线程已以别的套间模式初始化）由调用方按 API 错误兜底。
             let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
         }
     });
