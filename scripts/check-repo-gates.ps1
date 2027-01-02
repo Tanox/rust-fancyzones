@@ -242,5 +242,27 @@ if ($dictKeys.ContainsKey($baseLang)) {
 }
 $keyCount = if ($dictKeys.ContainsKey($baseLang)) { @($dictKeys[$baseLang]).Count } else { 0 }
 Report-Gate -Name 'G8-landing-i18n' -Problems $g8 -OkDetail "index.html 引用 $($refs.Count) 个资源均存在；四语言键集一致（各 $keyCount 键）"
+
+# ---------- G9 跨平台编译（本机装了非 Windows 目标时才跑）----------
+# 抓的是「Windows 绿、linux/macOS 红」：Windows 专属模块漏写 #[cfg(windows)]、非 Windows 下的
+# 死代码告警，只能靠真编一次别的目标发现（CI 的 Check 矩阵就是这么红的）。
+$g9 = @()
+$installed = @()
+try { $installed = @(& rustup target list --installed 2>$null) } catch { $installed = @() }
+$checked = @()
+foreach ($target in @('x86_64-unknown-linux-gnu', 'x86_64-apple-darwin')) {
+    if ($installed -notcontains $target) { continue }
+    Push-Location $root
+    $output = & cargo check --offline --locked --target $target 2>&1
+    $code = $LASTEXITCODE
+    Pop-Location
+    $checked += $target
+    if ($code -ne 0) {
+        $head = @($output | Where-Object { $_ -match '^(error|warning)' } | Select-Object -First 3) -join ' / '
+        $g9 += "$target 编译失败：$head"
+    }
+}
+$g9Detail = if ($checked.Count -eq 0) { '本机未装非 Windows 目标，跳过' } else { "$($checked -join '、') 均可编译" }
+Report-Gate -Name 'G9-cross-platform-check' -Problems $g9 -OkDetail $g9Detail
 if (-not $Quiet) { Write-Host 'GATE ALL PASS' }
 exit 0

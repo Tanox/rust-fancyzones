@@ -4,6 +4,13 @@
 
 ## 已完成
 
+- **CI 跨平台编译修复 + 门禁 G9（2027-01-02，v2.0.174）**
+  - **问题**：推送后 Actions 的 `Check (ubuntu-latest)`、`Check (macos-latest)`、`MSRV` 与 macOS 构建全红，日志是 `error[E0433]: cannot find crate 'windows'`。
+  - **根因**：`src\lib.rs` 的 `mod monitors;` 漏了 `#[cfg(windows)]`（v2.0.164 拆 `monitor_model` 时留下），Windows 本机永远看不出来。
+  - **附带**：`store_io_lock.rs` 的互斥量名 / 取锁预算 / `WAIT_MS` 只在 Windows 上有使用者，Linux 下被 `clippy -D warnings` 判 dead code，按 `#[cfg(windows)]`、`#[cfg(all(windows, test))]` 收口。
+  - **门禁**：新增 G9 跨平台编译——本机装了 `x86_64-unknown-linux-gnu` / `x86_64-apple-darwin` 就对这两个目标各跑一次 `cargo check --offline --locked`，未装记「跳过」。
+  - **验证**：三平台 `cargo check` + `clippy -D warnings` 均 0、`cargo test` 448 passed、G1–G9 ALL PASS、parity 449/449、两探针 22/22 与 16/16、`build.ps1 -NoRestart` 产出 2.0.174。
+
 - **排除应用改列表（2027-01-02，v2.0.173，T-88g 前半）**
   - **问题**：排除应用要在多行文本框里手打 exe 名，上游是「添加应用」列表，两边操作方式完全不同。
   - **做法**：`ui_form_excluded.rs` 改成单列 `SysListView32`（400×88）+ 右侧「添加应用…」「删除所选」。添加走 `ui_excluded_pick.rs` 的 `IFileOpenDialog`（只列 `*.exe`），取文件名入列、`eq_ignore_ascii_case` 去重；删除读 `LVM_GETNEXTITEM` 的选中行后 `LVM_DELETEITEM` 并即时回写。

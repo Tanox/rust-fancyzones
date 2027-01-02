@@ -75,6 +75,7 @@ mod icon;
 mod layout_apply;
 #[cfg(windows)]
 mod monitor_model;
+#[cfg(windows)]
 mod monitors;
 #[cfg(windows)]
 mod shortcut;

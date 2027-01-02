@@ -2,6 +2,17 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.174] - 2027-01-02
+
+### 修复
+
+- **CI 的非 Windows 作业整片红**：`src\lib.rs` 的 `mod monitors;` 漏了 `#[cfg(windows)]`（v2.0.164 拆 `monitor_model` 时留下），ubuntu / macOS 上直接 `error[E0433]: cannot find crate windows`，`Check (ubuntu-latest)`、`Check (macos-latest)`、`MSRV`、macOS 构建全线失败。补上门控后三平台均可编译。
+- **非 Windows 下的死代码告警**：`store_io_lock.rs` 的写锁互斥量名与取锁预算只在 Windows 上有使用者，Linux 上被 `clippy -D warnings` 判为 dead code，按 `#[cfg(windows)]` / `#[cfg(all(windows, test))]` 收口。
+
+### 新增
+
+- **仓库门禁 G9 跨平台编译**（`scripts\check-repo-gates.ps1`）：本机装了 `x86_64-unknown-linux-gnu` / `x86_64-apple-darwin` 时（`rustup target list --installed`），对这两个目标各跑一次 `cargo check --offline --locked`，未装则记「跳过」。抓的就是「Windows 绿、linux/macOS 红」——漏写 `#[cfg(windows)]` 的模块和只在非 Windows 出现的 dead code 只有真编一次别的目标才看得见。`docs\testing.md` 的门禁说明同步到 G1–G9。
+
 ## [2.0.173] - 2027-01-02
 
 ### 变更
