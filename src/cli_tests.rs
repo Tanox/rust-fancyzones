@@ -81,6 +81,7 @@ fn same_as_current_passes() {
 fn occupied_combo_is_rejected() {
     let cand = candidate(0x78);
     let mods = HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_SHIFT.0);
+    // SAFETY: 无指针入参；用固定 id 注册到当前线程消息队列，失败说明环境不支持，直接跳过断言。
     let held = unsafe { RegisterHotKey(None, PROBE_HOLD_ID, mods, cand.code as u32).is_ok() };
     if !held {
         // 无交互桌面等环境无法注册热键，跳过占用态断言
@@ -90,6 +91,7 @@ fn occupied_combo_is_rejected() {
     let err = check_hotkey(&store, "fancyzones_editor_hotkey", &cand).unwrap_err();
     assert!(err.contains("F9"));
     assert!(!err.contains('{'));
+    // SAFETY: 与上面的 `RegisterHotKey` 同 id、同线程配对注销；未注册成功时返回失败并被忽略。
     unsafe {
         let _ = UnregisterHotKey(None, PROBE_HOLD_ID);
     }

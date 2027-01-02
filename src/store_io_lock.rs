@@ -65,10 +65,14 @@ impl WriteLock {
             use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject};
 
             let name = crate::platform::wide(&mutex_name());
+            // SAFETY: 互斥量名宽串 `name` 是本帧局部量、活到调用返回；句柄创建成功后
+            // 由 `MutexGuard` 在 `Drop` 里 `ReleaseMutex` + `CloseHandle` 释放一次。
             let handle = unsafe { CreateMutexW(None, false, PCWSTR(name.as_ptr())) }
                 .map_err(|e| io::Error::other(format!("创建配置写互斥量失败：{e}")))?;
+            // SAFETY: `handle` 非空，等待期间由本帧独占；超时分支立即关句柄，不会泄漏。
             let wait = unsafe { WaitForSingleObject(handle, WAIT_MS) };
             if wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED {
+                // SAFETY: 等待超时故未持有互斥量，只关句柄不 `ReleaseMutex`，避免释放未持有的锁。
                 let _ = unsafe { CloseHandle(handle) };
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
@@ -110,6 +114,8 @@ impl Drop for WriteLock {
         }
         #[cfg(windows)]
         if self.held {
+            // SAFETY: `self.handle` 是本 `MutexGuard` 独占的互斥量句柄；先 `ReleaseMutex`
+            // 再 `CloseHandle`，两者各执行一次，与创建处配对。
             unsafe {
                 use windows::Win32::Foundation::CloseHandle;
                 use windows::Win32::System::Threading::ReleaseMutex;

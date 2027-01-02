@@ -15,10 +15,12 @@ pub(super) fn window_rect(dpi: u32) -> (i32, i32, i32, i32) {
     let mut work = RECT::default();
     let mut work_x = 0;
     let mut work_y = 0;
-    // SAFETY: 三个调用都不接收指针；`SystemParametersInfoW` 的出参 `work` 是本栈帧的 `RECT`，
-    // 失败（`is_ok()` 为假）时退化为上面两个 `GetSystemMetrics` 的全屏尺寸。
+    // SAFETY: `GetSystemMetrics` 不接收任何指针，纯查询；失败返回 0 由下面的工作区钳制兜底。
     let mut work_w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+    // SAFETY: 同上，纵向系统度量。
     let mut work_h = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+    // SAFETY: 出参 `work` 是本栈帧的 `RECT`，`SystemParametersInfoW` 只在本调用内写它；
+    // 失败（`is_ok()` 为假）时退化为上面两个 `GetSystemMetrics` 的全屏尺寸。
     let ok = unsafe {
         SystemParametersInfoW(
             SPI_GETWORKAREA,

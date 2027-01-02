@@ -19,10 +19,13 @@ fn point(lparam: LPARAM) -> POINT {
 
 /// 控件 → 父窗口：只发 `WM_COMMAND(ID_CARDS, code)`，父窗口用 `cards_api::cursor/selected` 取下标。
 pub(super) fn notify(hwnd: HWND, code: u32) {
+    // SAFETY: `hwnd` 是本类控件窗口；取不到父窗口时返回 NULL，由 `unwrap_or_default` 兜住。
     let parent = unsafe { GetParent(hwnd) }.unwrap_or_default();
     if parent.0.is_null() {
         return;
     }
+    // SAFETY: `parent` 已判非空；`WM_COMMAND` 参数是整数与句柄值，无指针入参，
+    // 父窗口过程同步处理后即返回。
     unsafe {
         SendMessageW(
             parent,
@@ -41,6 +44,7 @@ impl CardGridState {
     /// 窗口尺寸变化：重算列数与滚动范围（`WM_SIZE` 由主窗口落位触发）。
     pub(super) fn on_resize(&mut self, hwnd: HWND) {
         let mut client = RECT::default();
+        // SAFETY: `client` 是本帧栈变量出参，`hwnd` 在 `WM_SIZE` 处理期间有效。
         unsafe {
             let _ = GetClientRect(hwnd, &mut client);
         }
@@ -75,6 +79,7 @@ impl CardGridState {
 
     /// 单击：模板卡直接激活（新建），自定义卡只选中。
     pub(super) fn on_down(&mut self, hwnd: HWND, lparam: LPARAM) {
+        // SAFETY: `hwnd` 是收到鼠标消息的控件窗口；`SetFocus` 只改焦点，失败被忽略。
         unsafe {
             let _ = SetFocus(Some(hwnd));
         }
@@ -117,7 +122,9 @@ impl CardGridState {
             w32::invalidate(hwnd);
         }
         let id = if hit.is_some() { IDC_HAND } else { IDC_ARROW };
+        // SAFETY: 光标资源由系统持有、不归本进程释放；失败走 `Err` 分支跳过。
         if let Ok(cursor) = unsafe { LoadCursorW(None, id) } {
+            // SAFETY: `cursor` 来自上面的 `LoadCursorW`，是系统资源句柄，只借用不接管。
             unsafe {
                 let _ = SetCursor(Some(cursor));
             }
@@ -156,6 +163,7 @@ impl CardGridState {
                 f_mask: w32::SIF_TRACKPOS,
                 ..Default::default()
             };
+            // SAFETY: `info` 的 `cb_size` 已按结构体大小填好，本帧栈变量出参；`hwnd` 有效。
             unsafe {
                 let _ = GetScrollInfo(
                     hwnd,

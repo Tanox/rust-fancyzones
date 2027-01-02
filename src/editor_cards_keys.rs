@@ -55,6 +55,7 @@ fn focus_next(hwnd: HWND) {
     // SAFETY: `hwnd` 是本类窗口句柄，两个查询都不接管所有权；取不到父窗口/下一个 Tab 项时
     // 返回空句柄，下面按「不移动焦点」处理。
     let parent = unsafe { GetParent(hwnd) }.unwrap_or_default();
+    // SAFETY: 三个句柄都只借用不接管；`parent` 为空时 Win32 返回 NULL，由 `unwrap_or_default` 兜住。
     let next = unsafe { GetNextDlgTabItem(parent, Some(hwnd), false) }.unwrap_or_default();
     if !next.0.is_null() && next != hwnd {
         // SAFETY: `next` 来自 `GetNextDlgTabItem` 且已判非空、非自身；`SetFocus` 只改焦点，

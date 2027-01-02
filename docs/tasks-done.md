@@ -4,7 +4,10 @@
 
 ## 已完成
 
-- **第十五批 unsafe 契约注释（2027-01-02，v2.0.159，已完成）**
+- **第十七批 unsafe 契约注释（2027-01-02，v2.0.160，已完成）**
+  - **范围**：33 处——`ui_open_size` 2、`editor` 1、`editor_cards_keys` 1、`editor_grid_divider` 2、`tray_menu` 2、`ui_form_window` 1、`ui_tabs` 1、`editor_cards_window` 6、`editor_cards_input` 7、`cli_tests` 2、`editor_backbuffer_tests` 4、`store_io_lock` 4。
+  - **口径**：句柄类调用统一写「只借用不接管 / 谁释放几次」；窗口过程写 `# Safety`（只在哪个 `WM_*` 分支调、`GWLP_USERDATA` 的写入与回收配对）；互斥量与热键写「同线程配对、超时分支只关闭不释放」；测试里的 `unsafe` 写「失败由断言暴露」。
+  - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.160。- **第十五批 unsafe 契约注释（2027-01-02，v2.0.159，已完成）**
   - **范围**：32 处——`draw_util` 6、`editor_cards` 4、`update\http_win` 9、`editor_paint` 7、`ui_about_paint` 6。
   - **口径**：GDI 创建失败一律「返回 NULL → 调用方按不可用跳过」，选进 DC 的对象必须选回后才能 `DeleteObject`；WinHTTP 的宽串入参逐一注明「活到调用返回」，句柄失败统一交给 `Handle::new`；窗口过程与 `unsafe fn` 写调用方义务（只在哪个 `WM_*` 分支调、`BeginPaint`/`EndPaint` 配对、`SetWindowRgn` 交出所有权）。
   - **验证**：fmt 0、clippy `-D warnings` 0、`cargo test` 437 passed / 0 failed / 1 ignored、`check-repo-gates` G1–G8 全 PASS、parity 438/438、两探针 22/22 与 16/16、`build.ps1` 产出 2.0.159。- **第十四批 unsafe 契约注释（2027-01-02，v2.0.158，已完成）**

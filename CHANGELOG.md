@@ -2,7 +2,16 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.0.159] - 2027-01-02
+## [2.0.160] - 2027-01-02
+
+### 变更
+
+- **第十七批 `unsafe` 契约注释（33 处）**：`ui_open_size.rs` 2（把原来一处合并注释拆成三条，逐调用注明「不接收指针 / 出参是本帧 `RECT`」）、`editor.rs` 1（`GetLastError` 必须紧跟 `CreateMutexW` 读）、`editor_cards_keys.rs` 1（`GetNextDlgTabItem` 空父窗口返回 NULL）、`editor_grid_divider.rs` 2（`SetCapture`/`ReleaseCapture` 由系统自动释放、不接管所有权）、`tray_menu.rs` 2（弹出菜单独占 + `TrackPopupMenu` 后 `DestroyMenu` 一次、菜单项文本是当场 `p::wide` 局部量）、`ui_form_window.rs` 1（`form_proc` 的 `# Safety`）、`ui_tabs.rs` 1（`SetFocus` 到页签控件）、`editor_cards_window.rs` 6（`cards_proc` 的 `# Safety`、`BeginPaint`/`EndPaint` 配对、离屏 `BitBlt`、`CreateWindowExW` 宽串、`GWLP_USERDATA` 交接与 `WM_DESTROY` 回收一次）、`editor_cards_input.rs` 7（`GetParent` 空句柄兜底、`SendMessageW` 整数入参、`GetClientRect` 出参、`SetFocus`、系统光标资源只借用、`GetScrollInfo` 的 `cb_size`）、`cli_tests.rs` 2（`RegisterHotKey`/`UnregisterHotKey` 同 id 同线程配对，注册失败跳过断言）、`editor_backbuffer_tests.rs` 4（参考 DC 创建失败由断言暴露、未选位图的 DC 可一次释放）、`store_io_lock.rs` 4（互斥量宽串存活区间、超时分支只 `CloseHandle` 不 `ReleaseMutex`、`Drop` 里先释放再关闭）。
+
+### 验证
+
+- 本机：fmt 0、clippy `-D warnings` 0、`cargo test` **437 passed / 0 failed / 1 ignored**、`check-repo-gates` **G1–G8 全 PASS**、`check-test-parity` 438/438、`probe-t33` 22/22、`probe-t39` 16/16、`build.ps1 -NoRestart` 产出 **2.0.160**。
+
 
 ### 变更
 

@@ -19,6 +19,9 @@ use events::{handle_command, handle_notify};
 
 // ------------------------------------------------------------ 窗体
 
+/// # Safety
+/// 由系统按窗口类注册的 `lpfnWndProc` 调用：`hwnd` 是设置面板主窗口，
+/// `GWLP_USERDATA` 要么为 0、要么是 `WM_CREATE` 里交接的 `Form`，只在同一线程访问。
 pub(super) unsafe extern "system" fn form_proc(
     hwnd: HWND,
     msg: u32,

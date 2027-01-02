@@ -26,6 +26,8 @@ type MenuItem = (MENU_ITEM_FLAGS, usize, &'static str);
 
 impl Tray {
     pub(super) fn show_menu(&mut self) {
+        // SAFETY: `menu` 由 `CreatePopupMenu` 新建、本函数独占，`TrackPopupMenu` 之后
+        // `DestroyMenu` 释放一次；各菜单项文本是当场 `p::wide` 的局部量，只在本调用内读。
         unsafe {
             let Ok(menu) = CreatePopupMenu() else { return };
 
@@ -110,6 +112,8 @@ impl Tray {
 }
 
 fn append_items(menu: HMENU, items: &[MenuItem]) {
+    // SAFETY: `menu` 由调用方持有的活菜单句柄；`AppendMenuW` 只拷贝文本内容，
+    // 宽串 `text` 在每次迭代内活到调用返回。
     unsafe {
         for &(flags, id, key) in items {
             if flags == MF_SEPARATOR {

@@ -16,6 +16,9 @@ use super::backbuffer::BackBuffer;
 use super::cards::{CardGridState, CLASS_NAME};
 use super::cards_paint;
 
+/// # Safety
+/// 由系统按卡片控件窗口类注册的 `lpfnWndProc` 调用：`hwnd` 是活控件窗口，
+/// `GWLP_USERDATA` 要么为 0、要么是 `WM_CREATE` 里用 `Box::into_raw` 交接的 `CardGridState`。
 pub(super) unsafe extern "system" fn cards_proc(
     hwnd: HWND,
     msg: u32,
@@ -84,12 +87,15 @@ pub(super) unsafe extern "system" fn cards_proc(
 
 fn paint(hwnd: HWND, state: &mut CardGridState) {
     let mut ps = PAINTSTRUCT::default();
+    // SAFETY: 只在 `WM_PAINT` 分支调用；`ps` 是本帧栈变量出参，`hdc` 与下面的 `EndPaint` 配对。
     let hdc = unsafe { BeginPaint(hwnd, &mut ps) };
     let w = state.view.right - state.view.left;
     let h = state.view.bottom - state.view.top;
     let buffered = match state.buffer.acquire(hdc, w, h) {
         Some(mem) => {
             cards_paint::draw_frame(state, mem);
+            // SAFETY: `mem` 是本帧 `acquire` 得到的离屏 DC，`hdc` 来自配对的 `BeginPaint`；
+            // 尺寸取自 `state.view`，`BitBlt` 只在本调用内读取。
             unsafe {
                 let _ = BitBlt(hdc, 0, 0, w, h, Some(mem), 0, 0, SRCCOPY);
             }
@@ -100,6 +106,7 @@ fn paint(hwnd: HWND, state: &mut CardGridState) {
     if !buffered {
         cards_paint::draw_frame(state, hdc);
     }
+    // SAFETY: 与上面的 `BeginPaint` 同属一次 `WM_PAINT`，`ps` 期间未被移走。
     unsafe {
         let _ = EndPaint(hwnd, &ps);
     }
@@ -125,6 +132,8 @@ pub(crate) fn create(parent: HWND, id: usize, inst: HINSTANCE) -> HWND {
         focused: false,
         buffer: BackBuffer::new(),
     });
+    // SAFETY: `class`/`text` 是活到本调用返回的宽串；`state` 此时仍是普通值，
+    // 真正的所有权交接发生在下面 `SetWindowLongPtrW`，本调用不接管任何指针。
     let hwnd = unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -149,6 +158,8 @@ pub(crate) fn create(parent: HWND, id: usize, inst: HINSTANCE) -> HWND {
     }
     .unwrap_or_default();
     if !hwnd.0.is_null() {
+        // SAFETY: `Box::into_raw` 把所有权交出、不再由本函数释放；该裸指针此后只被
+        // `cards::state_of` 借用，并由 `WM_DESTROY` 里 `Box::from_raw` 回收一次。
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(state) as isize);
         }

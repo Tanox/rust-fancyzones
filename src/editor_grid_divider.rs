@@ -58,6 +58,8 @@ impl Editor {
             divider,
             moved: false,
         });
+        // SAFETY: `self.hwnd` 是正在处理鼠标消息的活窗口；捕获在 `ReleaseCapture`
+        // 或窗口失焦时由系统自动释放，本调用不接管所有权。
         let _ = unsafe { SetCapture(self.hwnd) };
         self.redraw_preview();
         true
@@ -95,6 +97,7 @@ impl Editor {
         let Some(state) = drag().take() else {
             return false;
         };
+        // SAFETY: 无入参；只有在前面 `SetCapture` 成功的前提下才有捕获可释放，多调一次仅返回 0。
         let _ = unsafe { ReleaseCapture() };
         self.redraw_preview();
         if !state.moved {

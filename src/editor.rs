@@ -85,6 +85,7 @@ pub fn run(args: &[String]) -> i32 {
     // SAFETY: 互斥量名宽串是本栈帧局部量、活到调用返回；返回句柄故意不关（进程内活到退出），
     // 紧随其后的 `GetLastError` 必须在同一线程、无其它系统调用插入时读才有效。
     let _mutex = unsafe { CreateMutexW(None, true, PCWSTR(mutex_name.as_ptr())) };
+    // SAFETY: 只读线程错误码；必须紧跟 `CreateMutexW` 读，中间不得插入其它系统调用。
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         return 0;
     }

@@ -113,6 +113,8 @@ impl Form {
         self.tab_index = index;
         self.scroll_y = self.tab_scroll[index];
         self.layout();
+        // SAFETY: `self.tab` 是面板里的页签控件句柄，活着但不一定可见；
+        // `SetFocus` 只改焦点，句柄失效时返回空句柄并被忽略。
         unsafe {
             let _ = SetFocus(Some(self.tab));
         }
