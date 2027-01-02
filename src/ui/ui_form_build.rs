@@ -61,10 +61,14 @@ impl Form {
                 title,
                 w32::BS_GROUPBOX,
                 0,
-                500 + index,
+                super::group::ID_BASE as usize + index,
                 inst,
             );
             p::set_font(hwnd, self.metrics.font);
+            // SAFETY: 刚建好的本线程分组框；换成自绘过程后只由 `ui_group` 负责绘制与点击。
+            unsafe {
+                super::group::attach(hwnd);
+            }
             self.rows.groups.push(hwnd);
         }
         self.rows.group_defs = defs;

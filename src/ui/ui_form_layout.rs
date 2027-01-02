@@ -55,8 +55,8 @@ impl Form {
             let col_w = (content_w - gap * (cols - 1)) / cols;
             for (col, &group) in row.iter().enumerate() {
                 let col = col as i32;
-                let (_, height) = self.rows.group_defs[group];
-                group_heights[group] = self.px(height);
+                // 折叠的分组只占一条标题条的高度，组内控件稍后统一隐藏
+                group_heights[group] = self.px(self.group_height_logical(group));
                 group_tops[group] = y;
                 group_lefts[group] = padx + col * (col_w + gap);
                 // 最后一列吃掉整除余数，避免右侧留下缝隙
@@ -101,7 +101,8 @@ impl Form {
         }
 
         for item in &self.rows.placements {
-            if !visible[item.group] {
+            // 分组收起时组内控件一并隐藏，只留标题条
+            if !visible[item.group] || self.group_collapsed(item.group) {
                 // SAFETY: 隐藏不可见分组里的控件，句柄来自 `self.rows.placements`。
                 unsafe {
                     let _ = ShowWindow(item.hwnd, SW_HIDE);

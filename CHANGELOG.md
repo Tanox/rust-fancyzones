@@ -2,6 +2,15 @@
 
 本项目所有值得记录的变更都写在这里。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.177] - 2027-01-02
+
+### 变更
+
+- **分组框改自绘 + 分组可折叠（T-88d 第一刀）**：设置面板 13 个分组里除「关于」卡片外的 12 个原来是原生 `BS_GROUPBOX`——点不出通知、也没法自绘。现在每个分组框都被子类化（`SetWindowLongPtrW(GWLP_WNDPROC)`，原过程存进 `GWLP_USERDATA` 原样转回），`WM_PAINT` 全部自己画：底色 + 圆角边框（半径 10）+ 粗体 9pt 标题 + 折叠箭头（▾ 展开 / ▸ 收起）。
+- **点标题条折叠**：`WM_LBUTTONUP` 落在标题条（`TITLE_H = 30` 逻辑像素）就切换折叠。折叠状态存在分组窗自身的窗口属性 `FZCollapsed` 里（属性存在即折叠，不分配内存、不写配置、不发通知），只在本面板会话内有效。
+- **排版联动**：折叠的分组高度收成标题条，`layout_groups` 与 `row_fill` 统一改走新的 `group_height_logical(group)`；组内控件跟着隐藏，滚动高度与滚动条范围按新高度重算并钳制。
+- **为暗色主题留出口**：绘制全部取系统颜色（`COLOR_BTNFACE` / `COLOR_3DSHADOW` / `COLOR_WINDOWTEXT`），且集中在单一绘制函数里，后续换暗色调色板不再动窗口过程。
+- 新增 `src\ui\ui_group.rs`（窗口过程、折叠状态、纯函数 `height_for` / `group_index` / `in_title`）、`src\ui\ui_group_paint.rs`（绘制出口，单独成文件保证 `ui_group.rs` 175 行在 G1 上限内）、`src\ui\ui_group_tests.rs`（3 例：折叠高度、id 反查、标题条命中）。`ui_form_build.rs` 建框时挂自绘过程并把控件 id 起点提为 `group::ID_BASE`。
 ## [2.0.176] - 2027-01-02
 
 ### 变更

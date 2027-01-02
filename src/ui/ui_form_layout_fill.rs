@@ -13,10 +13,7 @@ impl Form {
             .iter()
             .map(|row| {
                 row.iter()
-                    .map(|&group| {
-                        let (_, height) = self.rows.group_defs[group];
-                        self.px(height)
-                    })
+                    .map(|&group| self.px(self.group_height_logical(group)))
                     .max()
                     .unwrap_or(0)
             })

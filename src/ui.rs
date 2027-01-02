@@ -147,6 +147,10 @@ mod form_rows;
 mod form_save;
 #[path = "ui/ui_form_window.rs"]
 mod form_window;
+#[path = "ui/ui_group.rs"]
+mod group;
+#[path = "ui/ui_group_paint.rs"]
+mod group_paint;
 #[path = "ui/ui_hotkey.rs"]
 mod hotkey;
 #[path = "ui/ui_lang.rs"]
